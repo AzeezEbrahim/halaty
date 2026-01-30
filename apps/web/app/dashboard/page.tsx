@@ -1,8 +1,5 @@
 import { redirect } from 'next/navigation';
 import { AppSidebar } from '@/components/app-sidebar';
-import { ChartAreaInteractive } from '@/components/chart-area-interactive';
-import { DataTable } from '@/components/data-table';
-import { SectionCards } from '@/components/section-cards';
 import { DashboardHeader } from '@/components/dashboard-header';
 import {
   SidebarInset,
@@ -10,8 +7,6 @@ import {
 } from '@workspace/ui/components/sidebar';
 import { getCurrentUser, checkProfileLimit } from '@/lib/queries/user';
 import { getProfiles } from '@/lib/queries/profile';
-
-import data from './data.json';
 
 export default async function DashboardPage() {
   const currentUser = await getCurrentUser();
@@ -57,16 +52,13 @@ export default async function DashboardPage() {
           activeProfile={activeProfile}
           canAddProfile={canAddProfile}
         />
-        <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-              <SectionCards />
-              <div className="px-4 lg:px-6">
-                <ChartAreaInteractive />
-              </div>
-              <DataTable data={data} />
-            </div>
-          </div>
+        <div className="flex flex-1 flex-col p-4 lg:p-6">
+          <h1 className="text-2xl font-semibold">
+            Welcome{profileName ? `, ${profileName}` : ''}!
+          </h1>
+          <p className="text-muted-foreground">
+            Manage your health records securely in one place.
+          </p>
         </div>
       </SidebarInset>
     </SidebarProvider>
