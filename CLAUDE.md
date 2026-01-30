@@ -3,6 +3,8 @@
 Auto-generated from all feature plans. Last updated: 2026-01-30
 
 ## Active Technologies
+- TypeScript 5.7.3, Node.js (Next.js runtime) + Next.js 16, React 19, @supabase/ssr 0.6.1, @supabase/supabase-js 2.49.1, Zod 3.25, DWV 0.37.x (002-backend-api)
+- Supabase (PostgreSQL 17 + Storage buckets) (002-backend-api)
 
 - **Language**: TypeScript 5.7.3, PostgreSQL 17
 - **Framework**: Next.js 16 + React 19
@@ -75,6 +77,7 @@ This project follows 8 core principles (see `.specify/memory/constitution.md`):
 8. **Simplicity First** - Solo project, no over-engineering
 
 ## Recent Changes
+- 002-backend-api: Added TypeScript 5.7.3, Node.js (Next.js runtime) + Next.js 16, React 19, @supabase/ssr 0.6.1, @supabase/supabase-js 2.49.1, Zod 3.25, DWV 0.37.x
 
 - `001-foundation-database`: Database schema, shared packages, migrations
 

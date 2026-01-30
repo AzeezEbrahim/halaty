@@ -31,7 +31,7 @@ export {
   type UserPreferencesInput,
   type UserUpdateInput,
   type UserStatusChangeInput,
-} from './user.schema.js';
+} from './user.schema';
 
 // Profile schemas
 export {
@@ -48,7 +48,7 @@ export {
   type ProfileUpdateInput,
   type ProfileMedicalInfoInput,
   type ProfileReorderInput,
-} from './profile.schema.js';
+} from './profile.schema';
 
 // Records schemas (documents, imaging, lab results, vital signs)
 export {
@@ -73,7 +73,7 @@ export {
   type LabResultUpdateInput,
   type VitalSignInsertInput,
   type VitalSignUpdateInput,
-} from './records.schema.js';
+} from './records.schema';
 
 // Medication schemas
 export {
@@ -86,4 +86,18 @@ export {
   type MedicationUpdateInput,
   type MedicationToggleActiveInput,
   type MedicationBulkUpdateInput,
-} from './medication.schema.js';
+} from './medication.schema';
+
+// Auth schemas
+export {
+  signUpSchema,
+  signInSchema,
+  resetPasswordSchema,
+  updatePasswordSchema,
+  type SignUpInput,
+  type SignInInput,
+  type ResetPasswordInput,
+  type UpdatePasswordInput,
+  type ActionError,
+  type ActionResult,
+} from './auth.schema';

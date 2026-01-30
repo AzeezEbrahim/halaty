@@ -1,0 +1,424 @@
+'use server';
+
+/**
+ * Medication Actions
+ *
+ * Server actions for managing medications.
+ */
+
+import { createServerClient } from '@workspace/supabase/server';
+import {
+  medicationInsertSchema,
+  medicationUpdateSchema,
+  medicationToggleActiveSchema,
+} from '@workspace/types/schemas';
+import { revalidatePath } from 'next/cache';
+import type { ActionResult } from '@workspace/types/schemas';
+
+type MedicationActionResult = ActionResult<{ medicationId: string }>;
+
+/**
+ * Create a new medication record.
+ */
+export async function createMedication(
+  _prevState: MedicationActionResult | null,
+  formData: FormData
+): Promise<MedicationActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to create a medication'] },
+    };
+  }
+
+  // Parse form data
+  const rawData = {
+    profileId: formData.get('profileId'),
+    name: formData.get('name'),
+    dosage: formData.get('dosage') || null,
+    frequency: formData.get('frequency') || null,
+    instructions: formData.get('instructions') || '',
+    prescribedBy: formData.get('prescribedBy') || null,
+    prescribedFor: formData.get('prescribedFor') || null,
+    startDate: formData.get('startDate') || null,
+    endDate: formData.get('endDate') || null,
+    isActive: formData.get('isActive') !== 'false',
+    photoPath: formData.get('photoPath') || null,
+  };
+
+  // Validate
+  const result = medicationInsertSchema.safeParse(rawData);
+  if (!result.success) {
+    const errors = result.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.name) fieldErrors.name = errors.fieldErrors.name;
+    if (errors.fieldErrors.profileId) fieldErrors.profileId = errors.fieldErrors.profileId;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Verify profile belongs to user
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: profileError } = await (supabase as any)
+    .from('profiles')
+    .select('user_id')
+    .eq('id', result.data.profileId)
+    .single();
+
+  if (profileError || !profile) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found'] },
+    };
+  }
+
+  // Create medication
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: medication, error: createError } = await (supabase as any)
+    .from('medications')
+    .insert({
+      profile_id: result.data.profileId,
+      name: result.data.name,
+      dosage: result.data.dosage ?? null,
+      frequency: result.data.frequency ?? null,
+      instructions: result.data.instructions,
+      prescribed_by: result.data.prescribedBy ?? null,
+      prescribed_for: result.data.prescribedFor ?? null,
+      start_date: result.data.startDate ?? null,
+      end_date: result.data.endDate ?? null,
+      is_active: result.data.isActive ?? true,
+      photo_path: result.data.photoPath ?? null,
+    })
+    .select('id')
+    .single();
+
+  if (createError || !medication) {
+    console.error('Error creating medication:', createError);
+    return {
+      success: false,
+      error: { _form: ['Failed to create medication. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/medications');
+  return { success: true, data: { medicationId: medication.id } };
+}
+
+/**
+ * Update an existing medication.
+ */
+export async function updateMedication(
+  medicationId: string,
+  _prevState: MedicationActionResult | null,
+  formData: FormData
+): Promise<MedicationActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to update a medication'] },
+    };
+  }
+
+  // Parse form data
+  const rawData: Record<string, unknown> = {};
+
+  const name = formData.get('name');
+  if (name) rawData.name = name;
+
+  const dosage = formData.get('dosage');
+  if (dosage !== null) rawData.dosage = dosage || null;
+
+  const frequency = formData.get('frequency');
+  if (frequency !== null) rawData.frequency = frequency || null;
+
+  const instructions = formData.get('instructions');
+  if (instructions !== null) rawData.instructions = instructions;
+
+  const prescribedBy = formData.get('prescribedBy');
+  if (prescribedBy !== null) rawData.prescribedBy = prescribedBy || null;
+
+  const prescribedFor = formData.get('prescribedFor');
+  if (prescribedFor !== null) rawData.prescribedFor = prescribedFor || null;
+
+  const startDate = formData.get('startDate');
+  if (startDate !== null) rawData.startDate = startDate || null;
+
+  const endDate = formData.get('endDate');
+  if (endDate !== null) rawData.endDate = endDate || null;
+
+  const photoPath = formData.get('photoPath');
+  if (photoPath !== null) rawData.photoPath = photoPath || null;
+
+  // Validate
+  const result = medicationUpdateSchema.safeParse(rawData);
+  if (!result.success) {
+    const errors = result.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.name) fieldErrors.name = errors.fieldErrors.name;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Build update object with snake_case keys
+  const updateData: Record<string, unknown> = {};
+  if (result.data.name !== undefined) updateData.name = result.data.name;
+  if (result.data.dosage !== undefined) updateData.dosage = result.data.dosage;
+  if (result.data.frequency !== undefined) updateData.frequency = result.data.frequency;
+  if (result.data.instructions !== undefined) updateData.instructions = result.data.instructions;
+  if (result.data.prescribedBy !== undefined) updateData.prescribed_by = result.data.prescribedBy;
+  if (result.data.prescribedFor !== undefined) updateData.prescribed_for = result.data.prescribedFor;
+  if (result.data.startDate !== undefined) updateData.start_date = result.data.startDate;
+  if (result.data.endDate !== undefined) updateData.end_date = result.data.endDate;
+  if (result.data.photoPath !== undefined) updateData.photo_path = result.data.photoPath;
+
+  // Update medication
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('medications')
+    .update(updateData)
+    .eq('id', medicationId);
+
+  if (updateError) {
+    console.error('Error updating medication:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to update medication. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/medications');
+  return { success: true, data: { medicationId } };
+}
+
+/**
+ * Toggle medication active status.
+ */
+export async function toggleMedicationActive(
+  medicationId: string,
+  isActive: boolean
+): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to update a medication'] },
+    };
+  }
+
+  // Validate
+  const result = medicationToggleActiveSchema.safeParse({ isActive });
+  if (!result.success) {
+    return {
+      success: false,
+      error: { _form: ['Invalid active status'] },
+    };
+  }
+
+  // Update medication
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('medications')
+    .update({ is_active: result.data.isActive })
+    .eq('id', medicationId);
+
+  if (updateError) {
+    console.error('Error toggling medication active:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to update medication status. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/medications');
+  return { success: true };
+}
+
+/**
+ * Delete a medication.
+ */
+export async function deleteMedication(medicationId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to delete a medication'] },
+    };
+  }
+
+  // Get the medication to find any photo path
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: medication, error: fetchError } = await (supabase as any)
+    .from('medications')
+    .select('photo_path')
+    .eq('id', medicationId)
+    .single();
+
+  if (fetchError || !medication) {
+    return {
+      success: false,
+      error: { _form: ['Medication not found'] },
+    };
+  }
+
+  // Delete photo from storage if exists
+  if (medication.photo_path) {
+    const { error: storageError } = await supabase.storage
+      .from('medications')
+      .remove([medication.photo_path]);
+
+    if (storageError) {
+      console.error('Error deleting medication photo:', storageError);
+      // Continue with database delete
+    }
+  }
+
+  // Delete the medication
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: deleteError } = await (supabase as any)
+    .from('medications')
+    .delete()
+    .eq('id', medicationId);
+
+  if (deleteError) {
+    console.error('Error deleting medication:', deleteError);
+    return {
+      success: false,
+      error: { _form: ['Failed to delete medication. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/medications');
+  return { success: true };
+}
+
+/**
+ * Upload a photo for a medication.
+ */
+export async function uploadMedicationPhoto(
+  medicationId: string,
+  formData: FormData
+): Promise<ActionResult<{ photoPath: string }>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to upload a photo'] },
+    };
+  }
+
+  const file = formData.get('photo') as File | null;
+  if (!file || file.size === 0) {
+    return {
+      success: false,
+      error: { _form: ['No file provided'] },
+    };
+  }
+
+  // Validate file type
+  const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!validTypes.includes(file.type)) {
+    return {
+      success: false,
+      error: { _form: ['Invalid file type. Please upload a JPEG, PNG, or WebP image.'] },
+    };
+  }
+
+  // Validate file size (max 10MB)
+  const maxSize = 10 * 1024 * 1024;
+  if (file.size > maxSize) {
+    return {
+      success: false,
+      error: { _form: ['File too large. Maximum size is 10MB.'] },
+    };
+  }
+
+  // Get medication to find profile_id
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: medication, error: medError } = await (supabase as any)
+    .from('medications')
+    .select('profile_id')
+    .eq('id', medicationId)
+    .single();
+
+  if (medError || !medication) {
+    return {
+      success: false,
+      error: { _form: ['Medication not found'] },
+    };
+  }
+
+  // Upload to storage
+  const fileExt = file.name.split('.').pop() ?? 'jpg';
+  const photoPath = `${authUser.id}/${medication.profile_id}/medications/${medicationId}.${fileExt}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('medications')
+    .upload(photoPath, file, {
+      upsert: true,
+      contentType: file.type,
+    });
+
+  if (uploadError) {
+    console.error('Error uploading medication photo:', uploadError);
+    return {
+      success: false,
+      error: { _form: ['Failed to upload photo. Please try again.'] },
+    };
+  }
+
+  // Update medication with photo path
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('medications')
+    .update({ photo_path: photoPath })
+    .eq('id', medicationId);
+
+  if (updateError) {
+    console.error('Error updating medication photo path:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Photo uploaded but failed to update medication. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/medications');
+  return { success: true, data: { photoPath } };
+}
