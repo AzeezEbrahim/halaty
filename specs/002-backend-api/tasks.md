@@ -190,9 +190,9 @@
 
 **Purpose**: Final cleanup and improvements
 
-- [ ] T064 Run `pnpm build` to verify no type errors
-- [ ] T065 [P] Add loading states (Suspense boundaries) to all pages
-- [ ] T066 [P] Add error boundaries to handle query/action failures gracefully
+- [x] T064 Run `pnpm build` to verify no type errors
+- [ ] T065 [P] Add loading states (Suspense boundaries) to all pages (deferred to PRD-3 frontend)
+- [ ] T066 [P] Add error boundaries to handle query/action failures gracefully (deferred to PRD-3 frontend)
 - [ ] T067 Manual verification: Complete quickstart.md testing checklist
 - [ ] T068 Commit: "feat(backend): complete PRD-2 backend API implementation"
 
