@@ -177,8 +177,8 @@
 
 ### Implementation for User Story 6
 
-- [ ] T060 [US6] Create resetPassword action in apps/web/lib/actions/auth.ts
-- [ ] T061 [US6] Create updatePassword action in apps/web/lib/actions/auth.ts
+- [x] T060 [US6] Create resetPassword action in apps/web/lib/actions/auth.ts
+- [x] T061 [US6] Create updatePassword action in apps/web/lib/actions/auth.ts
 - [ ] T062 [US6] Add forgot password link and form to login page in apps/web/app/login/page.tsx
 - [ ] T063 [US6] Create reset password page for new password entry in apps/web/app/reset-password/page.tsx
 

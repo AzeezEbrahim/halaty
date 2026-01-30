@@ -11,6 +11,8 @@ import { createServerClient } from '@workspace/supabase/server';
 import {
   signUpSchema,
   signInSchema,
+  resetPasswordSchema,
+  updatePasswordSchema,
   type ActionResult,
 } from '@workspace/types/schemas';
 import { redirect } from 'next/navigation';
@@ -125,4 +127,87 @@ export async function signOut(): Promise<never> {
 
   revalidatePath('/', 'layout');
   redirect('/login');
+}
+
+/**
+ * Request a password reset email.
+ *
+ * Flow:
+ * 1. Validate email with resetPasswordSchema
+ * 2. Call Supabase auth.resetPasswordForEmail()
+ * 3. Return success (always, to prevent email enumeration)
+ */
+export async function resetPassword(
+  _prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const rawData = {
+    email: formData.get('email'),
+  };
+
+  const parsed = resetPasswordSchema.safeParse(rawData);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  const supabase = await createServerClient();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=/reset-password`,
+  });
+
+  if (error) {
+    // Log error but don't expose to user (prevents email enumeration)
+    console.error('Password reset error:', error);
+  }
+
+  // Always return success to prevent email enumeration
+  return { success: true };
+}
+
+/**
+ * Update password after receiving reset email.
+ *
+ * Flow:
+ * 1. Validate new password with updatePasswordSchema
+ * 2. Call Supabase auth.updateUser()
+ * 3. On success, redirect to /login?message=password-updated
+ * 4. On error, return field-level errors
+ */
+export async function updatePassword(
+  _prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const rawData = {
+    password: formData.get('password'),
+    confirmPassword: formData.get('confirmPassword'),
+  };
+
+  const parsed = updatePasswordSchema.safeParse(rawData);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  const supabase = await createServerClient();
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: { _form: [error.message] },
+    };
+  }
+
+  redirect('/login?message=password-updated');
 }
