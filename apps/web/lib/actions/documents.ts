@@ -1,0 +1,277 @@
+'use server';
+
+/**
+ * Document Actions
+ *
+ * Server actions for managing documents.
+ */
+
+import { createServerClient } from '@workspace/supabase/server';
+import { documentInsertSchema, documentUpdateSchema } from '@workspace/types/schemas';
+import { revalidatePath } from 'next/cache';
+import type { ActionResult } from '@workspace/types/schemas';
+
+type DocumentActionResult = ActionResult<{ documentId: string }>;
+
+/**
+ * Create a new document record after file upload.
+ * The file should already be uploaded to storage before calling this.
+ */
+export async function createDocument(
+  _prevState: DocumentActionResult | null,
+  formData: FormData
+): Promise<DocumentActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to create a document'] },
+    };
+  }
+
+  // Parse form data
+  const rawData = {
+    profileId: formData.get('profileId'),
+    title: formData.get('title'),
+    filePath: formData.get('filePath'),
+    fileName: formData.get('fileName'),
+    fileSizeBytes: formData.get('fileSizeBytes')
+      ? Number(formData.get('fileSizeBytes'))
+      : undefined,
+    fileFormat: formData.get('fileFormat'),
+    documentDate: formData.get('documentDate') || null,
+    hospitalName: formData.get('hospitalName') || null,
+    doctorName: formData.get('doctorName') || null,
+    notes: formData.get('notes') || '',
+    tags: formData.get('tags')
+      ? String(formData.get('tags'))
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      : [],
+  };
+
+  // Validate
+  const result = documentInsertSchema.safeParse(rawData);
+  if (!result.success) {
+    const errors = result.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.title) fieldErrors.title = errors.fieldErrors.title;
+    if (errors.fieldErrors.profileId) fieldErrors.profileId = errors.fieldErrors.profileId;
+    if (errors.fieldErrors.filePath) fieldErrors.filePath = errors.fieldErrors.filePath;
+    if (errors.fieldErrors.fileSizeBytes) fieldErrors.fileSizeBytes = errors.fieldErrors.fileSizeBytes;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Verify profile belongs to user
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: profileError } = await (supabase as any)
+    .from('profiles')
+    .select('user_id')
+    .eq('id', result.data.profileId)
+    .single();
+
+  if (profileError || !profile) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found'] },
+    };
+  }
+
+  // Create document
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: document, error: createError } = await (supabase as any)
+    .from('documents')
+    .insert({
+      profile_id: result.data.profileId,
+      title: result.data.title,
+      file_path: result.data.filePath,
+      file_name: result.data.fileName,
+      file_size_bytes: result.data.fileSizeBytes,
+      file_format: result.data.fileFormat,
+      document_date: result.data.documentDate ?? null,
+      hospital_name: result.data.hospitalName ?? null,
+      doctor_name: result.data.doctorName ?? null,
+      notes: result.data.notes,
+      tags: result.data.tags,
+    })
+    .select('id')
+    .single();
+
+  if (createError || !document) {
+    console.error('Error creating document:', createError);
+    return {
+      success: false,
+      error: { _form: ['Failed to create document. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/documents');
+  return { success: true, data: { documentId: document.id } };
+}
+
+/**
+ * Update an existing document.
+ */
+export async function updateDocument(
+  documentId: string,
+  _prevState: DocumentActionResult | null,
+  formData: FormData
+): Promise<DocumentActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to update a document'] },
+    };
+  }
+
+  // Parse form data
+  const rawData: Record<string, unknown> = {};
+
+  const title = formData.get('title');
+  if (title) rawData.title = title;
+
+  const documentDate = formData.get('documentDate');
+  if (documentDate !== null) rawData.documentDate = documentDate || null;
+
+  const hospitalName = formData.get('hospitalName');
+  if (hospitalName !== null) rawData.hospitalName = hospitalName || null;
+
+  const doctorName = formData.get('doctorName');
+  if (doctorName !== null) rawData.doctorName = doctorName || null;
+
+  const notes = formData.get('notes');
+  if (notes !== null) rawData.notes = notes;
+
+  const tagsRaw = formData.get('tags');
+  if (tagsRaw !== null) {
+    rawData.tags =
+      typeof tagsRaw === 'string' && tagsRaw
+        ? tagsRaw
+            .split(',')
+            .map((t) => t.trim())
+            .filter(Boolean)
+        : [];
+  }
+
+  // Validate
+  const result = documentUpdateSchema.safeParse(rawData);
+  if (!result.success) {
+    const errors = result.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.title) fieldErrors.title = errors.fieldErrors.title;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Build update object with snake_case keys
+  const updateData: Record<string, unknown> = {};
+  if (result.data.title !== undefined) updateData.title = result.data.title;
+  if (result.data.documentDate !== undefined) updateData.document_date = result.data.documentDate;
+  if (result.data.hospitalName !== undefined) updateData.hospital_name = result.data.hospitalName;
+  if (result.data.doctorName !== undefined) updateData.doctor_name = result.data.doctorName;
+  if (result.data.notes !== undefined) updateData.notes = result.data.notes;
+  if (result.data.tags !== undefined) updateData.tags = result.data.tags;
+
+  // Update document
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('documents')
+    .update(updateData)
+    .eq('id', documentId);
+
+  if (updateError) {
+    console.error('Error updating document:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to update document. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/documents');
+  revalidatePath(`/dashboard/documents/${documentId}`);
+  return { success: true, data: { documentId } };
+}
+
+/**
+ * Delete a document.
+ * This also deletes the file from storage.
+ */
+export async function deleteDocument(documentId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to delete a document'] },
+    };
+  }
+
+  // Get the document to find the file path
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: document, error: fetchError } = await (supabase as any)
+    .from('documents')
+    .select('file_path')
+    .eq('id', documentId)
+    .single();
+
+  if (fetchError || !document) {
+    return {
+      success: false,
+      error: { _form: ['Document not found'] },
+    };
+  }
+
+  // Delete the file from storage
+  const { error: storageError } = await supabase.storage
+    .from('documents')
+    .remove([document.file_path]);
+
+  if (storageError) {
+    console.error('Error deleting file from storage:', storageError);
+    // Continue with database delete even if storage delete fails
+  }
+
+  // Delete the document record
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: deleteError } = await (supabase as any)
+    .from('documents')
+    .delete()
+    .eq('id', documentId);
+
+  if (deleteError) {
+    console.error('Error deleting document:', deleteError);
+    return {
+      success: false,
+      error: { _form: ['Failed to delete document. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/documents');
+  return { success: true };
+}

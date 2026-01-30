@@ -102,12 +102,13 @@
 
 ### Implementation for User Story 3
 
-- [ ] T027 [P] [US3] Create getDocuments query in apps/web/lib/queries/documents.ts
-- [ ] T028 [P] [US3] Create getDocument query in apps/web/lib/queries/documents.ts
-- [ ] T029 [P] [US3] Create getDocumentStats query in apps/web/lib/queries/documents.ts
-- [ ] T030 [P] [US3] Create createDocument action in apps/web/lib/actions/documents.ts
-- [ ] T031 [P] [US3] Create updateDocument action in apps/web/lib/actions/documents.ts
-- [ ] T032 [P] [US3] Create deleteDocument action in apps/web/lib/actions/documents.ts
+- [x] T027 [P] [US3] Create getDocuments query in apps/web/lib/queries/documents.ts
+- [x] T028 [P] [US3] Create getDocument query in apps/web/lib/queries/documents.ts
+- [x] T029 [P] [US3] Create getDocumentStats query in apps/web/lib/queries/documents.ts
+- [x] T029b [P] [US3] Create getDocumentSignedUrl query in apps/web/lib/queries/documents.ts (added)
+- [x] T030 [P] [US3] Create createDocument action in apps/web/lib/actions/documents.ts
+- [x] T031 [P] [US3] Create updateDocument action in apps/web/lib/actions/documents.ts
+- [x] T032 [P] [US3] Create deleteDocument action in apps/web/lib/actions/documents.ts
 - [ ] T033 [US3] Create useUpload hook for direct storage upload in apps/web/hooks/use-upload.ts
 - [ ] T034 [US3] Create document-upload component with drag/drop and progress in apps/web/components/document-upload.tsx
 - [ ] T035 [US3] Create document-viewer component for PDF/image display in apps/web/components/document-viewer.tsx
@@ -126,12 +127,14 @@
 
 ### Implementation for User Story 4
 
-- [ ] T038 [P] [US4] Create getImagingStudies query in apps/web/lib/queries/imaging.ts
-- [ ] T039 [P] [US4] Create getImagingStudy query (with series/instances) in apps/web/lib/queries/imaging.ts
-- [ ] T040 [P] [US4] Create getImagingStats query in apps/web/lib/queries/imaging.ts
-- [ ] T041 [P] [US4] Create createImagingStudy action in apps/web/lib/actions/imaging.ts
-- [ ] T042 [P] [US4] Create uploadImagingInstance action in apps/web/lib/actions/imaging.ts
-- [ ] T043 [P] [US4] Create deleteImagingStudy action in apps/web/lib/actions/imaging.ts
+- [x] T038 [P] [US4] Create getImagingStudies query in apps/web/lib/queries/imaging.ts
+- [x] T039 [P] [US4] Create getImagingStudy query (with series/instances) in apps/web/lib/queries/imaging.ts
+- [x] T040 [P] [US4] Create getImagingStats query in apps/web/lib/queries/imaging.ts
+- [x] T040b [P] [US4] Create getImagingSignedUrl query in apps/web/lib/queries/imaging.ts (added)
+- [x] T041 [P] [US4] Create createImagingStudy action in apps/web/lib/actions/imaging.ts
+- [x] T042 [P] [US4] Create uploadImagingInstance action in apps/web/lib/actions/imaging.ts
+- [x] T043 [P] [US4] Create deleteImagingStudy action in apps/web/lib/actions/imaging.ts
+- [x] T043b [US4] Create updateImagingStudy action in apps/web/lib/actions/imaging.ts (added)
 - [ ] T044 [US4] Create DWV wrapper component in apps/web/components/dwv-component.tsx
 - [ ] T045 [US4] Create dicom-viewer component with controls in apps/web/components/dicom-viewer.tsx
 - [ ] T046 [US4] Create imaging studies list page in apps/web/app/dashboard/imaging/page.tsx
@@ -150,14 +153,14 @@
 
 ### Implementation for User Story 5
 
-- [ ] T049 [P] [US5] Create getMedications query in apps/web/lib/queries/medications.ts
-- [ ] T050 [P] [US5] Create getMedication query in apps/web/lib/queries/medications.ts
-- [ ] T051 [P] [US5] Create getMedicationStats query in apps/web/lib/queries/medications.ts
-- [ ] T052 [P] [US5] Create createMedication action in apps/web/lib/actions/medications.ts
-- [ ] T053 [P] [US5] Create updateMedication action in apps/web/lib/actions/medications.ts
-- [ ] T054 [P] [US5] Create toggleMedicationActive action in apps/web/lib/actions/medications.ts
-- [ ] T055 [P] [US5] Create deleteMedication action in apps/web/lib/actions/medications.ts
-- [ ] T056 [P] [US5] Create uploadMedicationPhoto action in apps/web/lib/actions/medications.ts
+- [x] T049 [P] [US5] Create getMedications query in apps/web/lib/queries/medications.ts
+- [x] T050 [P] [US5] Create getMedication query in apps/web/lib/queries/medications.ts
+- [x] T051 [P] [US5] Create getMedicationStats query in apps/web/lib/queries/medications.ts
+- [x] T052 [P] [US5] Create createMedication action in apps/web/lib/actions/medications.ts
+- [x] T053 [P] [US5] Create updateMedication action in apps/web/lib/actions/medications.ts
+- [x] T054 [P] [US5] Create toggleMedicationActive action in apps/web/lib/actions/medications.ts
+- [x] T055 [P] [US5] Create deleteMedication action in apps/web/lib/actions/medications.ts
+- [x] T056 [P] [US5] Create uploadMedicationPhoto action in apps/web/lib/actions/medications.ts
 - [ ] T057 [US5] Create medication-form component in apps/web/components/medication-form.tsx
 - [ ] T058 [US5] Create medication-card component in apps/web/components/medication-card.tsx
 - [ ] T059 [US5] Create medications page with list in apps/web/app/dashboard/medications/page.tsx
