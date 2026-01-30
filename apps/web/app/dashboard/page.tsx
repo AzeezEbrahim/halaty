@@ -1,26 +1,49 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
-import { SectionCards } from "@/components/section-cards"
-import { SiteHeader } from "@/components/site-header"
+import { redirect } from 'next/navigation';
+import { AppSidebar } from '@/components/app-sidebar';
+import { ChartAreaInteractive } from '@/components/chart-area-interactive';
+import { DataTable } from '@/components/data-table';
+import { SectionCards } from '@/components/section-cards';
+import { SiteHeader } from '@/components/site-header';
 import {
   SidebarInset,
   SidebarProvider,
-} from "@workspace/ui/components/sidebar"
+} from '@workspace/ui/components/sidebar';
+import { getCurrentUser } from '@/lib/queries/user';
 
-import data from "./data.json"
+import data from './data.json';
 
-export default function Page() {
+export default async function DashboardPage() {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser) {
+    redirect('/login');
+  }
+
+  const { user, activeProfile } = currentUser;
+
+  // Build user data for sidebar
+  const profileName = activeProfile
+    ? `${activeProfile.first_name}${activeProfile.last_name ? ` ${activeProfile.last_name}` : ''}`.trim()
+    : null;
+
+  const emailUsername = user.email.split('@')[0] ?? 'User';
+
+  const sidebarUser = {
+    name: profileName || emailUsername,
+    email: user.email,
+    avatar: activeProfile?.avatar_url ?? '',
+  };
+
   return (
     <SidebarProvider
       style={
         {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
+          '--sidebar-width': 'calc(var(--spacing) * 72)',
+          '--header-height': 'calc(var(--spacing) * 12)',
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" />
+      <AppSidebar variant="inset" user={sidebarUser} />
       <SidebarInset>
         <SiteHeader />
         <div className="flex flex-1 flex-col">
@@ -36,5 +59,5 @@ export default function Page() {
         </div>
       </SidebarInset>
     </SidebarProvider>
-  )
+  );
 }

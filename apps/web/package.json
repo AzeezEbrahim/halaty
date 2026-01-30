@@ -18,6 +18,8 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@tabler/icons-react": "^3.36.1",
     "@tanstack/react-table": "^8.21.3",
+    "@workspace/supabase": "workspace:*",
+    "@workspace/types": "workspace:*",
     "@workspace/ui": "workspace:*",
     "dwv": "^0.35.1",
     "lucide-react": "^0.475.0",

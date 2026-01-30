@@ -20,7 +20,7 @@ interface CookieToSet {
 }
 
 // Types for Next.js request/response - lightweight definitions
-interface NextRequestLike {
+export interface NextRequestLike {
   nextUrl: URL;
   cookies: {
     getAll(): Array<{ name: string; value: string }>;
@@ -28,7 +28,7 @@ interface NextRequestLike {
   };
 }
 
-interface NextResponseLike {
+export interface NextResponseLike {
   cookies: {
     set(name: string, value: string, options?: CookieOptions): void;
   };

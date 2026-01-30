@@ -56,14 +56,14 @@
 
 ### Implementation for User Story 1
 
-- [ ] T007 [P] [US1] Create signUp server action in apps/web/lib/actions/auth.ts
-- [ ] T008 [P] [US1] Create signIn server action in apps/web/lib/actions/auth.ts
-- [ ] T009 [P] [US1] Create signOut server action in apps/web/lib/actions/auth.ts
-- [ ] T010 [US1] Connect signup-form.tsx to signUp action in apps/web/components/signup-form.tsx
-- [ ] T011 [US1] Connect login-form.tsx to signIn action in apps/web/components/login-form.tsx
-- [ ] T012 [US1] Add logout button with signOut action to dashboard layout or header
-- [ ] T013 [US1] Create getCurrentUser query in apps/web/lib/queries/user.ts
-- [ ] T014 [US1] Update dashboard page to fetch and display real user data in apps/web/app/dashboard/page.tsx
+- [x] T007 [P] [US1] Create signUp server action in apps/web/lib/actions/auth.ts
+- [x] T008 [P] [US1] Create signIn server action in apps/web/lib/actions/auth.ts
+- [x] T009 [P] [US1] Create signOut server action in apps/web/lib/actions/auth.ts
+- [x] T010 [US1] Connect signup-form.tsx to signUp action in apps/web/components/signup-form.tsx
+- [x] T011 [US1] Connect login-form.tsx to signIn action in apps/web/components/login-form.tsx
+- [x] T012 [US1] Add logout button with signOut action to dashboard layout or header
+- [x] T013 [US1] Create getCurrentUser query in apps/web/lib/queries/user.ts
+- [x] T014 [US1] Update dashboard page to fetch and display real user data in apps/web/app/dashboard/page.tsx
 
 **Checkpoint**: User Story 1 complete - users can create accounts, log in, see their dashboard, and log out
 

@@ -1,6 +1,7 @@
-import { GalleryVerticalEnd } from "lucide-react"
+import { Suspense } from 'react';
+import { GalleryVerticalEnd } from 'lucide-react';
 
-import { LoginForm } from "@/components/login-form"
+import { LoginForm } from '@/components/login-form';
 
 export default function LoginPage() {
   return (
@@ -10,10 +11,12 @@ export default function LoginPage() {
           <div className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
             <GalleryVerticalEnd className="size-4" />
           </div>
-          Acme Inc.
+          Halaty
         </a>
-        <LoginForm />
+        <Suspense fallback={<div className="animate-pulse">Loading...</div>}>
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
-  )
+  );
 }
