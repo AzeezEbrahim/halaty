@@ -1,0 +1,451 @@
+'use server';
+
+/**
+ * Profile Actions
+ *
+ * Server actions for managing user profiles.
+ */
+
+import { createServerClient } from '@workspace/supabase/server';
+import { profileInsertSchema, profileUpdateSchema } from '@workspace/types/schemas';
+import { revalidatePath } from 'next/cache';
+import type { ActionResult } from '@workspace/types/schemas';
+
+type ProfileActionResult = ActionResult<{ profileId: string }>;
+
+/**
+ * Create a new profile (family member).
+ */
+export async function createProfile(
+  _prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to create a profile'] },
+    };
+  }
+
+  // Get internal user id
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: userResult, error: userError } = await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+
+  if (userError || !userResult) {
+    return {
+      success: false,
+      error: { _form: ['User not found'] },
+    };
+  }
+
+  const userId = userResult.id as string;
+
+  // Check profile limit
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: canAddProfile } = await (supabase.rpc as any)('check_profile_limit', {
+    user_uuid: userId,
+  });
+
+  if (!canAddProfile) {
+    return {
+      success: false,
+      error: { _form: ['You have reached your profile limit. Please upgrade to add more profiles.'] },
+    };
+  }
+
+  // Parse form data
+  const rawData = {
+    userId: userId,
+    profileType: formData.get('profileType') ?? 'dependent',
+    relationship: formData.get('relationship') ?? 'other',
+    firstName: formData.get('firstName'),
+    lastName: formData.get('lastName') ?? '',
+    dateOfBirth: formData.get('dateOfBirth') || null,
+    gender: formData.get('gender') ?? 'prefer_not_to_say',
+    avatarColor: formData.get('avatarColor') || null,
+  };
+
+  // Validate
+  const result = profileInsertSchema.safeParse(rawData);
+  if (!result.success) {
+    const errors = result.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.firstName) fieldErrors.firstName = errors.fieldErrors.firstName;
+    if (errors.fieldErrors.lastName) fieldErrors.lastName = errors.fieldErrors.lastName;
+    if (errors.fieldErrors.dateOfBirth) fieldErrors.dateOfBirth = errors.fieldErrors.dateOfBirth;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Get next display order
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existingProfiles } = await (supabase as any)
+    .from('profiles')
+    .select('display_order')
+    .eq('user_id', userId)
+    .order('display_order', { ascending: false })
+    .limit(1);
+
+  const nextOrder = (existingProfiles?.[0]?.display_order ?? 0) + 1;
+
+  // Create profile
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: createError } = await (supabase as any)
+    .from('profiles')
+    .insert({
+      user_id: result.data.userId,
+      profile_type: result.data.profileType,
+      relationship: result.data.relationship,
+      first_name: result.data.firstName,
+      last_name: result.data.lastName ?? '',
+      date_of_birth: result.data.dateOfBirth ?? null,
+      gender: result.data.gender,
+      avatar_color: result.data.avatarColor ?? null,
+      display_order: nextOrder,
+    })
+    .select('id')
+    .single();
+
+  if (createError || !profile) {
+    console.error('Error creating profile:', createError);
+    return {
+      success: false,
+      error: { _form: ['Failed to create profile. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard');
+  return { success: true, data: { profileId: profile.id } };
+}
+
+/**
+ * Update an existing profile.
+ */
+export async function updateProfile(
+  profileId: string,
+  _prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to update a profile'] },
+    };
+  }
+
+  // Parse form data
+  const rawData: Record<string, unknown> = {};
+
+  const firstName = formData.get('firstName');
+  if (firstName) rawData.firstName = firstName;
+
+  const lastName = formData.get('lastName');
+  if (lastName !== null) rawData.lastName = lastName;
+
+  const dateOfBirth = formData.get('dateOfBirth');
+  if (dateOfBirth !== null) rawData.dateOfBirth = dateOfBirth || null;
+
+  const gender = formData.get('gender');
+  if (gender) rawData.gender = gender;
+
+  const avatarColor = formData.get('avatarColor');
+  if (avatarColor !== null) rawData.avatarColor = avatarColor || null;
+
+  const heightCm = formData.get('heightCm');
+  if (heightCm !== null) rawData.heightCm = heightCm ? Number(heightCm) : null;
+
+  const weightKg = formData.get('weightKg');
+  if (weightKg !== null) rawData.weightKg = weightKg ? Number(weightKg) : null;
+
+  const bloodType = formData.get('bloodType');
+  if (bloodType !== null) rawData.bloodType = bloodType || null;
+
+  const importantNotes = formData.get('importantNotes');
+  if (importantNotes !== null) rawData.importantNotes = importantNotes;
+
+  // Handle arrays (allergies, chronicConditions)
+  const allergiesRaw = formData.get('allergies');
+  if (allergiesRaw !== null) {
+    rawData.allergies = typeof allergiesRaw === 'string' && allergiesRaw
+      ? allergiesRaw.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+  }
+
+  const chronicConditionsRaw = formData.get('chronicConditions');
+  if (chronicConditionsRaw !== null) {
+    rawData.chronicConditions = typeof chronicConditionsRaw === 'string' && chronicConditionsRaw
+      ? chronicConditionsRaw.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+  }
+
+  // Validate
+  const result = profileUpdateSchema.safeParse(rawData);
+  if (!result.success) {
+    const errors = result.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.firstName) fieldErrors.firstName = errors.fieldErrors.firstName;
+    if (errors.fieldErrors.lastName) fieldErrors.lastName = errors.fieldErrors.lastName;
+    if (errors.fieldErrors.dateOfBirth) fieldErrors.dateOfBirth = errors.fieldErrors.dateOfBirth;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Build update object with snake_case keys
+  const updateData: Record<string, unknown> = {};
+  if (result.data.firstName !== undefined) updateData.first_name = result.data.firstName;
+  if (result.data.lastName !== undefined) updateData.last_name = result.data.lastName;
+  if (result.data.dateOfBirth !== undefined) updateData.date_of_birth = result.data.dateOfBirth;
+  if (result.data.gender !== undefined) updateData.gender = result.data.gender;
+  if (result.data.avatarColor !== undefined) updateData.avatar_color = result.data.avatarColor;
+  if (result.data.avatarUrl !== undefined) updateData.avatar_url = result.data.avatarUrl;
+  if (result.data.heightCm !== undefined) updateData.height_cm = result.data.heightCm;
+  if (result.data.weightKg !== undefined) updateData.weight_kg = result.data.weightKg;
+  if (result.data.bloodType !== undefined) updateData.blood_type = result.data.bloodType;
+  if (result.data.allergies !== undefined) updateData.allergies = result.data.allergies;
+  if (result.data.chronicConditions !== undefined) updateData.chronic_conditions = result.data.chronicConditions;
+  if (result.data.importantNotes !== undefined) updateData.important_notes = result.data.importantNotes;
+
+  // Update profile
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('profiles')
+    .update(updateData)
+    .eq('id', profileId);
+
+  if (updateError) {
+    console.error('Error updating profile:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to update profile. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard');
+  return { success: true, data: { profileId } };
+}
+
+/**
+ * Delete a profile.
+ * Cannot delete the owner profile.
+ */
+export async function deleteProfile(profileId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to delete a profile'] },
+    };
+  }
+
+  // Check if this is the owner profile
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: fetchError } = await (supabase as any)
+    .from('profiles')
+    .select('profile_type')
+    .eq('id', profileId)
+    .single();
+
+  if (fetchError || !profile) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found'] },
+    };
+  }
+
+  if (profile.profile_type === 'owner') {
+    return {
+      success: false,
+      error: { _form: ['Cannot delete the owner profile'] },
+    };
+  }
+
+  // Delete the profile
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: deleteError } = await (supabase as any)
+    .from('profiles')
+    .delete()
+    .eq('id', profileId);
+
+  if (deleteError) {
+    console.error('Error deleting profile:', deleteError);
+    return {
+      success: false,
+      error: { _form: ['Failed to delete profile. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard');
+  return { success: true };
+}
+
+/**
+ * Switch the active profile for the current user.
+ */
+export async function switchProfile(profileId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to switch profiles'] },
+    };
+  }
+
+  // Verify profile belongs to user
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: profileError } = await (supabase as any)
+    .from('profiles')
+    .select('user_id')
+    .eq('id', profileId)
+    .single();
+
+  if (profileError || !profile) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found'] },
+    };
+  }
+
+  // Update user's active profile
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('users')
+    .update({ active_profile_id: profileId })
+    .eq('external_auth_id', authUser.id);
+
+  if (updateError) {
+    console.error('Error switching profile:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to switch profile. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard');
+  return { success: true };
+}
+
+/**
+ * Upload avatar for a profile.
+ * Uploads to Supabase storage and updates the profile avatar_url.
+ */
+export async function uploadAvatar(
+  profileId: string,
+  formData: FormData
+): Promise<ActionResult<{ avatarUrl: string }>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to upload an avatar'] },
+    };
+  }
+
+  const file = formData.get('avatar') as File | null;
+  if (!file || file.size === 0) {
+    return {
+      success: false,
+      error: { _form: ['No file provided'] },
+    };
+  }
+
+  // Validate file type
+  const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  if (!validTypes.includes(file.type)) {
+    return {
+      success: false,
+      error: { _form: ['Invalid file type. Please upload a JPEG, PNG, WebP, or GIF image.'] },
+    };
+  }
+
+  // Validate file size (max 5MB)
+  const maxSize = 5 * 1024 * 1024;
+  if (file.size > maxSize) {
+    return {
+      success: false,
+      error: { _form: ['File too large. Maximum size is 5MB.'] },
+    };
+  }
+
+  // Upload to storage
+  const fileExt = file.name.split('.').pop() ?? 'jpg';
+  const fileName = `${authUser.id}/${profileId}/avatar.${fileExt}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('avatars')
+    .upload(fileName, file, {
+      upsert: true,
+      contentType: file.type,
+    });
+
+  if (uploadError) {
+    console.error('Error uploading avatar:', uploadError);
+    return {
+      success: false,
+      error: { _form: ['Failed to upload avatar. Please try again.'] },
+    };
+  }
+
+  // Get public URL
+  const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
+  const avatarUrl = urlData.publicUrl;
+
+  // Update profile
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('profiles')
+    .update({ avatar_url: avatarUrl })
+    .eq('id', profileId);
+
+  if (updateError) {
+    console.error('Error updating profile avatar:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Avatar uploaded but failed to update profile. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard');
+  return { success: true, data: { avatarUrl } };
+}

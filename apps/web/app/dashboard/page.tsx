@@ -3,12 +3,13 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { ChartAreaInteractive } from '@/components/chart-area-interactive';
 import { DataTable } from '@/components/data-table';
 import { SectionCards } from '@/components/section-cards';
-import { SiteHeader } from '@/components/site-header';
+import { DashboardHeader } from '@/components/dashboard-header';
 import {
   SidebarInset,
   SidebarProvider,
 } from '@workspace/ui/components/sidebar';
-import { getCurrentUser } from '@/lib/queries/user';
+import { getCurrentUser, checkProfileLimit } from '@/lib/queries/user';
+import { getProfiles } from '@/lib/queries/profile';
 
 import data from './data.json';
 
@@ -20,6 +21,12 @@ export default async function DashboardPage() {
   }
 
   const { user, activeProfile } = currentUser;
+
+  // Fetch all profiles and check if user can add more
+  const [profiles, canAddProfile] = await Promise.all([
+    getProfiles(user.id),
+    checkProfileLimit(user.id),
+  ]);
 
   // Build user data for sidebar
   const profileName = activeProfile
@@ -45,7 +52,11 @@ export default async function DashboardPage() {
     >
       <AppSidebar variant="inset" user={sidebarUser} />
       <SidebarInset>
-        <SiteHeader />
+        <DashboardHeader
+          profiles={profiles}
+          activeProfile={activeProfile}
+          canAddProfile={canAddProfile}
+        />
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">
             <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">

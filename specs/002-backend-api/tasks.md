@@ -77,18 +77,18 @@
 
 ### Implementation for User Story 2
 
-- [ ] T015 [P] [US2] Create getProfiles query in apps/web/lib/queries/profile.ts
-- [ ] T016 [P] [US2] Create getProfile query in apps/web/lib/queries/profile.ts
-- [ ] T017 [P] [US2] Create getActiveProfile query in apps/web/lib/queries/profile.ts
-- [ ] T018 [P] [US2] Create createProfile action in apps/web/lib/actions/profile.ts
-- [ ] T019 [P] [US2] Create updateProfile action in apps/web/lib/actions/profile.ts
-- [ ] T020 [P] [US2] Create deleteProfile action in apps/web/lib/actions/profile.ts
-- [ ] T021 [P] [US2] Create switchProfile action in apps/web/lib/actions/profile.ts
-- [ ] T022 [P] [US2] Create uploadAvatar action in apps/web/lib/actions/profile.ts
-- [ ] T023 [US2] Create profile switcher component (dropdown/modal) in apps/web/components/profile-switcher.tsx
-- [ ] T024 [US2] Create profile form component for add/edit in apps/web/components/profile-form.tsx
-- [ ] T025 [US2] Add profile management UI to dashboard in apps/web/app/dashboard/page.tsx
-- [ ] T026 [US2] Create checkProfileLimit query in apps/web/lib/queries/user.ts
+- [x] T015 [P] [US2] Create getProfiles query in apps/web/lib/queries/profile.ts
+- [x] T016 [P] [US2] Create getProfile query in apps/web/lib/queries/profile.ts
+- [x] T017 [P] [US2] Create getActiveProfile query in apps/web/lib/queries/profile.ts
+- [x] T018 [P] [US2] Create createProfile action in apps/web/lib/actions/profile.ts
+- [x] T019 [P] [US2] Create updateProfile action in apps/web/lib/actions/profile.ts
+- [x] T020 [P] [US2] Create deleteProfile action in apps/web/lib/actions/profile.ts
+- [x] T021 [P] [US2] Create switchProfile action in apps/web/lib/actions/profile.ts
+- [x] T022 [P] [US2] Create uploadAvatar action in apps/web/lib/actions/profile.ts
+- [x] T023 [US2] Create profile switcher component (dropdown/modal) in apps/web/components/profile-switcher.tsx
+- [x] T024 [US2] Create profile form component for add/edit in apps/web/components/profile-form.tsx
+- [x] T025 [US2] Add profile management UI to dashboard in apps/web/app/dashboard/page.tsx
+- [x] T026 [US2] Create checkProfileLimit query in apps/web/lib/queries/user.ts
 
 **Checkpoint**: User Story 2 complete - users can manage profiles and switch between them
 
