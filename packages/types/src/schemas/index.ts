@@ -87,3 +87,17 @@ export {
   type MedicationToggleActiveInput,
   type MedicationBulkUpdateInput,
 } from './medication.schema.js';
+
+// Auth schemas
+export {
+  signUpSchema,
+  signInSchema,
+  resetPasswordSchema,
+  updatePasswordSchema,
+  type SignUpInput,
+  type SignInInput,
+  type ResetPasswordInput,
+  type UpdatePasswordInput,
+  type ActionError,
+  type ActionResult,
+} from './auth.schema.js';

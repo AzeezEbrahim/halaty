@@ -57,66 +57,83 @@ export const BUCKET_ALLOWED_TYPES = {
 // =============================================================================
 
 /**
- * Generate avatar path for a user.
- * Pattern: {user_id}/avatar.{ext}
+ * IMPORTANT: All path helpers use `authId` which is the Supabase auth.uid().
+ * This is the external_auth_id from the users table, NOT the internal user.id.
+ * Storage RLS policies use auth.uid() for path matching, so all paths must
+ * start with the authenticated user's auth.uid().
  */
-export function getAvatarPath(userId: string, extension: string = 'jpg'): string {
-  return `${userId}/avatar.${extension}`;
+
+/**
+ * Generate avatar path for a user.
+ * Pattern: {authId}/avatar.{ext}
+ *
+ * @param authId - The Supabase auth.uid() (external_auth_id)
+ */
+export function getAvatarPath(authId: string, extension: string = 'jpg'): string {
+  return `${authId}/avatar.${extension}`;
 }
 
 /**
  * Generate document path for a profile.
- * Pattern: {user_id}/{profile_id}/{document_id}.{ext}
+ * Pattern: {authId}/{profileId}/{documentId}.{ext}
+ *
+ * @param authId - The Supabase auth.uid() (external_auth_id)
  */
 export function getDocumentPath(
-  userId: string,
+  authId: string,
   profileId: string,
   documentId: string,
   extension: string = 'pdf'
 ): string {
-  return `${userId}/${profileId}/${documentId}.${extension}`;
+  return `${authId}/${profileId}/${documentId}.${extension}`;
 }
 
 /**
  * Generate imaging path for a study.
- * Pattern: {user_id}/{profile_id}/imaging/{study_id}/{series_id}/{instance_id}.{ext}
+ * Pattern: {authId}/{profileId}/imaging/{studyId}/{seriesId}/{instanceId}.{ext}
+ *
+ * @param authId - The Supabase auth.uid() (external_auth_id)
  */
 export function getImagingPath(
-  userId: string,
+  authId: string,
   profileId: string,
   studyId: string,
   seriesId: string,
   instanceId: string,
   extension: string = 'dcm'
 ): string {
-  return `${userId}/${profileId}/imaging/${studyId}/${seriesId}/${instanceId}.${extension}`;
+  return `${authId}/${profileId}/imaging/${studyId}/${seriesId}/${instanceId}.${extension}`;
 }
 
 /**
  * Generate medication photo path.
- * Pattern: {user_id}/{profile_id}/medications/{medication_id}.{ext}
+ * Pattern: {authId}/{profileId}/medications/{medicationId}.{ext}
+ *
+ * @param authId - The Supabase auth.uid() (external_auth_id)
  */
 export function getMedicationPath(
-  userId: string,
+  authId: string,
   profileId: string,
   medicationId: string,
   extension: string = 'jpg'
 ): string {
-  return `${userId}/${profileId}/medications/${medicationId}.${extension}`;
+  return `${authId}/${profileId}/medications/${medicationId}.${extension}`;
 }
 
 /**
  * Generate thumbnail path.
- * Pattern: {user_id}/{profile_id}/thumbnails/{record_type}/{record_id}.{ext}
+ * Pattern: {authId}/{profileId}/thumbnails/{recordType}/{recordId}.{ext}
+ *
+ * @param authId - The Supabase auth.uid() (external_auth_id)
  */
 export function getThumbnailPath(
-  userId: string,
+  authId: string,
   profileId: string,
   recordType: 'document' | 'imaging' | 'medication',
   recordId: string,
   extension: string = 'jpg'
 ): string {
-  return `${userId}/${profileId}/thumbnails/${recordType}/${recordId}.${extension}`;
+  return `${authId}/${profileId}/thumbnails/${recordType}/${recordId}.${extension}`;
 }
 
 // =============================================================================
