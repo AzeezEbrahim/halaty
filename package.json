@@ -13,7 +13,12 @@
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo clean",
     "lint": "turbo lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:generate": "supabase gen types typescript --local > packages/supabase/src/types/database.ts",
+    "db:status": "supabase status"
   },
   "devDependencies": {
     "@workspace/eslint-config": "workspace:*",

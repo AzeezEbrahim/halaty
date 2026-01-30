@@ -7,9 +7,9 @@
 | PRD | Focus | Scope |
 |-----|-------|-------|
 | **PRD-1** | Foundation & Database | Packages, configs, env files, complete DB schema, migrations |
-| **PRD-2** | Backend API | Supabase Edge Functions, API routes, auth flow, file processing |
-| **PRD-3** | Frontend Core | Pages, components, auth UI, profile switching, RTL/LTR |
-| **PRD-4** | Features & Polish | AI integration, DICOM viewer, sharing, notifications |
+| **PRD-2** (deffered)| Backend API | Supabase Edge Functions, API routes, auth flow, file processing |
+| **PRD-3** (deffered)| Frontend Core | Pages, components, auth UI, profile switching, RTL/LTR |
+| **PRD-4** (deffered)| Features & Polish | AI integration, DICOM viewer, sharing, notifications |
 
 ### Tech Stack
 - **Frontend**: Next.js 16 + React 19 + Tailwind + shadcn/ui
@@ -93,6 +93,29 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
+
+ <!-- halaty git:(develop) supabase status --output=json
+Stopped services: [supabase_imgproxy_halaty supabase_analytics_halaty supabase_vector_halaty supabase_pooler_halaty]
+{
+  "ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0",
+  "API_URL": "http://127.0.0.1:54321",
+  "DB_URL": "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  "FUNCTIONS_URL": "http://127.0.0.1:54321/functions/v1",
+  "GRAPHQL_URL": "http://127.0.0.1:54321/graphql/v1",
+  "INBUCKET_URL": "http://127.0.0.1:54324",
+  "JWT_SECRET": "super-secret-jwt-token-with-at-least-32-characters-long",
+  "MAILPIT_URL": "http://127.0.0.1:54324",
+  "MCP_URL": "http://127.0.0.1:54321/mcp",
+  "PUBLISHABLE_KEY": "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH",
+  "REST_URL": "http://127.0.0.1:54321/rest/v1",
+  "S3_PROTOCOL_ACCESS_KEY_ID": "625729a08b95bf1b7ff351a663f3a23c",
+  "S3_PROTOCOL_ACCESS_KEY_SECRET": "850181e4652dd023b7a98c58ae0d2d34bd487ee0cc3254aed6eda37307425907",
+  "S3_PROTOCOL_REGION": "local",
+  "SECRET_KEY": "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz",
+  "SERVICE_ROLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU",
+  "STORAGE_S3_URL": "http://127.0.0.1:54321/storage/v1/s3",
+  "STUDIO_URL": "http://127.0.0.1:54323"
+} -->
 
 ---
 
@@ -396,12 +419,7 @@ supabase/migrations/supabase-overlay/01001_rls_enable.sql
 # ... all overlay migrations in order
 ```
 
-#### If Migrating Away from Supabase
-1. Export data from Supabase
-2. Apply only `core/` migrations to new provider
-3. Create new overlay for new provider (e.g., `railway-overlay/`, `neon-overlay/`)
-4. Update application auth to new provider
-5. Update file storage to new provider (S3, Cloudflare R2, etc.)
+
 
 ---
 
@@ -448,5 +466,5 @@ supabase/migrations/supabase-overlay/01001_rls_enable.sql
 3. Run `pnpm db:generate` - Types generate to packages/supabase
 4. Verify tables exist in Supabase Studio (localhost:54323)
 5. Verify storage buckets created
-6. Run `pnpm build` - No type errors
+6. Run `turbo build` - No type errors
 7. Test basic Supabase client connection from apps/web

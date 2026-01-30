@@ -1,0 +1,151 @@
+/**
+ * Storage Bucket Configuration
+ *
+ * Defines bucket names, size limits, and path helpers for Supabase Storage.
+ */
+
+// =============================================================================
+// Bucket Names
+// =============================================================================
+
+export const STORAGE_BUCKETS = {
+  /** User profile avatars - max 5MB per file */
+  AVATARS: 'avatars',
+  /** Medical documents (PDFs, reports) - max 50MB per file */
+  DOCUMENTS: 'documents',
+  /** Medical imaging files (DICOM, X-rays) - max 100MB per file */
+  IMAGING: 'imaging',
+  /** Medication photos - max 10MB per file */
+  MEDICATIONS: 'medications',
+  /** Thumbnail previews - max 1MB per file */
+  THUMBNAILS: 'thumbnails',
+} as const;
+
+export type StorageBucket = (typeof STORAGE_BUCKETS)[keyof typeof STORAGE_BUCKETS];
+
+// =============================================================================
+// Size Limits (in bytes)
+// =============================================================================
+
+export const BUCKET_SIZE_LIMITS = {
+  [STORAGE_BUCKETS.AVATARS]: 5 * 1024 * 1024, // 5MB
+  [STORAGE_BUCKETS.DOCUMENTS]: 50 * 1024 * 1024, // 50MB
+  [STORAGE_BUCKETS.IMAGING]: 100 * 1024 * 1024, // 100MB
+  [STORAGE_BUCKETS.MEDICATIONS]: 10 * 1024 * 1024, // 10MB
+  [STORAGE_BUCKETS.THUMBNAILS]: 1 * 1024 * 1024, // 1MB
+} as const;
+
+// =============================================================================
+// Allowed MIME Types
+// =============================================================================
+
+export const BUCKET_ALLOWED_TYPES = {
+  [STORAGE_BUCKETS.AVATARS]: ['image/jpeg', 'image/png', 'image/webp'],
+  [STORAGE_BUCKETS.DOCUMENTS]: ['application/pdf', 'image/jpeg', 'image/png'],
+  [STORAGE_BUCKETS.IMAGING]: [
+    'application/dicom',
+    'application/octet-stream', // DICOM files sometimes use this
+    'image/jpeg',
+    'image/png',
+  ],
+  [STORAGE_BUCKETS.MEDICATIONS]: ['image/jpeg', 'image/png', 'image/webp'],
+  [STORAGE_BUCKETS.THUMBNAILS]: ['image/jpeg', 'image/png', 'image/webp'],
+} as const;
+
+// =============================================================================
+// Path Helpers
+// =============================================================================
+
+/**
+ * Generate avatar path for a user.
+ * Pattern: {user_id}/avatar.{ext}
+ */
+export function getAvatarPath(userId: string, extension: string = 'jpg'): string {
+  return `${userId}/avatar.${extension}`;
+}
+
+/**
+ * Generate document path for a profile.
+ * Pattern: {user_id}/{profile_id}/{document_id}.{ext}
+ */
+export function getDocumentPath(
+  userId: string,
+  profileId: string,
+  documentId: string,
+  extension: string = 'pdf'
+): string {
+  return `${userId}/${profileId}/${documentId}.${extension}`;
+}
+
+/**
+ * Generate imaging path for a study.
+ * Pattern: {user_id}/{profile_id}/imaging/{study_id}/{series_id}/{instance_id}.{ext}
+ */
+export function getImagingPath(
+  userId: string,
+  profileId: string,
+  studyId: string,
+  seriesId: string,
+  instanceId: string,
+  extension: string = 'dcm'
+): string {
+  return `${userId}/${profileId}/imaging/${studyId}/${seriesId}/${instanceId}.${extension}`;
+}
+
+/**
+ * Generate medication photo path.
+ * Pattern: {user_id}/{profile_id}/medications/{medication_id}.{ext}
+ */
+export function getMedicationPath(
+  userId: string,
+  profileId: string,
+  medicationId: string,
+  extension: string = 'jpg'
+): string {
+  return `${userId}/${profileId}/medications/${medicationId}.${extension}`;
+}
+
+/**
+ * Generate thumbnail path.
+ * Pattern: {user_id}/{profile_id}/thumbnails/{record_type}/{record_id}.{ext}
+ */
+export function getThumbnailPath(
+  userId: string,
+  profileId: string,
+  recordType: 'document' | 'imaging' | 'medication',
+  recordId: string,
+  extension: string = 'jpg'
+): string {
+  return `${userId}/${profileId}/thumbnails/${recordType}/${recordId}.${extension}`;
+}
+
+// =============================================================================
+// Validation Helpers
+// =============================================================================
+
+/**
+ * Validate file size for a bucket.
+ */
+export function validateFileSize(bucket: StorageBucket, sizeBytes: number): boolean {
+  const limit = BUCKET_SIZE_LIMITS[bucket];
+  return sizeBytes <= limit;
+}
+
+/**
+ * Validate MIME type for a bucket.
+ */
+export function validateMimeType(bucket: StorageBucket, mimeType: string): boolean {
+  const allowedTypes = BUCKET_ALLOWED_TYPES[bucket] as readonly string[];
+  return allowedTypes.includes(mimeType);
+}
+
+/**
+ * Get human-readable size limit for a bucket.
+ */
+export function getHumanReadableLimit(bucket: StorageBucket): string {
+  const bytes = BUCKET_SIZE_LIMITS[bucket];
+  if (bytes >= 1024 * 1024) {
+    return `${bytes / (1024 * 1024)}MB`;
+  }
+  return `${bytes / 1024}KB`;
+}

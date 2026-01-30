@@ -1,0 +1,89 @@
+/**
+ * @workspace/types/schemas
+ *
+ * Zod validation schemas for all domain types.
+ *
+ * Usage:
+ * ```ts
+ * import { userInsertSchema, profileUpdateSchema } from '@workspace/types/schemas';
+ *
+ * // Validate input
+ * const result = profileUpdateSchema.safeParse(input);
+ * if (!result.success) {
+ *   console.error(result.error.flatten());
+ * }
+ *
+ * // Type inference
+ * import type { ProfileUpdateInput } from '@workspace/types/schemas';
+ * ```
+ */
+
+// User schemas
+export {
+  userStatusSchema,
+  appLanguageSchema,
+  appThemeSchema,
+  userInsertSchema,
+  userPreferencesSchema,
+  userUpdateSchema,
+  userStatusChangeSchema,
+  type UserInsertInput,
+  type UserPreferencesInput,
+  type UserUpdateInput,
+  type UserStatusChangeInput,
+} from './user.schema.js';
+
+// Profile schemas
+export {
+  profileTypeSchema,
+  genderSchema,
+  relationshipSchema,
+  bloodTypeSchema,
+  avatarColorSchema,
+  profileInsertSchema,
+  profileUpdateSchema,
+  profileMedicalInfoSchema,
+  profileReorderSchema,
+  type ProfileInsertInput,
+  type ProfileUpdateInput,
+  type ProfileMedicalInfoInput,
+  type ProfileReorderInput,
+} from './profile.schema.js';
+
+// Records schemas (documents, imaging, lab results, vital signs)
+export {
+  recordTypeSchema,
+  documentFormatSchema,
+  imagingModalitySchema,
+  processingStatusSchema,
+  vitalTypeSchema,
+  documentInsertSchema,
+  documentUpdateSchema,
+  imagingStudyInsertSchema,
+  imagingStudyUpdateSchema,
+  labResultInsertSchema,
+  labResultUpdateSchema,
+  vitalSignInsertSchema,
+  vitalSignUpdateSchema,
+  type DocumentInsertInput,
+  type DocumentUpdateInput,
+  type ImagingStudyInsertInput,
+  type ImagingStudyUpdateInput,
+  type LabResultInsertInput,
+  type LabResultUpdateInput,
+  type VitalSignInsertInput,
+  type VitalSignUpdateInput,
+} from './records.schema.js';
+
+// Medication schemas
+export {
+  medicationInsertSchema,
+  medicationUpdateSchema,
+  medicationToggleActiveSchema,
+  medicationBulkUpdateSchema,
+  medicationDateRangeSchema,
+  type MedicationInsertInput,
+  type MedicationUpdateInput,
+  type MedicationToggleActiveInput,
+  type MedicationBulkUpdateInput,
+} from './medication.schema.js';
