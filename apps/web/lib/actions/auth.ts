@@ -13,6 +13,8 @@ import {
   signInSchema,
   resetPasswordSchema,
   updatePasswordSchema,
+  verifyOtpSchema,
+  resendOtpSchema,
   type ActionResult,
 } from '@workspace/types/schemas';
 import { redirect } from 'next/navigation';
@@ -65,7 +67,8 @@ export async function signUp(
     };
   }
 
-  redirect('/login?message=check-email');
+  // Redirect to OTP verification page
+  redirect(`/otp?email=${encodeURIComponent(parsed.data.email)}`);
 }
 
 /**
@@ -210,4 +213,92 @@ export async function updatePassword(
   }
 
   redirect('/login?message=password-updated');
+}
+
+/**
+ * Verify OTP code sent to user's email.
+ *
+ * Flow:
+ * 1. Validate input with verifyOtpSchema
+ * 2. Call Supabase auth.verifyOtp()
+ * 3. On success, redirect to /dashboard
+ * 4. On error, return field-level errors
+ */
+export async function verifyOtp(
+  _prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const rawData = {
+    email: formData.get('email'),
+    token: formData.get('token'),
+  };
+
+  const parsed = verifyOtpSchema.safeParse(rawData);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  const supabase = await createServerClient();
+
+  const { error } = await supabase.auth.verifyOtp({
+    email: parsed.data.email,
+    token: parsed.data.token,
+    type: 'signup',
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: { _form: [error.message] },
+    };
+  }
+
+  revalidatePath('/', 'layout');
+  redirect('/dashboard');
+}
+
+/**
+ * Resend OTP verification email.
+ *
+ * Flow:
+ * 1. Validate email with resendOtpSchema
+ * 2. Call Supabase auth.resend()
+ * 3. Return success or error
+ */
+export async function resendOtp(
+  _prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const rawData = {
+    email: formData.get('email'),
+  };
+
+  const parsed = resendOtpSchema.safeParse(rawData);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  const supabase = await createServerClient();
+
+  const { error } = await supabase.auth.resend({
+    email: parsed.data.email,
+    type: 'signup',
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: { _form: [error.message] },
+    };
+  }
+
+  return { success: true };
 }

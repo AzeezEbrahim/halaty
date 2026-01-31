@@ -17,6 +17,7 @@ export interface ImagingFilters {
   dateFrom?: string;
   dateTo?: string;
   search?: string;
+  limit?: number;
 }
 
 /**
@@ -54,6 +55,10 @@ export async function getImagingStudies(
     query = query.or(
       `title.ilike.%${filters.search}%,body_part.ilike.%${filters.search}%`
     );
+  }
+
+  if (filters?.limit) {
+    query = query.limit(filters.limit);
   }
 
   const { data, error } = await query;

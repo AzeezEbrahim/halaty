@@ -326,6 +326,23 @@ export async function switchProfile(profileId: string): Promise<ActionResult<voi
     };
   }
 
+  // Get internal user id
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: userResult, error: userError } = await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+
+  if (userError || !userResult) {
+    return {
+      success: false,
+      error: { _form: ['User not found'] },
+    };
+  }
+
+  const userId = userResult.id as string;
+
   // Verify profile belongs to user
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: profile, error: profileError } = await (supabase as any)
@@ -341,12 +358,20 @@ export async function switchProfile(profileId: string): Promise<ActionResult<voi
     };
   }
 
+  // Verify the profile belongs to the current user
+  if (profile.user_id !== userId) {
+    return {
+      success: false,
+      error: { _form: ['You do not have permission to switch to this profile'] },
+    };
+  }
+
   // Update user's active profile
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: updateError } = await (supabase as any)
     .from('users')
     .update({ active_profile_id: profileId })
-    .eq('external_auth_id', authUser.id);
+    .eq('id', userId);
 
   if (updateError) {
     console.error('Error switching profile:', updateError);

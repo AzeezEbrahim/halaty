@@ -7,8 +7,8 @@ import { createAuthMiddleware } from '@workspace/supabase/middleware';
  * unauthenticated users to the login page.
  */
 export default createAuthMiddleware({
-  protectedRoutes: ['/dashboard', '/settings'],
-  publicRoutes: ['/', '/login', '/signup', '/s', '/auth'],
+  protectedRoutes: ['/dashboard'],
+  publicRoutes: ['/', '/login', '/signup', '/otp', '/forgot-password', '/reset-password', '/s', '/auth'],
   loginRoute: '/login',
 });
 

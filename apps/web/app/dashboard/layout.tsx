@@ -1,0 +1,68 @@
+import { redirect } from "next/navigation";
+import { AppSidebar } from "@/components/app-sidebar";
+import { DashboardHeader } from "@/components/dashboard-header";
+import { BreadcrumbNav } from "@/components/breadcrumb-nav";
+import {
+  SidebarInset,
+  SidebarProvider,
+} from "@workspace/ui/components/sidebar";
+import { getCurrentUser, checkProfileLimit } from "@/lib/queries/user";
+import { getProfiles } from "@/lib/queries/profile";
+import { getUserSubscription } from "@/lib/queries/subscription";
+
+export default async function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser) {
+    redirect("/login");
+  }
+
+  const { user, activeProfile } = currentUser;
+
+  // Fetch all profiles, check if user can add more, and get subscription
+  const [profiles, canAddProfile, subscription] = await Promise.all([
+    getProfiles(user.id),
+    checkProfileLimit(user.id),
+    getUserSubscription(user.id),
+  ]);
+
+  // Build user data for sidebar
+  const profileName = activeProfile
+    ? `${activeProfile.first_name}${activeProfile.last_name ? ` ${activeProfile.last_name}` : ""}`.trim()
+    : null;
+
+  const emailUsername = user.email.split("@")[0] ?? "User";
+
+  const sidebarUser = {
+    name: profileName || emailUsername,
+    email: user.email,
+    avatar: activeProfile?.avatar_url ?? "",
+    plan: subscription?.tier ?? 'free',
+  };
+
+  return (
+    <SidebarProvider
+      style={
+        {
+          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--header-height": "calc(var(--spacing) * 12)",
+        } as React.CSSProperties
+      }
+    >
+      <AppSidebar variant="inset" user={sidebarUser} />
+      <SidebarInset>
+        <DashboardHeader
+          profiles={profiles}
+          activeProfile={activeProfile}
+          canAddProfile={canAddProfile}
+        />
+        <BreadcrumbNav />
+        <main className="flex flex-1 flex-col">{children}</main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

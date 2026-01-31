@@ -1,0 +1,229 @@
+"use client";
+
+import * as React from "react";
+import { toast } from "sonner";
+import { IconCamera, IconUpload, IconX, IconPhoto } from "@tabler/icons-react";
+import { Button } from "@workspace/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog";
+import { cn } from "@workspace/ui/lib/utils";
+import { uploadMedicationPhoto } from "@/lib/actions/medications";
+import type { Medication } from "@/lib/queries/medications";
+
+interface MedicationPhotoUploadProps {
+  medication: Medication | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function MedicationPhotoUpload({
+  medication,
+  open,
+  onOpenChange,
+}: MedicationPhotoUploadProps) {
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
+  const [isUploading, setIsUploading] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Reset state when dialog closes
+  React.useEffect(() => {
+    if (!open) {
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setIsDragging(false);
+    }
+  }, [open]);
+
+  // Handle file selection
+  const handleFileSelect = (file: File) => {
+    // Validate file type
+    const validTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!validTypes.includes(file.type)) {
+      toast.error("Please select a JPEG, PNG, or WebP image");
+      return;
+    }
+
+    // Validate file size (max 10MB)
+    const maxSize = 10 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast.error("File too large. Maximum size is 10MB");
+      return;
+    }
+
+    setSelectedFile(file);
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setPreviewUrl(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!medication || !selectedFile) return;
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("photo", selectedFile);
+
+      const result = await uploadMedicationPhoto(medication.id, formData);
+      if (result.success) {
+        toast.success("Photo uploaded successfully");
+        onOpenChange(false);
+      } else {
+        toast.error(result.error?._form?.[0] ?? "Failed to upload photo");
+      }
+    } catch {
+      toast.error("An error occurred while uploading");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleClearFile = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  if (!medication) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {medication.photo_path ? "Update" : "Add"} Photo
+          </DialogTitle>
+          <DialogDescription>
+            Upload a photo of {medication.name} to help with identification.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Drop Zone / Preview */}
+          {previewUrl ? (
+            <div className="relative">
+              <img
+                src={previewUrl}
+                alt="Preview"
+                className="w-full h-48 object-cover rounded-lg"
+              />
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                className="absolute top-2 right-2 h-8 w-8"
+                onClick={handleClearFile}
+              >
+                <IconX className="h-4 w-4" />
+                <span className="sr-only">Remove photo</span>
+              </Button>
+            </div>
+          ) : (
+            <div
+              className={cn(
+                "flex flex-col items-center justify-center gap-4 p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors",
+                isDragging
+                  ? "border-primary bg-primary/5"
+                  : "border-muted-foreground/25 hover:border-primary/50"
+              )}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                <IconPhoto className="h-8 w-8 text-muted-foreground" />
+              </div>
+              <div className="text-center">
+                <p className="text-sm font-medium">
+                  Drop an image here, or click to select
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  JPEG, PNG, or WebP up to 10MB
+                </p>
+              </div>
+            </div>
+          )}
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleInputChange}
+            className="hidden"
+          />
+
+          {/* Current photo info */}
+          {medication.photo_path && !previewUrl && (
+            <p className="text-sm text-muted-foreground text-center">
+              This medication already has a photo. Uploading a new one will replace it.
+            </p>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleUpload}
+            disabled={!selectedFile || isUploading}
+          >
+            {isUploading ? (
+              <>
+                <IconUpload className="mr-2 h-4 w-4 animate-pulse" />
+                Uploading...
+              </>
+            ) : (
+              <>
+                <IconCamera className="mr-2 h-4 w-4" />
+                Upload Photo
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

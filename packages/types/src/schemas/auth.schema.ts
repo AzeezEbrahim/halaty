@@ -62,6 +62,27 @@ export const updatePasswordSchema = z
 export type UpdatePasswordInput = z.infer<typeof updatePasswordSchema>;
 
 // =============================================================================
+// Verify OTP Schema
+// =============================================================================
+
+export const verifyOtpSchema = z.object({
+  email: z.string().email('Valid email required'),
+  token: z.string().length(6, 'OTP must be 6 digits'),
+});
+
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+// =============================================================================
+// Resend OTP Schema
+// =============================================================================
+
+export const resendOtpSchema = z.object({
+  email: z.string().email('Valid email required'),
+});
+
+export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
+
+// =============================================================================
 // Action Result Types
 // =============================================================================
 

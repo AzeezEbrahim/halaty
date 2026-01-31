@@ -5,13 +5,15 @@ import {
   IconCheck,
   IconChevronDown,
   IconPlus,
-  IconUser,
   IconUsers,
 } from '@tabler/icons-react';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarBadge,
 } from '@workspace/ui/components/avatar';
 import {
   DropdownMenu,
@@ -24,6 +26,7 @@ import {
 import { Button } from '@workspace/ui/components/button';
 import { switchProfile } from '@/lib/actions/profile';
 import type { Profile } from '@/lib/queries/profile';
+import { getAvatarUrl, getInitials as getInitialsUtil } from '@/lib/utils/avatar';
 
 interface ProfileSwitcherProps {
   profiles: Profile[];
@@ -49,9 +52,11 @@ export function ProfileSwitcher({
   };
 
   const getInitials = (profile: Profile) => {
-    const first = profile.first_name?.[0] ?? '';
-    const last = profile.last_name?.[0] ?? '';
-    return (first + last).toUpperCase() || 'P';
+    return getInitialsUtil(profile.first_name, profile.last_name) || 'P';
+  };
+
+  const getProfileAvatar = (profile: Profile) => {
+    return getAvatarUrl(profile.avatar_url, profile.id);
   };
 
   const getProfileName = (profile: Profile) => {
@@ -81,22 +86,29 @@ export function ProfileSwitcher({
           className="flex h-auto items-center gap-2 px-3 py-2"
           disabled={isPending}
         >
-          <Avatar className="h-6 w-6">
-            {activeProfile?.avatar_url ? (
-              <AvatarImage
-                src={activeProfile.avatar_url}
-                alt={getProfileName(activeProfile)}
-              />
-            ) : null}
-            <AvatarFallback
-              className="text-xs"
-              style={{
-                backgroundColor: activeProfile?.avatar_color ?? undefined,
-              }}
-            >
-              {activeProfile ? getInitials(activeProfile) : <IconUser className="h-3 w-3" />}
-            </AvatarFallback>
-          </Avatar>
+          {/* Avatar Group - Show all profiles with active one prominent */}
+          <AvatarGroup>
+            {profiles.slice(0, 3).map((profile) => (
+              <Avatar
+                key={profile.id}
+                size="sm"
+                className={
+                  profile.id === activeProfile?.id ? 'ring-primary z-10' : 'opacity-60'
+                }
+              >
+                <AvatarImage src={getProfileAvatar(profile)} alt={getProfileName(profile)} />
+                <AvatarFallback>
+                  {getInitials(profile)}
+                </AvatarFallback>
+                {profile.id === activeProfile?.id && (
+                  <AvatarBadge className="bg-green-600 dark:bg-green-800" />
+                )}
+              </Avatar>
+            ))}
+            {profiles.length > 3 && (
+              <AvatarGroupCount>+{profiles.length - 3}</AvatarGroupCount>
+            )}
+          </AvatarGroup>
           <div className="flex flex-col items-start text-left">
             <span className="text-sm font-medium">
               {activeProfile ? getProfileName(activeProfile) : 'Select Profile'}
@@ -123,16 +135,14 @@ export function ProfileSwitcher({
             disabled={isPending}
             className="flex items-center gap-2"
           >
-            <Avatar className="h-6 w-6">
-              {profile.avatar_url ? (
-                <AvatarImage src={profile.avatar_url} alt={getProfileName(profile)} />
-              ) : null}
-              <AvatarFallback
-                className="text-xs"
-                style={{ backgroundColor: profile.avatar_color ?? undefined }}
-              >
+            <Avatar size="sm">
+              <AvatarImage src={getProfileAvatar(profile)} alt={getProfileName(profile)} />
+              <AvatarFallback>
                 {getInitials(profile)}
               </AvatarFallback>
+              {profile.id === activeProfile?.id && (
+                <AvatarBadge className="bg-green-600 dark:bg-green-800" />
+              )}
             </Avatar>
             <div className="flex flex-1 flex-col">
               <span className="text-sm">{getProfileName(profile)}</span>

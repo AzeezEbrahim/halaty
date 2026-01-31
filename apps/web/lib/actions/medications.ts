@@ -51,6 +51,8 @@ export async function createMedication(
     endDate: formData.get('endDate') || null,
     isActive: formData.get('isActive') !== 'false',
     photoPath: formData.get('photoPath') || null,
+    prescriptionDocumentId: formData.get('prescriptionDocumentId') || null,
+    relatedImagingId: formData.get('relatedImagingId') || null,
   };
 
   // Validate
@@ -98,6 +100,8 @@ export async function createMedication(
       end_date: result.data.endDate ?? null,
       is_active: result.data.isActive ?? true,
       photo_path: result.data.photoPath ?? null,
+      prescription_document_id: rawData.prescriptionDocumentId ?? null,
+      related_imaging_id: rawData.relatedImagingId ?? null,
     })
     .select('id')
     .single();
@@ -166,6 +170,12 @@ export async function updateMedication(
   const photoPath = formData.get('photoPath');
   if (photoPath !== null) rawData.photoPath = photoPath || null;
 
+  const prescriptionDocumentId = formData.get('prescriptionDocumentId');
+  if (prescriptionDocumentId !== null) rawData.prescriptionDocumentId = prescriptionDocumentId || null;
+
+  const relatedImagingId = formData.get('relatedImagingId');
+  if (relatedImagingId !== null) rawData.relatedImagingId = relatedImagingId || null;
+
   // Validate
   const result = medicationUpdateSchema.safeParse(rawData);
   if (!result.success) {
@@ -190,6 +200,8 @@ export async function updateMedication(
   if (result.data.startDate !== undefined) updateData.start_date = result.data.startDate;
   if (result.data.endDate !== undefined) updateData.end_date = result.data.endDate;
   if (result.data.photoPath !== undefined) updateData.photo_path = result.data.photoPath;
+  if (rawData.prescriptionDocumentId !== undefined) updateData.prescription_document_id = rawData.prescriptionDocumentId;
+  if (rawData.relatedImagingId !== undefined) updateData.related_imaging_id = rawData.relatedImagingId;
 
   // Update medication
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

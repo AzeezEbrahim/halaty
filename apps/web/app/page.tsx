@@ -1,12 +1,976 @@
-import { Button } from "@workspace/ui/components/button"
+"use client"
 
-export default function Page() {
+import { useEffect, useRef, useState, useCallback } from "react"
+import Link from "next/link"
+import { motion, useScroll, useSpring, useInView, useMotionValue } from "framer-motion"
+import { Button } from "@workspace/ui/components/button"
+import {
+  IconArrowRight,
+  IconHeart,
+  IconUpload,
+  IconSparkles,
+  IconFileText,
+  IconPhoto,
+  IconFileTypePdf,
+  IconHeartbeat,
+  IconRadioactive,
+  IconReportMedical,
+  IconShare2,
+  IconQrcode,
+  IconWorld,
+  IconChartBar,
+  IconUsers,
+  IconLink,
+  IconCheck,
+  IconDownload,
+  IconExternalLink,
+  IconZoomIn,
+  IconZoomOut,
+  IconAdjustments,
+  IconGridDots,
+  IconChevronLeft,
+  IconChevronRight,
+  IconFlask,
+} from "@tabler/icons-react"
+
+// ============================================================================
+// ZERO GRAVITY EFFECT - Floating elements with barriers and collision
+// ============================================================================
+
+type FloatingElementData = {
+  icon: React.ElementType
+  label: string
+  x: number
+  y: number
+  size: number
+  delay: number
+}
+
+type ElementState = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+}
+
+function FloatingIcon({
+  icon: Icon,
+  label,
+  anchorX,
+  anchorY,
+  size,
+  delay,
+  index,
+  mousePos,
+  allPositions,
+}: {
+  icon: React.ElementType
+  label: string
+  anchorX: number
+  anchorY: number
+  size: number
+  delay: number
+  index: number
+  mousePos: { x: number; y: number }
+  allPositions: React.MutableRefObject<{ x: number; y: number }[]>
+}) {
+  const [pos, setPos] = useState({ x: anchorX, y: anchorY })
+  const velRef = useRef({ vx: 0, vy: 0 })
+
+  useEffect(() => {
+    let animationFrame: number
+
+    const animate = () => {
+      let { vx, vy } = velRef.current
+      let { x, y } = pos
+
+      // Spring force back to anchor
+      const anchorDx = anchorX - x
+      const anchorDy = anchorY - y
+      vx += anchorDx * 0.015
+      vy += anchorDy * 0.015
+
+      // Mouse repulsion
+      const mouseDx = mousePos.x - x
+      const mouseDy = mousePos.y - y
+      const mouseDist = Math.sqrt(mouseDx * mouseDx + mouseDy * mouseDy)
+
+      if (mouseDist < 180 && mouseDist > 0) {
+        const force = (180 - mouseDist) / 180 * 2.5
+        vx -= (mouseDx / mouseDist) * force
+        vy -= (mouseDy / mouseDist) * force
+      }
+
+      // Collision with other elements
+      allPositions.current.forEach((other, j) => {
+        if (index === j) return
+        const dx = other.x - x
+        const dy = other.y - y
+        const dist = Math.sqrt(dx * dx + dy * dy)
+
+        if (dist < 110 && dist > 0) {
+          const pushForce = (110 - dist) * 0.08
+          vx -= (dx / dist) * pushForce
+          vy -= (dy / dist) * pushForce
+        }
+      })
+
+      // Subtle drift
+      vx += (Math.random() - 0.5) * 0.015
+      vy += (Math.random() - 0.5) * 0.015
+
+      // Damping
+      vx *= 0.94
+      vy *= 0.94
+
+      // Update
+      x += vx
+      y += vy
+
+      velRef.current = { vx, vy }
+      setPos({ x, y })
+      allPositions.current[index] = { x, y }
+
+      animationFrame = requestAnimationFrame(animate)
+    }
+
+    animationFrame = requestAnimationFrame(animate)
+    return () => cancelAnimationFrame(animationFrame)
+  }, [mousePos.x, mousePos.y, anchorX, anchorY, index, allPositions])
+
   return (
-    <div className="flex items-center justify-center min-h-svh">
-      <div className="flex flex-col items-center justify-center gap-4">
-        <h1 className="text-2xl font-bold">Hello World</h1>
-        <Button size="sm">Button</Button>
+    <motion.div
+      className="absolute left-1/2 top-1/2"
+      initial={{ opacity: 0, scale: 0 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{
+        opacity: { delay: 0.5 + delay, duration: 0.5 },
+        scale: { delay: 0.5 + delay, duration: 0.5 },
+      }}
+      style={{
+        x: pos.x,
+        y: pos.y,
+        translateX: "-50%",
+        translateY: "-50%",
+      }}
+    >
+      <motion.div
+        animate={{ rotate: [0, 3, -3, 0] }}
+        transition={{ duration: 6 + index, repeat: Infinity, ease: "easeInOut" }}
+        className="flex flex-col items-center gap-1.5 p-4 rounded-2xl bg-card/80 backdrop-blur-sm border border-border shadow-xl"
+      >
+        <Icon className="text-foreground/50" style={{ width: size * 0.55, height: size * 0.55 }} strokeWidth={1.5} />
+        <span className="text-[10px] text-muted-foreground font-medium">{label}</span>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+function GravityEffect() {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
+  const allPositionsRef = useRef<{ x: number; y: number }[]>([])
+
+  // Fixed anchor positions in a ring around center
+  const anchors = [
+    { x: -450, y: -160 },  // top-left
+    { x: 450, y: -160 },   // top-right
+    { x: -470, y: 160 },   // bottom-left
+    { x: 470, y: 160 },    // bottom-right
+    { x: -490, y: 0 },     // left
+    { x: 490, y: 0 },      // right
+  ]
+
+  const elementsConfig = [
+    { icon: IconFileTypePdf, label: "PDF", size: 52, delay: 0 },
+    { icon: IconRadioactive, label: "X-Ray", size: 56, delay: 0.1 },
+    { icon: IconHeartbeat, label: "ECG", size: 48, delay: 0.2 },
+    { icon: IconReportMedical, label: "MRI", size: 50, delay: 0.3 },
+    { icon: IconPhoto, label: "Scan", size: 44, delay: 0.4 },
+    { icon: IconFlask, label: "Lab", size: 46, delay: 0.5 },
+  ]
+
+  // Initialize positions ref
+  if (allPositionsRef.current.length === 0) {
+    allPositionsRef.current = anchors.map(a => ({ x: a.x, y: a.y }))
+  }
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!containerRef.current) return
+      const rect = containerRef.current.getBoundingClientRect()
+      setMousePos({
+        x: e.clientX - rect.left - rect.width / 2,
+        y: e.clientY - rect.top - rect.height / 2,
+      })
+    }
+
+    window.addEventListener("mousemove", handleMouseMove)
+    return () => window.removeEventListener("mousemove", handleMouseMove)
+  }, [])
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 overflow-hidden pointer-events-none">
+      {elementsConfig.map((el, i) => (
+        <FloatingIcon
+          key={el.label}
+          icon={el.icon}
+          label={el.label}
+          anchorX={anchors[i]?.x ?? 0}
+          anchorY={anchors[i]?.y ?? 0}
+          size={el.size}
+          delay={el.delay}
+          index={i}
+          mousePos={mousePos}
+          allPositions={allPositionsRef}
+        />
+      ))}
+    </div>
+  )
+}
+
+// ============================================================================
+// DICOM VIEWER - Medical imaging viewer mockup
+// ============================================================================
+
+function DicomViewer({ isInView }: { isInView: boolean }) {
+  const [selectedScan, setSelectedScan] = useState(0)
+  const [zoom, setZoom] = useState(100)
+  const [windowLevel, setWindowLevel] = useState(50)
+
+  const scans = [
+    { name: "Chest X-Ray", date: "Jan 15, 2026", series: "AP View" },
+    { name: "MRI Brain", date: "Dec 20, 2025", series: "T2 Axial" },
+    { name: "CT Abdomen", date: "Nov 10, 2025", series: "Contrast" },
+    { name: "Echo", date: "Oct 5, 2025", series: "4 Chamber" },
+  ] as const
+
+  const currentScan = scans[selectedScan] ?? scans[0]
+
+  return (
+    <div className="rounded-xl border border-border bg-black/95 overflow-hidden">
+      {/* Viewer Toolbar */}
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 bg-black/50">
+        <div className="flex items-center gap-1">
+          {[IconZoomIn, IconZoomOut, IconAdjustments, IconGridDots].map((Icon, i) => (
+            <button
+              key={i}
+              className="p-1.5 rounded hover:bg-white/10 transition-colors"
+              onClick={() => i === 0 ? setZoom(z => Math.min(z + 25, 200)) : i === 1 ? setZoom(z => Math.max(z - 25, 50)) : null}
+            >
+              <Icon className="size-4 text-white/60" />
+            </button>
+          ))}
+          <span className="text-[10px] text-white/40 ml-2">{zoom}%</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-white/40">W/L: {windowLevel}</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={windowLevel}
+            onChange={(e) => setWindowLevel(Number(e.target.value))}
+            className="w-16 h-1 bg-white/20 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2 [&::-webkit-slider-thumb]:h-2 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full"
+          />
+        </div>
       </div>
+
+      <div className="flex">
+        {/* Scan List */}
+        <div className="w-32 border-r border-white/10 bg-black/30 p-2 space-y-1">
+          {scans.map((scan, i) => (
+            <motion.button
+              key={scan.name}
+              initial={{ opacity: 0, x: -20 }}
+              animate={isInView ? { opacity: 1, x: 0 } : {}}
+              transition={{ delay: 0.3 + i * 0.1 }}
+              onClick={() => setSelectedScan(i)}
+              className={`w-full text-left p-2 rounded-lg transition-all ${
+                selectedScan === i
+                  ? "bg-white/10 ring-1 ring-white/20"
+                  : "hover:bg-white/5"
+              }`}
+            >
+              <div className="aspect-square rounded bg-white/5 mb-1.5 flex items-center justify-center">
+                <IconRadioactive className="size-6 text-white/30" />
+              </div>
+              <p className="text-[10px] text-white/80 font-medium truncate">{scan.name}</p>
+              <p className="text-[8px] text-white/40">{scan.series}</p>
+            </motion.button>
+          ))}
+        </div>
+
+        {/* Main Viewer */}
+        <div className="flex-1 relative aspect-square bg-black flex items-center justify-center">
+          {/* Grid overlay */}
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:20px_20px]" />
+
+          {/* Scan image placeholder */}
+          <motion.div
+            key={selectedScan}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            className="relative"
+            style={{ transform: `scale(${zoom / 100})` }}
+          >
+            <div
+              className="w-48 h-48 rounded-lg flex items-center justify-center"
+              style={{
+                background: `radial-gradient(circle, rgba(255,255,255,${0.05 + windowLevel * 0.002}) 0%, rgba(0,0,0,0.5) 100%)`,
+              }}
+            >
+              <IconRadioactive
+                className="size-24"
+                style={{ color: `rgba(255,255,255,${0.2 + windowLevel * 0.005})` }}
+                strokeWidth={0.5}
+              />
+            </div>
+          </motion.div>
+
+          {/* Info overlay */}
+          <div className="absolute top-2 left-2 text-[9px] text-white/50 font-mono space-y-0.5">
+            <p>Patient: Ahmed Mansour</p>
+            <p>Study: {currentScan.name}</p>
+            <p>Date: {currentScan.date}</p>
+          </div>
+
+          {/* Navigation */}
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
+            <button className="p-1 rounded bg-white/10 hover:bg-white/20 transition-colors">
+              <IconChevronLeft className="size-4 text-white/60" />
+            </button>
+            <span className="text-[10px] text-white/50">1 / 24</span>
+            <button className="p-1 rounded bg-white/10 hover:bg-white/20 transition-colors">
+              <IconChevronRight className="size-4 text-white/60" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ============================================================================
+// DOCUMENT VIEWER - Scrollable documents preview
+// ============================================================================
+
+function DocumentViewer({ isInView }: { isInView: boolean }) {
+  const [selectedDoc, setSelectedDoc] = useState(0)
+
+  const documents = [
+    { name: "Blood Test Results", date: "Jan 15, 2026", pages: 3, type: "Lab Report" },
+    { name: "Radiology Report", date: "Jan 10, 2026", pages: 2, type: "Imaging" },
+    { name: "Prescription", date: "Jan 8, 2026", pages: 1, type: "Rx" },
+    { name: "Discharge Summary", date: "Dec 28, 2025", pages: 5, type: "Hospital" },
+  ] as const
+
+  const currentDoc = documents[selectedDoc] ?? documents[0]
+
+  return (
+    <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className="flex">
+        {/* Document List */}
+        <div className="w-48 border-r border-border bg-muted/30 p-3 space-y-2">
+          <p className="text-xs font-medium text-muted-foreground mb-3">Documents</p>
+          {documents.map((doc, i) => (
+            <motion.button
+              key={doc.name}
+              initial={{ opacity: 0, x: -20 }}
+              animate={isInView ? { opacity: 1, x: 0 } : {}}
+              transition={{ delay: 0.3 + i * 0.1 }}
+              onClick={() => setSelectedDoc(i)}
+              className={`w-full text-left p-2.5 rounded-lg transition-all flex items-start gap-2.5 ${
+                selectedDoc === i
+                  ? "bg-background border border-border shadow-sm"
+                  : "hover:bg-background/50"
+              }`}
+            >
+              <div className="size-8 rounded bg-red-500/10 flex items-center justify-center flex-shrink-0">
+                <IconFileTypePdf className="size-4 text-red-500" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium truncate">{doc.name}</p>
+                <p className="text-[10px] text-muted-foreground">{doc.pages} pages</p>
+              </div>
+            </motion.button>
+          ))}
+        </div>
+
+        {/* Document Preview */}
+        <div className="flex-1 p-4 bg-muted/10">
+          <motion.div
+            key={selectedDoc}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-3"
+          >
+            {/* Document header */}
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div>
+                <h4 className="text-sm font-semibold">{currentDoc.name}</h4>
+                <p className="text-xs text-muted-foreground">{currentDoc.date}</p>
+              </div>
+              <Button variant="outline" size="sm">
+                <IconDownload className="size-3.5 mr-1.5" />
+                Download
+              </Button>
+            </div>
+
+            {/* Scrollable preview */}
+            <div className="h-64 overflow-y-auto rounded-lg bg-white dark:bg-white/5 p-4 space-y-3">
+              {/* Mock document content */}
+              <div className="space-y-2">
+                <div className="h-3 bg-foreground/10 rounded w-3/4" />
+                <div className="h-3 bg-foreground/10 rounded w-1/2" />
+              </div>
+              <div className="border-t border-foreground/5 pt-3 space-y-2">
+                <div className="h-2.5 bg-foreground/5 rounded w-full" />
+                <div className="h-2.5 bg-foreground/5 rounded w-5/6" />
+                <div className="h-2.5 bg-foreground/5 rounded w-4/5" />
+                <div className="h-2.5 bg-foreground/5 rounded w-full" />
+                <div className="h-2.5 bg-foreground/5 rounded w-3/4" />
+              </div>
+              <div className="border-t border-foreground/5 pt-3">
+                <div className="grid grid-cols-3 gap-2">
+                  {[1,2,3].map(i => (
+                    <div key={i} className="aspect-square rounded bg-foreground/5" />
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="h-2.5 bg-foreground/5 rounded w-full" />
+                <div className="h-2.5 bg-foreground/5 rounded w-2/3" />
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ============================================================================
+// LAB RESULTS - Latest lab results display
+// ============================================================================
+
+function LabResults({ isInView }: { isInView: boolean }) {
+  const results = [
+    { name: "Hemoglobin", value: "14.2", unit: "g/dL", status: "normal", range: "13.5-17.5" },
+    { name: "Glucose (Fasting)", value: "98", unit: "mg/dL", status: "normal", range: "70-100" },
+    { name: "Cholesterol", value: "215", unit: "mg/dL", status: "high", range: "<200" },
+    { name: "Creatinine", value: "1.1", unit: "mg/dL", status: "normal", range: "0.7-1.3" },
+    { name: "TSH", value: "2.4", unit: "mIU/L", status: "normal", range: "0.4-4.0" },
+    { name: "Vitamin D", value: "28", unit: "ng/mL", status: "low", range: "30-100" },
+  ]
+
+  return (
+    <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className="p-4 border-b border-border flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <IconFlask className="size-4 text-muted-foreground" />
+          <h4 className="text-sm font-semibold">Latest Lab Results</h4>
+        </div>
+        <span className="text-xs text-muted-foreground">Jan 15, 2026</span>
+      </div>
+      <div className="p-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {results.map((result, i) => (
+            <motion.div
+              key={result.name}
+              initial={{ opacity: 0, y: 20 }}
+              animate={isInView ? { opacity: 1, y: 0 } : {}}
+              transition={{ delay: 0.3 + i * 0.05 }}
+              className="p-3 rounded-lg bg-muted/30 border border-border"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{result.name}</span>
+                <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-medium ${
+                  result.status === "normal"
+                    ? "bg-green-500/10 text-green-600 dark:text-green-400"
+                    : result.status === "high"
+                    ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                    : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
+                }`}>
+                  {result.status}
+                </span>
+              </div>
+              <p className="text-xl font-semibold">
+                {result.value}
+                <span className="text-xs text-muted-foreground ml-1">{result.unit}</span>
+              </p>
+              <p className="text-[9px] text-muted-foreground">Ref: {result.range}</p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ============================================================================
+// SHARED PROFILE PREVIEW - Complete medical case study view
+// ============================================================================
+
+function SharedProfilePreview() {
+  const ref = useRef(null)
+  const isInView = useInView(ref, { once: true, margin: "-100px" })
+
+  return (
+    <section ref={ref} className="py-24 px-6 bg-muted/30">
+      <div className="max-w-6xl mx-auto">
+        {/* Browser Mockup */}
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6 }}
+          className="relative"
+        >
+          <div className="rounded-2xl border border-border bg-card shadow-2xl overflow-hidden">
+            {/* Browser Header */}
+            <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/50">
+              <div className="flex items-center gap-1.5">
+                <div className="size-3 rounded-full bg-foreground/20" />
+                <div className="size-3 rounded-full bg-foreground/20" />
+                <div className="size-3 rounded-full bg-foreground/20" />
+              </div>
+              <div className="flex-1 mx-4">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border border-border max-w-md mx-auto">
+                  <IconExternalLink className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground font-mono">hlty.co/share/ahmed-772</span>
+                  <div className="ml-auto flex items-center gap-1">
+                    <div className="size-1.5 rounded-full bg-green-500" />
+                    <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Secure</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 md:p-8 space-y-6">
+
+              {/* === SECTION 1: Personal Information === */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={isInView ? { opacity: 1, y: 0 } : {}}
+                transition={{ delay: 0.2 }}
+                className="p-5 rounded-2xl border border-border bg-foreground/[0.02]"
+              >
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                  <div className="flex items-center gap-4">
+                    <div className="size-16 md:size-20 rounded-2xl overflow-hidden border border-border">
+                      <img
+                        src="https://api.dicebear.com/9.x/lorelei/svg?seed=Ahmed"
+                        alt="Ahmed Mansour"
+                        className="size-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-semibold">Ahmed Mansour</h3>
+                      <p className="text-sm text-muted-foreground">Male, 42 years old &bull; ID: 772-001</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="text-xs"><strong>Blood:</strong> O+</span>
+                        <span className="text-xs"><strong>Weight:</strong> 82 kg</span>
+                        <span className="text-xs"><strong>Height:</strong> 178 cm</span>
+                        <span className="text-xs text-red-500"><strong>Allergy:</strong> Penicillin</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm">
+                      <IconDownload className="size-4 mr-1.5" />
+                      Download Report
+                    </Button>
+                    <Button size="sm">
+                      <IconShare2 className="size-4 mr-1.5" />
+                      Share
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* === SECTION 2: Medical Imaging Viewer === */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={isInView ? { opacity: 1, y: 0 } : {}}
+                transition={{ delay: 0.3 }}
+                className="space-y-3"
+              >
+                <div className="flex items-center gap-2">
+                  <IconRadioactive className="size-4 text-muted-foreground" />
+                  <h4 className="text-sm font-semibold">Medical Imaging</h4>
+                  <span className="text-xs text-muted-foreground ml-auto">4 studies available</span>
+                </div>
+                <DicomViewer isInView={isInView} />
+              </motion.div>
+
+              {/* === SECTION 3: Documents & Reports === */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={isInView ? { opacity: 1, y: 0 } : {}}
+                transition={{ delay: 0.4 }}
+                className="space-y-3"
+              >
+                <div className="flex items-center gap-2">
+                  <IconFileText className="size-4 text-muted-foreground" />
+                  <h4 className="text-sm font-semibold">Documents & Reports</h4>
+                  <span className="text-xs text-muted-foreground ml-auto">4 files</span>
+                </div>
+                <DocumentViewer isInView={isInView} />
+              </motion.div>
+
+              {/* === SECTION 4: Lab Results === */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={isInView ? { opacity: 1, y: 0 } : {}}
+                transition={{ delay: 0.5 }}
+              >
+                <LabResults isInView={isInView} />
+              </motion.div>
+
+            </div>
+          </div>
+
+          {/* Floating badge */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={isInView ? { opacity: 1, scale: 1, y: 0 } : {}}
+            transition={{ delay: 0.8, type: "spring" }}
+            className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl"
+          >
+            <IconWorld className="size-4" />
+            <span>Doctors worldwide can view this</span>
+          </motion.div>
+        </motion.div>
+      </div>
+    </section>
+  )
+}
+
+// ============================================================================
+// BENTO GRID FEATURES - Uneven grid layout
+// ============================================================================
+
+function BentoFeatures() {
+  const ref = useRef(null)
+  const isInView = useInView(ref, { once: true, margin: "-100px" })
+
+  return (
+    <section ref={ref} className="py-24 px-6">
+      <div className="max-w-6xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          className="text-center mb-12"
+        >
+          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-3">
+            Everything you need
+          </h2>
+          <p className="text-muted-foreground">
+            Simple tools for complete health management
+          </p>
+        </motion.div>
+
+        {/* Bento Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 auto-rows-[180px]">
+          {/* Upload - Large */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.1 }}
+            className="col-span-2 row-span-2 rounded-2xl border border-border bg-card p-6 flex flex-col justify-between hover:border-foreground/20 transition-all hover:shadow-lg group"
+          >
+            <div>
+              <div className="size-12 rounded-xl bg-muted flex items-center justify-center mb-4">
+                <IconUpload className="size-6 text-foreground/60" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Upload everything</h3>
+              <p className="text-muted-foreground text-sm">
+                PDFs, scans, X-rays, MRIs, DICOM files — all your medical records in one secure place.
+              </p>
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {["PDF", "DICOM", "PNG", "JPG"].map(type => (
+                <span key={type} className="px-2 py-1 rounded-md bg-muted text-xs text-muted-foreground">{type}</span>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* AI Insights - Medium */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.2 }}
+            className="col-span-1 row-span-1 rounded-2xl border border-border bg-card p-5 hover:border-foreground/20 transition-all hover:shadow-lg"
+          >
+            <IconSparkles className="size-8 text-foreground/60 mb-3" />
+            <h3 className="font-semibold mb-1">AI Insights</h3>
+            <p className="text-xs text-muted-foreground">Extract data automatically</p>
+          </motion.div>
+
+          {/* Share - Medium */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.3 }}
+            className="col-span-1 row-span-1 rounded-2xl border border-border bg-card p-5 hover:border-foreground/20 transition-all hover:shadow-lg"
+          >
+            <IconQrcode className="size-8 text-foreground/60 mb-3" />
+            <h3 className="font-semibold mb-1">QR Share</h3>
+            <p className="text-xs text-muted-foreground">One scan, instant access</p>
+          </motion.div>
+
+          {/* Family - Wide */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.4 }}
+            className="col-span-2 row-span-1 rounded-2xl border border-border bg-card p-5 flex items-center gap-4 hover:border-foreground/20 transition-all hover:shadow-lg"
+          >
+            <IconUsers className="size-10 text-foreground/60 flex-shrink-0" />
+            <div>
+              <h3 className="font-semibold mb-1">Family Profiles</h3>
+              <p className="text-sm text-muted-foreground">Manage records for parents, children, everyone — all organized.</p>
+            </div>
+          </motion.div>
+
+          {/* Analytics - Tall */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.5 }}
+            className="col-span-1 row-span-2 rounded-2xl border border-border bg-card p-5 flex flex-col hover:border-foreground/20 transition-all hover:shadow-lg"
+          >
+            <IconChartBar className="size-8 text-foreground/60 mb-3" />
+            <h3 className="font-semibold mb-2">Health Trends</h3>
+            <p className="text-xs text-muted-foreground mb-4">Track your metrics over time with visual charts.</p>
+            <div className="flex-1 flex items-end gap-1">
+              {[40, 65, 45, 80, 55, 70].map((h, i) => (
+                <motion.div
+                  key={i}
+                  className="flex-1 bg-foreground/10 rounded-t"
+                  initial={{ height: 0 }}
+                  animate={isInView ? { height: `${h}%` } : {}}
+                  transition={{ delay: 0.7 + i * 0.1 }}
+                />
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Secure - Small */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.6 }}
+            className="col-span-1 row-span-1 rounded-2xl border border-border bg-foreground text-background p-5 hover:shadow-lg"
+          >
+            <IconCheck className="size-8 mb-3" />
+            <h3 className="font-semibold mb-1">Secure</h3>
+            <p className="text-xs opacity-80">End-to-end encrypted</p>
+          </motion.div>
+
+          {/* Link Sharing - Medium */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.7 }}
+            className="col-span-2 row-span-1 rounded-2xl border border-border bg-card p-5 flex items-center gap-4 hover:border-foreground/20 transition-all hover:shadow-lg"
+          >
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border">
+              <IconLink className="size-4 text-muted-foreground" />
+              <span className="text-sm font-mono">hlty.co/your-link</span>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-0.5">Short Links</h3>
+              <p className="text-xs text-muted-foreground">Easy to share, auto-expire</p>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ============================================================================
+// CTA SECTION
+// ============================================================================
+
+function CTASection() {
+  const ref = useRef(null)
+  const isInView = useInView(ref, { once: true, margin: "-100px" })
+
+  return (
+    <section ref={ref} className="py-32 px-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={isInView ? { opacity: 1, y: 0 } : {}}
+        className="max-w-2xl mx-auto text-center"
+      >
+        <h2 className="text-3xl md:text-5xl font-semibold tracking-tight mb-6">
+          Ready to go digital?
+        </h2>
+        <p className="text-lg text-muted-foreground mb-8">
+          Join thousands of families managing their health records with Halaty.
+        </p>
+        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+          <Button size="lg" className="px-8 h-12" asChild>
+            <Link href="/login">
+              Get started free
+              <IconArrowRight className="ml-2 size-4" />
+            </Link>
+          </Button>
+        </motion.div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          No credit card required
+        </p>
+      </motion.div>
+    </section>
+  )
+}
+
+// ============================================================================
+// MAIN PAGE
+// ============================================================================
+
+export default function LandingPage() {
+  const { scrollYProgress } = useScroll()
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
+  const [isScrolled, setIsScrolled] = useState(false)
+
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 50)
+    window.addEventListener("scroll", handleScroll)
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [])
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Progress bar */}
+      <motion.div
+        style={{ scaleX: smoothProgress }}
+        className="fixed top-0 left-0 right-0 h-[2px] bg-foreground origin-left z-50"
+      />
+
+      {/* Navigation */}
+      <motion.nav
+        initial={{ y: -100 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+          isScrolled
+            ? "bg-background/80 backdrop-blur-xl border-b border-border"
+            : "bg-transparent"
+        }`}
+      >
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+          <motion.div whileHover={{ scale: 1.02 }} className="flex items-center gap-2">
+            <div className="size-8 rounded-lg bg-foreground flex items-center justify-center">
+              <IconHeart className="size-4 text-background" />
+            </div>
+            <span className="text-lg font-semibold tracking-tight">Halaty</span>
+          </motion.div>
+
+          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+            <Button size="sm" asChild>
+              <Link href="/login">Get started</Link>
+            </Button>
+          </motion.div>
+        </div>
+      </motion.nav>
+
+      {/* Hero Section with Gravity Effect */}
+      <section className="relative min-h-[80vh] flex flex-col items-center justify-center px-6 pt-24 pb-16 overflow-hidden">
+        {/* Gravity floating elements */}
+        <GravityEffect />
+
+        {/* Hero content */}
+        <div className="relative z-10 max-w-4xl mx-auto text-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border mb-8"
+          >
+            <span className="size-2 rounded-full bg-green-500" />
+            <span className="text-sm text-muted-foreground">No more CDs to carry</span>
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-6"
+          >
+            Share your health records<br />
+            <span className="text-muted-foreground">with doctors worldwide</span>
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8"
+          >
+            Create your medical case study, upload imaging &amp; reports, and share
+            with any doctor instantly via QR code or link. Get second opinions from specialists anywhere.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-3"
+          >
+            <Button size="lg" className="px-8 h-12" asChild>
+              <Link href="/login">
+                Create your case study
+                <IconArrowRight className="ml-2 size-4" />
+              </Link>
+            </Button>
+          </motion.div>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6 }}
+            className="mt-6 text-sm text-muted-foreground"
+          >
+            Free forever for personal use
+          </motion.p>
+        </div>
+      </section>
+
+      {/* Section 2: Shared Case Study Preview */}
+      <SharedProfilePreview />
+
+      {/* Section 3: Bento Grid Features */}
+      <BentoFeatures />
+
+      {/* CTA */}
+      <CTASection />
+
+      {/* Footer */}
+      <footer className="border-t border-border py-8 px-6">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="size-6 rounded bg-foreground flex items-center justify-center">
+              <IconHeart className="size-3 text-background" />
+            </div>
+            <span className="text-sm font-medium">Halaty</span>
+          </div>
+
+          <div className="flex items-center gap-6 text-sm text-muted-foreground">
+            <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+            <Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link>
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            &copy; {new Date().getFullYear()} Halaty
+          </p>
+        </div>
+      </footer>
     </div>
   )
 }

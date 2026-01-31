@@ -16,6 +16,7 @@ export interface DocumentFilters {
   dateTo?: string;
   search?: string;
   tags?: string[];
+  limit?: number;
 }
 
 /**
@@ -57,6 +58,10 @@ export async function getDocuments(
 
   if (filters?.tags && filters.tags.length > 0) {
     query = query.contains('tags', filters.tags);
+  }
+
+  if (filters?.limit) {
+    query = query.limit(filters.limit);
   }
 
   const { data, error } = await query;

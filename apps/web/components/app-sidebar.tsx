@@ -3,24 +3,17 @@
 import * as React from 'react';
 import {
   IconCamera,
-  IconChartBar,
   IconDashboard,
-  IconDatabase,
-  IconFileAi,
   IconFileDescription,
-  IconFileWord,
   IconFolder,
   IconHelp,
   IconInnerShadowTop,
-  IconListDetails,
   IconPill,
-  IconReport,
-  IconSearch,
-  IconSettings,
+  IconPresentation,
+  IconShare,
   IconUsers,
 } from '@tabler/icons-react';
 
-import { NavDocuments } from '@/components/nav-documents';
 import { NavMain } from '@/components/nav-main';
 import { NavSecondary } from '@/components/nav-secondary';
 import { NavUser } from '@/components/nav-user';
@@ -38,6 +31,7 @@ export interface AppSidebarUser {
   name: string;
   email: string;
   avatar: string;
+  plan: string;
 }
 
 const navMain = [
@@ -47,45 +41,40 @@ const navMain = [
     icon: IconDashboard,
   },
   {
-    title: 'Documents',
-    url: '/dashboard/documents',
-    icon: IconFileDescription,
+    title: 'My Records',
+    icon: IconFolder,
+    items: [
+      { title: 'Documents', url: '/dashboard/documents' },
+      { title: 'Imaging', url: '/dashboard/imaging' },
+    ],
   },
   {
-    title: 'Imaging',
-    url: '/dashboard/imaging',
-    icon: IconCamera,
+    title: 'Case Studies',
+    url: '/dashboard/case-studies',
+    icon: IconPresentation,
   },
   {
     title: 'Medications',
     url: '/dashboard/medications',
     icon: IconPill,
   },
+  {
+    title: 'Shares',
+    url: '/dashboard/shares',
+    icon: IconShare,
+  },
+  {
+    title: 'Family',
+    url: '/dashboard/family',
+    icon: IconUsers,
+  },
 ];
 
 const navSecondary = [
   {
-    title: 'Settings',
-    url: '/settings',
-    icon: IconSettings,
-  },
-  {
     title: 'Get Help',
     url: '#',
     icon: IconHelp,
-  },
-];
-
-const documents = [
-  {
-    name: 'Recent Documents',
-    url: '/dashboard/documents',
-    icon: IconDatabase,
-  },
-  {
-    name: 'Reports',
-    url: '/dashboard/documents?type=report',
-    icon: IconReport,
   },
 ];
 
@@ -95,17 +84,22 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
+              size="lg"
               className="data-[slot=sidebar-menu-button]:!p-1.5"
             >
               <a href="/dashboard">
-                <IconInnerShadowTop className="!size-5" />
-                <span className="text-base font-semibold">Halaty</span>
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <IconInnerShadowTop className="size-5" />
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate text-base font-semibold">Halaty</span>
+                </div>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -113,7 +107,6 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} />
-        <NavDocuments items={documents} />
         <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
