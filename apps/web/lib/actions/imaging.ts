@@ -20,6 +20,8 @@ export async function createImagingStudy(
   _prevState: ImagingActionResult | null,
   formData: FormData
 ): Promise<ImagingActionResult> {
+  console.log('[createImagingStudy] Called with formData:', Object.fromEntries(formData.entries()));
+
   const supabase = await createServerClient();
 
   // Get current user
@@ -27,7 +29,10 @@ export async function createImagingStudy(
     data: { user: authUser },
   } = await supabase.auth.getUser();
 
+  console.log('[createImagingStudy] Auth user:', authUser?.id);
+
   if (!authUser) {
+    console.log('[createImagingStudy] No auth user found');
     return {
       success: false,
       error: { _form: ['You must be logged in to create an imaging study'] },
@@ -45,8 +50,11 @@ export async function createImagingStudy(
     folderPath: formData.get('folderPath') ?? '',
   };
 
+  console.log('[createImagingStudy] Raw data:', rawData);
+
   // Validate
   const result = imagingStudyInsertSchema.safeParse(rawData);
+  console.log('[createImagingStudy] Validation result:', result.success, result.success ? result.data : result.error?.flatten());
   if (!result.success) {
     const errors = result.error.flatten();
     const fieldErrors: Record<string, string[]> = {};
@@ -68,7 +76,10 @@ export async function createImagingStudy(
     .eq('id', result.data.profileId)
     .single();
 
+  console.log('[createImagingStudy] Profile lookup:', { profile, profileError });
+
   if (profileError || !profile) {
+    console.log('[createImagingStudy] Profile not found');
     return {
       success: false,
       error: { _form: ['Profile not found'] },
@@ -76,29 +87,36 @@ export async function createImagingStudy(
   }
 
   // Create study
+  const insertData = {
+    profile_id: result.data.profileId,
+    title: result.data.title,
+    study_instance_uid: result.data.studyInstanceUid,
+    study_date: result.data.studyDate ?? null,
+    modality: result.data.modality,
+    body_part: result.data.bodyPart ?? null,
+    folder_path: result.data.folderPath,
+  };
+
+  console.log('[createImagingStudy] Inserting:', insertData);
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: study, error: createError } = await (supabase as any)
     .from('imaging_studies')
-    .insert({
-      profile_id: result.data.profileId,
-      title: result.data.title,
-      study_instance_uid: result.data.studyInstanceUid,
-      study_date: result.data.studyDate ?? null,
-      modality: result.data.modality,
-      body_part: result.data.bodyPart ?? null,
-      folder_path: result.data.folderPath,
-    })
+    .insert(insertData)
     .select('id')
     .single();
 
+  console.log('[createImagingStudy] Insert result:', { study, createError });
+
   if (createError || !study) {
-    console.error('Error creating imaging study:', createError);
+    console.error('[createImagingStudy] Error creating imaging study:', createError);
     return {
       success: false,
       error: { _form: ['Failed to create imaging study. Please try again.'] },
     };
   }
 
+  console.log('[createImagingStudy] Success, studyId:', study.id);
   revalidatePath('/dashboard/imaging');
   return { success: true, data: { studyId: study.id } };
 }
@@ -111,6 +129,21 @@ export async function updateImagingStudy(
   _prevState: ImagingActionResult | null,
   formData: FormData
 ): Promise<ImagingActionResult> {
+  // If studyId is not provided as first arg, try to get it from formData
+  const actualStudyId = studyId || (formData.get('studyId') as string);
+
+  console.log('[updateImagingStudy] Called with studyId arg:', studyId);
+  console.log('[updateImagingStudy] FormData studyId:', formData.get('studyId'));
+  console.log('[updateImagingStudy] Using actualStudyId:', actualStudyId);
+
+  if (!actualStudyId) {
+    console.error('[updateImagingStudy] No studyId provided');
+    return {
+      success: false,
+      error: { _form: ['Study ID is required'] },
+    };
+  }
+
   const supabase = await createServerClient();
 
   // Get current user
@@ -137,9 +170,13 @@ export async function updateImagingStudy(
   const bodyPart = formData.get('bodyPart');
   if (bodyPart !== null) rawData.bodyPart = bodyPart || null;
 
+  console.log('[updateImagingStudy] FormData entries:', Object.fromEntries(formData.entries()));
+  console.log('[updateImagingStudy] rawData:', rawData);
+
   // Validate
   const result = imagingStudyUpdateSchema.safeParse(rawData);
   if (!result.success) {
+    console.error('[updateImagingStudy] Validation failed:', result.error.flatten());
     const errors = result.error.flatten();
     const fieldErrors: Record<string, string[]> = {};
     if (errors.fieldErrors.title) fieldErrors.title = errors.fieldErrors.title;
@@ -150,30 +187,59 @@ export async function updateImagingStudy(
     };
   }
 
+  console.log('[updateImagingStudy] Validated data:', result.data);
+
   // Build update object with snake_case keys
   const updateData: Record<string, unknown> = {};
   if (result.data.title !== undefined) updateData.title = result.data.title;
   if (result.data.studyDate !== undefined) updateData.study_date = result.data.studyDate;
   if (result.data.bodyPart !== undefined) updateData.body_part = result.data.bodyPart;
 
+  // Nothing to update
+  if (Object.keys(updateData).length === 0) {
+    return { success: true, data: { studyId: actualStudyId } };
+  }
+
+  // Verify user has access to this study
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existingStudy, error: fetchError } = await (supabase as any)
+    .from('imaging_studies')
+    .select('id, profile_id')
+    .eq('id', actualStudyId)
+    .single();
+
+  if (fetchError || !existingStudy) {
+    console.error('Error fetching imaging study for update:', fetchError);
+    return {
+      success: false,
+      error: { _form: ['Imaging study not found'] },
+    };
+  }
+
+  console.log('[updateImagingStudy] updateData:', updateData);
+
   // Update study
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error: updateError } = await (supabase as any)
+  const { data: updatedStudy, error: updateError } = await (supabase as any)
     .from('imaging_studies')
     .update(updateData)
-    .eq('id', studyId);
+    .eq('id', actualStudyId)
+    .select('id')
+    .single();
 
   if (updateError) {
-    console.error('Error updating imaging study:', updateError);
+    console.error('[updateImagingStudy] Error updating imaging study:', updateError);
     return {
       success: false,
       error: { _form: ['Failed to update imaging study. Please try again.'] },
     };
   }
 
+  console.log('[updateImagingStudy] Updated successfully:', updatedStudy);
+
   revalidatePath('/dashboard/imaging');
-  revalidatePath(`/dashboard/imaging/${studyId}`);
-  return { success: true, data: { studyId } };
+  revalidatePath(`/dashboard/imaging/${actualStudyId}`);
+  return { success: true, data: { studyId: actualStudyId } };
 }
 
 /**
@@ -325,4 +391,142 @@ export async function deleteImagingStudy(studyId: string): Promise<ActionResult<
 
   revalidatePath('/dashboard/imaging');
   return { success: true };
+}
+
+/**
+ * Batch create series and instances for an imaging study.
+ * This is called after files are uploaded to storage.
+ */
+export interface SeriesData {
+  seriesInstanceUid: string;
+  seriesNumber: number | null;
+  seriesDescription: string | null;
+  modality: string;
+  instances: InstanceData[];
+}
+
+export interface InstanceData {
+  sopInstanceUid: string;
+  instanceNumber: number | null;
+  filePath: string;
+  width?: number | null;
+  height?: number | null;
+}
+
+/**
+ * Check if an imaging study with the given study_instance_uid already exists for a profile.
+ * This is a server action that can be called from client components.
+ */
+export interface DuplicateStudyInfo {
+  id: string;
+  title: string;
+  study_date: string | null;
+  modality: string;
+  created_at: string;
+}
+
+export async function checkDuplicateStudyAction(
+  profileId: string,
+  studyInstanceUid: string
+): Promise<DuplicateStudyInfo | null> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('imaging_studies')
+    .select('id, title, study_date, modality, created_at')
+    .eq('profile_id', profileId)
+    .eq('study_instance_uid', studyInstanceUid)
+    .single();
+
+  if (error || !data) {
+    return null;
+  }
+
+  return data as DuplicateStudyInfo;
+}
+
+export async function createImagingSeriesAndInstances(
+  studyId: string,
+  seriesData: SeriesData[]
+): Promise<ActionResult<{ seriesCount: number; instanceCount: number }>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in'] },
+    };
+  }
+
+  let totalSeriesCount = 0;
+  let totalInstanceCount = 0;
+
+  for (const series of seriesData) {
+    // Create series
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: newSeries, error: seriesError } = await (supabase as any)
+      .from('imaging_series')
+      .insert({
+        study_id: studyId,
+        series_instance_uid: series.seriesInstanceUid,
+        series_number: series.seriesNumber,
+        series_description: series.seriesDescription,
+        modality: series.modality,
+        image_count: series.instances.length,
+      })
+      .select('id')
+      .single();
+
+    if (seriesError || !newSeries) {
+      console.error('Error creating series:', seriesError);
+      continue;
+    }
+
+    totalSeriesCount++;
+
+    // Create instances for this series
+    const instancesData = series.instances.map((instance) => ({
+      series_id: newSeries.id,
+      sop_instance_uid: instance.sopInstanceUid,
+      instance_number: instance.instanceNumber,
+      file_path: instance.filePath,
+      width: instance.width ?? null,
+      height: instance.height ?? null,
+    }));
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: instancesError } = await (supabase as any)
+      .from('imaging_instances')
+      .insert(instancesData);
+
+    if (instancesError) {
+      console.error('Error creating instances:', instancesError);
+    } else {
+      totalInstanceCount += series.instances.length;
+    }
+  }
+
+  // Update study counts
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (supabase as any)
+    .from('imaging_studies')
+    .update({
+      series_count: totalSeriesCount,
+      image_count: totalInstanceCount,
+    })
+    .eq('id', studyId);
+
+  revalidatePath(`/dashboard/imaging/${studyId}`);
+  revalidatePath('/dashboard/imaging');
+
+  return {
+    success: true,
+    data: { seriesCount: totalSeriesCount, instanceCount: totalInstanceCount },
+  };
 }

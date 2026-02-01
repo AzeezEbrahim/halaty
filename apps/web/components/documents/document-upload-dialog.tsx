@@ -2,47 +2,116 @@
 
 import * as React from "react";
 import { useActionState } from "react";
-import { IconUpload, IconX } from "@tabler/icons-react";
+import { IconUpload, IconCheck, IconLoader2, IconFileText } from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@workspace/ui/components/dialog";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@workspace/ui/components/sheet";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
-import { FileUploadProgress, type UploadStatus } from "@/components/file-upload-progress";
 import { uploadFile, validateFile, generateFilePath } from "@/lib/utils/file-upload";
 import { createDocument } from "@/lib/actions/documents";
+import { DEFAULT_DOCUMENT_TAGS } from "@/lib/constants/tags";
 
 interface DocumentUploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   profileId: string;
   authUserId: string;
+  initialFile?: File | null;
 }
 
-const ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
-const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+const ACCEPTED_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "image/tiff",
+  "image/gif",
+  "image/bmp",
+];
+const MAX_SIZE = 50 * 1024 * 1024; // 50MB (matching DB constraint)
+
+type UploadStatus = "idle" | "uploading" | "success" | "error";
 
 export function DocumentUploadDialog({
   open,
   onOpenChange,
   profileId,
   authUserId,
+  initialFile,
 }: DocumentUploadDialogProps) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const formRef = React.useRef<HTMLFormElement>(null);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = React.useState(0);
-  const [uploadStatus, setUploadStatus] = React.useState<UploadStatus | null>(null);
+  const [uploadStatus, setUploadStatus] = React.useState<UploadStatus>("idle");
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [uploadedFilePath, setUploadedFilePath] = React.useState<string | null>(null);
 
+  // Controlled form fields to preserve values on error
+  const [formData, setFormData] = React.useState({
+    title: "",
+    documentDate: "",
+    hospitalName: "",
+    doctorName: "",
+    tags: "",
+    notes: "",
+  });
+
   const [state, formAction, isPending] = useActionState(createDocument, null);
+
+  // Auto-start upload when file is selected
+  const startUpload = React.useCallback(async (file: File) => {
+    const filePath = generateFilePath(authUserId, profileId, file.name);
+
+    setUploadStatus("uploading");
+    setUploadProgress(0);
+
+    const result = await uploadFile(
+      file,
+      "documents",
+      filePath,
+      (progress) => setUploadProgress(progress.percent)
+    );
+
+    if (result.success) {
+      setUploadStatus("success");
+      setUploadedFilePath(result.path ?? null);
+    } else {
+      setUploadStatus("error");
+      setUploadError(result.error ?? "Upload failed");
+      toast.error(result.error ?? "Upload failed");
+    }
+  }, [authUserId, profileId]);
+
+  // Handle initial file from drag-and-drop
+  React.useEffect(() => {
+    if (initialFile && open) {
+      const validation = validateFile(initialFile, {
+        allowedTypes: ACCEPTED_TYPES,
+        maxSize: MAX_SIZE,
+      });
+      if (validation.valid) {
+        setSelectedFile(initialFile);
+        setUploadStatus("idle");
+        setUploadError(null);
+        setUploadedFilePath(null);
+        startUpload(initialFile);
+      } else {
+        toast.error(validation.error ?? "Invalid file");
+      }
+    }
+  }, [initialFile, open, startUpload]);
 
   // Handle form submission result
   React.useEffect(() => {
@@ -69,41 +138,35 @@ export function DocumentUploadDialog({
     }
 
     setSelectedFile(file);
-    setUploadStatus(null);
+    setUploadStatus("idle");
     setUploadError(null);
     setUploadedFilePath(null);
+
+    // Auto-start upload
+    startUpload(file);
   };
 
-  const handleUpload = async () => {
-    if (!selectedFile) return;
-
-    const filePath = generateFilePath(authUserId, profileId, selectedFile.name);
-
-    setUploadStatus("uploading");
-    setUploadProgress(0);
-
-    const result = await uploadFile(
-      selectedFile,
-      "documents",
-      filePath,
-      (progress) => setUploadProgress(progress.percent)
-    );
-
-    if (result.success) {
-      setUploadStatus("success");
-      setUploadedFilePath(result.path ?? null);
-    } else {
-      setUploadStatus("error");
-      setUploadError(result.error ?? "Upload failed");
+  const handleRetryUpload = () => {
+    if (selectedFile) {
+      setUploadError(null);
+      startUpload(selectedFile);
     }
   };
 
   const handleCancelUpload = () => {
     setSelectedFile(null);
-    setUploadStatus(null);
+    setUploadStatus("idle");
     setUploadProgress(0);
     setUploadError(null);
     setUploadedFilePath(null);
+    setFormData({
+      title: "",
+      documentDate: "",
+      hospitalName: "",
+      doctorName: "",
+      tags: "",
+      notes: "",
+    });
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -115,180 +178,321 @@ export function DocumentUploadDialog({
   };
 
   const getFileFormat = (file: File): string => {
-    if (file.type === "application/pdf") return "pdf";
-    if (file.type === "image/jpeg") return "jpg";
-    if (file.type === "image/png") return "png";
-    return "unknown";
+    const typeMap: Record<string, string> = {
+      "application/pdf": "pdf",
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/heic": "heic",
+      "image/heif": "heif",
+      "image/tiff": "tiff",
+      "image/gif": "gif",
+      "image/bmp": "bmp",
+    };
+
+    // Try MIME type first
+    const mimeFormat = typeMap[file.type];
+    if (mimeFormat) {
+      return mimeFormat;
+    }
+
+    // Fallback to file extension
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? "";
+    const extMap: Record<string, string> = {
+      pdf: "pdf",
+      jpg: "jpg",
+      jpeg: "jpg",
+      png: "png",
+      webp: "webp",
+      heic: "heic",
+      heif: "heif",
+      tiff: "tiff",
+      tif: "tiff",
+      gif: "gif",
+      bmp: "bmp",
+    };
+
+    return extMap[ext] ?? "jpg";
   };
 
-  const canSubmit =
-    uploadStatus === "success" && uploadedFilePath && !isPending;
+  // Can submit when upload is successful
+  const canSubmit = uploadStatus === "success" && uploadedFilePath && !isPending;
+  const isUploading = uploadStatus === "uploading";
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Upload Document</DialogTitle>
-          <DialogDescription>
-            Upload a medical document (PDF, JPG, or PNG). Max size: 10MB.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form action={formAction} className="space-y-4">
-          {/* Hidden fields */}
-          <input type="hidden" name="profileId" value={profileId} />
-          {uploadedFilePath && (
-            <>
-              <input type="hidden" name="filePath" value={uploadedFilePath} />
-              <input
-                type="hidden"
-                name="fileName"
-                value={selectedFile?.name ?? ""}
-              />
-              <input
-                type="hidden"
-                name="fileSizeBytes"
-                value={selectedFile?.size ?? 0}
-              />
-              <input
-                type="hidden"
-                name="fileFormat"
-                value={selectedFile ? getFileFormat(selectedFile) : ""}
-              />
-            </>
-          )}
-
-          {/* File Upload Area */}
-          {!selectedFile ? (
-            <div
-              className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              <IconUpload className="h-10 w-10 mx-auto text-muted-foreground" />
-              <p className="mt-2 text-sm font-medium">
-                Click to select a file
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                PDF, JPG, or PNG up to 10MB
-              </p>
+    <Sheet open={open} onOpenChange={handleClose}>
+      <SheetContent side="right" className="sm:max-w-lg w-full p-0 flex flex-col h-full overflow-hidden">
+        <SheetHeader className="px-6 pt-6 pb-4 border-b bg-muted/30 flex-shrink-0">
+          <SheetTitle className="flex items-center gap-2 text-lg">
+            <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
+              <IconFileText className="h-5 w-5 text-primary" />
             </div>
-          ) : (
-            <div className="space-y-3">
-              <FileUploadProgress
-                fileName={selectedFile.name}
-                progress={uploadProgress}
-                status={uploadStatus ?? "uploading"}
-                error={uploadError ?? undefined}
-                onCancel={handleCancelUpload}
-                onRetry={handleUpload}
-              />
+            Upload Record
+          </SheetTitle>
+          <SheetDescription>
+            PDF or images up to 50MB.
+          </SheetDescription>
+        </SheetHeader>
 
-              {!uploadStatus && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleUpload}
-                >
-                  <IconUpload className="mr-2 h-4 w-4" />
-                  Start Upload
-                </Button>
-              )}
-            </div>
-          )}
-
-          {/* Form Fields (shown after successful upload) */}
-          {uploadStatus === "success" && (
-            <div className="space-y-4 pt-4 border-t">
-              <div className="space-y-2">
-                <Label htmlFor="title">
-                  Title <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="title"
-                  name="title"
-                  placeholder="e.g., Blood Test Results"
-                  defaultValue={selectedFile?.name.replace(/\.[^/.]+$/, "")}
-                  required
+        <div className="flex-1 overflow-y-auto">
+          <form ref={formRef} action={formAction} className="px-6 py-5 space-y-5">
+            {/* Hidden fields */}
+            <input type="hidden" name="profileId" value={profileId} />
+            {uploadedFilePath && (
+              <>
+                <input type="hidden" name="filePath" value={uploadedFilePath} />
+                <input
+                  type="hidden"
+                  name="fileName"
+                  value={selectedFile?.name ?? ""}
                 />
-                {state && !state.success && state.error?.title && (
-                  <p className="text-sm text-destructive">
-                    {state.error.title[0]}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="documentDate">Document Date</Label>
-                  <Input
-                    id="documentDate"
-                    name="documentDate"
-                    type="date"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="hospitalName">Hospital/Clinic</Label>
-                  <Input
-                    id="hospitalName"
-                    name="hospitalName"
-                    placeholder="e.g., City Hospital"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="doctorName">Doctor Name</Label>
-                <Input
-                  id="doctorName"
-                  name="doctorName"
-                  placeholder="e.g., Dr. Smith"
+                <input
+                  type="hidden"
+                  name="fileSizeBytes"
+                  value={selectedFile?.size ?? 0}
                 />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tags">Tags</Label>
-                <Input
-                  id="tags"
-                  name="tags"
-                  placeholder="e.g., blood work, annual checkup"
+                <input
+                  type="hidden"
+                  name="fileFormat"
+                  value={selectedFile ? getFileFormat(selectedFile) : ""}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Separate multiple tags with commas
+              </>
+            )}
+
+            {/* File Upload Area */}
+            {!selectedFile ? (
+              <div
+                className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.tiff,.tif,.gif,.bmp,image/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                <IconUpload className="h-10 w-10 mx-auto text-muted-foreground" />
+                <p className="mt-2 text-sm font-medium">
+                  Click to select a file
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  PDF, JPG, PNG, WebP, HEIC, TIFF
                 </p>
               </div>
+            ) : (
+              <>
+                {/* File Status Card */}
+                <div className={`rounded-lg p-4 ${
+                  uploadStatus === "success"
+                    ? "bg-green-500/10 border border-green-500/20"
+                    : uploadStatus === "error"
+                    ? "bg-destructive/10 border border-destructive/20"
+                    : "bg-muted"
+                }`}>
+                  <div className="flex items-center gap-3">
+                    {uploadStatus === "uploading" && (
+                      <IconLoader2 className="h-5 w-5 animate-spin text-primary" />
+                    )}
+                    {uploadStatus === "success" && (
+                      <IconCheck className="h-5 w-5 text-green-500" />
+                    )}
+                    {uploadStatus === "error" && (
+                      <div className="h-5 w-5 rounded-full bg-destructive flex items-center justify-center">
+                        <span className="text-white text-xs">!</span>
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{selectedFile.name}</p>
+                      {uploadStatus === "uploading" && (
+                        <p className="text-xs text-muted-foreground">
+                          Uploading... {uploadProgress}%
+                        </p>
+                      )}
+                      {uploadStatus === "success" && (
+                        <p className="text-xs text-green-500">Upload complete</p>
+                      )}
+                      {uploadStatus === "error" && (
+                        <p className="text-xs text-destructive">{uploadError}</p>
+                      )}
+                    </div>
+                    {uploadStatus === "error" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleRetryUpload}
+                      >
+                        Retry
+                      </Button>
+                    )}
+                  </div>
+                  {uploadStatus === "uploading" && (
+                    <div className="mt-2 w-full bg-muted rounded-full h-1.5">
+                      <div
+                        className="bg-primary h-1.5 rounded-full transition-all"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Textarea
-                  id="notes"
-                  name="notes"
-                  placeholder="Any additional notes about this document..."
-                  rows={3}
-                />
-              </div>
-            </div>
-          )}
+                {/* Metadata Form */}
+                <div className="space-y-4 pt-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="title">
+                      Title <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="title"
+                      name="title"
+                      placeholder="e.g., Blood Test Results"
+                      value={formData.title || selectedFile.name.replace(/\.[^/.]+$/, "")}
+                      onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                      required
+                    />
+                    {state && !state.success && state.error?.title && (
+                      <p className="text-sm text-destructive">
+                        {state.error.title[0]}
+                      </p>
+                    )}
+                  </div>
 
-          {/* Actions */}
-          <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={handleClose}>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="documentDate">Date</Label>
+                      <Input
+                        id="documentDate"
+                        name="documentDate"
+                        type="date"
+                        value={formData.documentDate}
+                        onChange={(e) => setFormData(prev => ({ ...prev, documentDate: e.target.value }))}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalName">Hospital/Clinic</Label>
+                      <Input
+                        id="hospitalName"
+                        name="hospitalName"
+                        placeholder="e.g., City Hospital"
+                        value={formData.hospitalName}
+                        onChange={(e) => setFormData(prev => ({ ...prev, hospitalName: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="doctorName">Doctor</Label>
+                    <Input
+                      id="doctorName"
+                      name="doctorName"
+                      placeholder="e.g., Dr. Smith"
+                      value={formData.doctorName}
+                      onChange={(e) => setFormData(prev => ({ ...prev, doctorName: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="tags">Tags</Label>
+                    <Input
+                      id="tags"
+                      name="tags"
+                      placeholder="e.g., blood work, checkup"
+                      value={formData.tags}
+                      onChange={(e) => setFormData(prev => ({ ...prev, tags: e.target.value }))}
+                    />
+                    {/* Quick tag selection */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {DEFAULT_DOCUMENT_TAGS.slice(0, 10).map((tag) => {
+                        const currentTags = formData.tags
+                          .split(",")
+                          .map((t) => t.trim().toLowerCase())
+                          .filter(Boolean);
+                        const isSelected = currentTags.includes(tag.toLowerCase());
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              if (isSelected) {
+                                const newTags = currentTags
+                                  .filter((t) => t !== tag.toLowerCase())
+                                  .join(", ");
+                                setFormData((prev) => ({ ...prev, tags: newTags }));
+                              } else {
+                                const newTags = formData.tags
+                                  ? `${formData.tags}, ${tag}`
+                                  : tag;
+                                setFormData((prev) => ({ ...prev, tags: newTags }));
+                              }
+                            }}
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
+                              isSelected
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="notes">Notes</Label>
+                    <Textarea
+                      id="notes"
+                      name="notes"
+                      placeholder="Additional notes..."
+                      rows={2}
+                      value={formData.notes}
+                      onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Spacer for footer */}
+            <div className="h-4" />
+          </form>
+        </div>
+
+        <SheetFooter className="px-6 py-4 border-t bg-muted/30 flex-shrink-0">
+          <div className="flex gap-3 w-full sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              className="flex-1 sm:flex-none"
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={!canSubmit}>
-              {isPending ? "Saving..." : "Save Document"}
+            <Button
+              type="submit"
+              disabled={!canSubmit}
+              className="flex-1 sm:flex-none"
+              onClick={() => formRef.current?.requestSubmit()}
+            >
+              {isPending ? (
+                <>
+                  <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : isUploading ? (
+                <>
+                  <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                "Save Document"
+              )}
             </Button>
           </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

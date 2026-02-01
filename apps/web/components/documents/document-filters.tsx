@@ -28,9 +28,19 @@ interface DocumentFiltersProps {
 const FILE_FORMATS = [
   { value: "all", label: "All Formats" },
   { value: "pdf", label: "PDF" },
+  { value: "images", label: "All Images" },
   { value: "jpg", label: "JPG" },
   { value: "png", label: "PNG" },
+  { value: "webp", label: "WebP" },
+  { value: "heic", label: "HEIC" },
+  { value: "heif", label: "HEIF" },
+  { value: "tiff", label: "TIFF" },
+  { value: "gif", label: "GIF" },
+  { value: "bmp", label: "BMP" },
 ];
+
+// Image formats for "All Images" filter
+const IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp", "heic", "heif", "tiff", "gif", "bmp"];
 
 export function DocumentFilters({ className }: DocumentFiltersProps) {
   const router = useRouter();
@@ -49,14 +59,22 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
   const [dateTo, setDateTo] = React.useState(
     searchParams.get("dateTo") ?? ""
   );
+  const [hospital, setHospital] = React.useState(
+    searchParams.get("hospital") ?? ""
+  );
+  const [doctor, setDoctor] = React.useState(
+    searchParams.get("doctor") ?? ""
+  );
 
   const activeFilterCount = React.useMemo(() => {
     let count = 0;
     if (format && format !== "all") count++;
     if (dateFrom) count++;
     if (dateTo) count++;
+    if (hospital) count++;
+    if (doctor) count++;
     return count;
-  }, [format, dateFrom, dateTo]);
+  }, [format, dateFrom, dateTo, hospital, doctor]);
 
   const updateFilters = React.useCallback(
     (updates: Record<string, string | null>) => {
@@ -75,12 +93,49 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
     [router, pathname, searchParams]
   );
 
+  // Debounce search input with 300ms delay
+  const debouncedSearchRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const debouncedSearch = React.useCallback(
+    (value: string) => {
+      if (debouncedSearchRef.current) {
+        clearTimeout(debouncedSearchRef.current);
+      }
+      debouncedSearchRef.current = setTimeout(() => {
+        updateFilters({ search: value || null });
+      }, 300);
+    },
+    [updateFilters]
+  );
+
+  // Cleanup timeout on unmount
+  React.useEffect(() => {
+    return () => {
+      if (debouncedSearchRef.current) {
+        clearTimeout(debouncedSearchRef.current);
+      }
+    };
+  }, []);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearch(value);
+    debouncedSearch(value);
+  };
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Cancel debounce and search immediately on Enter
+    if (debouncedSearchRef.current) {
+      clearTimeout(debouncedSearchRef.current);
+    }
     updateFilters({ search: search || null });
   };
 
   const handleClearSearch = () => {
+    if (debouncedSearchRef.current) {
+      clearTimeout(debouncedSearchRef.current);
+    }
     setSearch("");
     updateFilters({ search: null });
   };
@@ -99,16 +154,28 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
     updateFilters({ [key]: value || null });
   };
 
+  const handleHospitalChange = (value: string) => {
+    setHospital(value);
+    updateFilters({ hospital: value || null });
+  };
+
+  const handleDoctorChange = (value: string) => {
+    setDoctor(value);
+    updateFilters({ doctor: value || null });
+  };
+
   const handleClearFilters = () => {
     setSearch("");
     setFormat("all");
     setDateFrom("");
     setDateTo("");
+    setHospital("");
+    setDoctor("");
     router.push(pathname);
   };
 
   const hasAnyFilters =
-    search || format !== "all" || dateFrom || dateTo;
+    search || format !== "all" || dateFrom || dateTo || hospital || doctor;
 
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
@@ -119,7 +186,7 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
           type="search"
           placeholder="Search documents..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={handleSearchChange}
           className="pl-9 pr-9"
         />
         {search && (
@@ -150,12 +217,12 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
         </SelectContent>
       </Select>
 
-      {/* Date Filters Popover */}
+      {/* More Filters Popover */}
       <Popover>
         <PopoverTrigger asChild>
           <Button variant="outline" className="gap-2">
             <IconFilter className="h-4 w-4" />
-            Date
+            More Filters
             {activeFilterCount > 0 && (
               <Badge variant="secondary" className="ml-1 h-5 px-1.5">
                 {activeFilterCount}
@@ -166,14 +233,14 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
         <PopoverContent className="w-80" align="end">
           <div className="grid gap-4">
             <div className="space-y-2">
-              <h4 className="font-medium leading-none">Filter by Date</h4>
+              <h4 className="font-medium leading-none">Additional Filters</h4>
               <p className="text-sm text-muted-foreground">
-                Filter documents by document date range.
+                Filter by date range, hospital, or doctor.
               </p>
             </div>
             <div className="grid gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="dateFrom">From</Label>
+                <Label htmlFor="dateFrom">Date From</Label>
                 <Input
                   id="dateFrom"
                   type="date"
@@ -182,12 +249,32 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="dateTo">To</Label>
+                <Label htmlFor="dateTo">Date To</Label>
                 <Input
                   id="dateTo"
                   type="date"
                   value={dateTo}
                   onChange={(e) => handleDateChange("dateTo", e.target.value)}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="hospital">Hospital/Clinic</Label>
+                <Input
+                  id="hospital"
+                  type="text"
+                  placeholder="Filter by hospital..."
+                  value={hospital}
+                  onChange={(e) => handleHospitalChange(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="doctor">Doctor</Label>
+                <Input
+                  id="doctor"
+                  type="text"
+                  placeholder="Filter by doctor..."
+                  value={doctor}
+                  onChange={(e) => handleDoctorChange(e.target.value)}
                 />
               </div>
             </div>

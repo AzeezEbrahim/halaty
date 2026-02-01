@@ -2,18 +2,20 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { IconCamera, IconUpload, IconX, IconUser } from "@tabler/icons-react";
+import { IconCamera, IconUpload, IconX } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
+import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
-import { uploadAvatar } from "@/lib/actions/profile";
+import { uploadAvatar, removeAvatar } from "@/lib/actions/profile";
+import { getAvatarUrl } from "@/lib/utils/avatar";
+import { ImageCropper } from "./image-cropper";
 
 interface AvatarUploadProps {
   profileId: string;
   currentAvatarUrl?: string | null;
-  avatarColor?: string | null;
-  initials?: string;
   size?: "sm" | "md" | "lg";
   onUploadComplete?: (avatarUrl: string) => void;
+  onRemoveComplete?: () => void;
   className?: string;
 }
 
@@ -32,14 +34,17 @@ const iconSizes = {
 export function AvatarUpload({
   profileId,
   currentAvatarUrl,
-  avatarColor,
-  initials = "?",
   size = "md",
   onUploadComplete,
+  onRemoveComplete,
   className,
 }: AvatarUploadProps) {
   const [isUploading, setIsUploading] = React.useState(false);
+  const [isRemoving, setIsRemoving] = React.useState(false);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
+  const [avatarRemoved, setAvatarRemoved] = React.useState(false);
+  const [cropperOpen, setCropperOpen] = React.useState(false);
+  const [rawImageUrl, setRawImageUrl] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,18 +65,28 @@ export function AvatarUpload({
       return;
     }
 
-    // Show preview
+    // Read file and open cropper
     const reader = new FileReader();
     reader.onload = (event) => {
-      setPreviewUrl(event.target?.result as string);
+      setRawImageUrl(event.target?.result as string);
+      setCropperOpen(true);
     };
     reader.readAsDataURL(file);
+  };
 
-    // Upload
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    // Show preview
+    const previewReader = new FileReader();
+    previewReader.onload = (event) => {
+      setPreviewUrl(event.target?.result as string);
+    };
+    previewReader.readAsDataURL(croppedBlob);
+
+    // Upload cropped image
     setIsUploading(true);
     try {
       const formData = new FormData();
-      formData.append("avatar", file);
+      formData.append("avatar", croppedBlob, "avatar.jpg");
 
       const result = await uploadAvatar(profileId, formData);
       if (result.success && result.data) {
@@ -86,6 +101,10 @@ export function AvatarUpload({
       setPreviewUrl(null);
     } finally {
       setIsUploading(false);
+      setRawImageUrl(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
@@ -96,76 +115,144 @@ export function AvatarUpload({
     }
   };
 
-  const displayUrl = previewUrl ?? currentAvatarUrl;
+  const handleRemove = async () => {
+    if (!currentAvatarUrl || isRemoving) return;
+
+    setIsRemoving(true);
+    try {
+      const result = await removeAvatar(profileId);
+      if (result.success) {
+        toast.success("Avatar removed successfully");
+        setAvatarRemoved(true);
+        setPreviewUrl(null);
+        onRemoveComplete?.();
+      } else {
+        toast.error(result.error?._form?.[0] ?? "Failed to remove avatar");
+      }
+    } catch {
+      toast.error("An error occurred while removing avatar");
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  // Reset avatarRemoved state when currentAvatarUrl changes (e.g., new upload)
+  React.useEffect(() => {
+    if (currentAvatarUrl) {
+      setAvatarRemoved(false);
+    }
+  }, [currentAvatarUrl]);
+
+  // Show preview first, then current avatar, then DiceBear fallback if removed
+  const displayUrl = previewUrl ?? (avatarRemoved ? null : currentAvatarUrl);
+  // Get DiceBear fallback URL
+  const fallbackUrl = getAvatarUrl(null, profileId);
+  const showRemoveButton = currentAvatarUrl && !previewUrl && !avatarRemoved;
 
   return (
-    <div className={cn("relative inline-block", className)}>
-      <div
-        className={cn(
-          "relative rounded-full overflow-hidden cursor-pointer transition-opacity hover:opacity-90",
-          sizeClasses[size]
-        )}
-        onClick={() => fileInputRef.current?.click()}
-      >
-        {displayUrl ? (
-          <img
-            src={displayUrl}
-            alt="Avatar"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div
-            className={cn(
-              "h-full w-full flex items-center justify-center text-white font-medium",
-              avatarColor ? "" : "bg-primary"
+    <>
+      <div className={cn("space-y-2", className)}>
+        <Label>Upload Photo</Label>
+        <div className="flex items-center gap-4">
+          <div className="relative inline-block shrink-0">
+            <div
+              className={cn(
+                "relative rounded-full overflow-hidden cursor-pointer transition-opacity hover:opacity-90",
+                sizeClasses[size]
+              )}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {displayUrl ? (
+                <img
+                  src={displayUrl}
+                  alt="Avatar"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                // Show DiceBear fallback
+                <img
+                  src={fallbackUrl}
+                  alt="Avatar"
+                  className="h-full w-full object-cover"
+                />
+              )}
+
+              {/* Overlay */}
+              <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 hover:opacity-100 transition-opacity">
+                {isUploading || isRemoving ? (
+                  <IconUpload className={cn(iconSizes[size], "text-white animate-pulse")} />
+                ) : (
+                  <IconCamera className={cn(iconSizes[size], "text-white")} />
+                )}
+              </div>
+            </div>
+
+            {/* Clear preview button */}
+            {previewUrl && !isUploading && (
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                className="absolute -top-1 -right-1 h-6 w-6 rounded-full"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clearPreview();
+                }}
+              >
+                <IconX className="h-3 w-3" />
+                <span className="sr-only">Remove preview</span>
+              </Button>
             )}
-            style={avatarColor ? { backgroundColor: avatarColor } : undefined}
-          >
-            {initials ? (
-              <span className={cn("uppercase", size === "lg" ? "text-2xl" : size === "md" ? "text-xl" : "text-base")}>
-                {initials}
-              </span>
-            ) : (
-              <IconUser className={iconSizes[size]} />
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleFileSelect}
+              className="hidden"
+              disabled={isUploading || isRemoving}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">
+              Click the avatar to upload a custom photo
+            </p>
+            {/* Remove avatar button */}
+            {showRemoveButton && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleRemove}
+                disabled={isRemoving}
+                className="text-muted-foreground hover:text-destructive w-fit"
+              >
+                <IconX className="mr-1 h-4 w-4" />
+                {isRemoving ? "Removing..." : "Remove"}
+              </Button>
             )}
           </div>
-        )}
-
-        {/* Overlay */}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 hover:opacity-100 transition-opacity">
-          {isUploading ? (
-            <IconUpload className={cn(iconSizes[size], "text-white animate-pulse")} />
-          ) : (
-            <IconCamera className={cn(iconSizes[size], "text-white")} />
-          )}
         </div>
       </div>
 
-      {/* Clear button */}
-      {previewUrl && !isUploading && (
-        <Button
-          type="button"
-          variant="destructive"
-          size="icon"
-          className="absolute -top-1 -right-1 h-6 w-6 rounded-full"
-          onClick={(e) => {
-            e.stopPropagation();
-            clearPreview();
+      {/* Image Cropper Dialog */}
+      {rawImageUrl && (
+        <ImageCropper
+          imageSrc={rawImageUrl}
+          open={cropperOpen}
+          onOpenChange={(open) => {
+            setCropperOpen(open);
+            if (!open) {
+              setRawImageUrl(null);
+              if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+              }
+            }
           }}
-        >
-          <IconX className="h-3 w-3" />
-          <span className="sr-only">Remove</span>
-        </Button>
+          onCropComplete={handleCropComplete}
+        />
       )}
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        onChange={handleFileSelect}
-        className="hidden"
-        disabled={isUploading}
-      />
-    </div>
+    </>
   );
 }

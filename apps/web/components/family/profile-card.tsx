@@ -8,6 +8,9 @@ import {
   IconTrash,
   IconCheck,
   IconSwitchHorizontal,
+  IconFileText,
+  IconPhoto,
+  IconPill,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
@@ -20,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
 import { switchProfile, deleteProfile } from "@/lib/actions/profile";
 import { getAvatarUrl, getInitials } from "@/lib/utils/avatar";
@@ -36,7 +40,15 @@ interface ProfileCardProps {
 // Helper to format relationship
 function formatRelationship(relationship: string | null): string {
   if (!relationship) return "";
-  return relationship.charAt(0).toUpperCase() + relationship.slice(1).replace("_", " ");
+  if (relationship === "self") return "Owner";
+  const labels: Record<string, string> = {
+    spouse: "Spouse",
+    child: "Child",
+    parent: "Parent",
+    sibling: "Sibling",
+    other: "Family Member",
+  };
+  return labels[relationship] ?? relationship.charAt(0).toUpperCase() + relationship.slice(1).replace("_", " ");
 }
 
 // Type guard to check if profile has stats
@@ -51,7 +63,7 @@ export function ProfileCard({
   onEdit,
 }: ProfileCardProps) {
   const [isSwitching, setIsSwitching] = React.useState(false);
-  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
 
   const handleSwitch = async () => {
     if (isActive) return;
@@ -71,28 +83,20 @@ export function ProfileCard({
     }
   };
 
-  const handleDelete = async () => {
+  const handleDeleteClick = () => {
     if (isOwner) {
       toast.error("Cannot delete the owner profile");
       return;
     }
+    setShowDeleteDialog(true);
+  };
 
-    if (!confirm(`Are you sure you want to delete ${profile.first_name}'s profile? This will delete all associated records and cannot be undone.`)) {
-      return;
-    }
-
-    setIsDeleting(true);
-    try {
-      const result = await deleteProfile(profile.id);
-      if (result.success) {
-        toast.success("Profile deleted successfully");
-      } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to delete profile");
-      }
-    } catch {
-      toast.error("An error occurred while deleting");
-    } finally {
-      setIsDeleting(false);
+  const handleDeleteConfirm = async () => {
+    const result = await deleteProfile(profile.id);
+    if (result.success) {
+      toast.success("Profile deleted successfully");
+    } else {
+      toast.error(result.error?._form?.[0] ?? "Failed to delete profile");
     }
   };
 
@@ -127,19 +131,13 @@ export function ProfileCard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="h-8 w-8"
                 >
                   <IconDotsVertical className="h-4 w-4" />
                   <span className="sr-only">Open menu</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {!isActive && (
-                  <DropdownMenuItem onClick={handleSwitch} disabled={isSwitching}>
-                    <IconSwitchHorizontal className="mr-2 h-4 w-4" />
-                    Switch to Profile
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuItem onClick={() => onEdit?.(profile)}>
                   <IconPencil className="mr-2 h-4 w-4" />
                   Edit
@@ -148,8 +146,7 @@ export function ProfileCard({
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      onClick={handleDelete}
-                      disabled={isDeleting}
+                      onClick={handleDeleteClick}
                       className="text-destructive focus:text-destructive"
                     >
                       <IconTrash className="mr-2 h-4 w-4" />
@@ -177,15 +174,18 @@ export function ProfileCard({
         {/* Stats (if available) */}
         {hasStats(profile) && (
           <div className="grid grid-cols-3 gap-2 pt-3 border-t text-center text-sm">
-            <div>
+            <div className="flex flex-col items-center gap-1" title="Documents">
+              <IconFileText className="h-4 w-4 text-muted-foreground" />
               <div className="font-medium">{profile.documentsCount}</div>
               <div className="text-xs text-muted-foreground">Docs</div>
             </div>
-            <div>
+            <div className="flex flex-col items-center gap-1" title="Imaging Studies">
+              <IconPhoto className="h-4 w-4 text-muted-foreground" />
               <div className="font-medium">{profile.imagingStudiesCount}</div>
               <div className="text-xs text-muted-foreground">Imaging</div>
             </div>
-            <div>
+            <div className="flex flex-col items-center gap-1" title="Medications">
+              <IconPill className="h-4 w-4 text-muted-foreground" />
               <div className="font-medium">{profile.medicationsCount}</div>
               <div className="text-xs text-muted-foreground">Meds</div>
             </div>
@@ -206,6 +206,17 @@ export function ProfileCard({
           </Button>
         )}
       </CardContent>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        title="Delete Profile"
+        description={`Are you sure you want to delete ${profile.first_name}'s profile? This will delete all associated records including documents, imaging studies, and medications. This action cannot be undone.`}
+        confirmLabel="Delete Profile"
+        variant="destructive"
+        onConfirm={handleDeleteConfirm}
+      />
     </Card>
   );
 }

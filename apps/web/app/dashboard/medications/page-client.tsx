@@ -1,40 +1,40 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { IconPill, IconPlus } from "@tabler/icons-react";
+import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { MedicationFilters } from "@/components/medications/medication-filters";
 import { MedicationsList } from "@/components/medications/medications-list";
 import { MedicationDialog } from "@/components/medications/medication-dialog";
-import { MedicationPhotoUpload } from "@/components/medications/medication-photo-upload";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { deleteMedication } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
-import type { Document } from "@/lib/queries/documents";
-import type { ImagingStudy } from "@/lib/queries/imaging";
 
 interface MedicationsPageClientProps {
   medications: Medication[];
   profileId: string;
-  documents: Document[];
-  imagingStudies: ImagingStudy[];
 }
 
 export function MedicationsPageClient({
   medications,
   profileId,
-  documents,
-  imagingStudies,
 }: MedicationsPageClientProps) {
+  const router = useRouter();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingMedication, setEditingMedication] = React.useState<Medication | null>(null);
-  const [photoUploadMedication, setPhotoUploadMedication] = React.useState<Medication | null>(null);
+
+  // Delete confirmation state
+  const [deleteConfirm, setDeleteConfirm] = React.useState<{
+    open: boolean;
+    ids: string[];
+  }>({ open: false, ids: [] });
+  const [isDeleting, setIsDeleting] = React.useState(false);
 
   const handleEdit = (medication: Medication) => {
     setEditingMedication(medication);
     setDialogOpen(true);
-  };
-
-  const handlePhotoUpload = (medication: Medication) => {
-    setPhotoUploadMedication(medication);
   };
 
   const handleDialogClose = (open: boolean) => {
@@ -47,6 +47,42 @@ export function MedicationsPageClient({
   const handleAddNew = () => {
     setEditingMedication(null);
     setDialogOpen(true);
+  };
+
+  const handleBulkDelete = (ids: string[]) => {
+    if (ids.length === 0) return;
+    setDeleteConfirm({ open: true, ids });
+  };
+
+  const performDelete = async () => {
+    setIsDeleting(true);
+    try {
+      let successCount = 0;
+      let failCount = 0;
+
+      for (const id of deleteConfirm.ids) {
+        const result = await deleteMedication(id);
+        if (result.success) {
+          successCount++;
+        } else {
+          failCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        toast.success(
+          `Deleted ${successCount} ${successCount === 1 ? "medication" : "medications"}`
+        );
+        router.refresh();
+      }
+      if (failCount > 0) {
+        toast.error(`Failed to delete ${failCount} ${failCount === 1 ? "medication" : "medications"}`);
+      }
+    } catch {
+      toast.error("An error occurred while deleting");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -75,7 +111,7 @@ export function MedicationsPageClient({
       <MedicationsList
         medications={medications}
         onEdit={handleEdit}
-        onPhotoUpload={handlePhotoUpload}
+        onBulkDelete={handleBulkDelete}
       />
 
       {/* Add/Edit Dialog */}
@@ -84,17 +120,22 @@ export function MedicationsPageClient({
         medication={editingMedication}
         open={dialogOpen}
         onOpenChange={handleDialogClose}
-        documents={documents}
-        imagingStudies={imagingStudies}
       />
 
-      {/* Photo Upload Dialog */}
-      <MedicationPhotoUpload
-        medication={photoUploadMedication}
-        open={!!photoUploadMedication}
-        onOpenChange={(open) => {
-          if (!open) setPhotoUploadMedication(null);
-        }}
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={deleteConfirm.open}
+        onOpenChange={(open) => setDeleteConfirm((prev) => ({ ...prev, open }))}
+        title={`Delete ${deleteConfirm.ids.length === 1 ? "medication" : "medications"}?`}
+        description={
+          deleteConfirm.ids.length === 1
+            ? "Are you sure you want to delete this medication? This action cannot be undone."
+            : `Are you sure you want to delete ${deleteConfirm.ids.length} medications? This action cannot be undone.`
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={performDelete}
+        isLoading={isDeleting}
       />
     </div>
   );

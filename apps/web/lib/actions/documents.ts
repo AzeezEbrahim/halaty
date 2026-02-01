@@ -10,6 +10,8 @@ import { createServerClient } from '@workspace/supabase/server';
 import { documentInsertSchema, documentUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
+import { processDocumentWithOCR } from './process-document';
+import { isAIAvailable } from '@/lib/ai';
 
 type DocumentActionResult = ActionResult<{ documentId: string }>;
 
@@ -88,7 +90,10 @@ export async function createDocument(
     };
   }
 
-  // Create document
+  // Check if AI is available before creating document
+  const aiAvailable = isAIAvailable();
+
+  // Create document with initial processing status
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: document, error: createError } = await (supabase as any)
     .from('documents')
@@ -104,6 +109,8 @@ export async function createDocument(
       doctor_name: result.data.doctorName ?? null,
       notes: result.data.notes,
       tags: result.data.tags,
+      // Set initial processing status
+      processing_status: aiAvailable ? 'pending' : null,
     })
     .select('id')
     .single();
@@ -114,6 +121,18 @@ export async function createDocument(
       success: false,
       error: { _form: ['Failed to create document. Please try again.'] },
     };
+  }
+
+  // Trigger OCR processing in the background (don't await)
+  if (aiAvailable) {
+    console.log('[AI] Starting OCR processing for document:', document.id);
+    processDocumentWithOCR(document.id)
+      .then((result) => {
+        console.log('[AI] OCR processing completed:', result.success ? 'success' : result.error);
+      })
+      .catch((error) => {
+        console.error('[AI] Background OCR processing failed:', error);
+      });
   }
 
   revalidatePath('/dashboard/documents');
@@ -211,6 +230,78 @@ export async function updateDocument(
   revalidatePath('/dashboard/documents');
   revalidatePath(`/dashboard/documents/${documentId}`);
   return { success: true, data: { documentId } };
+}
+
+/**
+ * Bulk delete multiple documents.
+ * This also deletes the files from storage.
+ */
+export async function bulkDeleteDocuments(documentIds: string[]): Promise<ActionResult<{ deleted: number }>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to delete documents'] },
+    };
+  }
+
+  if (!documentIds || documentIds.length === 0) {
+    return {
+      success: false,
+      error: { _form: ['No documents selected'] },
+    };
+  }
+
+  // Get file paths for all documents
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: documents, error: fetchError } = await (supabase as any)
+    .from('documents')
+    .select('id, file_path')
+    .in('id', documentIds);
+
+  if (fetchError) {
+    return {
+      success: false,
+      error: { _form: ['Failed to fetch documents'] },
+    };
+  }
+
+  // Delete files from storage
+  const filePaths = documents?.map((d: { file_path: string }) => d.file_path).filter(Boolean) ?? [];
+  if (filePaths.length > 0) {
+    const { error: storageError } = await supabase.storage
+      .from('documents')
+      .remove(filePaths);
+
+    if (storageError) {
+      console.error('Error deleting files from storage:', storageError);
+      // Continue with database delete even if storage delete fails
+    }
+  }
+
+  // Delete document records
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: deleteError } = await (supabase as any)
+    .from('documents')
+    .delete()
+    .in('id', documentIds);
+
+  if (deleteError) {
+    console.error('Error deleting documents:', deleteError);
+    return {
+      success: false,
+      error: { _form: ['Failed to delete documents. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard/documents');
+  return { success: true, data: { deleted: documentIds.length } };
 }
 
 /**

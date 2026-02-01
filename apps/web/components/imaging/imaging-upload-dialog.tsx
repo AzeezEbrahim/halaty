@@ -1,20 +1,34 @@
 "use client";
 
 import * as React from "react";
-import { useActionState } from "react";
-import { IconUpload, IconX, IconFile } from "@tabler/icons-react";
+import { useRouter } from "next/navigation";
+import {
+  IconUpload,
+  IconLoader2,
+  IconFolder,
+  IconPhoto,
+  IconCalendar,
+  IconStethoscope,
+  IconBodyScan,
+  IconChevronLeft,
+  IconRadar,
+  IconCheck,
+  IconX,
+} from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@workspace/ui/components/dialog";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@workspace/ui/components/sheet";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Progress } from "@workspace/ui/components/progress";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
   Select,
   SelectContent,
@@ -22,42 +36,76 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { uploadFile, validateFile, generateFilePath } from "@/lib/utils/file-upload";
-import { createImagingStudy, uploadImagingInstance } from "@/lib/actions/imaging";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@workspace/ui/components/alert-dialog";
+import { cn } from "@workspace/ui/lib/utils";
+import {
+  createImagingStudy,
+  createImagingSeriesAndInstances,
+  deleteImagingStudy,
+  checkDuplicateStudyAction,
+  type SeriesData,
+  type DuplicateStudyInfo
+} from "@/lib/actions/imaging";
+import { uploadFile } from "@/lib/utils/file-upload";
+import {
+  parseDicomFiles,
+  formatDicomDate,
+  mapDicomModalityToDb,
+  getModalityLabel,
+  type DicomStudyGroup,
+} from "@/lib/utils/dicom-parser";
 
 interface ImagingUploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   profileId: string;
   authUserId: string;
+  initialFiles?: File[] | null;
 }
 
-const ACCEPTED_TYPES = [
-  "application/dicom",
-  "application/octet-stream", // DICOM files often come as this
-];
-const ACCEPTED_EXTENSIONS = [".dcm", ".dicom", ".DCM", ".DICOM"];
 const MAX_SIZE = 100 * 1024 * 1024; // 100MB per file
 
 const MODALITIES = [
   { value: "CT", label: "CT Scan" },
-  { value: "MR", label: "MRI" },
-  { value: "XR", label: "X-Ray" },
+  { value: "MRI", label: "MRI" },
+  { value: "XRAY", label: "X-Ray" },
   { value: "US", label: "Ultrasound" },
-  { value: "MG", label: "Mammography" },
-  { value: "PT", label: "PET Scan" },
-  { value: "NM", label: "Nuclear Medicine" },
-  { value: "CR", label: "Computed Radiography" },
-  { value: "DX", label: "Digital X-Ray" },
-  { value: "OT", label: "Other" },
-];
+  { value: "MAMMO", label: "Mammography" },
+  { value: "PET", label: "PET Scan" },
+  { value: "OTHER", label: "Other" },
+] as const;
 
-interface UploadingFile {
-  file: File;
-  progress: number;
-  status: "pending" | "uploading" | "success" | "error";
-  error?: string;
-  filePath?: string;
+type UploadStep = "select" | "scanning" | "studies" | "review" | "uploading";
+
+// Editable scan info (DICOM study = imaging scan/record in our app)
+interface EditableScanInfo {
+  dicomStudy: DicomStudyGroup;
+  title: string;
+  modality: string;
+  scanDate: string;
+  bodyPart: string;
+  selected: boolean;
+  isDuplicate: boolean;
+  existingStudy: DuplicateStudyInfo | null;
+  replaceExisting: boolean;
+}
+
+interface UploadProgress {
+  currentScan: number;
+  totalScans: number;
+  currentScanTitle: string;
+  currentScanProgress: number;
+  uploadedFiles: number;
+  totalFiles: number;
 }
 
 export function ImagingUploadDialog({
@@ -65,345 +113,821 @@ export function ImagingUploadDialog({
   onOpenChange,
   profileId,
   authUserId,
+  initialFiles,
 }: ImagingUploadDialogProps) {
+  const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const [selectedFiles, setSelectedFiles] = React.useState<UploadingFile[]>([]);
-  const [isUploading, setIsUploading] = React.useState(false);
-  const [allUploaded, setAllUploaded] = React.useState(false);
-  const [modality, setModality] = React.useState<string>("CT");
+  const dropZoneRef = React.useRef<HTMLDivElement>(null);
 
-  const [state, formAction, isPending] = useActionState(createImagingStudy, null);
+  const [step, setStep] = React.useState<UploadStep>("select");
+  const [files, setFiles] = React.useState<File[]>([]);
+  const [parsedScans, setParsedScans] = React.useState<DicomStudyGroup[]>([]);
+  const [editableScans, setEditableScans] = React.useState<EditableScanInfo[]>([]);
+  const [scanProgress, setScanProgress] = React.useState(0);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [uploadProgress, setUploadProgress] = React.useState<UploadProgress | null>(null);
+  const [showCancelConfirm, setShowCancelConfirm] = React.useState(false);
+  const [isAborting, setIsAborting] = React.useState(false);
+  const abortRef = React.useRef(false);
 
-  // Handle form submission result
+  // Reset state when dialog closes
+  const resetState = React.useCallback(() => {
+    setStep("select");
+    setFiles([]);
+    setParsedScans([]);
+    setEditableScans([]);
+    setScanProgress(0);
+    setIsDragging(false);
+    setUploadProgress(null);
+    setShowCancelConfirm(false);
+    setIsAborting(false);
+    abortRef.current = false;
+  }, []);
+
   React.useEffect(() => {
-    if (state?.success) {
-      toast.success("Imaging study created successfully");
-      handleClose();
-    } else if (state && !state.success && state.error?._form) {
-      toast.error(state.error._form[0]);
+    if (!open) {
+      resetState();
     }
-  }, [state]);
+  }, [open, resetState]);
 
-  const validateDicomFile = (file: File): { valid: boolean; error?: string } => {
-    // Check extension
-    const hasValidExtension = ACCEPTED_EXTENSIONS.some((ext) =>
-      file.name.toLowerCase().endsWith(ext.toLowerCase())
-    );
-    if (!hasValidExtension) {
-      // Also accept files without extension (common for DICOM)
-      if (file.name.includes(".")) {
-        return { valid: false, error: "File must be a DICOM file (.dcm)" };
-      }
+  // Handle initial files from external drag-and-drop
+  React.useEffect(() => {
+    if (initialFiles && initialFiles.length > 0 && open && step === "select") {
+      handleFilesSelected(initialFiles);
     }
+  }, [initialFiles, open, step]);
 
-    // Check size
-    if (file.size > MAX_SIZE) {
-      return { valid: false, error: "File must be smaller than 100MB" };
-    }
+  // Prevent navigation during upload
+  React.useEffect(() => {
+    if (step !== "uploading") return;
 
-    return { valid: true };
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "Upload in progress. Are you sure you want to leave?";
+      return e.returnValue;
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [step]);
+
+  const isDicomFile = (file: File): boolean => {
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".dcm") || name.endsWith(".dicom")) return true;
+    if (!name.includes(".")) return true;
+    const nonDicomExts = [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".txt", ".doc", ".zip"];
+    return !nonDicomExts.some(ext => name.endsWith(ext));
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
+  const handleFilesSelected = async (selectedFiles: File[]) => {
+    const potentialDicomFiles = selectedFiles.filter(f => isDicomFile(f) && f.size <= MAX_SIZE);
 
-    const validatedFiles: UploadingFile[] = [];
+    if (potentialDicomFiles.length === 0) {
+      toast.error("No valid DICOM files found");
+      return;
+    }
 
-    for (const file of files) {
-      const validation = validateDicomFile(file);
-      if (validation.valid) {
-        validatedFiles.push({
-          file,
-          progress: 0,
-          status: "pending",
+    setStep("scanning");
+    setFiles(potentialDicomFiles);
+    setScanProgress(0);
+
+    try {
+      const studies = await parseDicomFiles(potentialDicomFiles, (current, total) => {
+        setScanProgress((current / total) * 100);
+      });
+
+      if (studies.length === 0) {
+        toast.error("Could not parse any DICOM files. Make sure these are valid medical images.");
+        setStep("select");
+        setFiles([]);
+        return;
+      }
+
+      // Create editable info for each scan and check for duplicates
+      const newEditableScans: EditableScanInfo[] = [];
+      let duplicateCount = 0;
+
+      for (const dicomStudy of studies) {
+        const detectedModality = mapDicomModalityToDb(dicomStudy.modality);
+        const existingStudy = await checkDuplicateStudyAction(profileId, dicomStudy.studyInstanceUid);
+        const isDuplicate = existingStudy !== null;
+        if (isDuplicate) duplicateCount++;
+
+        newEditableScans.push({
+          dicomStudy,
+          title: dicomStudy.studyDescription || `${getModalityLabel(detectedModality)} Scan`,
+          modality: detectedModality,
+          scanDate: formatDicomDate(dicomStudy.studyDate) || "",
+          bodyPart: dicomStudy.bodyPartExamined || "",
+          selected: true,
+          isDuplicate,
+          existingStudy,
+          replaceExisting: false,
         });
+      }
+
+      if (duplicateCount > 0) {
+        toast.warning(`${duplicateCount} ${duplicateCount === 1 ? "scan already exists" : "scans already exist"} in your records`);
+      }
+
+      setParsedScans(studies);
+      setEditableScans(newEditableScans);
+
+      if (studies.length === 1) {
+        setStep("review");
       } else {
-        toast.error(`${file.name}: ${validation.error}`);
+        setStep("studies");
+        toast.success(`Found ${studies.length} scans`);
+      }
+    } catch (error) {
+      console.error("Error parsing DICOM files:", error);
+      toast.error("Failed to scan medical images");
+      setStep("select");
+      setFiles([]);
+    }
+  };
+
+  // Drag and drop handlers
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!dropZoneRef.current?.contains(e.relatedTarget as Node)) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const items = e.dataTransfer.items;
+    const droppedFiles: File[] = [];
+
+    const getFilesFromEntry = async (entry: FileSystemEntry): Promise<File[]> => {
+      if (entry.isFile) {
+        return new Promise((resolve) => {
+          (entry as FileSystemFileEntry).file((file) => resolve([file]), () => resolve([]));
+        });
+      } else if (entry.isDirectory) {
+        const dirReader = (entry as FileSystemDirectoryEntry).createReader();
+        const allEntries: FileSystemEntry[] = [];
+
+        const readAllEntries = async (): Promise<FileSystemEntry[]> => {
+          return new Promise((resolve) => {
+            const readBatch = () => {
+              dirReader.readEntries((entries) => {
+                if (entries.length === 0) {
+                  resolve(allEntries);
+                } else {
+                  allEntries.push(...entries);
+                  readBatch();
+                }
+              }, () => resolve(allEntries));
+            };
+            readBatch();
+          });
+        };
+
+        const entries = await readAllEntries();
+        const nestedFiles = await Promise.all(entries.map(getFilesFromEntry));
+        return nestedFiles.flat();
+      }
+      return [];
+    };
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item?.kind === "file") {
+        const entry = item.webkitGetAsEntry?.();
+        if (entry) {
+          const entryFiles = await getFilesFromEntry(entry);
+          droppedFiles.push(...entryFiles);
+        } else {
+          const file = item.getAsFile();
+          if (file) droppedFiles.push(file);
+        }
       }
     }
 
-    if (validatedFiles.length > 0) {
-      setSelectedFiles((prev) => [...prev, ...validatedFiles]);
-      setAllUploaded(false);
+    if (droppedFiles.length > 0) {
+      handleFilesSelected(droppedFiles);
     }
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const inputFiles = Array.from(e.target.files ?? []);
+    if (inputFiles.length > 0) {
+      handleFilesSelected(inputFiles);
+    }
+  };
+
+  const toggleScanSelection = (index: number) => {
+    setEditableScans(prev =>
+      prev.map((s, i) => i === index ? { ...s, selected: !s.selected } : s)
+    );
+  };
+
+  const toggleReplaceExisting = (index: number) => {
+    setEditableScans(prev =>
+      prev.map((s, i) => i === index ? { ...s, replaceExisting: !s.replaceExisting } : s)
+    );
+  };
+
+  const updateScanInfo = (index: number, field: keyof EditableScanInfo, value: string) => {
+    setEditableScans(prev =>
+      prev.map((s, i) => i === index ? { ...s, [field]: value } : s)
+    );
+  };
+
+  const selectedScans = editableScans.filter((s) => s.selected);
+
+  const handleProceedToUpload = () => {
+    if (selectedScans.length === 0) {
+      toast.error("Please select at least one scan to upload");
+      return;
+    }
+    setStep("review");
   };
 
   const handleUploadAll = async () => {
-    if (selectedFiles.length === 0) return;
+    if (selectedScans.length === 0) return;
 
-    setIsUploading(true);
-    // Create a study folder with timestamp
-    const timestamp = Date.now();
-    const basePath = `${authUserId}/${profileId}/imaging/${timestamp}`;
+    setStep("uploading");
+    abortRef.current = false;
+
     let successCount = 0;
+    let skippedCount = 0;
+    let replacedCount = 0;
 
-    for (let i = 0; i < selectedFiles.length; i++) {
-      const item = selectedFiles[i];
-      if (!item || item.status === "success") continue;
+    // Calculate total files
+    const totalFiles = selectedScans.reduce((sum, scan) => {
+      if (scan.isDuplicate && !scan.replaceExisting) return sum;
+      return sum + scan.dicomStudy.totalFiles;
+    }, 0);
 
-      // Update to uploading
-      setSelectedFiles((prev) =>
-        prev.map((f, idx) =>
-          idx === i ? { ...f, status: "uploading" as const, progress: 0 } : f
-        )
-      );
+    let uploadedFilesTotal = 0;
 
-      const sanitizedName = item.file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const filePath = `${basePath}/${sanitizedName}`;
+    for (let scanIdx = 0; scanIdx < selectedScans.length; scanIdx++) {
+      if (abortRef.current) break;
 
-      const result = await uploadFile(
-        item.file,
-        "imaging",
-        filePath,
-        (progress) => {
-          setSelectedFiles((prev) =>
-            prev.map((f, idx) =>
-              idx === i ? { ...f, progress: progress.percent } : f
-            )
-          );
-        }
-      );
+      const scanInfo = selectedScans[scanIdx]!;
+      const { dicomStudy, title, modality, scanDate, bodyPart, isDuplicate, existingStudy, replaceExisting } = scanInfo;
 
-      if (result.success) {
-        setSelectedFiles((prev) =>
-          prev.map((f, idx) =>
-            idx === i
-              ? { ...f, status: "success" as const, filePath: result.path ?? undefined }
-              : f
-          )
-        );
-        successCount++;
-      } else {
-        setSelectedFiles((prev) =>
-          prev.map((f, idx) =>
-            idx === i
-              ? { ...f, status: "error" as const, error: result.error ?? "Upload failed" }
-              : f
-          )
-        );
+      // Skip duplicates that user chose not to replace
+      if (isDuplicate && !replaceExisting) {
+        skippedCount++;
+        continue;
       }
+
+      // Update progress
+      setUploadProgress({
+        currentScan: scanIdx + 1,
+        totalScans: selectedScans.length,
+        currentScanTitle: title,
+        currentScanProgress: 0,
+        uploadedFiles: uploadedFilesTotal,
+        totalFiles,
+      });
+
+      // If replacing, delete the existing study first
+      if (isDuplicate && replaceExisting && existingStudy) {
+        const deleteResult = await deleteImagingStudy(existingStudy.id);
+        if (!deleteResult.success) {
+          console.error(`Failed to delete existing scan: ${existingStudy.title}`);
+          toast.error(`Could not replace "${existingStudy.title}". Skipping.`);
+          continue;
+        }
+      }
+
+      if (abortRef.current) break;
+
+      const timestamp = Date.now();
+      const basePath = `${authUserId}/${profileId}/imaging/${timestamp}_${scanIdx}`;
+      const uploadedPaths = new Map<string, string>();
+      let uploadedCount = 0;
+      const totalFilesInScan = dicomStudy.totalFiles;
+
+      // Upload all files for this scan
+      let abortedDuringFiles = false;
+      for (const series of dicomStudy.series) {
+        if (abortRef.current) {
+          abortedDuringFiles = true;
+          break;
+        }
+        for (const fileInfo of series.files) {
+          if (abortRef.current) {
+            abortedDuringFiles = true;
+            break;
+          }
+
+          const sanitizedName = fileInfo.file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+          const filePath = `${basePath}/${series.seriesNumber ?? 1}/${sanitizedName}`;
+
+          const result = await uploadFile(
+            fileInfo.file,
+            "imaging",
+            filePath,
+            undefined,
+            'application/octet-stream'
+          );
+
+          if (result.success && result.path) {
+            const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid}`;
+            uploadedPaths.set(key, result.path);
+          }
+          uploadedCount++;
+          uploadedFilesTotal++;
+
+          // Update progress
+          const scanProgress = (uploadedCount / totalFilesInScan) * 100;
+          setUploadProgress(prev => prev ? {
+            ...prev,
+            currentScanProgress: scanProgress,
+            uploadedFiles: uploadedFilesTotal,
+          } : null);
+        }
+        if (abortedDuringFiles) break;
+      }
+
+      if (abortedDuringFiles) break;
+
+      // Create imaging record
+      const formData = new FormData();
+      formData.set("profileId", profileId);
+      formData.set("title", title);
+      formData.set("studyInstanceUid", dicomStudy.studyInstanceUid);
+      formData.set("modality", modality);
+      formData.set("folderPath", basePath);
+      if (scanDate) formData.set("studyDate", scanDate);
+      if (bodyPart) formData.set("bodyPart", bodyPart);
+
+      const scanResult = await createImagingStudy(null, formData);
+
+      if (!scanResult.success || !scanResult.data) {
+        console.error(`Failed to create scan: ${title}`, scanResult);
+        continue;
+      }
+
+      // Create series and instances
+      const seriesData: SeriesData[] = dicomStudy.series.map((series) => ({
+        seriesInstanceUid: series.seriesInstanceUid,
+        seriesNumber: series.seriesNumber,
+        seriesDescription: series.seriesDescription,
+        modality: modality,
+        instances: series.files
+          .map((fileInfo) => {
+            const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid}`;
+            const filePath = uploadedPaths.get(key);
+            if (!filePath) return null;
+            return {
+              sopInstanceUid: fileInfo.metadata.sopInstanceUid || `${Date.now()}.${Math.random()}`,
+              instanceNumber: fileInfo.instanceNumber,
+              filePath,
+              width: fileInfo.metadata.columns,
+              height: fileInfo.metadata.rows,
+            };
+          })
+          .filter((i): i is NonNullable<typeof i> => i !== null),
+      }));
+
+      await createImagingSeriesAndInstances(scanResult.data.studyId, seriesData);
+      successCount++;
+      if (isDuplicate && replaceExisting) {
+        replacedCount++;
+      }
+
+      if (abortRef.current) break;
     }
 
-    setIsUploading(false);
-    if (successCount === selectedFiles.length) {
-      setAllUploaded(true);
-      toast.success(`${successCount} file(s) uploaded successfully`);
+    // Handle completion
+    if (abortRef.current) {
+      if (successCount > 0) {
+        toast.success(`Cancelled. ${successCount} ${successCount === 1 ? "scan" : "scans"} uploaded successfully.`);
+      } else {
+        toast.info("Upload cancelled");
+      }
     } else if (successCount > 0) {
-      toast.warning(`${successCount} of ${selectedFiles.length} files uploaded`);
+      let message = `Successfully uploaded ${successCount} ${successCount === 1 ? "scan" : "scans"}`;
+      if (replacedCount > 0) {
+        message += ` (${replacedCount} replaced)`;
+      }
+      if (skippedCount > 0) {
+        message += `, ${skippedCount} skipped as duplicate${skippedCount > 1 ? "s" : ""}`;
+      }
+      toast.success(message);
+    } else if (skippedCount > 0) {
+      toast.info(`All ${skippedCount} ${skippedCount === 1 ? "scan was" : "scans were"} skipped (already uploaded)`);
+    } else {
+      toast.error("Failed to upload scans");
     }
-  };
 
-  const handleRemoveFile = (index: number) => {
-    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleClose = () => {
-    setSelectedFiles([]);
-    setIsUploading(false);
-    setAllUploaded(false);
-    setModality("CT");
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    // Refresh the page and close dialog
+    router.refresh();
     onOpenChange(false);
   };
 
-  const totalProgress =
-    selectedFiles.length > 0
-      ? selectedFiles.reduce((sum, f) => sum + f.progress, 0) / selectedFiles.length
-      : 0;
+  const handleCancelUpload = () => {
+    if (step === "uploading") {
+      setShowCancelConfirm(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
 
-  const canSubmit = allUploaded && selectedFiles.length > 0 && !isPending;
+  const confirmCancelUpload = () => {
+    abortRef.current = true;
+    setIsAborting(true);
+    setShowCancelConfirm(false);
+  };
 
-  // Get folder path for the form
-  const folderPath = selectedFiles.length > 0 && selectedFiles[0]?.filePath
-    ? selectedFiles[0].filePath.split("/").slice(0, -1).join("/")
-    : "";
+  const handleClose = () => {
+    if (step === "uploading") {
+      setShowCancelConfirm(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
+
+  const getScanModalities = (dicomStudy: DicomStudyGroup): string[] => {
+    const modalities = new Set<string>();
+    dicomStudy.series.forEach(s => {
+      if (s.modality) modalities.add(s.modality);
+    });
+    if (dicomStudy.modality) modalities.add(dicomStudy.modality);
+    return Array.from(modalities);
+  };
+
+  const overallProgress = uploadProgress
+    ? Math.round((uploadProgress.uploadedFiles / uploadProgress.totalFiles) * 100)
+    : 0;
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle>Upload Medical Imaging</DialogTitle>
-          <DialogDescription>
-            Upload DICOM files (.dcm) for your medical imaging study.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form action={formAction} className="space-y-4">
-          {/* Hidden fields */}
-          <input type="hidden" name="profileId" value={profileId} />
-          <input type="hidden" name="modality" value={modality} />
-          {folderPath && (
-            <input type="hidden" name="folderPath" value={folderPath} />
-          )}
-
-          {/* File Upload Area */}
-          {selectedFiles.length === 0 ? (
-            <div
-              className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".dcm,.dicom,application/dicom"
-                multiple
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              <IconUpload className="h-10 w-10 mx-auto text-muted-foreground" />
-              <p className="mt-2 text-sm font-medium">
-                Click to select DICOM files
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                .dcm files up to 100MB each. Multiple files supported.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {/* File list */}
-              <div className="max-h-48 overflow-y-auto space-y-2">
-                {selectedFiles.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-3 p-2 rounded-lg bg-muted/50"
-                  >
-                    <IconFile className="h-5 w-5 text-muted-foreground shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {item.file.name}
-                      </p>
-                      {item.status === "uploading" && (
-                        <Progress value={item.progress} className="h-1 mt-1" />
-                      )}
-                      {item.status === "error" && (
-                        <p className="text-xs text-destructive">{item.error}</p>
-                      )}
-                      {item.status === "success" && (
-                        <p className="text-xs text-green-600">Uploaded</p>
-                      )}
-                    </div>
-                    {item.status !== "uploading" && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 shrink-0"
-                        onClick={() => handleRemoveFile(index)}
-                      >
-                        <IconX className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                ))}
+    <>
+      <Sheet open={open} onOpenChange={handleClose}>
+        <SheetContent side="right" className="sm:max-w-xl w-full p-0 flex flex-col h-full overflow-hidden">
+          <SheetHeader className="px-6 pt-6 pb-4 border-b bg-muted/30 flex-shrink-0">
+            <SheetTitle className="flex items-center gap-2 text-lg">
+              <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
+                <IconRadar className="h-5 w-5 text-primary" />
               </div>
+              Upload Medical Images
+            </SheetTitle>
+            <SheetDescription>
+              {step === "select" && "Drop DICOM files or folders"}
+              {step === "scanning" && "Scanning files..."}
+              {step === "studies" && `Found ${parsedScans.length} scans`}
+              {step === "review" && "Review scan details"}
+              {step === "uploading" && "Uploading..."}
+            </SheetDescription>
+          </SheetHeader>
 
-              {/* Add more files */}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                <IconUpload className="mr-2 h-4 w-4" />
-                Add More Files
-              </Button>
-
-              {/* Overall progress */}
-              {isUploading && (
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Uploading...</span>
-                    <span>{Math.round(totalProgress)}%</span>
-                  </div>
-                  <Progress value={totalProgress} />
-                </div>
-              )}
-
-              {/* Upload button */}
-              {!allUploaded && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleUploadAll}
-                  disabled={isUploading}
-                >
-                  <IconUpload className="mr-2 h-4 w-4" />
-                  {isUploading ? "Uploading..." : "Upload All Files"}
-                </Button>
-              )}
-            </div>
-          )}
-
-          {/* Form Fields (shown after successful upload) */}
-          {allUploaded && (
-            <div className="space-y-4 pt-4 border-t">
-              <div className="space-y-2">
-                <Label htmlFor="title">
-                  Study Title <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="title"
-                  name="title"
-                  placeholder="e.g., Chest CT Scan"
-                  required
-                />
-                {state && !state.success && state.error?.title && (
-                  <p className="text-sm text-destructive">
-                    {state.error.title[0]}
-                  </p>
+          <div className="flex-1 overflow-y-auto px-6 py-5">
+            {/* Step 1: Drop Zone */}
+            {step === "select" && (
+              <div
+                ref={dropZoneRef}
+                className={cn(
+                  "border-2 border-dashed rounded-lg p-10 text-center transition-all cursor-pointer",
+                  isDragging
+                    ? "border-primary bg-primary/5"
+                    : "border-muted-foreground/25 hover:border-primary/50"
                 )}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="modality">Modality</Label>
-                  <Select value={modality} onValueChange={setModality}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select modality" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {MODALITIES.map((m) => (
-                        <SelectItem key={m.value} value={m.value}>
-                          {m.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="studyDate">Study Date</Label>
-                  <Input id="studyDate" name="studyDate" type="date" />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="bodyPart">Body Part</Label>
-                <Input
-                  id="bodyPart"
-                  name="bodyPart"
-                  placeholder="e.g., Chest, Head, Spine"
+                onDragEnter={handleDragEnter}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  {...({ webkitdirectory: "true", directory: "true" } as React.InputHTMLAttributes<HTMLInputElement>)}
+                  onChange={handleFileInputChange}
+                  className="hidden"
                 />
+                <IconFolder className={cn(
+                  "h-12 w-12 mx-auto transition-colors",
+                  isDragging ? "text-primary" : "text-muted-foreground"
+                )} />
+                <p className="mt-4 text-base font-medium">
+                  {isDragging ? "Drop files here" : "Drop folder or files"}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  or click to browse
+                </p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  DICOM files (.dcm) - CT, MRI, X-Ray, Ultrasound
+                </p>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Actions */}
-          <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={handleClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!canSubmit}>
-              {isPending ? "Saving..." : "Save Study"}
-            </Button>
+            {/* Step 2: Scanning */}
+            {step === "scanning" && (
+              <div className="py-8 space-y-4">
+                <div className="flex items-center justify-center">
+                  <IconLoader2 className="h-10 w-10 text-primary animate-spin" />
+                </div>
+                <div className="text-center">
+                  <p className="font-medium">Scanning {files.length} files...</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Detecting DICOM metadata
+                  </p>
+                </div>
+                <Progress value={scanProgress} className="h-1" />
+              </div>
+            )}
+
+            {/* Step 3: Scan Selection (when multiple scans found) */}
+            {step === "studies" && (
+              <div className="flex flex-col h-full space-y-2">
+                {editableScans.map((scanInfo, index) => {
+                  const modalities = getScanModalities(scanInfo.dicomStudy);
+                  return (
+                    <div
+                      key={scanInfo.dicomStudy.studyInstanceUid}
+                      className={cn(
+                        "flex items-start gap-3 p-3 rounded-lg border transition-colors",
+                        scanInfo.isDuplicate && "border-amber-500/50 bg-amber-500/5",
+                        !scanInfo.isDuplicate && scanInfo.selected && "border-primary/50 bg-primary/5",
+                        !scanInfo.isDuplicate && !scanInfo.selected && "border-border hover:border-primary/30"
+                      )}
+                    >
+                      <Checkbox
+                        id={`scan-${index}`}
+                        checked={scanInfo.selected}
+                        onCheckedChange={() => toggleScanSelection(index)}
+                        className="mt-1"
+                      />
+                      <label htmlFor={`scan-${index}`} className="flex-1 cursor-pointer">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-sm flex items-center gap-2">
+                            {scanInfo.title}
+                            {scanInfo.isDuplicate && (
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600">
+                                Duplicate
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <IconPhoto className="h-3 w-3" />
+                            {scanInfo.dicomStudy.totalFiles}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <IconCalendar className="h-3 w-3" />
+                            {scanInfo.scanDate || "Unknown date"}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <IconStethoscope className="h-3 w-3" />
+                            {modalities.join(", ") || "Unknown"}
+                          </span>
+                          {scanInfo.bodyPart && (
+                            <span className="flex items-center gap-1">
+                              <IconBodyScan className="h-3 w-3" />
+                              {scanInfo.bodyPart}
+                            </span>
+                          )}
+                        </div>
+                        {scanInfo.isDuplicate && scanInfo.existingStudy && (
+                          <div className="mt-2 p-2 rounded bg-muted/50 text-xs">
+                            <p className="text-muted-foreground">
+                              Already uploaded as &quot;{scanInfo.existingStudy.title}&quot;
+                              {scanInfo.existingStudy.study_date && ` on ${new Date(scanInfo.existingStudy.study_date).toLocaleDateString()}`}
+                            </p>
+                            <div className="flex items-center gap-2 mt-1.5">
+                              <Checkbox
+                                id={`replace-${index}`}
+                                checked={scanInfo.replaceExisting}
+                                onCheckedChange={() => toggleReplaceExisting(index)}
+                                className="h-3.5 w-3.5"
+                              />
+                              <label htmlFor={`replace-${index}`} className="text-xs cursor-pointer">
+                                Replace existing scan
+                              </label>
+                            </div>
+                          </div>
+                        )}
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Step 4: Review (edit details before upload) */}
+            {step === "review" && selectedScans.length > 0 && (
+              <div className="flex flex-col h-full">
+                {parsedScans.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setStep("studies")}
+                    className="mb-2 self-start"
+                  >
+                    <IconChevronLeft className="h-4 w-4 mr-1" />
+                    Back to scan list
+                  </Button>
+                )}
+
+                <div className="flex-1 space-y-4">
+                  {selectedScans.map((scanInfo, idx) => {
+                    const originalIndex = editableScans.findIndex(
+                      (s) => s.dicomStudy.studyInstanceUid === scanInfo.dicomStudy.studyInstanceUid
+                    );
+                    const modalities = getScanModalities(scanInfo.dicomStudy);
+
+                    return (
+                      <div
+                        key={scanInfo.dicomStudy.studyInstanceUid}
+                        className="p-4 rounded-lg border space-y-3"
+                      >
+                        {selectedScans.length > 1 && (
+                          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary text-xs">
+                              {idx + 1}
+                            </span>
+                            Scan {idx + 1} of {selectedScans.length}
+                          </div>
+                        )}
+
+                        {/* Info row */}
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground bg-muted/50 rounded px-3 py-2">
+                          <span className="flex items-center gap-1">
+                            <IconPhoto className="h-3 w-3" />
+                            {scanInfo.dicomStudy.totalFiles} images
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <IconStethoscope className="h-3 w-3" />
+                            {modalities.join(", ")}
+                          </span>
+                        </div>
+
+                        {/* Editable fields */}
+                        <div className="space-y-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Title</Label>
+                            <Input
+                              value={scanInfo.title}
+                              onChange={(e) => updateScanInfo(originalIndex, "title", e.target.value)}
+                              placeholder="Scan title"
+                            />
+                          </div>
+
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs">Modality</Label>
+                              <Select
+                                value={scanInfo.modality}
+                                onValueChange={(v) => updateScanInfo(originalIndex, "modality", v)}
+                              >
+                                <SelectTrigger className="h-9">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {MODALITIES.map((m) => (
+                                    <SelectItem key={m.value} value={m.value}>
+                                      {m.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            <div className="space-y-1">
+                              <Label className="text-xs">Date</Label>
+                              <Input
+                                type="date"
+                                value={scanInfo.scanDate}
+                                onChange={(e) => updateScanInfo(originalIndex, "scanDate", e.target.value)}
+                                className="h-9"
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <Label className="text-xs">Body Part</Label>
+                              <Input
+                                value={scanInfo.bodyPart}
+                                onChange={(e) => updateScanInfo(originalIndex, "bodyPart", e.target.value)}
+                                placeholder="e.g., Brain, Chest"
+                                className="h-9"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Step 5: Uploading */}
+            {step === "uploading" && uploadProgress && (
+              <div className="py-8 space-y-6">
+                <div className="flex items-center justify-center">
+                  {isAborting ? (
+                    <IconX className="h-10 w-10 text-muted-foreground" />
+                  ) : (
+                    <IconLoader2 className="h-10 w-10 text-primary animate-spin" />
+                  )}
+                </div>
+                <div className="text-center">
+                  <p className="font-medium">
+                    {isAborting
+                      ? "Cancelling upload..."
+                      : `Uploading scan ${uploadProgress.currentScan} of ${uploadProgress.totalScans}`}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {uploadProgress.currentScanTitle}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Progress value={overallProgress} className="h-2" />
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>{uploadProgress.uploadedFiles} / {uploadProgress.totalFiles} files</span>
+                    <span>{overallProgress}%</span>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  Please don&apos;t close this dialog or navigate away
+                </p>
+              </div>
+            )}
           </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+
+          {/* Footer */}
+          {(step === "select" || step === "studies" || step === "review" || step === "uploading") && (
+            <SheetFooter className="px-6 py-4 border-t bg-muted/30 flex-shrink-0">
+              <div className="flex gap-3 w-full items-center justify-between">
+                {step === "studies" && (
+                  <span className="text-sm text-muted-foreground">
+                    {selectedScans.length} of {editableScans.length} selected
+                  </span>
+                )}
+                <div className="flex gap-3 ml-auto">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCancelUpload}
+                    disabled={isAborting}
+                  >
+                    Cancel
+                  </Button>
+                  {step === "studies" && (
+                    <Button
+                      onClick={handleProceedToUpload}
+                      disabled={selectedScans.length === 0}
+                    >
+                      Continue
+                    </Button>
+                  )}
+                  {step === "review" && (
+                    <Button
+                      onClick={handleUploadAll}
+                      disabled={selectedScans.some((s) => !s.title.trim())}
+                    >
+                      <IconUpload className="mr-2 h-4 w-4" />
+                      Upload {selectedScans.length} {selectedScans.length === 1 ? "Scan" : "Scans"}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </SheetFooter>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Cancel confirmation dialog */}
+      <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel upload?</AlertDialogTitle>
+            <AlertDialogDescription>
+              An upload is in progress. Are you sure you want to cancel? Any scans that have already been uploaded will be kept.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continue Upload</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmCancelUpload} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Cancel Upload
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

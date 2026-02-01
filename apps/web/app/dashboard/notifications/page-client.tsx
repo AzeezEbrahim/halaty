@@ -1,0 +1,412 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { toast } from 'sonner';
+import {
+  IconBell,
+  IconCheck,
+  IconX,
+  IconUpload,
+  IconShare,
+  IconCreditCard,
+  IconSparkles,
+  IconSettings,
+  IconFilter,
+  IconLoader2,
+  IconInbox,
+  IconTrash,
+  IconChecks,
+} from '@tabler/icons-react';
+import { cn } from '@workspace/ui/lib/utils';
+import { Button } from '@workspace/ui/components/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@workspace/ui/components/card';
+import { Badge } from '@workspace/ui/components/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@workspace/ui/components/tabs';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@workspace/ui/components/dropdown-menu';
+import { markAsRead, markAllAsRead, dismissNotification, clearDismissed } from '@/lib/actions/notifications';
+import type { Notification } from '@/lib/queries/notifications';
+
+interface NotificationsPageClientProps {
+  notifications: Notification[];
+}
+
+const typeIcons: Record<string, React.ElementType> = {
+  system: IconSettings,
+  upload: IconUpload,
+  share: IconShare,
+  subscription: IconCreditCard,
+  ai: IconSparkles,
+};
+
+const typeLabels: Record<string, string> = {
+  system: 'System',
+  upload: 'Upload',
+  share: 'Share',
+  subscription: 'Subscription',
+  ai: 'AI Processing',
+};
+
+const priorityColors: Record<string, string> = {
+  low: 'bg-muted text-muted-foreground',
+  normal: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+  high: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+};
+
+function formatTimeAgo(dateString: string): string {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+  if (diffDays < 7) return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+function formatDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function NotificationRow({
+  notification,
+  onMarkAsRead,
+  onDismiss,
+}: {
+  notification: Notification;
+  onMarkAsRead: (id: string) => void;
+  onDismiss: (id: string) => void;
+}) {
+  const Icon = typeIcons[notification.type] ?? IconBell;
+  const isUnread = !notification.read_at;
+
+  // Build link based on reference_type
+  let href: string | null = null;
+  if (notification.reference_type && notification.reference_id) {
+    switch (notification.reference_type) {
+      case 'document':
+        href = `/dashboard/documents/${notification.reference_id}`;
+        break;
+      case 'imaging':
+        href = `/dashboard/imaging/${notification.reference_id}`;
+        break;
+      case 'share':
+        href = `/dashboard/shares`;
+        break;
+      case 'subscription':
+        href = `/dashboard/settings/subscriptions`;
+        break;
+    }
+  }
+
+  const content = (
+    <div className="flex-1 min-w-0">
+      <div className="flex items-start gap-3">
+        <div
+          className={cn(
+            'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+            isUnread ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+          )}
+        >
+          <Icon className="h-5 w-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <p className={cn('text-sm font-medium', isUnread && 'text-foreground')}>
+              {notification.title}
+            </p>
+            {isUnread && (
+              <span className="h-2 w-2 rounded-full bg-primary" />
+            )}
+          </div>
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {notification.message}
+          </p>
+          <div className="flex items-center gap-3 mt-2">
+            <span className="text-xs text-muted-foreground">
+              {formatTimeAgo(notification.created_at)}
+            </span>
+            <Badge variant="outline" className="text-[10px] h-5">
+              {typeLabels[notification.type] ?? notification.type}
+            </Badge>
+            {notification.priority !== 'normal' && (
+              <Badge className={cn('text-[10px] h-5', priorityColors[notification.priority])}>
+                {notification.priority === 'high' ? 'Urgent' : 'Low Priority'}
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className={cn(
+        'flex items-start gap-4 p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors',
+        isUnread && 'bg-primary/5'
+      )}
+    >
+      {href ? (
+        <Link href={href} className="flex-1 min-w-0" onClick={() => isUnread && onMarkAsRead(notification.id)}>
+          {content}
+        </Link>
+      ) : (
+        content
+      )}
+      <div className="flex items-center gap-1 shrink-0">
+        {isUnread && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => onMarkAsRead(notification.id)}
+            title="Mark as read"
+          >
+            <IconCheck className="h-4 w-4" />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+          onClick={() => onDismiss(notification.id)}
+          title="Dismiss"
+        >
+          <IconX className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function NotificationsPageClient({ notifications }: NotificationsPageClientProps) {
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [localNotifications, setLocalNotifications] = React.useState(notifications);
+  const [filter, setFilter] = React.useState<string | null>(null);
+
+  const handleMarkAsRead = async (id: string) => {
+    // Optimistic update
+    setLocalNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n))
+    );
+
+    const result = await markAsRead(id);
+    if (!result.success) {
+      toast.error('Failed to mark notification as read');
+      setLocalNotifications(notifications);
+    }
+  };
+
+  const handleDismiss = async (id: string) => {
+    // Optimistic update
+    setLocalNotifications((prev) => prev.filter((n) => n.id !== id));
+
+    const result = await dismissNotification(id);
+    if (result.success) {
+      toast.success('Notification dismissed');
+    } else {
+      toast.error('Failed to dismiss notification');
+      setLocalNotifications(notifications);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    setIsLoading(true);
+    setLocalNotifications((prev) =>
+      prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() }))
+    );
+
+    const result = await markAllAsRead();
+    setIsLoading(false);
+
+    if (result.success) {
+      toast.success('All notifications marked as read');
+    } else {
+      toast.error('Failed to mark all as read');
+      setLocalNotifications(notifications);
+    }
+  };
+
+  const handleClearDismissed = async () => {
+    setIsLoading(true);
+    const result = await clearDismissed();
+    setIsLoading(false);
+
+    if (result.success) {
+      toast.success('Dismissed notifications cleared');
+    } else {
+      toast.error('Failed to clear dismissed notifications');
+    }
+  };
+
+  // Filter notifications
+  const activeNotifications = localNotifications.filter((n) => !n.dismissed_at);
+  const unreadNotifications = activeNotifications.filter((n) => !n.read_at);
+  const readNotifications = activeNotifications.filter((n) => n.read_at);
+
+  const filteredNotifications = filter
+    ? activeNotifications.filter((n) => n.type === filter)
+    : activeNotifications;
+
+  const typeCounts = activeNotifications.reduce((acc, n) => {
+    acc[n.type] = (acc[n.type] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">Notifications</h1>
+          <p className="text-sm text-muted-foreground">
+            {unreadNotifications.length} unread notification{unreadNotifications.length !== 1 ? 's' : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <IconFilter className="h-4 w-4 mr-2" />
+                {filter && typeLabels[filter] ? typeLabels[filter] : 'All Types'}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Filter by Type</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setFilter(null)}>
+                All Types
+                <span className="ml-auto text-xs text-muted-foreground">{activeNotifications.length}</span>
+              </DropdownMenuItem>
+              {Object.entries(typeLabels).map(([type, label]) => (
+                <DropdownMenuItem key={type} onClick={() => setFilter(type)}>
+                  {label}
+                  <span className="ml-auto text-xs text-muted-foreground">{typeCounts[type] || 0}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {unreadNotifications.length > 0 && (
+            <Button variant="outline" size="sm" onClick={handleMarkAllAsRead} disabled={isLoading}>
+              {isLoading ? (
+                <IconLoader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <IconChecks className="h-4 w-4 mr-2" />
+              )}
+              Mark All Read
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <Tabs defaultValue="all" className="flex-1">
+        <TabsList>
+          <TabsTrigger value="all">
+            All
+            <Badge variant="secondary" className="ml-2 h-5 px-1.5">
+              {activeNotifications.length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="unread">
+            Unread
+            {unreadNotifications.length > 0 && (
+              <Badge className="ml-2 h-5 px-1.5 bg-primary">
+                {unreadNotifications.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="read">
+            Read
+            <Badge variant="secondary" className="ml-2 h-5 px-1.5">
+              {readNotifications.length}
+            </Badge>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="all" className="mt-4">
+          <Card>
+            {filteredNotifications.length === 0 ? (
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <IconInbox className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium">No notifications</h3>
+                <p className="text-sm text-muted-foreground">
+                  {filter && typeLabels[filter] ? `No ${typeLabels[filter].toLowerCase()} notifications` : "You're all caught up!"}
+                </p>
+              </CardContent>
+            ) : (
+              filteredNotifications.map((notification) => (
+                <NotificationRow
+                  key={notification.id}
+                  notification={notification}
+                  onMarkAsRead={handleMarkAsRead}
+                  onDismiss={handleDismiss}
+                />
+              ))
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="unread" className="mt-4">
+          <Card>
+            {unreadNotifications.length === 0 ? (
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <IconInbox className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium">No unread notifications</h3>
+                <p className="text-sm text-muted-foreground">You're all caught up!</p>
+              </CardContent>
+            ) : (
+              unreadNotifications.map((notification) => (
+                <NotificationRow
+                  key={notification.id}
+                  notification={notification}
+                  onMarkAsRead={handleMarkAsRead}
+                  onDismiss={handleDismiss}
+                />
+              ))
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="read" className="mt-4">
+          <Card>
+            {readNotifications.length === 0 ? (
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <IconInbox className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium">No read notifications</h3>
+                <p className="text-sm text-muted-foreground">Notifications you've read will appear here</p>
+              </CardContent>
+            ) : (
+              readNotifications.map((notification) => (
+                <NotificationRow
+                  key={notification.id}
+                  notification={notification}
+                  onMarkAsRead={handleMarkAsRead}
+                  onDismiss={handleDismiss}
+                />
+              ))
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

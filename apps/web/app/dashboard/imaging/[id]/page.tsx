@@ -4,6 +4,8 @@ import {
   IconArrowLeft,
   IconCalendar,
   IconRadar,
+  IconDownload,
+  IconMaximize,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
@@ -15,7 +17,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { getCurrentUser } from "@/lib/queries/user";
-import { getImagingStudy, getImagingSignedUrl } from "@/lib/queries/imaging";
+import { getImagingStudy } from "@/lib/queries/imaging";
 import { ImagingDetailClient } from "./page-client";
 
 interface ImagingDetailPageProps {
@@ -64,16 +66,16 @@ export default async function ImagingDetailPage({
     notFound();
   }
 
-  // Get signed URLs for all instances
-  const instanceUrls: string[] = [];
+  // Collect instance IDs for all instances - use stable API URLs for caching
+  const instanceIds: string[] = [];
   for (const series of study.series) {
     for (const instance of series.instances) {
-      const url = await getImagingSignedUrl(instance.file_path);
-      if (url) {
-        instanceUrls.push(url);
-      }
+      instanceIds.push(instance.id);
     }
   }
+
+  // Convert to stable API URLs that can be cached
+  const instanceUrls = instanceIds.map(id => `/api/imaging/instance/${id}`);
 
   const modalityLabel = MODALITY_LABELS[study.modality] ?? study.modality;
   const isEditMode = edit === "true";
@@ -102,6 +104,20 @@ export default async function ImagingDetailPage({
               ? `Study date: ${formatDate(study.study_date)}`
               : `Uploaded on ${formatDate(study.created_at)}`}
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/api/imaging/${id}/download`} download>
+              <IconDownload className="mr-2 h-4 w-4" />
+              Download
+            </Link>
+          </Button>
+          <Button size="sm" asChild>
+            <Link href={`/dashboard/imaging/${id}/viewer`}>
+              <IconMaximize className="mr-2 h-4 w-4" />
+              Advanced Viewer
+            </Link>
+          </Button>
         </div>
       </div>
 

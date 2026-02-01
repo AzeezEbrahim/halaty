@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback, Suspense } from "react"
+import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { motion, useScroll, useSpring, useInView, useMotionValue } from "framer-motion"
 import { Button } from "@workspace/ui/components/button"
@@ -830,6 +831,48 @@ function CTASection() {
 }
 
 // ============================================================================
+// AUTH CALLBACK HANDLER - Handles redirects from Supabase auth
+// ============================================================================
+
+function AuthCallbackHandler() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+
+  // Handle auth callback codes/errors that land on the landing page
+  // This happens when Supabase's email links redirect here
+  useEffect(() => {
+    const code = searchParams.get('code')
+    const tokenHash = searchParams.get('token_hash')
+    const type = searchParams.get('type')
+    const error = searchParams.get('error')
+    const errorDescription = searchParams.get('error_description')
+
+    // Handle errors from Supabase (expired links, etc.)
+    if (error) {
+      const message = errorDescription || error
+      router.replace(`/login?error=${encodeURIComponent(message)}`)
+      return
+    }
+
+    // Handle token_hash (from custom email template)
+    if (tokenHash && type === 'recovery') {
+      router.replace(`/auth/callback?token_hash=${tokenHash}&type=recovery`)
+      return
+    }
+
+    // Handle code (from default email template)
+    if (code) {
+      const callbackUrl = type
+        ? `/auth/callback?code=${code}&type=${type}`
+        : `/auth/callback?code=${code}&type=recovery`
+      router.replace(callbackUrl)
+    }
+  }, [searchParams, router])
+
+  return null
+}
+
+// ============================================================================
 // MAIN PAGE
 // ============================================================================
 
@@ -846,6 +889,11 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Auth callback handler (wrapped in Suspense for SSR) */}
+      <Suspense fallback={null}>
+        <AuthCallbackHandler />
+      </Suspense>
+
       {/* Progress bar */}
       <motion.div
         style={{ scaleX: smoothProgress }}

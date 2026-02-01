@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconUser, IconPalette, IconCreditCard, IconShield } from "@tabler/icons-react";
+import { IconUser, IconCreditCard, IconShield } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 
 const navItems = [
@@ -12,12 +12,6 @@ const navItems = [
     href: "/dashboard/settings/profile",
     icon: IconUser,
     description: "Manage your profile information",
-  },
-  {
-    title: "Preferences",
-    href: "/dashboard/settings/preferences",
-    icon: IconPalette,
-    description: "Theme and display settings",
   },
   {
     title: "Subscription",

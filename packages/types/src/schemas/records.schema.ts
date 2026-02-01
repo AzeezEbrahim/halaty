@@ -5,16 +5,28 @@ import { z } from 'zod';
 // =============================================================================
 
 export const recordTypeSchema = z.enum(['document', 'imaging', 'lab_result', 'vital_sign', 'medication']);
-export const documentFormatSchema = z.enum(['pdf', 'image', 'dicom']);
+export const documentFormatSchema = z.enum([
+  'pdf',
+  'jpg',
+  'jpeg',
+  'png',
+  'webp',
+  'heic',
+  'heif',
+  'tiff',
+  'tif',
+  'gif',
+  'bmp',
+]);
+// Must match database enum: imaging_modality
 export const imagingModalitySchema = z.enum([
-  'xray',
-  'ct',
-  'mri',
-  'ultrasound',
-  'pet',
-  'mammography',
-  'fluoroscopy',
-  'other',
+  'CT',
+  'MRI',
+  'XRAY',
+  'US',
+  'PET',
+  'MAMMO',
+  'OTHER',
 ]);
 export const processingStatusSchema = z.enum(['pending', 'processing', 'completed', 'failed']);
 
@@ -103,11 +115,17 @@ export const imagingStudyUpdateSchema = z.object({
     .max(255, 'Title must be 255 characters or less')
     .optional(),
   studyDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
-    .nullable()
+    .union([
+      z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
+      z.literal(''),
+      z.null(),
+    ])
+    .transform((val) => (val === '' ? null : val))
     .optional(),
-  bodyPart: z.string().max(100).nullable().optional(),
+  bodyPart: z
+    .union([z.string().max(100), z.literal(''), z.null()])
+    .transform((val) => (val === '' ? null : val))
+    .optional(),
 });
 
 // =============================================================================

@@ -9,13 +9,23 @@ import { createServerClient } from '@workspace/supabase/server';
 import type { Tables } from '@workspace/supabase/types';
 
 export type Document = Tables<'documents'>;
+export type LabResult = Tables<'lab_results'>;
+
+export interface LabResultWithStatus extends LabResult {
+  status: 'normal' | 'high' | 'low' | 'unknown';
+}
+
+// All supported image formats
+const IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tiff', 'gif', 'bmp'];
 
 export interface DocumentFilters {
-  fileFormat?: 'pdf' | 'jpg' | 'png';
+  fileFormat?: string; // pdf, jpg, png, webp, heic, heif, tiff, gif, bmp, or 'images' for all images
   dateFrom?: string;
   dateTo?: string;
   search?: string;
   tags?: string[];
+  hospitalName?: string;
+  doctorName?: string;
   limit?: number;
 }
 
@@ -39,7 +49,12 @@ export async function getDocuments(
 
   // Apply filters
   if (filters?.fileFormat) {
-    query = query.eq('file_format', filters.fileFormat);
+    if (filters.fileFormat === 'images') {
+      // Filter for any image format
+      query = query.in('file_format', IMAGE_FORMATS);
+    } else {
+      query = query.eq('file_format', filters.fileFormat);
+    }
   }
 
   if (filters?.dateFrom) {
@@ -58,6 +73,14 @@ export async function getDocuments(
 
   if (filters?.tags && filters.tags.length > 0) {
     query = query.contains('tags', filters.tags);
+  }
+
+  if (filters?.hospitalName) {
+    query = query.ilike('hospital_name', `%${filters.hospitalName}%`);
+  }
+
+  if (filters?.doctorName) {
+    query = query.ilike('doctor_name', `%${filters.doctorName}%`);
   }
 
   if (filters?.limit) {
@@ -173,4 +196,101 @@ export async function getDocumentSignedUrl(
   }
 
   return data.signedUrl;
+}
+
+/**
+ * Get lab results for a specific document.
+ * Returns biomarkers extracted by AI with their status.
+ */
+export async function getLabResultsForDocument(
+  documentId: string
+): Promise<LabResultWithStatus[]> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('lab_results')
+    .select('*')
+    .eq('document_id', documentId)
+    .order('test_name', { ascending: true });
+
+  if (error) {
+    console.error('Error fetching lab results:', error);
+    return [];
+  }
+
+  // Map lab results with computed status
+  return (data ?? []).map((result: LabResult) => {
+    let status: 'normal' | 'high' | 'low' | 'unknown' = 'unknown';
+
+    if (result.reference_min !== null && result.reference_max !== null) {
+      const value = Number(result.value);
+      if (value < result.reference_min) {
+        status = 'low';
+      } else if (value > result.reference_max) {
+        status = 'high';
+      } else {
+        status = 'normal';
+      }
+    } else if (result.is_abnormal) {
+      // Fallback to is_abnormal flag if no reference range
+      status = 'high'; // Default abnormal to high
+    }
+
+    return {
+      ...result,
+      status,
+    };
+  });
+}
+
+/**
+ * Get all lab results for a profile.
+ * Useful for charts and trend analysis across all documents.
+ */
+export async function getLabResultsForProfile(
+  profileId: string,
+  testName?: string
+): Promise<LabResultWithStatus[]> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let query = (supabase as any)
+    .from('lab_results')
+    .select('*')
+    .eq('profile_id', profileId)
+    .order('test_date', { ascending: true });
+
+  if (testName) {
+    query = query.eq('test_name', testName);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('Error fetching lab results for profile:', error);
+    return [];
+  }
+
+  return (data ?? []).map((result: LabResult) => {
+    let status: 'normal' | 'high' | 'low' | 'unknown' = 'unknown';
+
+    if (result.reference_min !== null && result.reference_max !== null) {
+      const value = Number(result.value);
+      if (value < result.reference_min) {
+        status = 'low';
+      } else if (value > result.reference_max) {
+        status = 'high';
+      } else {
+        status = 'normal';
+      }
+    } else if (result.is_abnormal) {
+      status = 'high';
+    }
+
+    return {
+      ...result,
+      status,
+    };
+  });
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { cn } from '@workspace/ui/lib/utils';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -31,6 +32,10 @@ export function LoginForm({
   const searchParams = useSearchParams();
   const message = searchParams.get('message');
   const error = searchParams.get('error');
+
+  // Preserve form values on error
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
 
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
@@ -96,6 +101,8 @@ export function LoginForm({
                   placeholder="m@example.com"
                   required
                   disabled={pending}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
                 {state?.success === false && state.error?.email && (
                   <FieldError>{state.error.email[0]}</FieldError>
@@ -118,6 +125,8 @@ export function LoginForm({
                   type="password"
                   required
                   disabled={pending}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
                 {state?.success === false && state.error?.password && (
                   <FieldError>{state.error.password[0]}</FieldError>

@@ -6,14 +6,14 @@ import {
   IconChevronDown,
   IconPlus,
   IconUsers,
+  IconSwitchHorizontal,
 } from '@tabler/icons-react';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-  AvatarGroup,
-  AvatarGroupCount,
   AvatarBadge,
+  AvatarGroup,
 } from '@workspace/ui/components/avatar';
 import {
   DropdownMenu,
@@ -66,7 +66,11 @@ export function ProfileSwitcher({
     return profile.first_name;
   };
 
-  const getRelationshipLabel = (relationship: string) => {
+  const getRelationshipLabel = (profile: Profile) => {
+    // Owner profiles show "You" regardless of relationship
+    if (profile.profile_type === 'owner') {
+      return 'You';
+    }
     const labels: Record<string, string> = {
       self: 'You',
       spouse: 'Spouse',
@@ -75,51 +79,45 @@ export function ProfileSwitcher({
       sibling: 'Sibling',
       other: 'Family',
     };
-    return labels[relationship] ?? relationship;
+    return labels[profile.relationship] ?? profile.relationship;
   };
+
+  // Show up to 3 avatars in the group, plus count for more
+  const visibleProfiles = profiles.slice(0, 3);
+  const remainingCount = profiles.length - 3;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="flex h-auto items-center gap-2 px-3 py-2"
+          className="flex h-10 items-center gap-3 px-3 py-1.5"
           disabled={isPending}
         >
-          {/* Avatar Group - Show all profiles with active one prominent */}
+          {/* Avatar Group showing family members */}
           <AvatarGroup>
-            {profiles.slice(0, 3).map((profile) => (
-              <Avatar
-                key={profile.id}
-                size="sm"
-                className={
-                  profile.id === activeProfile?.id ? 'ring-primary z-10' : 'opacity-60'
-                }
-              >
+            {visibleProfiles.map((profile) => (
+              <Avatar key={profile.id} size="sm">
                 <AvatarImage src={getProfileAvatar(profile)} alt={getProfileName(profile)} />
-                <AvatarFallback>
-                  {getInitials(profile)}
-                </AvatarFallback>
+                <AvatarFallback>{getInitials(profile)}</AvatarFallback>
                 {profile.id === activeProfile?.id && (
                   <AvatarBadge className="bg-green-600 dark:bg-green-800" />
                 )}
               </Avatar>
             ))}
-            {profiles.length > 3 && (
-              <AvatarGroupCount>+{profiles.length - 3}</AvatarGroupCount>
+            {remainingCount > 0 && (
+              <Avatar size="sm">
+                <AvatarFallback>+{remainingCount}</AvatarFallback>
+              </Avatar>
             )}
           </AvatarGroup>
-          <div className="flex flex-col items-start text-left">
-            <span className="text-sm font-medium">
-              {activeProfile ? getProfileName(activeProfile) : 'Select Profile'}
+          <div className="flex items-center gap-1.5 text-sm">
+            <IconSwitchHorizontal className="h-4 w-4 text-muted-foreground" />
+            <span className="font-medium hidden sm:inline">
+              {activeProfile ? activeProfile.first_name : 'Switch'}
             </span>
-            {activeProfile && (
-              <span className="text-muted-foreground text-xs">
-                {getRelationshipLabel(activeProfile.relationship)}
-              </span>
-            )}
           </div>
-          <IconChevronDown className="ml-2 h-4 w-4 opacity-50" />
+          <IconChevronDown className="h-4 w-4 opacity-50 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
@@ -147,7 +145,7 @@ export function ProfileSwitcher({
             <div className="flex flex-1 flex-col">
               <span className="text-sm">{getProfileName(profile)}</span>
               <span className="text-muted-foreground text-xs">
-                {getRelationshipLabel(profile.relationship)}
+                {getRelationshipLabel(profile)}
               </span>
             </div>
             {profile.id === activeProfile?.id && (

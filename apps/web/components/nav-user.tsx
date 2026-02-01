@@ -6,7 +6,6 @@ import {
   IconDotsVertical,
   IconLogout,
   IconSettings,
-  IconUserCircle,
 } from '@tabler/icons-react';
 
 import {
@@ -132,12 +131,6 @@ export function NavUser({
                 <Link href="/dashboard/settings/subscriptions">
                   <IconCreditCard />
                   Subscriptions
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings/profile">
-                  <IconUserCircle />
-                  Profile settings
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>

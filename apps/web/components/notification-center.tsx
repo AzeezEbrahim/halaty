@@ -1,0 +1,306 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { toast } from 'sonner';
+import {
+  IconBell,
+  IconCheck,
+  IconX,
+  IconUpload,
+  IconShare,
+  IconCreditCard,
+  IconSparkles,
+  IconSettings,
+  IconLoader2,
+  IconInbox,
+} from '@tabler/icons-react';
+import { cn } from '@workspace/ui/lib/utils';
+import { Button } from '@workspace/ui/components/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@workspace/ui/components/popover';
+import { ScrollArea } from '@workspace/ui/components/scroll-area';
+import { Separator } from '@workspace/ui/components/separator';
+import { markAsRead, markAllAsRead, dismissNotification } from '@/lib/actions/notifications';
+import type { Notification } from '@/lib/queries/notifications';
+
+interface NotificationCenterProps {
+  notifications: Notification[];
+  unreadCount: number;
+}
+
+const typeIcons: Record<string, React.ElementType> = {
+  system: IconSettings,
+  upload: IconUpload,
+  share: IconShare,
+  subscription: IconCreditCard,
+  ai: IconSparkles,
+};
+
+const priorityColors: Record<string, string> = {
+  low: 'bg-muted',
+  normal: 'bg-blue-500',
+  high: 'bg-red-500',
+};
+
+function formatTimeAgo(dateString: string): string {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function NotificationItem({
+  notification,
+  onMarkAsRead,
+  onDismiss,
+}: {
+  notification: Notification;
+  onMarkAsRead: (id: string) => void;
+  onDismiss: (id: string) => void;
+}) {
+  const Icon = typeIcons[notification.type] ?? IconBell;
+  const isUnread = !notification.read_at;
+
+  const handleClick = () => {
+    if (isUnread) {
+      onMarkAsRead(notification.id);
+    }
+  };
+
+  // Build link based on reference_type
+  let href = '/dashboard/notifications';
+  if (notification.reference_type && notification.reference_id) {
+    switch (notification.reference_type) {
+      case 'document':
+        href = `/dashboard/documents/${notification.reference_id}`;
+        break;
+      case 'imaging':
+        href = `/dashboard/imaging/${notification.reference_id}`;
+        break;
+      case 'share':
+        href = `/dashboard/shares`;
+        break;
+      case 'subscription':
+        href = `/dashboard/settings/subscriptions`;
+        break;
+    }
+  }
+
+  return (
+    <div
+      className={cn(
+        'group flex items-start gap-3 p-3 hover:bg-muted/50 transition-colors',
+        isUnread && 'bg-primary/5'
+      )}
+    >
+      <div
+        className={cn(
+          'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+          isUnread ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <Link href={href} onClick={handleClick} className="block">
+          <p className={cn('text-sm font-medium leading-tight', isUnread && 'text-foreground')}>
+            {notification.title}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+            {notification.message}
+          </p>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-[10px] text-muted-foreground">
+              {formatTimeAgo(notification.created_at)}
+            </span>
+            {notification.priority === 'high' && (
+              <span className="inline-flex h-4 items-center rounded bg-red-100 px-1.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                Urgent
+              </span>
+            )}
+          </div>
+        </Link>
+      </div>
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        {isUnread && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={() => onMarkAsRead(notification.id)}
+            title="Mark as read"
+          >
+            <IconCheck className="h-3 w-3" />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-6 w-6 text-muted-foreground hover:text-destructive"
+          onClick={() => onDismiss(notification.id)}
+          title="Dismiss"
+        >
+          <IconX className="h-3 w-3" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function NotificationCenter({ notifications, unreadCount }: NotificationCenterProps) {
+  const [open, setOpen] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [localNotifications, setLocalNotifications] = React.useState(notifications);
+  const [localUnreadCount, setLocalUnreadCount] = React.useState(unreadCount);
+
+  // Sync with props
+  React.useEffect(() => {
+    setLocalNotifications(notifications);
+    setLocalUnreadCount(unreadCount);
+  }, [notifications, unreadCount]);
+
+  const handleMarkAsRead = async (id: string) => {
+    // Optimistic update
+    setLocalNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n))
+    );
+    setLocalUnreadCount((prev) => Math.max(0, prev - 1));
+
+    const result = await markAsRead(id);
+    if (!result.success) {
+      toast.error('Failed to mark notification as read');
+      // Revert optimistic update
+      setLocalNotifications(notifications);
+      setLocalUnreadCount(unreadCount);
+    }
+  };
+
+  const handleDismiss = async (id: string) => {
+    // Optimistic update
+    const notification = localNotifications.find((n) => n.id === id);
+    setLocalNotifications((prev) => prev.filter((n) => n.id !== id));
+    if (notification && !notification.read_at) {
+      setLocalUnreadCount((prev) => Math.max(0, prev - 1));
+    }
+
+    const result = await dismissNotification(id);
+    if (result.success) {
+      toast.success('Notification dismissed');
+    } else {
+      toast.error('Failed to dismiss notification');
+      // Revert optimistic update
+      setLocalNotifications(notifications);
+      setLocalUnreadCount(unreadCount);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    setIsLoading(true);
+    // Optimistic update
+    setLocalNotifications((prev) =>
+      prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() }))
+    );
+    setLocalUnreadCount(0);
+
+    const result = await markAllAsRead();
+    setIsLoading(false);
+
+    if (result.success) {
+      toast.success('All notifications marked as read');
+    } else {
+      toast.error('Failed to mark all as read');
+      // Revert optimistic update
+      setLocalNotifications(notifications);
+      setLocalUnreadCount(unreadCount);
+    }
+  };
+
+  const displayNotifications = localNotifications.filter((n) => !n.dismissed_at);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative">
+          <IconBell className="h-5 w-5" />
+          {localUnreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white">
+              {localUnreadCount > 9 ? '9+' : localUnreadCount}
+            </span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-0" sideOffset={8}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b">
+          <h3 className="font-semibold">Notifications</h3>
+          <div className="flex items-center gap-1">
+            {localUnreadCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs"
+                onClick={handleMarkAllAsRead}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <IconLoader2 className="h-3 w-3 animate-spin mr-1" />
+                ) : (
+                  <IconCheck className="h-3 w-3 mr-1" />
+                )}
+                Mark all read
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Notification List */}
+        <ScrollArea className="max-h-[400px]">
+          {displayNotifications.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+              <IconInbox className="h-10 w-10 text-muted-foreground mb-2" />
+              <p className="text-sm font-medium">All caught up!</p>
+              <p className="text-xs text-muted-foreground">No new notifications</p>
+            </div>
+          ) : (
+            <div className="divide-y">
+              {displayNotifications.map((notification) => (
+                <NotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  onMarkAsRead={handleMarkAsRead}
+                  onDismiss={handleDismiss}
+                />
+              ))}
+            </div>
+          )}
+        </ScrollArea>
+
+        {/* Footer */}
+        <Separator />
+        <div className="p-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-center text-xs"
+            asChild
+            onClick={() => setOpen(false)}
+          >
+            <Link href="/dashboard/notifications">View all notifications</Link>
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

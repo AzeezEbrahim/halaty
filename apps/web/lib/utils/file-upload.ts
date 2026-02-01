@@ -15,87 +15,48 @@ export type UploadResult = {
 
 /**
  * Upload a file to Supabase Storage with progress tracking
+ * @param file - The file to upload
+ * @param bucket - The storage bucket name
+ * @param path - The path within the bucket
+ * @param onProgress - Optional progress callback
+ * @param contentType - Optional content type override (useful for DICOM files)
  */
 export async function uploadFile(
   file: File,
   bucket: string,
   path: string,
-  onProgress?: (progress: UploadProgress) => void
+  onProgress?: (progress: UploadProgress) => void,
+  contentType?: string
 ): Promise<UploadResult> {
   const supabase = createBrowserClient();
 
+  // Determine content type - use override, file type, or default to octet-stream
+  const finalContentType = contentType || file.type || 'application/octet-stream';
+
+  console.log('[uploadFile] Starting upload:', {
+    fileName: file.name,
+    bucket,
+    path,
+    fileType: file.type,
+    finalContentType,
+    size: file.size
+  });
+
   try {
-    // For progress tracking, we use XMLHttpRequest
-    if (onProgress) {
-      return new Promise((resolve) => {
-        const xhr = new XMLHttpRequest();
-
-        xhr.upload.addEventListener("progress", (event) => {
-          if (event.lengthComputable) {
-            onProgress({
-              loaded: event.loaded,
-              total: event.total,
-              percent: Math.round((event.loaded / event.total) * 100),
-            });
-          }
-        });
-
-        xhr.addEventListener("load", async () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            // Get the public URL
-            const { data: urlData } = supabase.storage
-              .from(bucket)
-              .getPublicUrl(path);
-
-            resolve({
-              success: true,
-              url: urlData.publicUrl,
-              path,
-            });
-          } else {
-            resolve({
-              success: false,
-              error: `Upload failed with status ${xhr.status}`,
-            });
-          }
-        });
-
-        xhr.addEventListener("error", () => {
-          resolve({
-            success: false,
-            error: "Network error during upload",
-          });
-        });
-
-        // Get the upload URL from Supabase
-        supabase.storage
-          .from(bucket)
-          .upload(path, file, { upsert: true })
-          .then(({ data, error }) => {
-            if (error) {
-              resolve({ success: false, error: error.message });
-            } else {
-              const { data: urlData } = supabase.storage
-                .from(bucket)
-                .getPublicUrl(path);
-              resolve({
-                success: true,
-                url: urlData.publicUrl,
-                path: data.path,
-              });
-            }
-          });
-      });
-    }
-
-    // Simple upload without progress
+    // Simple upload (progress tracking removed for reliability)
     const { data, error } = await supabase.storage
       .from(bucket)
-      .upload(path, file, { upsert: true });
+      .upload(path, file, {
+        upsert: true,
+        contentType: finalContentType,
+      });
 
     if (error) {
+      console.error('[uploadFile] Upload error:', error);
       return { success: false, error: error.message };
     }
+
+    console.log('[uploadFile] Upload successful:', data);
 
     const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(path);
 
@@ -105,6 +66,7 @@ export async function uploadFile(
       path: data.path,
     };
   } catch (err) {
+    console.error('[uploadFile] Exception:', err);
     return {
       success: false,
       error: err instanceof Error ? err.message : "Unknown error during upload",

@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
 import { getMedications, type MedicationFilters } from "@/lib/queries/medications";
-import { getDocuments } from "@/lib/queries/documents";
-import { getImagingStudies } from "@/lib/queries/imaging";
 import { MedicationsPageClient } from "./page-client";
 
 interface MedicationsPageProps {
@@ -40,19 +38,13 @@ export default async function MedicationsPage({ searchParams }: MedicationsPageP
     filters.search = params.search;
   }
 
-  // Fetch data in parallel
-  const [medications, documents, imagingStudies] = await Promise.all([
-    getMedications(activeProfile.id, filters),
-    getDocuments(activeProfile.id),
-    getImagingStudies(activeProfile.id),
-  ]);
+  // Fetch medications
+  const medications = await getMedications(activeProfile.id, filters);
 
   return (
     <MedicationsPageClient
       medications={medications}
       profileId={activeProfile.id}
-      documents={documents}
-      imagingStudies={imagingStudies}
     />
   );
 }

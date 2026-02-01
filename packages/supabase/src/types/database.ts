@@ -390,6 +390,7 @@ export type Database = {
           id: string
           image_count: number
           modality: Database["public"]["Enums"]["imaging_modality"]
+          series_description: string | null
           series_instance_uid: string
           series_number: number | null
           study_id: string
@@ -399,6 +400,7 @@ export type Database = {
           id?: string
           image_count?: number
           modality: Database["public"]["Enums"]["imaging_modality"]
+          series_description?: string | null
           series_instance_uid: string
           series_number?: number | null
           study_id: string
@@ -408,6 +410,7 @@ export type Database = {
           id?: string
           image_count?: number
           modality?: Database["public"]["Enums"]["imaging_modality"]
+          series_description?: string | null
           series_instance_uid?: string
           series_number?: number | null
           study_id?: string
@@ -569,7 +572,9 @@ export type Database = {
           photo_path: string | null
           prescribed_by: string | null
           prescribed_for: string | null
+          prescription_document_id: string | null
           profile_id: string
+          related_imaging_id: string | null
           start_date: string | null
           updated_at: string
         }
@@ -585,7 +590,9 @@ export type Database = {
           photo_path?: string | null
           prescribed_by?: string | null
           prescribed_for?: string | null
+          prescription_document_id?: string | null
           profile_id: string
+          related_imaging_id?: string | null
           start_date?: string | null
           updated_at?: string
         }
@@ -601,16 +608,32 @@ export type Database = {
           photo_path?: string | null
           prescribed_by?: string | null
           prescribed_for?: string | null
+          prescription_document_id?: string | null
           profile_id?: string
+          related_imaging_id?: string | null
           start_date?: string | null
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "medications_prescription_document_id_fkey"
+            columns: ["prescription_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "medications_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medications_related_imaging_id_fkey"
+            columns: ["related_imaging_id"]
+            isOneToOne: false
+            referencedRelation: "imaging_studies"
             referencedColumns: ["id"]
           },
         ]
@@ -1155,7 +1178,18 @@ export type Database = {
     Enums: {
       app_language: "en" | "ar"
       app_theme: "light" | "dark" | "system"
-      document_format: "pdf" | "jpg" | "png"
+      document_format:
+        | "pdf"
+        | "jpg"
+        | "png"
+        | "jpeg"
+        | "webp"
+        | "heic"
+        | "heif"
+        | "tiff"
+        | "tif"
+        | "gif"
+        | "bmp"
       gender: "male" | "female" | "other" | "prefer_not_to_say"
       imaging_modality: "CT" | "MRI" | "XRAY" | "US" | "PET" | "MAMMO" | "OTHER"
       notification_priority: "low" | "normal" | "high"
@@ -1300,7 +1334,19 @@ export const Constants = {
     Enums: {
       app_language: ["en", "ar"],
       app_theme: ["light", "dark", "system"],
-      document_format: ["pdf", "jpg", "png"],
+      document_format: [
+        "pdf",
+        "jpg",
+        "png",
+        "jpeg",
+        "webp",
+        "heic",
+        "heif",
+        "tiff",
+        "tif",
+        "gif",
+        "bmp",
+      ],
       gender: ["male", "female", "other", "prefer_not_to_say"],
       imaging_modality: ["CT", "MRI", "XRAY", "US", "PET", "MAMMO", "OTHER"],
       notification_priority: ["low", "normal", "high"],

@@ -4,7 +4,7 @@ import { z } from 'zod';
 // Enum Schemas
 // =============================================================================
 
-export const profileTypeSchema = z.enum(['owner', 'dependent']);
+export const profileTypeSchema = z.enum(['owner', 'family_member']);
 export const genderSchema = z.enum(['male', 'female', 'other', 'prefer_not_to_say']);
 export const relationshipSchema = z.enum([
   'self',
@@ -28,7 +28,10 @@ export const bloodTypeSchema = z
 const hexColorRegex = /^#[0-9A-Fa-f]{6}$/;
 export const avatarColorSchema = z
   .string()
-  .regex(hexColorRegex, 'Invalid hex color (e.g., #FF5733)')
+  .refine(
+    (val) => hexColorRegex.test(val) || val.startsWith('https://'),
+    'Must be a hex color (e.g., #FF5733) or URL'
+  )
   .nullable();
 
 // =============================================================================
@@ -70,6 +73,7 @@ export const profileUpdateSchema = z.object({
     .max(100, 'First name must be 100 characters or less')
     .optional(),
   lastName: z.string().max(100, 'Last name must be 100 characters or less').optional(),
+  relationship: relationshipSchema.optional(),
   dateOfBirth: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')

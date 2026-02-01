@@ -12,6 +12,8 @@ interface AvatarPickerProps {
   name?: string;
   onChange?: (avatarUrl: string) => void;
   className?: string;
+  /** When true (edit mode), only submit avatarUrl if explicitly selected */
+  editMode?: boolean;
 }
 
 // DiceBear avatar seeds for variety
@@ -28,31 +30,38 @@ export function AvatarPicker({
   name = "",
   onChange,
   className,
+  editMode = false,
 }: AvatarPickerProps) {
-  // Generate a default seed from profileId or name
-  const defaultSeed = profileId || name || "default";
+  // Track if user has explicitly selected an avatar
+  const [hasExplicitSelection, setHasExplicitSelection] = React.useState(false);
+
+  // Generate a default seed - use first AVATAR_SEEDS if no name/profileId to always show valid preview
+  const defaultSeed = profileId || (name.trim() ? name : (AVATAR_SEEDS[0] ?? "Felix"));
   const defaultAvatar = getDiceBearAvatar(defaultSeed);
   const selectedAvatar = value || defaultAvatar;
 
-  // Check if current value is a DiceBear URL
-  const isDiceBearUrl = (url: string) => url.includes("api.dicebear.com");
+  const handleSelect = (avatarUrl: string) => {
+    setHasExplicitSelection(true);
+    onChange?.(avatarUrl);
+  };
+
+  // Reset explicit selection when dialog reopens (value changes to null)
+  React.useEffect(() => {
+    if (!value) {
+      setHasExplicitSelection(false);
+    }
+  }, [value]);
+
+  // Only include hidden input if:
+  // - Not in edit mode (always include for create)
+  // - Or in edit mode AND user explicitly selected an avatar
+  const shouldSubmitValue = !editMode || hasExplicitSelection;
 
   return (
     <div className={cn("space-y-3", className)}>
-      <Label>Choose Avatar</Label>
-
-      {/* Preview */}
-      <div className="flex items-center gap-4">
-        <div className="h-16 w-16 rounded-full overflow-hidden bg-muted">
-          <img
-            src={selectedAvatar}
-            alt="Avatar preview"
-            className="h-full w-full object-cover"
-          />
-        </div>
-        <div className="text-sm text-muted-foreground">
-          Select an avatar for this profile
-        </div>
+      <div>
+        <Label>Or Choose an Avatar</Label>
+        <p className="text-sm text-muted-foreground mt-1">Select a preset avatar instead of uploading a photo</p>
       </div>
 
       {/* Avatar grid */}
@@ -65,7 +74,7 @@ export function AvatarPicker({
             <button
               key={seed}
               type="button"
-              onClick={() => onChange?.(avatarUrl)}
+              onClick={() => handleSelect(avatarUrl)}
               className={cn(
                 "h-10 w-10 rounded-full overflow-hidden transition-all relative",
                 "hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring",
@@ -89,8 +98,10 @@ export function AvatarPicker({
         })}
       </div>
 
-      {/* Hidden input for form submission */}
-      <input type="hidden" name="avatarUrl" value={selectedAvatar} />
+      {/* Hidden input for form submission - only include when appropriate */}
+      {shouldSubmitValue && (
+        <input type="hidden" name="avatarUrl" value={selectedAvatar} />
+      )}
     </div>
   );
 }

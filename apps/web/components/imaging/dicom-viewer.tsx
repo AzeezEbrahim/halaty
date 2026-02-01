@@ -6,9 +6,9 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { DicomToolbar, type DicomTool } from "./dicom-toolbar";
 
-// Dynamically import DWV to avoid SSR issues
-const DwvComponent = dynamic(
-  () => import("./dwv-wrapper").then((mod) => mod.DwvWrapper),
+// Dynamically import Cornerstone to avoid SSR issues
+const CornerstoneComponent = dynamic(
+  () => import("./cornerstone-wrapper").then((mod) => mod.CornerstoneWrapper),
   {
     ssr: false,
     loading: () => (
@@ -33,7 +33,7 @@ export function DicomViewer({ fileUrls, className }: DicomViewerProps) {
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [currentFrame, setCurrentFrame] = React.useState(0);
   const [totalFrames, setTotalFrames] = React.useState(1);
-  const dwvRef = React.useRef<{
+  const viewerRef = React.useRef<{
     setTool: (tool: DicomTool) => void;
     setInvert: (inverted: boolean) => void;
     setFrame: (frame: number) => void;
@@ -44,26 +44,26 @@ export function DicomViewer({ fileUrls, className }: DicomViewerProps) {
 
   const handleToolChange = (tool: DicomTool) => {
     setActiveTool(tool);
-    dwvRef.current?.setTool(tool);
+    viewerRef.current?.setTool(tool);
   };
 
   const handleInvertChange = (inverted: boolean) => {
     setIsInverted(inverted);
-    dwvRef.current?.setInvert(inverted);
+    viewerRef.current?.setInvert(inverted);
   };
 
   const handlePlayChange = (playing: boolean) => {
     setIsPlaying(playing);
     if (playing) {
-      dwvRef.current?.play();
+      viewerRef.current?.play();
     } else {
-      dwvRef.current?.pause();
+      viewerRef.current?.pause();
     }
   };
 
   const handleFrameChange = (frame: number) => {
     setCurrentFrame(frame);
-    dwvRef.current?.setFrame(frame);
+    viewerRef.current?.setFrame(frame);
   };
 
   const handleReset = () => {
@@ -71,12 +71,12 @@ export function DicomViewer({ fileUrls, className }: DicomViewerProps) {
     setIsInverted(false);
     setIsPlaying(false);
     setCurrentFrame(0);
-    dwvRef.current?.reset();
+    viewerRef.current?.reset();
   };
 
-  const handleDwvLoad = React.useCallback(
-    (api: typeof dwvRef.current, frames: number) => {
-      dwvRef.current = api;
+  const handleViewerLoad = React.useCallback(
+    (api: typeof viewerRef.current, frames: number) => {
+      viewerRef.current = api;
       setTotalFrames(frames);
     },
     []
@@ -118,9 +118,9 @@ export function DicomViewer({ fileUrls, className }: DicomViewerProps) {
 
       {/* Viewer */}
       <div className="flex-1 bg-black rounded-lg overflow-hidden">
-        <DwvComponent
+        <CornerstoneComponent
           fileUrls={fileUrls}
-          onLoad={handleDwvLoad}
+          onLoad={handleViewerLoad}
           onFrameChange={handleFrameUpdate}
         />
       </div>

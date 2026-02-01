@@ -67,13 +67,25 @@ export async function createProfile(
   // Parse form data
   const rawData = {
     userId: userId,
-    profileType: formData.get('profileType') ?? 'dependent',
+    profileType: formData.get('profileType') ?? 'family_member',
     relationship: formData.get('relationship') ?? 'other',
     firstName: formData.get('firstName'),
     lastName: formData.get('lastName') ?? '',
     dateOfBirth: formData.get('dateOfBirth') || null,
     gender: formData.get('gender') ?? 'prefer_not_to_say',
+    avatarUrl: formData.get('avatarUrl') || null,
     avatarColor: formData.get('avatarColor') || null,
+    // Health info (now available on create too)
+    heightCm: formData.get('heightCm') ? Number(formData.get('heightCm')) : null,
+    weightKg: formData.get('weightKg') ? Number(formData.get('weightKg')) : null,
+    bloodType: formData.get('bloodType') || null,
+    allergies: formData.get('allergies')
+      ? String(formData.get('allergies')).split(',').map((s) => s.trim()).filter(Boolean)
+      : [],
+    chronicConditions: formData.get('chronicConditions')
+      ? String(formData.get('chronicConditions')).split(',').map((s) => s.trim()).filter(Boolean)
+      : [],
+    importantNotes: formData.get('importantNotes') || '',
   };
 
   // Validate
@@ -114,7 +126,14 @@ export async function createProfile(
       last_name: result.data.lastName ?? '',
       date_of_birth: result.data.dateOfBirth ?? null,
       gender: result.data.gender,
+      avatar_url: result.data.avatarUrl ?? null,
       avatar_color: result.data.avatarColor ?? null,
+      height_cm: result.data.heightCm ?? null,
+      weight_kg: result.data.weightKg ?? null,
+      blood_type: result.data.bloodType ?? null,
+      allergies: result.data.allergies ?? [],
+      chronic_conditions: result.data.chronicConditions ?? [],
+      important_notes: result.data.importantNotes ?? '',
       display_order: nextOrder,
     })
     .select('id')
@@ -169,8 +188,14 @@ export async function updateProfile(
   const gender = formData.get('gender');
   if (gender) rawData.gender = gender;
 
+  const relationship = formData.get('relationship');
+  if (relationship) rawData.relationship = relationship;
+
   const avatarColor = formData.get('avatarColor');
   if (avatarColor !== null) rawData.avatarColor = avatarColor || null;
+
+  const avatarUrl = formData.get('avatarUrl');
+  if (avatarUrl !== null) rawData.avatarUrl = avatarUrl || null;
 
   const heightCm = formData.get('heightCm');
   if (heightCm !== null) rawData.heightCm = heightCm ? Number(heightCm) : null;
@@ -218,6 +243,7 @@ export async function updateProfile(
   const updateData: Record<string, unknown> = {};
   if (result.data.firstName !== undefined) updateData.first_name = result.data.firstName;
   if (result.data.lastName !== undefined) updateData.last_name = result.data.lastName;
+  if (result.data.relationship !== undefined) updateData.relationship = result.data.relationship;
   if (result.data.dateOfBirth !== undefined) updateData.date_of_birth = result.data.dateOfBirth;
   if (result.data.gender !== undefined) updateData.gender = result.data.gender;
   if (result.data.avatarColor !== undefined) updateData.avatar_color = result.data.avatarColor;
@@ -452,9 +478,9 @@ export async function uploadAvatar(
     };
   }
 
-  // Get public URL
+  // Get public URL with cache-busting timestamp
   const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
-  const avatarUrl = urlData.publicUrl;
+  const avatarUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
   // Update profile
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -473,4 +499,73 @@ export async function uploadAvatar(
 
   revalidatePath('/dashboard');
   return { success: true, data: { avatarUrl } };
+}
+
+/**
+ * Remove avatar for a profile.
+ * Deletes from Supabase storage and sets avatar_url to null.
+ */
+export async function removeAvatar(profileId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to remove an avatar'] },
+    };
+  }
+
+  // Get current avatar URL to find storage path
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: fetchError } = await (supabase as any)
+    .from('profiles')
+    .select('avatar_url')
+    .eq('id', profileId)
+    .single();
+
+  if (fetchError || !profile) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found'] },
+    };
+  }
+
+  // Delete from storage if there's an existing avatar
+  if (profile.avatar_url) {
+    // Extract path from URL - format is {userId}/{profileId}/avatar.{ext}
+    const storagePath = `${authUser.id}/${profileId}`;
+
+    // List all files in the profile folder and delete them
+    const { data: files } = await supabase.storage
+      .from('avatars')
+      .list(storagePath);
+
+    if (files && files.length > 0) {
+      const filePaths = files.map((f) => `${storagePath}/${f.name}`);
+      await supabase.storage.from('avatars').remove(filePaths);
+    }
+  }
+
+  // Update profile to remove avatar_url
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('profiles')
+    .update({ avatar_url: null })
+    .eq('id', profileId);
+
+  if (updateError) {
+    console.error('Error removing avatar:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to remove avatar. Please try again.'] },
+    };
+  }
+
+  revalidatePath('/dashboard');
+  return { success: true };
 }

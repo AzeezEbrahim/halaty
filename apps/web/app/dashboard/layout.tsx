@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { BreadcrumbNav } from "@/components/breadcrumb-nav";
+import { BreadcrumbProvider } from "@/components/breadcrumb-context";
 import {
   SidebarInset,
   SidebarProvider,
@@ -9,6 +10,8 @@ import {
 import { getCurrentUser, checkProfileLimit } from "@/lib/queries/user";
 import { getProfiles } from "@/lib/queries/profile";
 import { getUserSubscription } from "@/lib/queries/subscription";
+import { getNotifications, getUnreadNotificationCount } from "@/lib/queries/notifications";
+import { getAvatarUrl } from "@/lib/utils/avatar";
 
 export default async function DashboardLayout({
   children,
@@ -23,11 +26,13 @@ export default async function DashboardLayout({
 
   const { user, activeProfile } = currentUser;
 
-  // Fetch all profiles, check if user can add more, and get subscription
-  const [profiles, canAddProfile, subscription] = await Promise.all([
+  // Fetch all profiles, check if user can add more, subscription, and notifications
+  const [profiles, canAddProfile, subscription, notifications, unreadNotificationCount] = await Promise.all([
     getProfiles(user.id),
     checkProfileLimit(user.id),
     getUserSubscription(user.id),
+    getNotifications({ limit: 10 }),
+    getUnreadNotificationCount(),
   ]);
 
   // Build user data for sidebar
@@ -40,29 +45,33 @@ export default async function DashboardLayout({
   const sidebarUser = {
     name: profileName || emailUsername,
     email: user.email,
-    avatar: activeProfile?.avatar_url ?? "",
+    avatar: getAvatarUrl(activeProfile?.avatar_url, activeProfile?.id ?? user.email),
     plan: subscription?.tier ?? 'free',
   };
 
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar variant="inset" user={sidebarUser} />
-      <SidebarInset>
-        <DashboardHeader
-          profiles={profiles}
-          activeProfile={activeProfile}
-          canAddProfile={canAddProfile}
-        />
-        <BreadcrumbNav />
-        <main className="flex flex-1 flex-col">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+    <BreadcrumbProvider>
+      <SidebarProvider
+        style={
+          {
+            "--sidebar-width": "calc(var(--spacing) * 72)",
+            "--header-height": "calc(var(--spacing) * 12)",
+          } as React.CSSProperties
+        }
+      >
+        <AppSidebar variant="inset" user={sidebarUser} />
+        <SidebarInset className="max-h-screen overflow-auto">
+          <DashboardHeader
+            profiles={profiles}
+            activeProfile={activeProfile}
+            canAddProfile={canAddProfile}
+            notifications={notifications}
+            unreadNotificationCount={unreadNotificationCount}
+          />
+          <BreadcrumbNav />
+          <main className="flex flex-1 flex-col">{children}</main>
+        </SidebarInset>
+      </SidebarProvider>
+    </BreadcrumbProvider>
   );
 }

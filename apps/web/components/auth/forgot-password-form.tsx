@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { IconArrowLeft, IconMail } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
@@ -16,7 +17,13 @@ import {
 } from "@workspace/ui/components/card";
 import { resetPassword } from "@/lib/actions/auth";
 
+const errorMessages: Record<string, string> = {
+  reset_link_expired: "Your reset link has expired. Please request a new one.",
+};
+
 export function ForgotPasswordForm() {
+  const searchParams = useSearchParams();
+  const urlError = searchParams.get("error");
   const [state, formAction, isPending] = useActionState(resetPassword, null);
 
   if (state?.success) {
@@ -28,17 +35,17 @@ export function ForgotPasswordForm() {
           </div>
           <CardTitle>Check your email</CardTitle>
           <CardDescription>
-            If an account exists with that email, we've sent you a password
-            reset link. Please check your inbox.
+            If an account exists with that email, we&apos;ve sent you a password
+            reset link. Click the link in the email to reset your password.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Link href="/login">
-            <Button variant="outline" className="w-full">
+          <Button asChild variant="outline" className="w-full">
+            <Link href="/login">
               <IconArrowLeft className="mr-2 h-4 w-4" />
               Back to login
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </CardContent>
       </Card>
     );
@@ -55,6 +62,11 @@ export function ForgotPasswordForm() {
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-4">
+          {urlError && (
+            <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+              {errorMessages[urlError] || urlError}
+            </div>
+          )}
           {state && !state.success && state.error?._form && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
               {state.error._form[0]}

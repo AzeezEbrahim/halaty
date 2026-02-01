@@ -9,6 +9,8 @@ interface DocumentsPageProps {
     format?: string;
     dateFrom?: string;
     dateTo?: string;
+    hospital?: string;
+    doctor?: string;
   }>;
 }
 
@@ -33,13 +35,19 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
     filters.search = params.search;
   }
   if (params.format && params.format !== "all") {
-    filters.fileFormat = params.format as "pdf" | "jpg" | "png";
+    filters.fileFormat = params.format;
   }
   if (params.dateFrom) {
     filters.dateFrom = params.dateFrom;
   }
   if (params.dateTo) {
     filters.dateTo = params.dateTo;
+  }
+  if (params.hospital) {
+    filters.hospitalName = params.hospital;
+  }
+  if (params.doctor) {
+    filters.doctorName = params.doctor;
   }
 
   const documents = await getDocuments(activeProfile.id, filters);

@@ -194,3 +194,36 @@ export async function getImagingSignedUrl(
 
   return data.signedUrl;
 }
+
+/**
+ * Check if an imaging study with the given study_instance_uid already exists for a profile.
+ * Returns the existing study if found, null otherwise.
+ */
+export interface DuplicateStudyInfo {
+  id: string;
+  title: string;
+  study_date: string | null;
+  modality: string;
+  created_at: string;
+}
+
+export async function checkDuplicateStudy(
+  profileId: string,
+  studyInstanceUid: string
+): Promise<DuplicateStudyInfo | null> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('imaging_studies')
+    .select('id, title, study_date, modality, created_at')
+    .eq('profile_id', profileId)
+    .eq('study_instance_uid', studyInstanceUid)
+    .single();
+
+  if (error || !data) {
+    return null;
+  }
+
+  return data as DuplicateStudyInfo;
+}

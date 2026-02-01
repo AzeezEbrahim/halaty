@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import {
   IconPill,
@@ -10,7 +9,6 @@ import {
   IconTrash,
   IconCheck,
   IconX,
-  IconCamera,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
@@ -24,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Medication } from "@/lib/queries/medications";
 import { toggleMedicationActive, deleteMedication } from "@/lib/actions/medications";
 
@@ -31,17 +30,16 @@ interface MedicationCardProps {
   medication: Medication;
   variant?: "grid" | "list";
   onEdit?: (medication: Medication) => void;
-  onPhotoUpload?: (medication: Medication) => void;
 }
 
 export function MedicationCard({
   medication,
   variant = "grid",
   onEdit,
-  onPhotoUpload,
 }: MedicationCardProps) {
   const [isTogglingActive, setIsTogglingActive] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
 
   const handleToggleActive = async () => {
     setIsTogglingActive(true);
@@ -62,10 +60,6 @@ export function MedicationCard({
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this medication? This action cannot be undone.")) {
-      return;
-    }
-
     setIsDeleting(true);
     try {
       const result = await deleteMedication(medication.id);
@@ -99,7 +93,7 @@ export function MedicationCard({
         <div className="shrink-0 flex items-center justify-center h-10 w-10 rounded-lg bg-muted">
           {medication.photo_path ? (
             <img
-              src={`/api/storage/medications/${medication.photo_path}`}
+              src={`/api/medications/${medication.id}/photo`}
               alt={medication.name}
               className="h-10 w-10 rounded-lg object-cover"
             />
@@ -145,13 +139,9 @@ export function MedicationCard({
                 <IconPencil className="mr-2 h-4 w-4" />
                 Edit
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onPhotoUpload?.(medication)}>
-                <IconCamera className="mr-2 h-4 w-4" />
-                {medication.photo_path ? "Update Photo" : "Add Photo"}
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 disabled={isDeleting}
                 className="text-destructive focus:text-destructive"
               >
@@ -160,6 +150,17 @@ export function MedicationCard({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <ConfirmDialog
+            open={showDeleteConfirm}
+            onOpenChange={setShowDeleteConfirm}
+            title="Delete Medication"
+            description="Are you sure you want to delete this medication? This action cannot be undone."
+            confirmLabel="Delete"
+            variant="destructive"
+            onConfirm={handleDelete}
+            isLoading={isDeleting}
+          />
         </div>
       </div>
     );
@@ -167,28 +168,28 @@ export function MedicationCard({
 
   // Grid variant
   return (
-    <Card className={cn("group", !medication.is_active && "opacity-60")}>
-      <CardContent className="p-4">
-        {/* Header with photo/icon and menu */}
-        <div className="flex items-start justify-between mb-3">
-          <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-muted">
-            {medication.photo_path ? (
-              <img
-                src={`/api/storage/medications/${medication.photo_path}`}
-                alt={medication.name}
-                className="h-12 w-12 rounded-lg object-cover"
-              />
-            ) : (
-              <IconPill className="h-6 w-6 text-muted-foreground" />
-            )}
+    <Card className={cn("group overflow-hidden", !medication.is_active && "opacity-60")}>
+      {/* Top image/icon section */}
+      <div className="relative aspect-[4/3] bg-muted">
+        {medication.photo_path ? (
+          <img
+            src={`/api/medications/${medication.id}/photo`}
+            alt={medication.name}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <IconPill className="h-12 w-12 text-muted-foreground" />
           </div>
-
+        )}
+        {/* Menu button overlay */}
+        <div className="absolute top-2 right-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="icon"
-                className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="h-8 w-8 bg-background/80 backdrop-blur-sm hover:bg-background"
               >
                 <IconDotsVertical className="h-4 w-4" />
                 <span className="sr-only">Open menu</span>
@@ -199,13 +200,9 @@ export function MedicationCard({
                 <IconPencil className="mr-2 h-4 w-4" />
                 Edit
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onPhotoUpload?.(medication)}>
-                <IconCamera className="mr-2 h-4 w-4" />
-                {medication.photo_path ? "Update Photo" : "Add Photo"}
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 disabled={isDeleting}
                 className="text-destructive focus:text-destructive"
               >
@@ -215,7 +212,9 @@ export function MedicationCard({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
 
+      <CardContent className="p-4">
         {/* Name */}
         <div className="mb-2">
           <h3 className="font-medium truncate">{medication.name}</h3>
@@ -260,6 +259,17 @@ export function MedicationCard({
             aria-label={medication.is_active ? "Mark as inactive" : "Mark as active"}
           />
         </div>
+
+        <ConfirmDialog
+          open={showDeleteConfirm}
+          onOpenChange={setShowDeleteConfirm}
+          title="Delete Medication"
+          description="Are you sure you want to delete this medication? This action cannot be undone."
+          confirmLabel="Delete"
+          variant="destructive"
+          onConfirm={handleDelete}
+          isLoading={isDeleting}
+        />
       </CardContent>
     </Card>
   );
