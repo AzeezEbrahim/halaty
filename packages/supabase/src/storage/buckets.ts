@@ -41,7 +41,17 @@ export const BUCKET_SIZE_LIMITS = {
 
 export const BUCKET_ALLOWED_TYPES = {
   [STORAGE_BUCKETS.AVATARS]: ['image/jpeg', 'image/png', 'image/webp'],
-  [STORAGE_BUCKETS.DOCUMENTS]: ['application/pdf', 'image/jpeg', 'image/png'],
+  [STORAGE_BUCKETS.DOCUMENTS]: [
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+    'image/tiff',
+    'image/gif',
+    'image/bmp',
+  ],
   [STORAGE_BUCKETS.IMAGING]: [
     'application/dicom',
     'application/octet-stream', // DICOM files sometimes use this
@@ -71,6 +81,21 @@ export const BUCKET_ALLOWED_TYPES = {
  */
 export function getAvatarPath(authId: string, extension: string = 'jpg'): string {
   return `${authId}/avatar.${extension}`;
+}
+
+/**
+ * Generate avatar path for a specific profile.
+ * Pattern: {authId}/{profileId}/avatar.{ext}
+ *
+ * @param authId - The Supabase auth.uid() (external_auth_id)
+ * @param profileId - The profile UUID
+ */
+export function getProfileAvatarPath(
+  authId: string,
+  profileId: string,
+  extension: string = 'jpg'
+): string {
+  return `${authId}/${profileId}/avatar.${extension}`;
 }
 
 /**

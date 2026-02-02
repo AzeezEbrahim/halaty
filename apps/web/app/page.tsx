@@ -816,7 +816,7 @@ function CTASection() {
         </p>
         <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
           <Button size="lg" className="px-8 h-12" asChild>
-            <Link href="/login">
+            <Link href="/signup">
               Get started free
               <IconArrowRight className="ml-2 size-4" />
             </Link>
@@ -850,7 +850,7 @@ function AuthCallbackHandler() {
     // Handle errors from Supabase (expired links, etc.)
     if (error) {
       const message = errorDescription || error
-      router.replace(`/login?error=${encodeURIComponent(message)}`)
+      router.replace(`/signup?error=${encodeURIComponent(message)}`)
       return
     }
 
@@ -919,11 +919,19 @@ export default function LandingPage() {
             <span className="text-lg font-semibold tracking-tight">Halaty</span>
           </motion.div>
 
-          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-            <Button size="sm" asChild>
-              <Link href="/login">Get started</Link>
-            </Button>
-          </motion.div>
+          <div className="flex items-center gap-6">
+            <Link
+              href="/pricing"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Pricing
+            </Link>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button size="sm" asChild>
+                <Link href="/signup">Get started</Link>
+              </Button>
+            </motion.div>
+          </div>
         </div>
       </motion.nav>
 
@@ -971,7 +979,7 @@ export default function LandingPage() {
             className="flex flex-col sm:flex-row items-center justify-center gap-3"
           >
             <Button size="lg" className="px-8 h-12" asChild>
-              <Link href="/login">
+              <Link href="/signup">
                 Create your case study
                 <IconArrowRight className="ml-2 size-4" />
               </Link>
@@ -999,24 +1007,82 @@ export default function LandingPage() {
       <CTASection />
 
       {/* Footer */}
-      <footer className="border-t border-border py-8 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="size-6 rounded bg-foreground flex items-center justify-center">
-              <IconHeart className="size-3 text-background" />
+      <footer className="relative border-t border-border">
+        {/* Subtle gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-muted/30 to-muted/50 pointer-events-none" />
+
+        <div className="relative max-w-6xl mx-auto px-6 py-16">
+          {/* Main footer content */}
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-12">
+            {/* Brand column */}
+            <div className="flex flex-col gap-4">
+              <Link href="/" className="flex items-center gap-2.5 group">
+                <div className="size-9 rounded-xl bg-foreground flex items-center justify-center transition-transform group-hover:scale-105">
+                  <IconHeart className="size-4.5 text-background" />
+                </div>
+                <span className="text-lg font-semibold tracking-tight">Halaty</span>
+              </Link>
+              <p className="text-sm text-muted-foreground max-w-[260px] leading-relaxed">
+                Your health records, accessible anywhere. Share securely with doctors worldwide.
+              </p>
             </div>
-            <span className="text-sm font-medium">Halaty</span>
+
+            {/* Links */}
+            <nav className="flex gap-12 md:gap-16">
+              <div className="flex flex-col gap-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">Product</span>
+                <div className="flex flex-col gap-2.5">
+                  <Link href="/pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    Pricing
+                  </Link>
+                  <Link href="/blog" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    Blog
+                  </Link>
+                </div>
+              </div>
+              <div className="flex flex-col gap-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">Legal</span>
+                <div className="flex flex-col gap-2.5">
+                  <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    Privacy
+                  </Link>
+                  <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    Terms
+                  </Link>
+                </div>
+              </div>
+            </nav>
           </div>
 
-          <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-foreground transition-colors">Terms</Link>
-            <Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link>
-          </div>
+          {/* Divider */}
+          <div className="my-10 h-px bg-border" />
 
-          <p className="text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} Halaty
-          </p>
+          {/* Bottom row */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground order-2 sm:order-1">
+              &copy; {new Date().getFullYear()} Halaty. All rights reserved.
+            </p>
+
+            {/* Creator credit & social */}
+            <div className="flex items-center gap-6 order-1 sm:order-2">
+              <a
+                href="https://x.com/azeeez_ebrahim"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <span>Built by</span>
+                <span className="font-medium text-foreground">@azeeez_ebrahim</span>
+                <svg
+                  className="size-4 opacity-60 group-hover:opacity-100 transition-opacity"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

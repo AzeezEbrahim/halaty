@@ -7,7 +7,7 @@ export default async function NotificationsPage() {
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const notifications = await getNotifications();

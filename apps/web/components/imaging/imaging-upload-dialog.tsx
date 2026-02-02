@@ -63,6 +63,11 @@ import {
   getModalityLabel,
   type DicomStudyGroup,
 } from "@/lib/utils/dicom-parser";
+import {
+  IMAGING_MODALITIES,
+  IMAGING_MODALITY_LABELS,
+} from "@/lib/constants/imaging";
+import { IMAGING_MAX_SIZE_BYTES } from "@/lib/storage/constraints";
 
 interface ImagingUploadDialogProps {
   open: boolean;
@@ -72,17 +77,11 @@ interface ImagingUploadDialogProps {
   initialFiles?: File[] | null;
 }
 
-const MAX_SIZE = 100 * 1024 * 1024; // 100MB per file
-
-const MODALITIES = [
-  { value: "CT", label: "CT Scan" },
-  { value: "MRI", label: "MRI" },
-  { value: "XRAY", label: "X-Ray" },
-  { value: "US", label: "Ultrasound" },
-  { value: "MAMMO", label: "Mammography" },
-  { value: "PET", label: "PET Scan" },
-  { value: "OTHER", label: "Other" },
-] as const;
+const MAX_SIZE = IMAGING_MAX_SIZE_BYTES;
+const MODALITY_OPTIONS = IMAGING_MODALITIES.map((value) => ({
+  value,
+  label: IMAGING_MODALITY_LABELS[value],
+}));
 
 type UploadStep = "select" | "scanning" | "studies" | "review" | "uploading";
 
@@ -629,7 +628,7 @@ export function ImagingUploadDialog({
                   or click to browse
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  DICOM files (.dcm) - CT, MRI, X-Ray, Ultrasound
+                  DICOM files (.dcm) - supported modalities auto-detected
                 </p>
               </div>
             )}
@@ -798,7 +797,7 @@ export function ImagingUploadDialog({
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {MODALITIES.map((m) => (
+                                  {MODALITY_OPTIONS.map((m) => (
                                     <SelectItem key={m.value} value={m.value}>
                                       {m.label}
                                     </SelectItem>

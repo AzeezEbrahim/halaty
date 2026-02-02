@@ -15,6 +15,11 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { uploadMedicationPhoto } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
+import {
+  MEDICATION_ALLOWED_MIME_TYPES,
+  MEDICATION_MAX_SIZE_BYTES,
+} from "@/lib/storage/constraints";
+import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 
 interface MedicationPhotoUploadProps {
   medication: Medication | null;
@@ -27,6 +32,10 @@ export function MedicationPhotoUpload({
   open,
   onOpenChange,
 }: MedicationPhotoUploadProps) {
+  const acceptTypes = React.useMemo(
+    () => MEDICATION_ALLOWED_MIME_TYPES.join(","),
+    []
+  );
   const [isDragging, setIsDragging] = React.useState(false);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
@@ -45,16 +54,14 @@ export function MedicationPhotoUpload({
   // Handle file selection
   const handleFileSelect = (file: File) => {
     // Validate file type
-    const validTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!validTypes.includes(file.type)) {
-      toast.error("Please select a JPEG, PNG, or WebP image");
+    if (!(MEDICATION_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
+      toast.error("Please select a supported image format");
       return;
     }
 
-    // Validate file size (max 10MB)
-    const maxSize = 10 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast.error("File too large. Maximum size is 10MB");
+    // Validate file size
+    if (file.size > MEDICATION_MAX_SIZE_BYTES) {
+      toast.error(`File too large. Maximum size is ${getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)}`);
       return;
     }
 
@@ -180,7 +187,7 @@ export function MedicationPhotoUpload({
                   Drop an image here, or click to select
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  JPEG, PNG, or WebP up to 10MB
+                  Images up to {getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)}
                 </p>
               </div>
             </div>
@@ -189,7 +196,7 @@ export function MedicationPhotoUpload({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept={acceptTypes}
             onChange={handleInputChange}
             className="hidden"
           />

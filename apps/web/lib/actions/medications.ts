@@ -14,6 +14,13 @@ import {
 } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
+import {
+  MEDICATION_ALLOWED_MIME_TYPES,
+  MEDICATION_MAX_SIZE_BYTES,
+} from '@/lib/storage/constraints';
+import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
+import { getHumanReadableLimit, STORAGE_BUCKETS } from '@workspace/supabase/storage';
+import { getMedicationPath } from '@workspace/supabase/storage';
 
 type MedicationActionResult = ActionResult<{ medicationId: string }>;
 
@@ -331,6 +338,7 @@ export async function deleteMedication(medicationId: string): Promise<ActionResu
     };
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/medications');
   return { success: true };
 }
@@ -365,20 +373,22 @@ export async function uploadMedicationPhoto(
   }
 
   // Validate file type
-  const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  if (!validTypes.includes(file.type)) {
+  if (!(MEDICATION_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
     return {
       success: false,
       error: { _form: ['Invalid file type. Please upload a JPEG, PNG, or WebP image.'] },
     };
   }
 
-  // Validate file size (max 10MB)
-  const maxSize = 10 * 1024 * 1024;
-  if (file.size > maxSize) {
+  // Validate file size against bucket limits
+  if (file.size > MEDICATION_MAX_SIZE_BYTES) {
     return {
       success: false,
-      error: { _form: ['File too large. Maximum size is 10MB.'] },
+      error: {
+        _form: [
+          `File too large. Maximum size is ${getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)}.`,
+        ],
+      },
     };
   }
 
@@ -399,7 +409,7 @@ export async function uploadMedicationPhoto(
 
   // Upload to storage
   const fileExt = file.name.split('.').pop() ?? 'jpg';
-  const photoPath = `${authUser.id}/${medication.profile_id}/medications/${medicationId}.${fileExt}`;
+  const photoPath = getMedicationPath(authUser.id, medication.profile_id, medicationId, fileExt);
 
   const { error: uploadError } = await supabase.storage
     .from('medications')
@@ -431,6 +441,7 @@ export async function uploadMedicationPhoto(
     };
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/medications');
   return { success: true, data: { photoPath } };
 }

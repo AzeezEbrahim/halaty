@@ -33,15 +33,6 @@ export async function uploadFile(
   // Determine content type - use override, file type, or default to octet-stream
   const finalContentType = contentType || file.type || 'application/octet-stream';
 
-  console.log('[uploadFile] Starting upload:', {
-    fileName: file.name,
-    bucket,
-    path,
-    fileType: file.type,
-    finalContentType,
-    size: file.size
-  });
-
   try {
     // Simple upload (progress tracking removed for reliability)
     const { data, error } = await supabase.storage
@@ -56,17 +47,11 @@ export async function uploadFile(
       return { success: false, error: error.message };
     }
 
-    console.log('[uploadFile] Upload successful:', data);
-
-    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(path);
-
     return {
       success: true,
-      url: urlData.publicUrl,
       path: data.path,
     };
   } catch (err) {
-    console.error('[uploadFile] Exception:', err);
     return {
       success: false,
       error: err instanceof Error ? err.message : "Unknown error during upload",

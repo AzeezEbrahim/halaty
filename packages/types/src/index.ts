@@ -11,7 +11,7 @@
  * import type { Document, ImagingStudy, LabResult } from '@workspace/types';
  *
  * // Import enums
- * import { BLOOD_TYPES, VITAL_TYPES, TIER_LIMITS } from '@workspace/types';
+ * import { BLOOD_TYPES, VITAL_TYPES } from '@workspace/types';
  *
  * // Import validation schemas
  * import { userSchema, profileSchema } from '@workspace/types/schemas';
@@ -136,7 +136,7 @@ export type {
   StorageUsageUpdate,
   StorageUsageDisplay,
 } from './subscription.js';
-export { TIER_LIMITS, AI_OPERATIONS } from './subscription.js';
+export { AI_OPERATIONS } from './subscription.js';
 
 // Notification, job, and audit types
 export type {

@@ -18,7 +18,7 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const { activeProfile } = currentUser;

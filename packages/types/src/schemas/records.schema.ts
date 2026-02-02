@@ -1,4 +1,12 @@
 import { z } from 'zod';
+import {
+  BUCKET_SIZE_LIMITS,
+  STORAGE_BUCKETS,
+  getHumanReadableLimit,
+} from '@workspace/supabase/storage';
+
+const DOCUMENT_MAX_BYTES = BUCKET_SIZE_LIMITS[STORAGE_BUCKETS.DOCUMENTS];
+const DOCUMENT_MAX_LABEL = getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS);
 
 // =============================================================================
 // Enum Schemas
@@ -47,7 +55,7 @@ export const documentInsertSchema = z.object({
     .number()
     .int()
     .positive('File size must be positive')
-    .max(52428800, 'File size must be 50MB or less'),
+    .max(DOCUMENT_MAX_BYTES, `File size must be ${DOCUMENT_MAX_LABEL} or less`),
   fileFormat: documentFormatSchema,
   documentDate: z
     .string()

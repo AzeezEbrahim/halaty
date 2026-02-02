@@ -14,7 +14,7 @@ export default async function MedicationsPage({ searchParams }: MedicationsPageP
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const activeProfile = currentUser.activeProfile;

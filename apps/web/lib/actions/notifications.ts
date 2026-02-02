@@ -1,39 +1,63 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createServerClient } from '@workspace/supabase/server';
+import { createServerClient, createAdminClient } from '@workspace/supabase/server';
 
 export type NotificationType = 'system' | 'upload' | 'share' | 'subscription' | 'ai';
+export type NotificationPriority = 'low' | 'normal' | 'high';
 
 interface CreateNotificationParams {
   type: NotificationType;
   title: string;
-  body: string;
-  referenceType?: 'document' | 'imaging' | 'medication' | 'settings';
+  message: string;
+  priority?: NotificationPriority;
+  referenceType?: 'document' | 'imaging' | 'medication' | 'settings' | 'share' | 'subscription';
   referenceId?: string;
+  /** Internal users.id (optional). If not provided, we infer from auth session. */
+  userId?: string;
 }
 
 /**
  * Create a new notification.
  */
-export async function createNotification(params: CreateNotificationParams): Promise<{ success: boolean; error?: string; id?: string }> {
+export async function createNotification(
+  params: CreateNotificationParams
+): Promise<{ success: boolean; error?: string; id?: string }> {
   try {
-    const supabase = await createServerClient();
+    const adminClient = await createAdminClient();
+    let internalUserId = params.userId;
 
-    // Get current user
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
+    if (!internalUserId) {
+      const supabase = await createServerClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Resolve internal users.id from auth uid
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: userRow, error: userError } = await (adminClient as any)
+        .from('users')
+        .select('id')
+        .eq('external_auth_id', user.id)
+        .single();
+
+      if (userError || !userRow) {
+        return { success: false, error: 'User record not found' };
+      }
+
+      internalUserId = userRow.id as string;
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (adminClient as any)
       .from('notifications')
       .insert({
-        user_id: user.id,
+        user_id: internalUserId,
         type: params.type,
+        priority: params.priority ?? 'normal',
         title: params.title,
-        body: params.body,
+        message: params.message,
         reference_type: params.referenceType || null,
         reference_id: params.referenceId || null,
       })

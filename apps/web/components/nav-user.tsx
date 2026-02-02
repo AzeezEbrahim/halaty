@@ -122,15 +122,15 @@ export function NavUser({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings">
+                <Link href="/dashboard/settings/profile">
                   <IconSettings />
                   Settings
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings/subscriptions">
+                <Link href="/dashboard/settings/billing">
                   <IconCreditCard />
-                  Subscriptions
+                  Billing
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>

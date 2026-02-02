@@ -93,7 +93,7 @@ function NotificationItem({
         href = `/dashboard/shares`;
         break;
       case 'subscription':
-        href = `/dashboard/settings/subscriptions`;
+        href = `/dashboard/settings/billing`;
         break;
     }
   }

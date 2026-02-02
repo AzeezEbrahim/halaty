@@ -1,8 +1,11 @@
-"use server";
+'use server';
 
-import { createServerClient, createAdminClient } from "@workspace/supabase/server";
-import { performOCR, getMimeType, isAIAvailable, type Biomarker } from "@/lib/ai";
-import { createNotification } from "./notifications";
+import { createAdminClient } from '@workspace/supabase/server';
+import { performOCR, getMimeType, isAIAvailable, type Biomarker } from '@/lib/ai';
+import { AI_CREDITS_PER_OCR, AI_OPERATION_OCR } from '@/lib/constants/ai';
+import { createNotification } from './notifications';
+import { deductAiCredits } from './ai-credits';
+import { createProcessingJob, updateProcessingJob } from './processing-jobs';
 
 interface ProcessResult {
   success: boolean;
@@ -12,128 +15,217 @@ interface ProcessResult {
   biomarkersCount?: number;
 }
 
+interface DocumentContext {
+  filePath: string;
+  fileFormat: string;
+  title: string | null;
+  profileId: string;
+  documentDate: string | null;
+  userId: string | null;
+}
+
+async function getDocumentContext(
+  supabase: Awaited<ReturnType<typeof createAdminClient>>,
+  documentId: string
+): Promise<DocumentContext | null> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: document, error: docError } = await (supabase as any)
+    .from('documents')
+    .select('file_path, file_format, title, profile_id, document_date')
+    .eq('id', documentId)
+    .single();
+
+  if (docError || !document) {
+    console.error('[ProcessDoc] Document not found:', docError);
+    return null;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: profileError } = await (supabase as any)
+    .from('profiles')
+    .select('user_id')
+    .eq('id', document.profile_id)
+    .single();
+
+  if (profileError) {
+    console.error('[ProcessDoc] Failed to resolve document owner:', profileError);
+  }
+
+  return {
+    filePath: document.file_path,
+    fileFormat: document.file_format,
+    title: document.title,
+    profileId: document.profile_id,
+    documentDate: document.document_date ?? null,
+    userId: profile?.user_id ?? null,
+  };
+}
+
 /**
  * Process a document with AI OCR
  *
  * Downloads the file from storage, runs OCR, and updates the document record.
  */
 export async function processDocumentWithOCR(documentId: string): Promise<ProcessResult> {
-  console.log("[ProcessDoc] Starting processing for document:", documentId);
-
-  // Check if AI is configured
   if (!isAIAvailable()) {
-    console.log("[ProcessDoc] AI not available");
     return {
       success: false,
-      error: "AI service not configured. Set GLM_API_KEY or OPENAI_API_KEY.",
+      error: 'AI service not configured. Set GLM_API_KEY or OPENAI_API_KEY.',
     };
   }
 
-  // Use admin client to bypass RLS for server-side processing
   const supabase = await createAdminClient();
+  let jobId: string | null = null;
+  let context: DocumentContext | null = null;
 
   try {
-    // Update status to processing
-    console.log("[ProcessDoc] Setting status to processing");
+    context = await getDocumentContext(supabase, documentId);
+    if (!context) {
+      throw new Error('Document not found');
+    }
+
+    const { job } = await createProcessingJob({
+      job_type: AI_OPERATION_OCR,
+      status: 'processing',
+      document_id: documentId,
+      progress_percent: 0,
+      started_at: new Date().toISOString(),
+    });
+
+    jobId = job?.id ?? null;
+
+    // Set status to processing
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any)
-      .from("documents")
-      .update({ processing_status: "processing" })
-      .eq("id", documentId);
+      .from('documents')
+      .update({ processing_status: 'processing' })
+      .eq('id', documentId);
 
-    // Get the document
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: document, error: docError } = await (supabase as any)
-      .from("documents")
-      .select("file_path, file_format")
-      .eq("id", documentId)
-      .single();
-
-    if (docError || !document) {
-      console.error("[ProcessDoc] Document not found:", docError);
-      throw new Error("Document not found");
+    if (jobId) {
+      await updateProcessingJob(jobId, { progress_percent: 10 });
     }
 
-    console.log("[ProcessDoc] Downloading file:", document.file_path);
-
-    // Download the file from storage
-    const { data: fileData, error: downloadError } = await supabase.storage
-      .from("documents")
-      .download(document.file_path);
-
-    if (downloadError || !fileData) {
-      console.error("[ProcessDoc] Download failed:", downloadError);
-      throw new Error(`Failed to download file: ${downloadError?.message}`);
+    if (!context.userId) {
+      throw new Error('Document owner not found');
     }
 
-    // Convert to base64
-    const arrayBuffer = await fileData.arrayBuffer();
-    let base64 = Buffer.from(arrayBuffer).toString("base64");
-    const mimeType = getMimeType(document.file_format);
-    const originalSizeKB = Math.round(base64.length / 1024);
+    const creditResult = await deductAiCredits({
+      userId: context.userId,
+      credits: AI_CREDITS_PER_OCR,
+      operation: AI_OPERATION_OCR,
+      referenceType: 'document',
+      referenceId: documentId,
+    });
 
-    console.log("[ProcessDoc] File downloaded, size:", originalSizeKB, "KB");
-
-    // Warn if image is very large (API may have issues with >2MB base64)
-    if (originalSizeKB > 2000) {
-      console.warn("[ProcessDoc] Large file detected. API may timeout. Consider compressing images before upload.");
-    }
-
-    console.log("[ProcessDoc] Starting OCR...");
-
-    // Perform OCR
-    const ocrResult = await performOCR(base64, mimeType);
-    console.log("[ProcessDoc] OCR completed, success:", ocrResult.success);
-
-    if (!ocrResult.success) {
-      // Get document title for notification
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data: docDetails } = await (supabase as any)
-        .from("documents")
-        .select("title")
-        .eq("id", documentId)
-        .single();
-
-      // Update status to failed
+    if (!creditResult.success) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (supabase as any)
-        .from("documents")
-        .update({ processing_status: "failed" })
-        .eq("id", documentId);
+        .from('documents')
+        .update({ processing_status: 'failed' })
+        .eq('id', documentId);
 
-      // Create failure notification
+      if (jobId) {
+        await updateProcessingJob(jobId, {
+          status: 'failed',
+          progress_percent: 100,
+          error: creditResult.error ?? 'Insufficient AI credits',
+          completed_at: new Date().toISOString(),
+        });
+      }
+
       await createNotification({
-        type: "ai",
-        title: "AI Analysis Failed",
-        body: `Failed to process "${docDetails?.title || "Document"}". You can retry from the document page.`,
-        referenceType: "document",
+        type: 'ai',
+        title: 'AI Analysis Failed',
+        message:
+          creditResult.error ??
+          'Not enough AI credits to process this document. Please upgrade your plan or wait for credits to reset.',
+        referenceType: 'document',
         referenceId: documentId,
+        userId: context.userId,
       });
 
       return {
         success: false,
-        error: ocrResult.error || "OCR processing failed",
+        error: creditResult.error ?? 'Insufficient AI credits',
       };
     }
 
-    // Get document details for notification and profile_id
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: docDetails } = await (supabase as any)
-      .from("documents")
-      .select("title, profile_id, document_date")
-      .eq("id", documentId)
-      .single();
+    if (jobId) {
+      await updateProcessingJob(jobId, { progress_percent: 25 });
+    }
+
+    // Download the file from storage
+    const { data: fileData, error: downloadError } = await supabase.storage
+      .from('documents')
+      .download(context.filePath);
+
+    if (downloadError || !fileData) {
+      throw new Error(`Failed to download file: ${downloadError?.message}`);
+    }
+
+    const arrayBuffer = await fileData.arrayBuffer();
+    const base64 = Buffer.from(arrayBuffer).toString('base64');
+    const mimeType = getMimeType(context.fileFormat);
+    const originalSizeKB = Math.round(base64.length / 1024);
+
+    if (originalSizeKB > 2000) {
+      console.warn(
+        '[ProcessDoc] Large file detected. Consider compressing images before upload.'
+      );
+    }
+
+    if (jobId) {
+      await updateProcessingJob(jobId, { progress_percent: 50 });
+    }
+
+    // Perform OCR
+    const ocrResult = await performOCR(base64, mimeType);
+
+    if (!ocrResult.success) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase as any)
+        .from('documents')
+        .update({ processing_status: 'failed' })
+        .eq('id', documentId);
+
+      if (jobId) {
+        await updateProcessingJob(jobId, {
+          status: 'failed',
+          progress_percent: 100,
+          error: ocrResult.error ?? 'OCR processing failed',
+          completed_at: new Date().toISOString(),
+        });
+      }
+
+      await createNotification({
+        type: 'ai',
+        title: 'AI Analysis Failed',
+        message: `Failed to process "${context.title || 'Document'}". You can retry from the document page.`,
+        referenceType: 'document',
+        referenceId: documentId,
+        userId: context.userId,
+      });
+
+      return {
+        success: false,
+        error: ocrResult.error || 'OCR processing failed',
+      };
+    }
+
+    if (jobId) {
+      await updateProcessingJob(jobId, { progress_percent: 75 });
+    }
 
     // Update document with extracted text and summary
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error: updateError } = await (supabase as any)
-      .from("documents")
+      .from('documents')
       .update({
-        processing_status: "completed",
+        processing_status: 'completed',
         extracted_text: ocrResult.extractedText,
         ai_summary: ocrResult.summary,
       })
-      .eq("id", documentId);
+      .eq('id', documentId);
 
     if (updateError) {
       throw new Error(`Failed to update document: ${updateError.message}`);
@@ -141,48 +233,58 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
 
     // Save biomarkers to lab_results table
     let biomarkersCount = 0;
-    console.log("[ProcessDoc] OCR biomarkers returned:", ocrResult.biomarkers?.length ?? 0);
-    console.log("[ProcessDoc] Profile ID:", docDetails?.profile_id);
-    if (ocrResult.biomarkers && ocrResult.biomarkers.length > 0 && docDetails?.profile_id) {
-      console.log("[ProcessDoc] Saving", ocrResult.biomarkers.length, "biomarkers to lab_results");
-
+    const profileId = context?.profileId;
+    const documentDate = context?.documentDate ?? null;
+    if (ocrResult.biomarkers && ocrResult.biomarkers.length > 0 && profileId) {
       const labResults = ocrResult.biomarkers.map((b: Biomarker) => ({
         document_id: documentId,
-        profile_id: docDetails.profile_id,
+        profile_id: profileId,
         test_name: b.name,
         value: b.value,
         unit: b.unit,
         reference_min: b.referenceMin ?? null,
         reference_max: b.referenceMax ?? null,
-        is_abnormal: b.status === "high" || b.status === "low",
+        is_abnormal: b.status === 'high' || b.status === 'low',
         is_critical: false,
-        test_date: docDetails.document_date || null,
-        extraction_confidence: 0.85, // Default confidence for AI extraction
+        test_date: documentDate,
+        extraction_confidence: 0.85,
         verified_by_user: false,
       }));
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error: labError } = await (supabase as any)
-        .from("lab_results")
+        .from('lab_results')
         .insert(labResults);
 
       if (labError) {
-        console.error("[ProcessDoc] Failed to save lab results:", labError);
+        console.error('[ProcessDoc] Failed to save lab results:', labError);
       } else {
         biomarkersCount = labResults.length;
-        console.log("[ProcessDoc] Saved", biomarkersCount, "lab results");
       }
     }
 
-    // Create success notification
-    const biomarkerMsg = biomarkersCount > 0 ? ` Found ${biomarkersCount} biomarkers.` : "";
+    const biomarkerMsg = biomarkersCount > 0 ? ` Found ${biomarkersCount} biomarkers.` : '';
     await createNotification({
-      type: "ai",
-      title: "AI Analysis Complete",
-      body: `"${docDetails?.title || "Document"}" has been processed.${biomarkerMsg}`,
-      referenceType: "document",
+      type: 'ai',
+      title: 'AI Analysis Complete',
+      message: `"${context.title || 'Document'}" has been processed.${biomarkerMsg}`,
+      referenceType: 'document',
       referenceId: documentId,
+      userId: context.userId,
     });
+
+    if (jobId) {
+      await updateProcessingJob(jobId, {
+        status: 'completed',
+        progress_percent: 100,
+        completed_at: new Date().toISOString(),
+        result: {
+          biomarkersCount,
+          summaryLength: ocrResult.summary?.length ?? 0,
+          extractedTextLength: ocrResult.extractedText?.length ?? 0,
+        },
+      });
+    }
 
     return {
       success: true,
@@ -191,35 +293,39 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
       biomarkersCount,
     };
   } catch (error) {
-    console.error("Process document error:", error);
+    console.error('Process document error:', error);
 
-    // Get document title for notification
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: docDetails } = await (supabase as any)
-      .from("documents")
-      .select("title")
-      .eq("id", documentId)
-      .single();
-
-    // Update status to failed
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any)
-      .from("documents")
-      .update({ processing_status: "failed" })
-      .eq("id", documentId);
+      .from('documents')
+      .update({ processing_status: 'failed' })
+      .eq('id', documentId);
 
-    // Create failure notification
-    await createNotification({
-      type: "ai",
-      title: "AI Analysis Failed",
-      body: `Failed to process "${docDetails?.title || "Document"}". Error: ${error instanceof Error ? error.message : "Unknown error"}`,
-      referenceType: "document",
-      referenceId: documentId,
-    });
+    if (jobId) {
+      await updateProcessingJob(jobId, {
+        status: 'failed',
+        progress_percent: 100,
+        error: error instanceof Error ? error.message : 'Processing failed',
+        completed_at: new Date().toISOString(),
+      });
+    }
+
+    if (context?.userId) {
+      await createNotification({
+        type: 'ai',
+        title: 'AI Analysis Failed',
+        message: `Failed to process "${context.title || 'Document'}". Error: ${
+          error instanceof Error ? error.message : 'Unknown error'
+        }`,
+        referenceType: 'document',
+        referenceId: documentId,
+        userId: context.userId,
+      });
+    }
 
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Processing failed",
+      error: error instanceof Error ? error.message : 'Processing failed',
     };
   }
 }
@@ -233,17 +339,17 @@ export async function retryDocumentProcessing(documentId: string): Promise<Proce
   // Verify the document exists and is in failed state
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: document, error } = await (supabase as any)
-    .from("documents")
-    .select("processing_status")
-    .eq("id", documentId)
+    .from('documents')
+    .select('processing_status')
+    .eq('id', documentId)
     .single();
 
   if (error || !document) {
-    return { success: false, error: "Document not found" };
+    return { success: false, error: 'Document not found' };
   }
 
-  if (document.processing_status === "processing") {
-    return { success: false, error: "Document is already being processed" };
+  if (document.processing_status === 'processing') {
+    return { success: false, error: 'Document is already being processed' };
   }
 
   return processDocumentWithOCR(documentId);

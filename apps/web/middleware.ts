@@ -4,12 +4,12 @@ import { createAuthMiddleware } from '@workspace/supabase/middleware';
  * Middleware for route protection.
  *
  * Protects dashboard and settings routes, redirecting
- * unauthenticated users to the login page.
+ * unauthenticated users to the signup/auth page.
  */
 export default createAuthMiddleware({
   protectedRoutes: ['/dashboard'],
-  publicRoutes: ['/', '/login', '/signup', '/otp', '/forgot-password', '/reset-password', '/s', '/auth'],
-  loginRoute: '/login',
+  publicRoutes: ['/', '/signup', '/reset-password', '/s', '/auth'],
+  loginRoute: '/signup',
 });
 
 export const config = {

@@ -10,14 +10,14 @@ export default async function SecurityPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   // Get phone from users table (more reliable than auth.users in local dev)
   const { data: userData } = await supabase
     .from('users')
     .select('phone')
-    .eq('id', user.id)
+    .eq('external_auth_id', user.id)
     .single();
 
   const phone = (userData as { phone: string | null } | null)?.phone ?? null;

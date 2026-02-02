@@ -54,6 +54,7 @@
     "@workspace/eslint-config": "workspace:^",
     "@workspace/typescript-config": "workspace:*",
     "eslint": "^9.39.1",
+    "react-grab": "^0.1.0",
     "typescript": "^5.9.3"
   }
 }

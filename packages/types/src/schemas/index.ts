@@ -98,6 +98,7 @@ export {
   resendOtpSchema,
   changePasswordSchema,
   updatePhoneSchema,
+  updateEmailSchema,
   countryCodes,
   type SignUpInput,
   type SignInInput,
@@ -107,6 +108,7 @@ export {
   type ResendOtpInput,
   type ChangePasswordInput,
   type UpdatePhoneInput,
+  type UpdateEmailInput,
   type ActionError,
   type ActionResult,
 } from './auth.schema';

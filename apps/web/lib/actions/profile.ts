@@ -7,9 +7,15 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { getProfileAvatarPath } from '@workspace/supabase/storage';
 import { profileInsertSchema, profileUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
+import {
+  AVATAR_ALLOWED_MIME_TYPES,
+  AVATAR_MAX_SIZE_BYTES,
+} from '@/lib/storage/constraints';
+import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 
 type ProfileActionResult = ActionResult<{ profileId: string }>;
 
@@ -34,22 +40,18 @@ export async function createProfile(
     };
   }
 
-  // Get internal user id
+  // Resolve internal user id via DB helper
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: userResult, error: userError } = await (supabase as any)
-    .from('users')
-    .select('id')
-    .eq('external_auth_id', authUser.id)
-    .single();
+  const { data: userId, error: userError } = await (supabase.rpc as any)(
+    'get_current_user_id'
+  );
 
-  if (userError || !userResult) {
+  if (userError || !userId) {
     return {
       success: false,
       error: { _form: ['User not found'] },
     };
   }
-
-  const userId = userResult.id as string;
 
   // Check profile limit
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -352,22 +354,18 @@ export async function switchProfile(profileId: string): Promise<ActionResult<voi
     };
   }
 
-  // Get internal user id
+  // Resolve internal user id via DB helper
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: userResult, error: userError } = await (supabase as any)
-    .from('users')
-    .select('id')
-    .eq('external_auth_id', authUser.id)
-    .single();
+  const { data: userId, error: userError } = await (supabase.rpc as any)(
+    'get_current_user_id'
+  );
 
-  if (userError || !userResult) {
+  if (userError || !userId) {
     return {
       success: false,
       error: { _form: ['User not found'] },
     };
   }
-
-  const userId = userResult.id as string;
 
   // Verify profile belongs to user
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -442,26 +440,24 @@ export async function uploadAvatar(
   }
 
   // Validate file type
-  const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-  if (!validTypes.includes(file.type)) {
+  if (!(AVATAR_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
     return {
       success: false,
-      error: { _form: ['Invalid file type. Please upload a JPEG, PNG, WebP, or GIF image.'] },
+      error: { _form: ['Invalid file type. Please upload a supported image format.'] },
     };
   }
 
-  // Validate file size (max 5MB)
-  const maxSize = 5 * 1024 * 1024;
-  if (file.size > maxSize) {
+  // Validate file size
+  if (file.size > AVATAR_MAX_SIZE_BYTES) {
     return {
       success: false,
-      error: { _form: ['File too large. Maximum size is 5MB.'] },
+      error: { _form: ['File too large. Please upload a smaller image.'] },
     };
   }
 
   // Upload to storage
   const fileExt = file.name.split('.').pop() ?? 'jpg';
-  const fileName = `${authUser.id}/${profileId}/avatar.${fileExt}`;
+  const fileName = getProfileAvatarPath(authUser.id, profileId, fileExt);
 
   const { error: uploadError } = await supabase.storage
     .from('avatars')
@@ -497,6 +493,7 @@ export async function uploadAvatar(
     };
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard');
   return { success: true, data: { avatarUrl } };
 }
@@ -566,6 +563,7 @@ export async function removeAvatar(profileId: string): Promise<ActionResult<void
     };
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard');
   return { success: true };
 }

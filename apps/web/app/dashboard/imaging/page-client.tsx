@@ -11,9 +11,12 @@ import { ImagingUploadDialog } from "@/components/imaging/imaging-upload-dialog"
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { deleteImagingStudy } from "@/lib/actions/imaging";
 import type { ImagingStudy } from "@/lib/queries/imaging";
+import { IMAGING_MAX_SIZE_BYTES } from "@/lib/storage/constraints";
+import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
+import { IMAGING_FILE_EXTENSIONS } from "@/lib/constants/imaging";
 
-const ACCEPTED_EXTENSIONS = [".dcm", ".dicom"];
-const MAX_SIZE = 100 * 1024 * 1024; // 100MB per file
+const ACCEPTED_EXTENSIONS = IMAGING_FILE_EXTENSIONS;
+const MAX_SIZE = IMAGING_MAX_SIZE_BYTES;
 
 interface ImagingPageClientProps {
   studies: ImagingStudy[];
@@ -94,7 +97,9 @@ export function ImagingPageClient({
       if (validateDicomFile(file)) {
         validFiles.push(file);
       } else {
-        toast.error(`${file.name}: Invalid DICOM file or exceeds 100MB`);
+        toast.error(
+          `${file.name}: Invalid DICOM file or exceeds ${getHumanReadableLimit(STORAGE_BUCKETS.IMAGING)}`
+        );
       }
     }
 
@@ -167,7 +172,9 @@ export function ImagingPageClient({
             <div className="flex flex-col items-center gap-2 text-primary">
               <IconUpload className="h-12 w-12" />
               <p className="text-lg font-medium">Drop DICOM files to upload</p>
-              <p className="text-sm text-muted-foreground">.dcm files up to 100MB each</p>
+              <p className="text-sm text-muted-foreground">
+                .dcm files up to {getHumanReadableLimit(STORAGE_BUCKETS.IMAGING)} each
+              </p>
             </div>
           </div>
         )}

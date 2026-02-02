@@ -42,46 +42,6 @@ export interface TierLimits {
   aiCreditsMonthly: number;
 }
 
-/** Default tier limits */
-export const TIER_LIMITS: Record<SubscriptionTier, TierLimits> = {
-  free: {
-    tier: 'free',
-    maxProfiles: 1,
-    maxRecords: 10,
-    maxStorageBytes: 100 * 1024 * 1024, // 100MB
-    maxCaseStudies: 1,
-    maxShares: 1,
-    aiCreditsMonthly: 5,
-  },
-  basic: {
-    tier: 'basic',
-    maxProfiles: 1,
-    maxRecords: 100,
-    maxStorageBytes: 10 * 1024 * 1024 * 1024, // 10GB
-    maxCaseStudies: 10,
-    maxShares: 10,
-    aiCreditsMonthly: 50,
-  },
-  premium: {
-    tier: 'premium',
-    maxProfiles: 3,
-    maxRecords: 500,
-    maxStorageBytes: 50 * 1024 * 1024 * 1024, // 50GB
-    maxCaseStudies: 50,
-    maxShares: 50,
-    aiCreditsMonthly: 200,
-  },
-  family: {
-    tier: 'family',
-    maxProfiles: 6,
-    maxRecords: 1000,
-    maxStorageBytes: 100 * 1024 * 1024 * 1024, // 100GB
-    maxCaseStudies: 100,
-    maxShares: 100,
-    aiCreditsMonthly: 500,
-  },
-};
-
 // =============================================================================
 // AI Credits Types
 // =============================================================================

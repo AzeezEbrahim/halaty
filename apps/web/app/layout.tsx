@@ -1,8 +1,9 @@
 import { Geist, Geist_Mono } from "next/font/google"
-import { Toaster } from "sonner"
+import Script from "next/script";
 
 import "@workspace/ui/globals.css"
 import { Providers } from "@/components/providers"
+import { ToasterProvider } from "@/components/toaster-provider"
 
 const fontSans = Geist({
   subsets: ["latin"],
@@ -21,12 +22,23 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {process.env.NODE_ENV === "development" && (
+          <Script
+            src="//unpkg.com/react-grab/dist/index.global.js"
+            crossOrigin="anonymous"
+            strategy="beforeInteractive"
+          />
+        )}
+      </head>
       <body
         className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased `}
         suppressHydrationWarning
       >
-        <Providers>{children}</Providers>
-        <Toaster richColors position="bottom-right" />
+        <Providers>
+          {children}
+          <ToasterProvider />
+        </Providers>
       </body>
     </html>
   )

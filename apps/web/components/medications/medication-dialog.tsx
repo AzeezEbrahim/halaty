@@ -22,6 +22,11 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { createMedication, updateMedication, uploadMedicationPhoto } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
+import {
+  MEDICATION_ALLOWED_MIME_TYPES,
+  MEDICATION_MAX_SIZE_BYTES,
+} from "@/lib/storage/constraints";
+import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 
 interface MedicationDialogProps {
   profileId: string;
@@ -36,6 +41,10 @@ export function MedicationDialog({
   open,
   onOpenChange,
 }: MedicationDialogProps) {
+  const acceptTypes = React.useMemo(
+    () => MEDICATION_ALLOWED_MIME_TYPES.join(","),
+    []
+  );
   const isEditing = !!medication;
   const [isOngoing, setIsOngoing] = React.useState(false);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
@@ -126,16 +135,14 @@ export function MedicationDialog({
     if (!file) return;
 
     // Validate file type
-    const validTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!validTypes.includes(file.type)) {
-      toast.error("Please select a JPEG, PNG, or WebP image");
+    if (!(MEDICATION_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
+      toast.error("Please select a supported image format");
       return;
     }
 
-    // Validate file size (max 10MB)
-    const maxSize = 10 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast.error("File too large. Maximum size is 10MB");
+    // Validate file size against bucket limits
+    if (file.size > MEDICATION_MAX_SIZE_BYTES) {
+      toast.error(`File too large. Maximum size is ${getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)}`);
       return;
     }
 
@@ -226,7 +233,7 @@ export function MedicationDialog({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={acceptTypes}
                 onChange={handleFileSelect}
                 className="hidden"
               />

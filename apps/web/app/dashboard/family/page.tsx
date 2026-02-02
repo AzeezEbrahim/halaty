@@ -7,7 +7,7 @@ export default async function FamilyPage() {
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   // Get all profiles for the user

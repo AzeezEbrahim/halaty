@@ -5,9 +5,9 @@ import Link from "next/link";
 import {
   IconRadar,
   IconCalendar,
-  IconBuilding,
   IconDotsVertical,
   IconEye,
+  IconEdit,
   IconTrash,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import type { ImagingStudy } from "@/lib/queries/imaging";
+import { IMAGING_MODALITY_LABELS } from "@/lib/constants/imaging";
 
 interface ImagingCardProps {
   study: ImagingStudy;
@@ -34,19 +35,6 @@ interface ImagingCardProps {
   onDelete?: (id: string) => void;
   className?: string;
 }
-
-const MODALITY_LABELS: Record<string, string> = {
-  CT: "CT Scan",
-  MR: "MRI",
-  XR: "X-Ray",
-  US: "Ultrasound",
-  MG: "Mammography",
-  PT: "PET Scan",
-  NM: "Nuclear Medicine",
-  CR: "Computed Radiography",
-  DX: "Digital X-Ray",
-  OT: "Other",
-};
 
 function formatDate(dateString: string | null): string {
   if (!dateString) return "";
@@ -63,7 +51,7 @@ export function ImagingCard({
   onDelete,
   className,
 }: ImagingCardProps) {
-  const modalityLabel = MODALITY_LABELS[study.modality] ?? study.modality;
+  const modalityLabel = IMAGING_MODALITY_LABELS[study.modality] ?? study.modality;
 
   if (viewMode === "list") {
     return (
@@ -121,6 +109,12 @@ export function ImagingCard({
                   View
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/imaging/${study.id}?edit=true`}>
+                  <IconEdit className="mr-2 h-4 w-4" />
+                  Edit
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
@@ -160,6 +154,12 @@ export function ImagingCard({
                 <Link href={`/dashboard/imaging/${study.id}`}>
                   <IconEye className="mr-2 h-4 w-4" />
                   View
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/imaging/${study.id}?edit=true`}>
+                  <IconEdit className="mr-2 h-4 w-4" />
+                  Edit
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />

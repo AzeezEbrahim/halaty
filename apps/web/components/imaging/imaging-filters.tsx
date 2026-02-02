@@ -20,24 +20,13 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { Label } from "@workspace/ui/components/label";
+import { IMAGING_MODALITY_OPTIONS } from "@/lib/constants/imaging";
 
 interface ImagingFiltersProps {
   className?: string;
 }
 
-const MODALITIES = [
-  { value: "all", label: "All Modalities" },
-  { value: "CT", label: "CT Scan" },
-  { value: "MR", label: "MRI" },
-  { value: "XR", label: "X-Ray" },
-  { value: "US", label: "Ultrasound" },
-  { value: "MG", label: "Mammography" },
-  { value: "PT", label: "PET Scan" },
-  { value: "NM", label: "Nuclear Medicine" },
-  { value: "CR", label: "Computed Radiography" },
-  { value: "DX", label: "Digital X-Ray" },
-  { value: "OT", label: "Other" },
-];
+const MODALITIES = IMAGING_MODALITY_OPTIONS;
 
 export function ImagingFilters({ className }: ImagingFiltersProps) {
   const router = useRouter();

@@ -26,6 +26,11 @@ import {
 } from '@workspace/ui/components/select';
 import { createProfile, updateProfile } from '@/lib/actions/profile';
 import type { Profile } from '@/lib/queries/profile';
+import {
+  RELATIONSHIP_OPTIONS,
+  GENDER_OPTIONS,
+  AVATAR_COLOR_OPTIONS,
+} from '@/lib/constants/profile';
 
 interface ProfileFormProps {
   open: boolean;
@@ -34,36 +39,9 @@ interface ProfileFormProps {
   mode: 'create' | 'edit';
 }
 
-const RELATIONSHIPS = [
-  { value: 'self', label: 'Self (Owner)' },
-  { value: 'spouse', label: 'Spouse' },
-  { value: 'child', label: 'Child' },
-  { value: 'parent', label: 'Parent' },
-  { value: 'sibling', label: 'Sibling' },
-  { value: 'other', label: 'Other' },
-] as const;
-
-const GENDERS = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-  { value: 'other', label: 'Other' },
-  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
-] as const;
-
-const AVATAR_COLORS = [
-  '#EF4444', // red
-  '#F97316', // orange
-  '#F59E0B', // amber
-  '#84CC16', // lime
-  '#22C55E', // green
-  '#14B8A6', // teal
-  '#06B6D4', // cyan
-  '#3B82F6', // blue
-  '#6366F1', // indigo
-  '#8B5CF6', // violet
-  '#A855F7', // purple
-  '#EC4899', // pink
-];
+const RELATIONSHIPS = RELATIONSHIP_OPTIONS.map((rel) =>
+  rel.value === 'self' ? { ...rel, label: 'Self (Owner)' } : rel
+);
 
 export function ProfileForm({
   open,
@@ -183,7 +161,7 @@ export function ProfileForm({
                   <SelectValue placeholder="Select gender" />
                 </SelectTrigger>
                 <SelectContent>
-                  {GENDERS.map((g) => (
+                  {GENDER_OPTIONS.map((g) => (
                     <SelectItem key={g.value} value={g.value}>
                       {g.label}
                     </SelectItem>
@@ -195,7 +173,7 @@ export function ProfileForm({
             <Field>
               <FieldLabel>Avatar Color</FieldLabel>
               <div className="flex flex-wrap gap-2">
-                {AVATAR_COLORS.map((color) => (
+                {AVATAR_COLOR_OPTIONS.map((color) => (
                   <label key={color} className="cursor-pointer">
                     <input
                       type="radio"

@@ -8,6 +8,11 @@ import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { getAvatarUrl } from "@/lib/utils/avatar";
 import { ImageCropper } from "./image-cropper";
+import {
+  AVATAR_ALLOWED_MIME_TYPES,
+  AVATAR_MAX_SIZE_BYTES,
+} from "@/lib/storage/constraints";
+import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 
 interface AvatarUploadNewProps {
   /** Called with the cropped blob when user selects and crops an image */
@@ -44,6 +49,10 @@ export function AvatarUploadNew({
   size = "md",
   className,
 }: AvatarUploadNewProps) {
+  const acceptTypes = React.useMemo(
+    () => AVATAR_ALLOWED_MIME_TYPES.join(","),
+    []
+  );
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [cropperOpen, setCropperOpen] = React.useState(false);
   const [rawImageUrl, setRawImageUrl] = React.useState<string | null>(null);
@@ -61,16 +70,14 @@ export function AvatarUploadNew({
     if (!file) return;
 
     // Validate file type
-    const validTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!validTypes.includes(file.type)) {
-      toast.error("Please select a JPEG, PNG, WebP, or GIF image");
+    if (!(AVATAR_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
+      toast.error("Please select a supported image format");
       return;
     }
 
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast.error("File too large. Maximum size is 5MB");
+    // Validate file size
+    if (file.size > AVATAR_MAX_SIZE_BYTES) {
+      toast.error(`File too large. Maximum size is ${getHumanReadableLimit(STORAGE_BUCKETS.AVATARS)}`);
       return;
     }
 
@@ -170,7 +177,7 @@ export function AvatarUploadNew({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept={acceptTypes}
               onChange={handleFileSelect}
               className="hidden"
             />

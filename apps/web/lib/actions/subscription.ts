@@ -9,54 +9,7 @@
 import { createServerClient } from '@workspace/supabase/server';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
-
-type SubscriptionTier = 'free' | 'basic' | 'family';
-
-interface TierLimits {
-  max_profiles: number;
-  max_records: number;
-  max_storage_bytes: number;
-  max_case_studies: number;
-  max_shares: number;
-  ai_credits_monthly: number;
-}
-
-/**
- * Get the default limits for a subscription tier
- */
-function getTierLimits(tier: SubscriptionTier): TierLimits {
-  switch (tier) {
-    case 'free':
-      return {
-        max_profiles: 1,
-        max_records: 10,
-        max_storage_bytes: 104857600, // 100MB
-        max_case_studies: 1,
-        max_shares: 1,
-        ai_credits_monthly: 5,
-      };
-    case 'basic':
-      return {
-        max_profiles: 1,
-        max_records: 100,
-        max_storage_bytes: 10737418240, // 10GB
-        max_case_studies: 10,
-        max_shares: 10,
-        ai_credits_monthly: 50,
-      };
-    case 'family':
-      return {
-        max_profiles: 6,
-        max_records: 500,
-        max_storage_bytes: 53687091200, // 50GB
-        max_case_studies: 50,
-        max_shares: 50,
-        ai_credits_monthly: 200,
-      };
-    default:
-      return getTierLimits('free');
-  }
-}
+import type { SubscriptionTier } from '@workspace/types/subscription';
 
 /**
  * Update subscription tier and limits.
@@ -79,23 +32,33 @@ export async function updateSubscriptionTier(
     };
   }
 
-  // Get internal user id
+  // Resolve internal user id via DB helper
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: userResult, error: userError } = await (supabase as any)
-    .from('users')
-    .select('id')
-    .eq('external_auth_id', authUser.id)
-    .single();
+  const { data: userId, error: userError } = await (supabase.rpc as any)(
+    'get_current_user_id'
+  );
 
-  if (userError || !userResult) {
+  if (userError || !userId) {
     return {
       success: false,
       error: { _form: ['User not found'] },
     };
   }
 
-  const userId = userResult.id as string;
-  const limits = getTierLimits(tier);
+  // Get tier limits from database function
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: limitsRows, error: limitsError } = await (supabase.rpc as any)(
+    'get_tier_limits',
+    { tier_name: tier }
+  );
+
+  const limits = Array.isArray(limitsRows) ? limitsRows[0] : limitsRows;
+  if (limitsError || !limits) {
+    return {
+      success: false,
+      error: { _form: ['Failed to load subscription limits'] },
+    };
+  }
 
   // Update subscription with new tier and limits
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

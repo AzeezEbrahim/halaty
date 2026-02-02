@@ -13,7 +13,7 @@ export default async function ProfileSettingsPage() {
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const activeProfile = currentUser.activeProfile;

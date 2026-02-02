@@ -11,7 +11,6 @@ import {
   type ColumnDef,
   type SortingState,
   type ColumnFiltersState,
-  type VisibilityState,
   type RowSelectionState,
 } from "@tanstack/react-table";
 import Image from "next/image";
@@ -21,6 +20,7 @@ import {
   IconArrowDown,
   IconArrowsUpDown,
   IconEye,
+  IconEdit,
   IconTrash,
   IconDownload,
   IconMaximize,
@@ -37,15 +37,8 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
 import type { ImagingStudy } from "@/lib/queries/imaging";
+import { IMAGING_MODALITY_LABELS } from "@/lib/constants/imaging";
 
 interface ImagingDataTableProps {
   studies: ImagingStudy[];
@@ -54,15 +47,7 @@ interface ImagingDataTableProps {
   className?: string;
 }
 
-const modalityLabels: Record<string, string> = {
-  CT: "CT Scan",
-  MRI: "MRI",
-  XRAY: "X-Ray",
-  US: "Ultrasound",
-  MAMMO: "Mammography",
-  PET: "PET Scan",
-  OTHER: "Other",
-};
+const modalityLabels = IMAGING_MODALITY_LABELS;
 
 function formatFileSize(bytes: number | null): string {
   if (!bytes) return "-";
@@ -159,10 +144,6 @@ export function ImagingDataTable({
     { id: "study_date", desc: true },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
-    total_size_bytes: false,
-    series_count: false,
-  });
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   const columns = React.useMemo<ColumnDef<ImagingStudy>[]>(
@@ -284,10 +265,16 @@ export function ImagingDataTable({
           const study = row.original;
           return (
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="Quick View">
+              <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="View">
                 <Link href={`/dashboard/imaging/${study.id}`}>
                   <IconEye className="h-4 w-4" />
-                  <span className="sr-only">Quick View</span>
+                  <span className="sr-only">View</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="Edit">
+                <Link href={`/dashboard/imaging/${study.id}?edit=true`}>
+                  <IconEdit className="h-4 w-4" />
+                  <span className="sr-only">Edit</span>
                 </Link>
               </Button>
               <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="Advanced Viewer">
@@ -339,13 +326,11 @@ export function ImagingDataTable({
     getFilteredRowModel: getFilteredRowModel(),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     getRowId: (row) => row.id,
     state: {
       sorting,
       columnFilters,
-      columnVisibility,
       rowSelection,
     },
   });
@@ -363,13 +348,9 @@ export function ImagingDataTable({
 
   return (
     <div className={cn("space-y-2", className)}>
-      {/* Bulk actions + Column visibility dropdown */}
-      <div className="flex items-center justify-between">
-        {/* Bulk actions - left side */}
-        <div className={cn(
-          "flex items-center gap-2 transition-opacity",
-          selectedIds.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
-        )}>
+      {/* Bulk actions bar - only shown when items selected */}
+      {selectedIds.length > 0 && (
+        <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">
             {selectedIds.length} selected
           </span>
@@ -389,44 +370,7 @@ export function ImagingDataTable({
             Delete
           </Button>
         </div>
-
-        {/* Columns dropdown - right side */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              Columns
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {table
-              .getAllColumns()
-              .filter((column) => column.getCanHide())
-              .map((column) => {
-                const columnNames: Record<string, string> = {
-                  title: "Title",
-                  modality: "Modality",
-                  study_date: "Study Date",
-                  created_at: "Upload Date",
-                  body_part: "Body Part",
-                  image_count: "Images",
-                  series_count: "Series",
-                  total_size_bytes: "Size",
-                };
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={column.id}
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                  >
-                    {columnNames[column.id] || column.id}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      )}
 
       {/* Table */}
       <div className="rounded-md border">

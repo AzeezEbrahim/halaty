@@ -16,7 +16,7 @@ import { Button } from "@workspace/ui/components/button";
 interface DocumentViewerProps {
   signedUrl: string | null;
   fileName: string;
-  fileFormat: "pdf" | "jpg" | "png";
+  fileFormat: string;
   className?: string;
 }
 
@@ -77,6 +77,8 @@ export function DocumentViewer({
       };
     }
   }, [handleWheel, fileFormat]);
+
+  const isPdf = fileFormat.toLowerCase() === "pdf";
 
   if (!signedUrl) {
     return (
@@ -147,7 +149,7 @@ export function DocumentViewer({
         <p className="text-sm font-medium truncate">{fileName}</p>
         <div className="flex items-center gap-2">
           {/* Zoom controls for images */}
-          {fileFormat !== "pdf" && (
+          {!isPdf && (
             <div className="flex items-center gap-1 mr-2">
               <Button
                 variant="ghost"
@@ -196,7 +198,7 @@ export function DocumentViewer({
       </div>
 
       {/* Viewer content */}
-      {fileFormat === "pdf" ? (
+      {isPdf ? (
         <div className="flex-1 relative min-h-0 bg-neutral-900">
           <iframe
             src={`${signedUrl}#toolbar=0&navpanes=0`}

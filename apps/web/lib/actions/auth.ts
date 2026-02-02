@@ -17,6 +17,7 @@ import {
   resendOtpSchema,
   changePasswordSchema,
   updatePhoneSchema,
+  updateEmailSchema,
   type ActionResult,
 } from '@workspace/types/schemas';
 import { redirect } from 'next/navigation';
@@ -28,7 +29,7 @@ import { revalidatePath } from 'next/cache';
  * Flow:
  * 1. Validate input with signUpSchema
  * 2. Call Supabase auth.signUp()
- * 3. On success, redirect to /login?message=check-email
+ * 3. On success, redirect to /signup?message=check-email
  * 4. On error, return field-level errors
  *
  * Note: Supabase auth trigger creates user/profile/subscription automatically.
@@ -198,7 +199,7 @@ export async function resetPassword(
  * Flow:
  * 1. Validate new password with updatePasswordSchema
  * 2. Call Supabase auth.updateUser()
- * 3. On success, redirect to /login?message=password-updated
+ * 3. On success, return { success: true }
  * 4. On error, return field-level errors
  */
 export async function updatePassword(
@@ -232,7 +233,7 @@ export async function updatePassword(
     };
   }
 
-  redirect('/login?message=password-updated');
+  return { success: true };
 }
 
 /**
@@ -396,6 +397,87 @@ export async function changePassword(
 }
 
 /**
+ * Update email address for the current user.
+ *
+ * Flow:
+ * 1. Validate input with updateEmailSchema
+ * 2. Verify password by attempting sign in
+ * 3. Update email using Supabase auth.updateUser()
+ * 4. Supabase sends confirmation email to new address
+ * 5. On success, return success message
+ * 6. On error, return field-level errors
+ */
+export async function updateEmail(
+  _prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const rawData = {
+    newEmail: formData.get('newEmail'),
+    password: formData.get('password'),
+  };
+
+  const parsed = updateEmailSchema.safeParse(rawData);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  const supabase = await createServerClient();
+
+  // Get current user
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user || !user.email) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to change your email'] },
+    };
+  }
+
+  // Check if new email is same as current
+  if (parsed.data.newEmail.toLowerCase() === user.email.toLowerCase()) {
+    return {
+      success: false,
+      error: { newEmail: ['New email must be different from current email'] },
+    };
+  }
+
+  // Verify password by attempting sign in
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: parsed.data.password,
+  });
+
+  if (signInError) {
+    return {
+      success: false,
+      error: { password: ['Password is incorrect'] },
+    };
+  }
+
+  // Update email - Supabase will send confirmation to new address
+  const { error: updateError } = await supabase.auth.updateUser({
+    email: parsed.data.newEmail,
+  }, {
+    emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+  });
+
+  if (updateError) {
+    return {
+      success: false,
+      error: { _form: [updateError.message] },
+    };
+  }
+
+  return { success: true };
+}
+
+/**
  * Update phone number for the current user.
  *
  * Flow:
@@ -503,7 +585,7 @@ export async function updatePhoneDirect(
   const { error: updateError } = await (adminClient as any)
     .from('users')
     .update({ phone })
-    .eq('id', user.id);
+    .eq('external_auth_id', user.id);
 
   if (updateError) {
     console.error("[updatePhoneDirect] Error:", updateError);
@@ -518,6 +600,104 @@ export async function updatePhoneDirect(
 
   console.log("[updatePhoneDirect] Success, phone saved:", phone);
   revalidatePath('/dashboard/settings/security');
+  return { success: true };
+}
+
+/**
+ * Check if an email address already has an account.
+ * Returns { exists: true } if account exists, { exists: false } if not.
+ */
+export async function checkEmailExists(email: string): Promise<{ exists: boolean }> {
+  const adminClient = await createAdminClient();
+
+  const { data: existingUser } = await adminClient
+    .from('users')
+    .select('id')
+    .eq('email', email.toLowerCase().trim())
+    .single();
+
+  return { exists: !!existingUser };
+}
+
+/**
+ * Sign up a new user with email, password, first name, and last name.
+ * This version is used by the new auth flow that collects name during signup.
+ */
+export async function signUpWithName(
+  _prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const rawData = {
+    email: formData.get('email'),
+    password: formData.get('password'),
+    confirmPassword: formData.get('confirmPassword') || formData.get('password'), // Allow single password field
+    firstName: formData.get('firstName'),
+    lastName: formData.get('lastName'),
+  };
+
+  const parsed = signUpSchema.safeParse(rawData);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  // Validate first and last name
+  const firstName = rawData.firstName?.toString().trim();
+  const lastName = rawData.lastName?.toString().trim();
+
+  if (!firstName || firstName.length < 1) {
+    return {
+      success: false,
+      error: { firstName: ['First name is required'] },
+    };
+  }
+
+  if (!lastName || lastName.length < 1) {
+    return {
+      success: false,
+      error: { lastName: ['Last name is required'] },
+    };
+  }
+
+  const supabase = await createServerClient();
+
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+      data: {
+        first_name: firstName,
+        last_name: lastName,
+        full_name: `${firstName} ${lastName}`,
+      },
+    },
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: { _form: [error.message] },
+    };
+  }
+
+  // Update the user's name in the users table if we have a user
+  if (data.user) {
+    const adminClient = await createAdminClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (adminClient as any)
+      .from('users')
+      .update({
+        first_name: firstName,
+        last_name: lastName,
+      })
+      .eq('external_auth_id', data.user.id);
+  }
+
+  // Return success - the form will show OTP step
   return { success: true };
 }
 
@@ -545,7 +725,7 @@ export async function removePhone(): Promise<ActionResult> {
   const { error: updateError } = await (adminClient as any)
     .from('users')
     .update({ phone: null })
-    .eq('id', user.id);
+    .eq('external_auth_id', user.id);
 
   if (updateError) {
     return {

@@ -31,7 +31,6 @@ import type {
 import {
   BLOOD_TYPES,
   VITAL_TYPES,
-  TIER_LIMITS,
   MEDICATION_FREQUENCIES
 } from '@workspace/types';
 
@@ -198,7 +197,7 @@ import type {
   SubscriptionTier, SubscriptionStatus, AiOperation,
 } from '@workspace/types';
 
-import { TIER_LIMITS, AI_OPERATIONS } from '@workspace/types';
+import { AI_OPERATIONS } from '@workspace/types';
 ```
 
 ### Notifications & Audit

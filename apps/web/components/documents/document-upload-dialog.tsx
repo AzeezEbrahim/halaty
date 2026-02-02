@@ -19,6 +19,12 @@ import { Textarea } from "@workspace/ui/components/textarea";
 import { uploadFile, validateFile, generateFilePath } from "@/lib/utils/file-upload";
 import { createDocument } from "@/lib/actions/documents";
 import { DEFAULT_DOCUMENT_TAGS } from "@/lib/constants/tags";
+import {
+  DOCUMENT_ALLOWED_MIME_TYPES,
+  DOCUMENT_MAX_SIZE_BYTES,
+} from "@/lib/storage/constraints";
+import { DOCUMENT_ACCEPT_ATTRIBUTE } from "@/lib/constants/documents";
+import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 
 interface DocumentUploadDialogProps {
   open: boolean;
@@ -28,18 +34,8 @@ interface DocumentUploadDialogProps {
   initialFile?: File | null;
 }
 
-const ACCEPTED_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/heic",
-  "image/heif",
-  "image/tiff",
-  "image/gif",
-  "image/bmp",
-];
-const MAX_SIZE = 50 * 1024 * 1024; // 50MB (matching DB constraint)
+const ACCEPTED_TYPES = DOCUMENT_ALLOWED_MIME_TYPES;
+const MAX_SIZE = DOCUMENT_MAX_SIZE_BYTES;
 
 type UploadStatus = "idle" | "uploading" | "success" | "error";
 
@@ -98,7 +94,7 @@ export function DocumentUploadDialog({
   React.useEffect(() => {
     if (initialFile && open) {
       const validation = validateFile(initialFile, {
-        allowedTypes: ACCEPTED_TYPES,
+        allowedTypes: ACCEPTED_TYPES as unknown as string[],
         maxSize: MAX_SIZE,
       });
       if (validation.valid) {
@@ -129,7 +125,7 @@ export function DocumentUploadDialog({
 
     // Validate file
     const validation = validateFile(file, {
-      allowedTypes: ACCEPTED_TYPES,
+      allowedTypes: ACCEPTED_TYPES as unknown as string[],
       maxSize: MAX_SIZE,
     });
     if (!validation.valid) {
@@ -230,7 +226,7 @@ export function DocumentUploadDialog({
             Upload Record
           </SheetTitle>
           <SheetDescription>
-            PDF or images up to 50MB.
+            PDF or images up to {getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS)}.
           </SheetDescription>
         </SheetHeader>
 
@@ -268,7 +264,7 @@ export function DocumentUploadDialog({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.tiff,.tif,.gif,.bmp,image/*"
+                  accept={DOCUMENT_ACCEPT_ATTRIBUTE}
                   onChange={handleFileSelect}
                   className="hidden"
                 />

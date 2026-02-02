@@ -1,0 +1,343 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@workspace/ui/components/button";
+import { Card, CardContent } from "@workspace/ui/components/card";
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Badge } from "@workspace/ui/components/badge";
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCalendar,
+  IconLoader2,
+} from "@tabler/icons-react";
+import { cn } from "@workspace/ui/lib/utils";
+import { updateSubscriptionTier } from "@/lib/actions/subscription";
+import type { Subscription } from "@/lib/queries/subscription";
+
+interface ChangePlanPageClientProps {
+  subscription: Subscription | null;
+}
+
+type BillingCycle = "monthly" | "yearly";
+type PlanTier = "free" | "basic" | "family";
+
+interface Plan {
+  tier: PlanTier;
+  name: string;
+  description: string;
+  monthly: number;
+  yearly: number;
+}
+
+const PLANS: Plan[] = [
+  {
+    tier: "basic",
+    name: "Basic",
+    description: "For individuals",
+    monthly: 49,
+    yearly: 490,
+  },
+  {
+    tier: "family",
+    name: "Family",
+    description: "For the whole family",
+    monthly: 99,
+    yearly: 990,
+  },
+];
+
+function formatDate(date: Date | string | null | undefined): string {
+  if (!date) return "your next billing cycle";
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+  });
+}
+
+const DEFAULT_PLAN: Plan = {
+  tier: "basic",
+  name: "Basic",
+  description: "For individuals",
+  monthly: 49,
+  yearly: 490,
+};
+
+// Derive billing cycle from subscription period length
+function deriveBillingCycle(subscription: Subscription | null): BillingCycle {
+  if (!subscription?.current_period_start || !subscription?.current_period_end) {
+    return "monthly";
+  }
+  const start = new Date(subscription.current_period_start);
+  const end = new Date(subscription.current_period_end);
+  const days = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+  // If period is > 60 days, assume yearly
+  return days > 60 ? "yearly" : "monthly";
+}
+
+export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps) {
+  const router = useRouter();
+  const currentTier = (subscription?.tier ?? "free") as PlanTier;
+  const currentPlan = PLANS.find((p) => p.tier === currentTier);
+  const currentBillingCycle = deriveBillingCycle(subscription);
+
+  // Default to basic if on free plan
+  const initialTier = currentTier === "free" ? "basic" : currentTier;
+  const [selectedTier, setSelectedTier] = React.useState<PlanTier>(initialTier);
+  const [billingCycle, setBillingCycle] = React.useState<BillingCycle>(currentBillingCycle);
+  const [agreedToTerms, setAgreedToTerms] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const selectedPlan = PLANS.find((p) => p.tier === selectedTier) ?? DEFAULT_PLAN;
+  const selectedIndex = PLANS.findIndex((p) => p.tier === selectedTier);
+  const currentIndex = PLANS.findIndex((p) => p.tier === currentTier);
+  // Free users are always upgrading, otherwise compare indices
+  const isFromFreePlan = currentTier === "free";
+  const isDowngrade = !isFromFreePlan && selectedIndex < currentIndex;
+  const isSameTier = selectedTier === currentTier;
+  const renewalDate = subscription?.current_period_end;
+
+  const yearlySavings = selectedPlan.monthly > 0
+    ? Math.round(((selectedPlan.monthly * 12 - selectedPlan.yearly) / (selectedPlan.monthly * 12)) * 100)
+    : 0;
+
+  // Detect if user has made any changes (tier or billing cycle)
+  const hasTierChange = selectedTier !== currentTier;
+  const hasBillingCycleChange = billingCycle !== currentBillingCycle;
+  const hasChanges = hasTierChange || hasBillingCycleChange;
+
+  const handleConfirm = async () => {
+    if (!agreedToTerms) return;
+
+    setIsSubmitting(true);
+    try {
+      const result = await updateSubscriptionTier(selectedTier);
+      if (result.success) {
+        toast.success(
+          isDowngrade
+            ? `Plan will be downgraded to ${selectedPlan.name} on ${formatDate(renewalDate)}`
+            : `Successfully upgraded to ${selectedPlan.name}!`
+        );
+        router.push("/dashboard/settings/billing");
+      } else {
+        toast.error(result.error?._form?.[0] ?? "Failed to change plan");
+      }
+    } catch {
+      toast.error("An error occurred");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const pageTitle = isSameTier
+    ? `Switch to ${billingCycle} billing`
+    : isDowngrade
+      ? `Switch to ${selectedPlan.name} plan`
+      : `Upgrade to ${selectedPlan.name} plan`;
+
+  return (
+    <div className="space-y-6">
+      {/* Header with back button */}
+      <div className="flex items-center gap-4">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => router.back()}
+        >
+          <IconArrowLeft className="h-5 w-5" />
+        </Button>
+        <h2 className="text-2xl font-semibold tracking-tight">{pageTitle}</h2>
+      </div>
+
+      {/* Billing Cycle Toggle */}
+      {selectedTier !== "free" && (
+        <div className="flex gap-3">
+          <button
+            onClick={() => setBillingCycle("monthly")}
+            className={cn(
+              "flex-1 rounded-lg border-2 p-4 text-left transition-colors",
+              billingCycle === "monthly"
+                ? "border-primary bg-primary/5"
+                : "border-muted hover:border-muted-foreground/50"
+            )}
+          >
+            <div className="flex items-center gap-2">
+              <div
+                className={cn(
+                  "h-4 w-4 rounded-full border-2",
+                  billingCycle === "monthly"
+                    ? "border-primary bg-primary"
+                    : "border-muted-foreground"
+                )}
+              />
+              <span className="font-medium">Monthly</span>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {selectedPlan.monthly} SAR/month
+            </p>
+          </button>
+          <button
+            onClick={() => setBillingCycle("yearly")}
+            className={cn(
+              "flex-1 rounded-lg border-2 p-4 text-left transition-colors relative",
+              billingCycle === "yearly"
+                ? "border-primary bg-primary/5"
+                : "border-muted hover:border-muted-foreground/50"
+            )}
+          >
+            {yearlySavings > 0 && (
+              <Badge className="absolute -top-2 right-2" variant="secondary">
+                Save {yearlySavings}%
+              </Badge>
+            )}
+            <div className="flex items-center gap-2">
+              <div
+                className={cn(
+                  "h-4 w-4 rounded-full border-2",
+                  billingCycle === "yearly"
+                    ? "border-primary bg-primary"
+                    : "border-muted-foreground"
+                )}
+              />
+              <span className="font-medium">Yearly</span>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {selectedPlan.yearly} SAR/year
+            </p>
+          </button>
+        </div>
+      )}
+
+      {/* Plan Selection */}
+      <div className="space-y-3">
+        {PLANS.map((plan) => (
+          <button
+            key={plan.tier}
+            onClick={() => setSelectedTier(plan.tier)}
+            className={cn(
+              "w-full rounded-lg border-2 p-4 text-left transition-colors",
+              selectedTier === plan.tier
+                ? "border-primary bg-primary/5"
+                : "border-muted hover:border-muted-foreground/50",
+              plan.tier === currentTier && "ring-1 ring-muted-foreground/20"
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div
+                  className={cn(
+                    "h-5 w-5 rounded-full border-2 flex items-center justify-center",
+                    selectedTier === plan.tier
+                      ? "border-primary bg-primary"
+                      : "border-muted-foreground"
+                  )}
+                >
+                  {selectedTier === plan.tier && (
+                    <div className="h-2 w-2 rounded-full bg-primary-foreground" />
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{plan.name}</span>
+                    {plan.tier === currentTier && (
+                      <Badge variant="outline" className="text-xs">
+                        Current
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">{plan.description}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="font-medium">
+                  {plan.tier === "free"
+                    ? "Free"
+                    : `${billingCycle === "monthly" ? plan.monthly : plan.yearly} SAR`}
+                </p>
+                {plan.tier !== "free" && (
+                  <p className="text-xs text-muted-foreground">
+                    /{billingCycle === "monthly" ? "month" : "year"}
+                  </p>
+                )}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Order Details, Change Info, and Confirm - only when changes made */}
+      {hasChanges && (
+        <>
+          {/* Order Details */}
+          <Card>
+            <CardContent className="pt-6">
+              <h3 className="font-semibold mb-4">Order details</h3>
+              <div className="flex items-center justify-between text-sm">
+                <div>
+                  <p className="text-muted-foreground">Current</p>
+                  <p className="font-medium">{currentPlan?.name ?? "Free"} plan</p>
+                  {currentTier !== "free" && (
+                    <p className="text-xs text-muted-foreground capitalize">
+                      {currentBillingCycle}
+                    </p>
+                  )}
+                </div>
+                <IconArrowRight className="h-4 w-4 text-muted-foreground" />
+                <div className="text-right">
+                  <p className="text-muted-foreground">New</p>
+                  <p className="font-medium">{selectedPlan.name} plan</p>
+                  <p className="text-xs text-muted-foreground capitalize">
+                    {billingCycle}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Change Info */}
+          <div className="flex items-start gap-3 rounded-lg border p-4">
+            <IconCalendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+            <p className="text-sm text-muted-foreground">
+              {isDowngrade
+                ? `Your plan will be downgraded to ${selectedPlan.name} on ${formatDate(renewalDate)}.`
+                : isSameTier
+                  ? `Your billing will switch to ${billingCycle} on ${formatDate(renewalDate)}.`
+                  : `You'll be charged ${billingCycle === "monthly" ? selectedPlan.monthly : selectedPlan.yearly} SAR and upgraded to ${selectedPlan.name} immediately.`}
+            </p>
+          </div>
+
+          {/* Confirm Button */}
+          <Button
+            className="w-full"
+            size="lg"
+            disabled={!agreedToTerms || isSubmitting}
+            onClick={handleConfirm}
+          >
+            {isSubmitting && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Confirm {selectedPlan.name} plan
+          </Button>
+
+          {/* Terms Agreement */}
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="terms"
+              checked={agreedToTerms}
+              onCheckedChange={(checked) => setAgreedToTerms(checked === true)}
+            />
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              You agree that Halaty will charge your card in the amount above now and on a
+              recurring {billingCycle} basis until you cancel in accordance with our{" "}
+              <a href="/terms" className="underline hover:text-foreground">
+                terms
+              </a>
+              . You can cancel at any time in your account settings.
+            </p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

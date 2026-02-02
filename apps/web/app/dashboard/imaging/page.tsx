@@ -16,7 +16,7 @@ export default async function ImagingPage({ searchParams }: ImagingPageProps) {
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const { activeProfile } = currentUser;

@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
     // This happens when PKCE code verifier is not available (e.g., different browser session)
     if (type === 'recovery' || next === '/reset-password') {
       console.error('Password reset code exchange failed:', error);
-      return redirectTo('/forgot-password?error=reset_link_expired');
+      return redirectTo('/signup?error=reset_link_expired');
     }
   }
 
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
     // Token hash verification failed - show specific error
     console.error('Token hash verification error:', error);
     const errorMessage = error.message || 'auth_callback_error';
-    return redirectTo(`/forgot-password?error=${encodeURIComponent(errorMessage)}`);
+    return redirectTo(`/signup?error=${encodeURIComponent(errorMessage)}`);
   }
 
   // Check for error params from Supabase (expired links, etc.)
@@ -106,9 +106,9 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     const message = errorDescription || error;
-    return redirectTo(`/login?error=${encodeURIComponent(message)}`);
+    return redirectTo(`/signup?error=${encodeURIComponent(message)}`);
   }
 
   // Auth callback error - redirect to login with error message
-  return redirectTo('/login?error=auth_callback_error');
+  return redirectTo('/signup?error=auth_callback_error');
 }

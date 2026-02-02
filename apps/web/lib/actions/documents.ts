@@ -12,6 +12,7 @@ import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
 import { processDocumentWithOCR } from './process-document';
 import { isAIAvailable } from '@/lib/ai';
+import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 
 type DocumentActionResult = ActionResult<{ documentId: string }>;
 
@@ -92,6 +93,7 @@ export async function createDocument(
 
   // Check if AI is available before creating document
   const aiAvailable = isAIAvailable();
+  const processingStatus = aiAvailable ? 'pending' : 'completed';
 
   // Create document with initial processing status
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -109,8 +111,8 @@ export async function createDocument(
       doctor_name: result.data.doctorName ?? null,
       notes: result.data.notes,
       tags: result.data.tags,
-      // Set initial processing status
-      processing_status: aiAvailable ? 'pending' : null,
+      // Set initial processing status (avoid NULL for NOT NULL column)
+      processing_status: processingStatus,
     })
     .select('id')
     .single();
@@ -135,6 +137,7 @@ export async function createDocument(
       });
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/documents');
   return { success: true, data: { documentId: document.id } };
 }
@@ -300,6 +303,7 @@ export async function bulkDeleteDocuments(documentIds: string[]): Promise<Action
     };
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/documents');
   return { success: true, data: { deleted: documentIds.length } };
 }
@@ -363,6 +367,7 @@ export async function deleteDocument(documentId: string): Promise<ActionResult<v
     };
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/documents');
   return { success: true };
 }

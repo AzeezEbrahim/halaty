@@ -13,7 +13,7 @@ export default async function AdvancedViewerPage({
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const { id } = await params;

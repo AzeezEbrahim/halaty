@@ -7,6 +7,7 @@
 
 import { createServerClient } from '@workspace/supabase/server';
 import type { Tables } from '@workspace/supabase/types';
+import { DOCUMENT_IMAGE_FORMATS } from '@/lib/constants/documents';
 
 export type Document = Tables<'documents'>;
 export type LabResult = Tables<'lab_results'>;
@@ -16,7 +17,7 @@ export interface LabResultWithStatus extends LabResult {
 }
 
 // All supported image formats
-const IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tiff', 'gif', 'bmp'];
+const IMAGE_FORMATS = DOCUMENT_IMAGE_FORMATS;
 
 export interface DocumentFilters {
   fileFormat?: string; // pdf, jpg, png, webp, heic, heif, tiff, gif, bmp, or 'images' for all images

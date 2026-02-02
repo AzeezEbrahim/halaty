@@ -28,6 +28,12 @@ import { AvatarUploadNew } from "./avatar-upload-new";
 import { ColorPicker } from "./color-picker";
 import { createProfile, updateProfile, uploadAvatar } from "@/lib/actions/profile";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
+import {
+  RELATIONSHIP_OPTIONS,
+  GENDER_OPTIONS,
+  BLOOD_TYPE_OPTIONS,
+  DEFAULT_AVATAR_COLOR,
+} from "@/lib/constants/profile";
 
 type ProfileType = Profile | ProfileWithStats;
 
@@ -38,29 +44,9 @@ interface ProfileDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const RELATIONSHIPS = [
-  { value: "spouse", label: "Spouse" },
-  { value: "child", label: "Child" },
-  { value: "parent", label: "Parent" },
-  { value: "sibling", label: "Sibling" },
-  { value: "other", label: "Other" },
-];
-
-const GENDERS = [
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-];
-
-const BLOOD_TYPES = [
-  { value: "A+", label: "A+" },
-  { value: "A-", label: "A-" },
-  { value: "B+", label: "B+" },
-  { value: "B-", label: "B-" },
-  { value: "AB+", label: "AB+" },
-  { value: "AB-", label: "AB-" },
-  { value: "O+", label: "O+" },
-  { value: "O-", label: "O-" },
-];
+const RELATIONSHIPS = RELATIONSHIP_OPTIONS.filter((rel) => rel.value !== "self");
+const GENDERS = GENDER_OPTIONS;
+const BLOOD_TYPES = BLOOD_TYPE_OPTIONS.map((value) => ({ value, label: value }));
 
 export function ProfileDialog({
   userId,
@@ -71,7 +57,7 @@ export function ProfileDialog({
   const isEditing = !!profile;
   const isOwnerProfile = profile?.profile_type === "owner";
   const [selectedAvatarUrl, setSelectedAvatarUrl] = React.useState<string | null>(null);
-  const [avatarColor, setAvatarColor] = React.useState(profile?.avatar_color ?? "#3b82f6");
+  const [avatarColor, setAvatarColor] = React.useState(profile?.avatar_color ?? DEFAULT_AVATAR_COLOR);
   const [firstName, setFirstName] = React.useState(profile?.first_name ?? "");
   const [lastName, setLastName] = React.useState(profile?.last_name ?? "");
   const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
@@ -80,13 +66,13 @@ export function ProfileDialog({
   React.useEffect(() => {
     if (profile) {
       setSelectedAvatarUrl(null);
-      setAvatarColor(profile.avatar_color ?? "#3b82f6");
+      setAvatarColor(profile.avatar_color ?? DEFAULT_AVATAR_COLOR);
       setFirstName(profile.first_name ?? "");
       setLastName(profile.last_name ?? "");
       setPendingAvatarBlob(null);
     } else {
       setSelectedAvatarUrl(null);
-      setAvatarColor("#3b82f6");
+      setAvatarColor(DEFAULT_AVATAR_COLOR);
       setFirstName("");
       setLastName("");
       setPendingAvatarBlob(null);

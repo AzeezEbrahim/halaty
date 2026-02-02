@@ -10,6 +10,7 @@ import { createServerClient } from '@workspace/supabase/server';
 import { imagingStudyInsertSchema, imagingStudyUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
+import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 
 type ImagingActionResult = ActionResult<{ studyId: string }>;
 
@@ -20,8 +21,6 @@ export async function createImagingStudy(
   _prevState: ImagingActionResult | null,
   formData: FormData
 ): Promise<ImagingActionResult> {
-  console.log('[createImagingStudy] Called with formData:', Object.fromEntries(formData.entries()));
-
   const supabase = await createServerClient();
 
   // Get current user
@@ -29,10 +28,7 @@ export async function createImagingStudy(
     data: { user: authUser },
   } = await supabase.auth.getUser();
 
-  console.log('[createImagingStudy] Auth user:', authUser?.id);
-
   if (!authUser) {
-    console.log('[createImagingStudy] No auth user found');
     return {
       success: false,
       error: { _form: ['You must be logged in to create an imaging study'] },
@@ -50,11 +46,8 @@ export async function createImagingStudy(
     folderPath: formData.get('folderPath') ?? '',
   };
 
-  console.log('[createImagingStudy] Raw data:', rawData);
-
   // Validate
   const result = imagingStudyInsertSchema.safeParse(rawData);
-  console.log('[createImagingStudy] Validation result:', result.success, result.success ? result.data : result.error?.flatten());
   if (!result.success) {
     const errors = result.error.flatten();
     const fieldErrors: Record<string, string[]> = {};
@@ -76,10 +69,7 @@ export async function createImagingStudy(
     .eq('id', result.data.profileId)
     .single();
 
-  console.log('[createImagingStudy] Profile lookup:', { profile, profileError });
-
   if (profileError || !profile) {
-    console.log('[createImagingStudy] Profile not found');
     return {
       success: false,
       error: { _form: ['Profile not found'] },
@@ -97,16 +87,12 @@ export async function createImagingStudy(
     folder_path: result.data.folderPath,
   };
 
-  console.log('[createImagingStudy] Inserting:', insertData);
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: study, error: createError } = await (supabase as any)
     .from('imaging_studies')
     .insert(insertData)
     .select('id')
     .single();
-
-  console.log('[createImagingStudy] Insert result:', { study, createError });
 
   if (createError || !study) {
     console.error('[createImagingStudy] Error creating imaging study:', createError);
@@ -116,7 +102,6 @@ export async function createImagingStudy(
     };
   }
 
-  console.log('[createImagingStudy] Success, studyId:', study.id);
   revalidatePath('/dashboard/imaging');
   return { success: true, data: { studyId: study.id } };
 }
@@ -131,10 +116,6 @@ export async function updateImagingStudy(
 ): Promise<ImagingActionResult> {
   // If studyId is not provided as first arg, try to get it from formData
   const actualStudyId = studyId || (formData.get('studyId') as string);
-
-  console.log('[updateImagingStudy] Called with studyId arg:', studyId);
-  console.log('[updateImagingStudy] FormData studyId:', formData.get('studyId'));
-  console.log('[updateImagingStudy] Using actualStudyId:', actualStudyId);
 
   if (!actualStudyId) {
     console.error('[updateImagingStudy] No studyId provided');
@@ -170,9 +151,6 @@ export async function updateImagingStudy(
   const bodyPart = formData.get('bodyPart');
   if (bodyPart !== null) rawData.bodyPart = bodyPart || null;
 
-  console.log('[updateImagingStudy] FormData entries:', Object.fromEntries(formData.entries()));
-  console.log('[updateImagingStudy] rawData:', rawData);
-
   // Validate
   const result = imagingStudyUpdateSchema.safeParse(rawData);
   if (!result.success) {
@@ -186,8 +164,6 @@ export async function updateImagingStudy(
       error: fieldErrors,
     };
   }
-
-  console.log('[updateImagingStudy] Validated data:', result.data);
 
   // Build update object with snake_case keys
   const updateData: Record<string, unknown> = {};
@@ -216,11 +192,9 @@ export async function updateImagingStudy(
     };
   }
 
-  console.log('[updateImagingStudy] updateData:', updateData);
-
   // Update study
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: updatedStudy, error: updateError } = await (supabase as any)
+  const { error: updateError } = await (supabase as any)
     .from('imaging_studies')
     .update(updateData)
     .eq('id', actualStudyId)
@@ -234,8 +208,6 @@ export async function updateImagingStudy(
       error: { _form: ['Failed to update imaging study. Please try again.'] },
     };
   }
-
-  console.log('[updateImagingStudy] Updated successfully:', updatedStudy);
 
   revalidatePath('/dashboard/imaging');
   revalidatePath(`/dashboard/imaging/${actualStudyId}`);
@@ -347,11 +319,11 @@ export async function deleteImagingStudy(studyId: string): Promise<ActionResult<
     };
   }
 
-  // Get the study to find the folder path
+  // Verify study exists and is accessible
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: study, error: fetchError } = await (supabase as any)
     .from('imaging_studies')
-    .select('folder_path')
+    .select('id')
     .eq('id', studyId)
     .single();
 
@@ -362,15 +334,43 @@ export async function deleteImagingStudy(studyId: string): Promise<ActionResult<
     };
   }
 
-  // Delete files from storage if folder path exists
-  if (study.folder_path) {
-    const { error: storageError } = await supabase.storage
-      .from('imaging')
-      .remove([study.folder_path]);
+  // Collect file paths for all instances in this study
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: seriesRows, error: seriesError } = await (supabase as any)
+    .from('imaging_series')
+    .select('id')
+    .eq('study_id', studyId);
 
-    if (storageError) {
-      console.error('Error deleting imaging files from storage:', storageError);
-      // Continue with database delete even if storage delete fails
+  if (seriesError) {
+    console.error('Error fetching imaging series:', seriesError);
+  }
+
+  const seriesIds = (seriesRows ?? []).map((s: { id: string }) => s.id);
+
+  if (seriesIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: instanceRows, error: instanceError } = await (supabase as any)
+      .from('imaging_instances')
+      .select('file_path')
+      .in('series_id', seriesIds);
+
+    if (instanceError) {
+      console.error('Error fetching imaging instances:', instanceError);
+    } else {
+      const filePaths = (instanceRows ?? [])
+        .map((row: { file_path: string }) => row.file_path)
+        .filter(Boolean);
+
+      if (filePaths.length > 0) {
+        const { error: storageError } = await supabase.storage
+          .from('imaging')
+          .remove(filePaths);
+
+        if (storageError) {
+          console.error('Error deleting imaging files from storage:', storageError);
+          // Continue with database delete even if storage delete fails
+        }
+      }
     }
   }
 
@@ -389,6 +389,7 @@ export async function deleteImagingStudy(studyId: string): Promise<ActionResult<
     };
   }
 
+  await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/imaging');
   return { success: true };
 }
@@ -525,6 +526,7 @@ export async function createImagingSeriesAndInstances(
   revalidatePath(`/dashboard/imaging/${studyId}`);
   revalidatePath('/dashboard/imaging');
 
+  await updateStorageUsageForCurrentUser(supabase);
   return {
     success: true,
     data: { seriesCount: totalSeriesCount, instanceCount: totalInstanceCount },

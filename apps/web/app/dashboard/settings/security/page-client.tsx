@@ -14,16 +14,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Badge } from "@workspace/ui/components/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@workspace/ui/components/dialog";
-import { IconLoader2, IconEye, IconEyeOff } from "@tabler/icons-react";
+import { IconLoader2, IconEye, IconEyeOff, IconCheck } from "@tabler/icons-react";
 import { changePassword, updatePhoneDirect, removePhone } from "@/lib/actions/auth";
 import { PhoneInput, formatPhoneNumber, isValidPhoneNumber, getCountryFlag } from "@/components/phone-input";
 import type { Value as PhoneValue } from "react-phone-number-input";
@@ -34,6 +25,9 @@ interface SecurityPageClientProps {
 }
 
 export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageClientProps) {
+  // Form ref for reset
+  const passwordFormRef = React.useRef<HTMLFormElement>(null);
+
   // Password change state
   const [passwordState, passwordAction, passwordPending] = useActionState(
     changePassword,
@@ -42,12 +36,12 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
   const [showCurrentPassword, setShowCurrentPassword] = React.useState(false);
   const [showNewPassword, setShowNewPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
-  const [passwordDialogOpen, setPasswordDialogOpen] = React.useState(false);
 
   // Phone state - track locally for immediate UI updates
   const [currentPhone, setCurrentPhone] = React.useState<string | null>(initialPhone);
-  const [phoneInputValue, setPhoneInputValue] = React.useState<PhoneValue | undefined>(undefined);
-  const [phoneDialogOpen, setPhoneDialogOpen] = React.useState(false);
+  const [phoneInputValue, setPhoneInputValue] = React.useState<PhoneValue | undefined>(
+    (initialPhone as PhoneValue) ?? undefined
+  );
   const [isRemovingPhone, setIsRemovingPhone] = React.useState(false);
 
   // Phone update state
@@ -60,7 +54,8 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
   React.useEffect(() => {
     if (passwordState?.success) {
       toast.success("Password changed successfully");
-      setPasswordDialogOpen(false);
+      // Reset form
+      passwordFormRef.current?.reset();
     } else if (passwordState && !passwordState.success && passwordState.error?._form) {
       toast.error(passwordState.error._form[0]);
     }
@@ -70,7 +65,6 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
   React.useEffect(() => {
     if (phoneState?.success) {
       toast.success("Phone number updated successfully");
-      setPhoneDialogOpen(false);
       // Update local state with the new phone
       if (phoneInputValue) {
         setCurrentPhone(phoneInputValue as string);
@@ -79,13 +73,6 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
       toast.error(phoneState.error._form[0]);
     }
   }, [phoneState, phoneInputValue]);
-
-  // Reset phone input when dialog opens
-  React.useEffect(() => {
-    if (phoneDialogOpen) {
-      setPhoneInputValue((currentPhone as PhoneValue) ?? undefined);
-    }
-  }, [phoneDialogOpen, currentPhone]);
 
   const handleRemovePhone = async () => {
     setIsRemovingPhone(true);
@@ -110,6 +97,9 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
   const displayPhone = hasValidPhone ? formatPhoneNumber(currentPhone!) : null;
   const PhoneFlag = hasValidPhone ? getCountryFlag(currentPhone!) : null;
 
+  // Check if phone input has changed from current
+  const phoneHasChanged = phoneInputValue !== currentPhone && phoneInputValue !== undefined;
+
   return (
     <div className="space-y-6">
       <div>
@@ -132,9 +122,7 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <div className="flex gap-2">
-              <Input id="email" type="email" value={email} disabled />
-            </div>
+            <Input id="email" type="email" value={email} disabled />
             <p className="text-xs text-muted-foreground">
               Email changes are not currently supported
             </p>
@@ -146,128 +134,115 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
       <Card>
         <CardHeader>
           <CardTitle>Password</CardTitle>
-          <CardDescription>Change your account password</CardDescription>
+          <CardDescription>
+            Enter your current password and choose a new one
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline">Change Password</Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Change Password</DialogTitle>
-                <DialogDescription>
-                  Enter your current password and choose a new one
-                </DialogDescription>
-              </DialogHeader>
-              <form action={passwordAction} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="currentPassword">Current Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="currentPassword"
-                      name="currentPassword"
-                      type={showCurrentPassword ? "text" : "password"}
-                      placeholder="Enter current password"
-                      autoComplete="current-password"
-                      required
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-0 top-0 h-full px-3"
-                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                    >
-                      {showCurrentPassword ? (
-                        <IconEyeOff className="h-4 w-4" />
-                      ) : (
-                        <IconEye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                  {passwordState && !passwordState.success && passwordState.error?.currentPassword && (
-                    <p className="text-sm text-destructive">
-                      {passwordState.error.currentPassword[0]}
-                    </p>
+          <form ref={passwordFormRef} action={passwordAction} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="currentPassword">Current Password</Label>
+              <div className="relative">
+                <Input
+                  id="currentPassword"
+                  name="currentPassword"
+                  type={showCurrentPassword ? "text" : "password"}
+                  placeholder="Enter current password"
+                  autoComplete="current-password"
+                  required
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full px-3"
+                  onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                >
+                  {showCurrentPassword ? (
+                    <IconEyeOff className="h-4 w-4" />
+                  ) : (
+                    <IconEye className="h-4 w-4" />
                   )}
-                </div>
+                </Button>
+              </div>
+              {passwordState && !passwordState.success && passwordState.error?.currentPassword && (
+                <p className="text-sm text-destructive">
+                  {passwordState.error.currentPassword[0]}
+                </p>
+              )}
+            </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="newPassword"
-                      name="newPassword"
-                      type={showNewPassword ? "text" : "password"}
-                      placeholder="Enter new password (min 8 characters)"
-                      autoComplete="new-password"
-                      required
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-0 top-0 h-full px-3"
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                    >
-                      {showNewPassword ? (
-                        <IconEyeOff className="h-4 w-4" />
-                      ) : (
-                        <IconEye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                  {passwordState && !passwordState.success && passwordState.error?.newPassword && (
-                    <p className="text-sm text-destructive">
-                      {passwordState.error.newPassword[0]}
-                    </p>
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">New Password</Label>
+              <div className="relative">
+                <Input
+                  id="newPassword"
+                  name="newPassword"
+                  type={showNewPassword ? "text" : "password"}
+                  placeholder="Enter new password (min 8 characters)"
+                  autoComplete="new-password"
+                  required
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full px-3"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                >
+                  {showNewPassword ? (
+                    <IconEyeOff className="h-4 w-4" />
+                  ) : (
+                    <IconEye className="h-4 w-4" />
                   )}
-                </div>
+                </Button>
+              </div>
+              {passwordState && !passwordState.success && passwordState.error?.newPassword && (
+                <p className="text-sm text-destructive">
+                  {passwordState.error.newPassword[0]}
+                </p>
+              )}
+            </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Confirm new password"
-                      autoComplete="new-password"
-                      required
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-0 top-0 h-full px-3"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    >
-                      {showConfirmPassword ? (
-                        <IconEyeOff className="h-4 w-4" />
-                      ) : (
-                        <IconEye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                  {passwordState && !passwordState.success && passwordState.error?.confirmPassword && (
-                    <p className="text-sm text-destructive">
-                      {passwordState.error.confirmPassword[0]}
-                    </p>
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm New Password</Label>
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Confirm new password"
+                  autoComplete="new-password"
+                  required
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full px-3"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? (
+                    <IconEyeOff className="h-4 w-4" />
+                  ) : (
+                    <IconEye className="h-4 w-4" />
                   )}
-                </div>
+                </Button>
+              </div>
+              {passwordState && !passwordState.success && passwordState.error?.confirmPassword && (
+                <p className="text-sm text-destructive">
+                  {passwordState.error.confirmPassword[0]}
+                </p>
+              )}
+            </div>
 
-                <DialogFooter>
-                  <Button type="submit" disabled={passwordPending}>
-                    {passwordPending && (
-                      <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Change Password
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+            <Button type="submit" disabled={passwordPending}>
+              {passwordPending && (
+                <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Change Password
+            </Button>
+          </form>
         </CardContent>
       </Card>
 
@@ -276,117 +251,70 @@ export function SecurityPageClient({ email, phone: initialPhone }: SecurityPageC
         <CardHeader>
           <CardTitle>Phone Number</CardTitle>
           <CardDescription>
-            Add a phone number for account recovery
+            {hasValidPhone
+              ? "Update or remove your phone number"
+              : "Add a phone number for account recovery"}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {hasValidPhone ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {PhoneFlag}
-                  <div>
-                    <p className="text-sm font-medium">{displayPhone}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Phone number on file
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Dialog open={phoneDialogOpen} onOpenChange={setPhoneDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" size="sm">
-                        Update
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                      <DialogHeader>
-                        <DialogTitle>Update Phone Number</DialogTitle>
-                        <DialogDescription>
-                          Enter your new phone number
-                        </DialogDescription>
-                      </DialogHeader>
-                      <form action={phoneAction} className="space-y-4">
-                        <div className="space-y-2">
-                          <Label>Phone Number</Label>
-                          <PhoneInput
-                            value={phoneInputValue}
-                            onChange={setPhoneInputValue}
-                            defaultCountry="SA"
-                            name="phone"
-                          />
-                          {phoneState && !phoneState.success && phoneState.error?.phone && (
-                            <p className="text-sm text-destructive">
-                              {phoneState.error.phone[0]}
-                            </p>
-                          )}
-                        </div>
-
-                        <DialogFooter>
-                          <Button type="submit" disabled={phonePending}>
-                            {phonePending && (
-                              <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                            )}
-                            Update Phone
-                          </Button>
-                        </DialogFooter>
-                      </form>
-                    </DialogContent>
-                  </Dialog>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleRemovePhone}
-                    disabled={isRemovingPhone}
-                  >
-                    {isRemovingPhone && (
-                      <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Remove
-                  </Button>
+          {/* Show current phone if exists */}
+          {hasValidPhone && (
+            <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+              <div className="flex items-center gap-3">
+                {PhoneFlag}
+                <div>
+                  <p className="text-sm font-medium">{displayPhone}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Current phone number
+                  </p>
                 </div>
               </div>
+              <div className="flex items-center gap-2">
+                <IconCheck className="h-4 w-4 text-green-500" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemovePhone}
+                  disabled={isRemovingPhone}
+                  className="text-destructive hover:text-destructive"
+                >
+                  {isRemovingPhone && (
+                    <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Remove
+                </Button>
+              </div>
             </div>
-          ) : (
-            <Dialog open={phoneDialogOpen} onOpenChange={setPhoneDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline">Add Phone Number</Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>Add Phone Number</DialogTitle>
-                  <DialogDescription>
-                    Add a phone number for account recovery
-                  </DialogDescription>
-                </DialogHeader>
-                <form action={phoneAction} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Phone Number</Label>
-                    <PhoneInput
-                      value={phoneInputValue}
-                      onChange={setPhoneInputValue}
-                      defaultCountry="SA"
-                      name="phone"
-                    />
-                    {phoneState && !phoneState.success && phoneState.error?.phone && (
-                      <p className="text-sm text-destructive">
-                        {phoneState.error.phone[0]}
-                      </p>
-                    )}
-                  </div>
-
-                  <DialogFooter>
-                    <Button type="submit" disabled={phonePending}>
-                      {phonePending && (
-                        <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Add Phone
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
           )}
+
+          {/* Phone input form */}
+          <form action={phoneAction} className="space-y-4">
+            <div className="space-y-2">
+              <Label>{hasValidPhone ? "New Phone Number" : "Phone Number"}</Label>
+              <PhoneInput
+                value={phoneInputValue}
+                onChange={setPhoneInputValue}
+                defaultCountry="SA"
+                name="phone"
+                placeholder="Enter phone number"
+              />
+              {phoneState && !phoneState.success && phoneState.error?.phone && (
+                <p className="text-sm text-destructive">
+                  {phoneState.error.phone[0]}
+                </p>
+              )}
+            </div>
+
+            <Button
+              type="submit"
+              disabled={phonePending || (!phoneHasChanged && hasValidPhone)}
+            >
+              {phonePending && (
+                <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {hasValidPhone ? "Update Phone" : "Add Phone"}
+            </Button>
+          </form>
         </CardContent>
       </Card>
 

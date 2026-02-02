@@ -46,7 +46,7 @@ export function BreadcrumbNav() {
       family: 'Family',
       settings: 'Settings',
       profile: 'Profile',
-      subscriptions: 'Subscriptions',
+      billing: 'Billing',
       security: 'Security',
       notifications: 'Notifications',
       'case-studies': 'Case Studies',

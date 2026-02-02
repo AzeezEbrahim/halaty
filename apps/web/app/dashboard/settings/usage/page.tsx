@@ -1,14 +1,13 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
-import { getUserSubscription } from "@/lib/queries/subscription";
 import { getStorageUsage, getAiCredits } from "@/lib/queries/usage";
-import { SubscriptionPageClient } from "./page-client";
+import { UsagePageClient } from "./page-client";
 
-export default async function SubscriptionsPage() {
+export default async function UsagePage() {
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const { user, subscription } = currentUser;
@@ -20,7 +19,7 @@ export default async function SubscriptionsPage() {
   ]);
 
   return (
-    <SubscriptionPageClient
+    <UsagePageClient
       subscription={subscription}
       storageUsage={storageUsage}
       aiCredits={aiCredits}

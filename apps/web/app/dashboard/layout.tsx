@@ -21,7 +21,7 @@ export default async function DashboardLayout({
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const { user, activeProfile } = currentUser;
@@ -58,9 +58,10 @@ export default async function DashboardLayout({
             "--header-height": "calc(var(--spacing) * 12)",
           } as React.CSSProperties
         }
+        className="!h-screen !min-h-0 overflow-hidden"
       >
         <AppSidebar variant="inset" user={sidebarUser} />
-        <SidebarInset className="max-h-screen overflow-auto">
+        <SidebarInset className="overflow-hidden flex flex-col">
           <DashboardHeader
             profiles={profiles}
             activeProfile={activeProfile}
@@ -69,7 +70,7 @@ export default async function DashboardLayout({
             unreadNotificationCount={unreadNotificationCount}
           />
           <BreadcrumbNav />
-          <main className="flex flex-1 flex-col">{children}</main>
+          <main className="flex-1 overflow-auto">{children}</main>
         </SidebarInset>
       </SidebarProvider>
     </BreadcrumbProvider>

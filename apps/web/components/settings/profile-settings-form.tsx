@@ -23,6 +23,7 @@ import {
 } from "@workspace/ui/components/card";
 import { updateProfile } from "@/lib/actions/profile";
 import type { Tables } from "@workspace/supabase/types";
+import { BLOOD_TYPE_OPTIONS, GENDER_OPTIONS } from "@/lib/constants/profile";
 
 type Profile = Tables<"profiles">;
 
@@ -30,16 +31,7 @@ interface ProfileSettingsFormProps {
   profile: Profile;
 }
 
-const bloodTypes = [
-  { value: "A+", label: "A+" },
-  { value: "A-", label: "A-" },
-  { value: "B+", label: "B+" },
-  { value: "B-", label: "B-" },
-  { value: "AB+", label: "AB+" },
-  { value: "AB-", label: "AB-" },
-  { value: "O+", label: "O+" },
-  { value: "O-", label: "O-" },
-];
+const bloodTypes = BLOOD_TYPE_OPTIONS.map((value) => ({ value, label: value }));
 
 export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
   const updateProfileWithId = updateProfile.bind(null, profile.id);
@@ -56,18 +48,19 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
   }, [state]);
 
   return (
-    <form action={formAction} className="space-y-6">
-      {/* Basic Info */}
+    <form action={formAction} className="space-y-4">
+      {/* Personal & Physical Info - Combined Card */}
       <Card>
-        <CardHeader>
-          <CardTitle>Basic Information</CardTitle>
+        <CardHeader className="pb-4">
+          <CardTitle>Personal Information</CardTitle>
           <CardDescription>
-            Your personal information for this profile.
+            Basic details and physical measurements
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Row 1: Name */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="firstName">First Name</Label>
               <Input
                 id="firstName"
@@ -81,7 +74,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 </p>
               )}
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="lastName">Last Name</Label>
               <Input
                 id="lastName"
@@ -91,8 +84,9 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+          {/* Row 2: DOB, Gender, Blood Type */}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5">
               <Label htmlFor="dateOfBirth">Date of Birth</Label>
               <Input
                 id="dateOfBirth"
@@ -101,33 +95,41 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 defaultValue={profile.date_of_birth ?? ""}
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="gender">Gender</Label>
               <Select name="gender" defaultValue={profile.gender}>
                 <SelectTrigger id="gender">
-                  <SelectValue placeholder="Select gender" />
+                  <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
+                  {GENDER_OPTIONS.map((gender) => (
+                    <SelectItem key={gender.value} value={gender.value}>
+                      {gender.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="bloodType">Blood Type</Label>
+              <Select name="bloodType" defaultValue={profile.blood_type ?? ""}>
+                <SelectTrigger id="bloodType">
+                  <SelectValue placeholder="Select" />
+                </SelectTrigger>
+                <SelectContent>
+                  {bloodTypes.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Physical Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Physical Information</CardTitle>
-          <CardDescription>
-            Height, weight, and blood type for medical reference.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-2">
+          {/* Row 3: Height & Weight */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
               <Label htmlFor="heightCm">Height (cm)</Label>
               <Input
                 id="heightCm"
@@ -139,7 +141,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 placeholder="e.g., 170"
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="weightKg">Weight (kg)</Label>
               <Input
                 id="weightKg"
@@ -152,68 +154,54 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 placeholder="e.g., 70"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="bloodType">Blood Type</Label>
-              <Select name="bloodType" defaultValue={profile.blood_type ?? ""}>
-                <SelectTrigger id="bloodType">
-                  <SelectValue placeholder="Select blood type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {bloodTypes.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Medical Information */}
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-4">
           <CardTitle>Medical Information</CardTitle>
           <CardDescription>
-            Allergies, chronic conditions, and other important medical notes.
+            Allergies, conditions, and important notes
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="allergies">Allergies</Label>
-            <Input
-              id="allergies"
-              name="allergies"
-              defaultValue={profile.allergies?.join(", ") ?? ""}
-              placeholder="e.g., Penicillin, Peanuts, Latex"
-            />
-            <p className="text-xs text-muted-foreground">
-              Separate multiple allergies with commas
-            </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="allergies">Allergies</Label>
+              <Input
+                id="allergies"
+                name="allergies"
+                defaultValue={profile.allergies?.join(", ") ?? ""}
+                placeholder="e.g., Penicillin, Peanuts"
+              />
+              <p className="text-xs text-muted-foreground">
+                Separate with commas
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="chronicConditions">Chronic Conditions</Label>
+              <Input
+                id="chronicConditions"
+                name="chronicConditions"
+                defaultValue={profile.chronic_conditions?.join(", ") ?? ""}
+                placeholder="e.g., Diabetes, Asthma"
+              />
+              <p className="text-xs text-muted-foreground">
+                Separate with commas
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="chronicConditions">Chronic Conditions</Label>
-            <Input
-              id="chronicConditions"
-              name="chronicConditions"
-              defaultValue={profile.chronic_conditions?.join(", ") ?? ""}
-              placeholder="e.g., Diabetes, Hypertension, Asthma"
-            />
-            <p className="text-xs text-muted-foreground">
-              Separate multiple conditions with commas
-            </p>
-          </div>
-
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="importantNotes">Important Notes</Label>
             <Textarea
               id="importantNotes"
               name="importantNotes"
               defaultValue={profile.important_notes}
               placeholder="Any other important medical information..."
-              rows={4}
+              rows={3}
             />
           </div>
         </CardContent>

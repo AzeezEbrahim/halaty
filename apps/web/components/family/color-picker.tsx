@@ -4,6 +4,7 @@ import * as React from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Label } from "@workspace/ui/components/label";
+import { AVATAR_COLOR_OPTIONS, DEFAULT_AVATAR_COLOR } from "@/lib/constants/profile";
 
 interface ColorPickerProps {
   value?: string | null;
@@ -11,25 +12,17 @@ interface ColorPickerProps {
   className?: string;
 }
 
-// Predefined colors for family members
-const PROFILE_COLORS = [
-  { value: "#3b82f6", label: "Blue" },
-  { value: "#10b981", label: "Green" },
-  { value: "#f59e0b", label: "Amber" },
-  { value: "#ef4444", label: "Red" },
-  { value: "#8b5cf6", label: "Purple" },
-  { value: "#ec4899", label: "Pink" },
-  { value: "#06b6d4", label: "Cyan" },
-  { value: "#f97316", label: "Orange" },
-  { value: "#6366f1", label: "Indigo" },
-];
+const PROFILE_COLORS = AVATAR_COLOR_OPTIONS.map((value) => ({
+  value,
+  label: value,
+}));
 
 export function ColorPicker({
   value,
   onChange,
   className,
 }: ColorPickerProps) {
-  const selectedColor = value || PROFILE_COLORS[0]?.value || "#3b82f6";
+  const selectedColor = value || PROFILE_COLORS[0]?.value || DEFAULT_AVATAR_COLOR;
 
   return (
     <div className={cn("space-y-3", className)}>

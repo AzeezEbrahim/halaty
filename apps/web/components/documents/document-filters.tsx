@@ -20,27 +20,12 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { Label } from "@workspace/ui/components/label";
+import { DOCUMENT_FORMAT_OPTIONS } from "@/lib/constants/documents";
 
 interface DocumentFiltersProps {
   className?: string;
 }
 
-const FILE_FORMATS = [
-  { value: "all", label: "All Formats" },
-  { value: "pdf", label: "PDF" },
-  { value: "images", label: "All Images" },
-  { value: "jpg", label: "JPG" },
-  { value: "png", label: "PNG" },
-  { value: "webp", label: "WebP" },
-  { value: "heic", label: "HEIC" },
-  { value: "heif", label: "HEIF" },
-  { value: "tiff", label: "TIFF" },
-  { value: "gif", label: "GIF" },
-  { value: "bmp", label: "BMP" },
-];
-
-// Image formats for "All Images" filter
-const IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp", "heic", "heif", "tiff", "gif", "bmp"];
 
 export function DocumentFilters({ className }: DocumentFiltersProps) {
   const router = useRouter();
@@ -209,7 +194,7 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
           <SelectValue placeholder="Format" />
         </SelectTrigger>
         <SelectContent>
-          {FILE_FORMATS.map((f) => (
+          {DOCUMENT_FORMAT_OPTIONS.map((f) => (
             <SelectItem key={f.value} value={f.value}>
               {f.label}
             </SelectItem>

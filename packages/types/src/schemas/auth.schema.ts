@@ -191,6 +191,17 @@ export const updatePhoneSchema = z.object({
 export type UpdatePhoneInput = z.infer<typeof updatePhoneSchema>;
 
 // =============================================================================
+// Update Email Schema
+// =============================================================================
+
+export const updateEmailSchema = z.object({
+  newEmail: z.string().email('Valid email required'),
+  password: z.string().min(1, 'Password is required to change email'),
+});
+
+export type UpdateEmailInput = z.infer<typeof updateEmailSchema>;
+
+// =============================================================================
 // Action Result Types
 // =============================================================================
 

@@ -14,7 +14,7 @@ export default async function CaseStudiesPage() {
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   return (

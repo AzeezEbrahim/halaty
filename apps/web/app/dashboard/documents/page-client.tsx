@@ -10,19 +10,14 @@ import { DocumentsList } from "@/components/documents/documents-list";
 import { DocumentUploadDialog } from "@/components/documents/document-upload-dialog";
 import { deleteDocument, bulkDeleteDocuments } from "@/lib/actions/documents";
 import type { Document } from "@/lib/queries/documents";
+import {
+  DOCUMENT_ALLOWED_MIME_TYPES,
+  DOCUMENT_MAX_SIZE_BYTES,
+} from "@/lib/storage/constraints";
+import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 
-const ACCEPTED_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/heic",
-  "image/heif",
-  "image/tiff",
-  "image/gif",
-  "image/bmp",
-];
-const MAX_SIZE = 50 * 1024 * 1024; // 50MB
+const ACCEPTED_TYPES = DOCUMENT_ALLOWED_MIME_TYPES;
+const MAX_SIZE = DOCUMENT_MAX_SIZE_BYTES;
 
 interface DocumentsPageClientProps {
   documents: Document[];
@@ -82,7 +77,7 @@ export function DocumentsPageClient({
     if (!file) return;
 
     // Validate file type (also allow by extension for HEIC/HEIF which may have empty MIME)
-    const isValidType = ACCEPTED_TYPES.includes(file.type) ||
+    const isValidType = (ACCEPTED_TYPES as readonly string[]).includes(file.type) ||
       /\.(pdf|jpe?g|png|webp|heic|heif|tiff?|gif|bmp)$/i.test(file.name);
 
     if (!isValidType) {
@@ -92,7 +87,7 @@ export function DocumentsPageClient({
 
     // Validate file size
     if (file.size > MAX_SIZE) {
-      toast.error("File size must be less than 50MB");
+      toast.error(`File size must be less than ${getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS)}`);
       return;
     }
 
@@ -162,7 +157,9 @@ export function DocumentsPageClient({
           <div className="flex flex-col items-center gap-2 text-primary">
             <IconUpload className="h-12 w-12" />
             <p className="text-lg font-medium">Drop file to upload</p>
-            <p className="text-sm text-muted-foreground">PDF or images up to 50MB</p>
+            <p className="text-sm text-muted-foreground">
+              PDF or images up to {getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS)}
+            </p>
           </div>
         </div>
       )}

@@ -29,7 +29,7 @@ export default async function DocumentDetailPage({
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
-    redirect("/login");
+    redirect("/signup");
   }
 
   const { id } = await params;
@@ -69,7 +69,7 @@ export default async function DocumentDetailPage({
         <DocumentViewer
           signedUrl={signedUrl}
           fileName={document.file_name}
-          fileFormat={document.file_format as "pdf" | "jpg" | "png"}
+          fileFormat={document.file_format}
           className="lg:sticky lg:top-4 max-h-[calc(100vh-200px)]"
         />
 
