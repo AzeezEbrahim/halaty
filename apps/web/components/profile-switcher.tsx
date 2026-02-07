@@ -89,11 +89,11 @@ export function ProfileSwitcher({
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="flex h-10 items-center gap-3 px-3 py-1.5"
+          className="flex h-10 items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5"
           disabled={isPending}
         >
-          {/* Avatar Group showing family members */}
-          <AvatarGroup>
+          {/* Avatar Group showing family members — hidden on mobile, show only active avatar */}
+          <AvatarGroup className="hidden sm:flex">
             {visibleProfiles.map((profile) => (
               <Avatar key={profile.id} size="sm">
                 <AvatarImage src={getProfileAvatar(profile)} alt={getProfileName(profile)} />
@@ -109,6 +109,13 @@ export function ProfileSwitcher({
               </Avatar>
             )}
           </AvatarGroup>
+          {/* Mobile: show only active avatar */}
+          {activeProfile && (
+            <Avatar size="sm" className="sm:hidden">
+              <AvatarImage src={getProfileAvatar(activeProfile)} alt={getProfileName(activeProfile)} />
+              <AvatarFallback>{getInitials(activeProfile)}</AvatarFallback>
+            </Avatar>
+          )}
           <div className="flex items-center gap-1.5 text-sm">
             <IconSwitchHorizontal className="h-4 w-4 text-muted-foreground" />
             <span className="font-medium hidden sm:inline">

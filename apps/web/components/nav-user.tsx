@@ -1,11 +1,17 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
 import Link from 'next/link';
 import {
+  IconCheck,
   IconCreditCard,
   IconDotsVertical,
+  IconLanguage,
   IconLogout,
+  IconMoon,
   IconSettings,
+  IconSun,
 } from '@tabler/icons-react';
 
 import {
@@ -21,6 +27,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@workspace/ui/components/dropdown-menu';
 import {
@@ -31,6 +40,7 @@ import {
 } from '@workspace/ui/components/sidebar';
 import { signOut } from '@/lib/actions/auth';
 import { useLocale } from '@/components/providers/locale-provider';
+import { locales, localeNames } from '@/lib/i18n/config';
 import { getAvatarUrl, getInitials } from '@/lib/utils/avatar';
 
 export function NavUser({
@@ -44,7 +54,9 @@ export function NavUser({
   };
 }) {
   const { isMobile } = useSidebar();
-  const { t } = useLocale();
+  const router = useRouter();
+  const { t, locale, setLocale } = useLocale();
+  const { resolvedTheme, setTheme } = useTheme();
 
   const getPlanLabel = (plan: string) => {
     const key = `plans.${plan}` as const;
@@ -130,6 +142,36 @@ export function NavUser({
                   <IconCreditCard />
                   {t("nav.billing")}
                 </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <IconLanguage />
+                  {t("nav.language")}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {locales.map((loc) => (
+                    <DropdownMenuItem
+                      key={loc}
+                      onClick={() => {
+                        setLocale(loc);
+                        router.refresh();
+                      }}
+                    >
+                      <span className={loc === "ar" ? "font-arabic" : undefined}>
+                        {localeNames[loc]}
+                      </span>
+                      {locale === loc && (
+                        <IconCheck className="ms-auto h-4 w-4 text-primary" />
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem
+                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+              >
+                {resolvedTheme === "dark" ? <IconSun /> : <IconMoon />}
+                {resolvedTheme === "dark" ? t("nav.lightMode") : t("nav.darkMode")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

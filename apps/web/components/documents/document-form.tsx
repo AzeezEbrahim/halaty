@@ -8,7 +8,6 @@ import {
   IconFile,
   IconDeviceFloppy,
   IconTrash,
-  IconAlertTriangle,
   IconLoader2,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
@@ -240,29 +239,19 @@ export function DocumentEditDialog({
                 />
               </div>
 
-              {/* Danger Zone */}
+              {/* Delete */}
               <div className="pt-4">
                 <Separator className="mb-4" />
-                <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-destructive">
-                    <IconAlertTriangle className="h-4 w-4" />
-                    <span className="text-sm font-medium">{t("documentEdit.dangerZone")}</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {t("documentEdit.dangerDesc")}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive border-destructive/30 hover:bg-destructive hover:text-destructive-foreground"
-                    onClick={handleDeleteClick}
-                    disabled={isDeleting || isLoadingImpact}
-                  >
-                    <IconTrash className="me-2 h-4 w-4" />
-                    {t("documentEdit.delete")}
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleDeleteClick}
+                  disabled={isDeleting || isLoadingImpact}
+                >
+                  <IconTrash className="me-2 h-4 w-4" />
+                  {t("documentEdit.delete")}
+                </Button>
               </div>
 
               {/* Spacer for footer */}

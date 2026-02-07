@@ -5,7 +5,7 @@ import { Button } from "@workspace/ui/components/button";
 import { getCurrentUser } from "@/lib/queries/user";
 import { getDocument, getDocumentSignedUrl, getLabResultsForDocument } from "@/lib/queries/documents";
 import { DocumentViewer } from "@/components/documents/document-viewer";
-import { DocumentDetailClient } from "./page-client";
+import { DocumentDetailClient, DocumentAiSection } from "./page-client";
 
 interface DocumentDetailPageProps {
   params: Promise<{ id: string }>;
@@ -63,7 +63,7 @@ export default async function DocumentDetailPage({
         </div>
       </div>
 
-      {/* Main content - viewer smaller, details panel */}
+      {/* Main content - viewer + details side by side */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
         {/* Document Viewer */}
         <DocumentViewer
@@ -74,8 +74,11 @@ export default async function DocumentDetailPage({
         />
 
         {/* Document Details / Edit Form */}
-        <DocumentDetailClient document={document} labResults={labResults} isEditMode={isEditMode} />
+        <DocumentDetailClient document={document} isEditMode={isEditMode} />
       </div>
+
+      {/* AI Analysis - full width below */}
+      <DocumentAiSection document={document} labResults={labResults} />
     </div>
   );
 }

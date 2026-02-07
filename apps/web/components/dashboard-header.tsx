@@ -7,7 +7,6 @@ import { SidebarTrigger } from '@workspace/ui/components/sidebar';
 import { Button } from '@workspace/ui/components/button';
 import { ProfileSwitcher } from '@/components/profile-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { LanguageSwitcher } from '@/components/language-switcher';
 import { NotificationCenter } from '@/components/notification-center';
 import { NavigationProgress } from '@/components/navigation-progress';
 import { useSearch } from '@/components/providers/search-provider';
@@ -74,13 +73,12 @@ export function DashboardHeader({
           </kbd>
         </Button>
 
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-1 sm:gap-2">
           <NotificationCenter
             notifications={notifications}
             unreadCount={unreadNotificationCount}
           />
-          <LanguageSwitcher />
-          <ThemeToggle />
+          <ThemeToggle className="hidden sm:inline-flex" />
           <ProfileSwitcher
             profiles={profiles}
             activeProfile={activeProfile}

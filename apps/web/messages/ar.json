@@ -64,7 +64,10 @@
     "records": "السجلات",
     "healthInsights": "التحليلات الصحية",
     "aiAssistant": "المساعد الذكي",
-    "aiSection": "الذكاء الاصطناعي"
+    "aiSection": "الذكاء الاصطناعي",
+    "language": "اللغة",
+    "lightMode": "الوضع الفاتح",
+    "darkMode": "الوضع الداكن"
   },
   "plans": {
     "free": "مجاني",
@@ -1039,9 +1042,35 @@
     "nameLabel": "الاسم",
     "namePlaceholder": "اسم الدواء",
     "dosageLabel": "الجرعة",
-    "dosagePlaceholder": "مثال: 500 ملغ",
+    "dosageAmountPlaceholder": "الكمية",
+    "dosageUnitPlaceholder": "الوحدة",
     "frequencyLabel": "التكرار",
-    "frequencyPlaceholder": "مثال: مرتين يومياً",
+    "frequencyPlaceholder": "اختر التكرار",
+    "dosageUnits": {
+      "mg": "ملغ",
+      "g": "غ",
+      "mcg": "ميكروغرام",
+      "ml": "مل",
+      "IU": "وحدة دولية",
+      "tablet": "قرص",
+      "capsule": "كبسولة",
+      "drop": "قطرة",
+      "puff": "بخة",
+      "patch": "لصقة",
+      "unit": "وحدة"
+    },
+    "frequencies": {
+      "once_daily": "مرة يومياً",
+      "twice_daily": "مرتين يومياً",
+      "three_times_daily": "ثلاث مرات يومياً",
+      "four_times_daily": "أربع مرات يومياً",
+      "every_4_hours": "كل 4 ساعات",
+      "every_6_hours": "كل 6 ساعات",
+      "every_8_hours": "كل 8 ساعات",
+      "every_12_hours": "كل 12 ساعة",
+      "once_weekly": "مرة أسبوعياً",
+      "as_needed": "عند الحاجة"
+    },
     "instructionsLabel": "التعليمات",
     "instructionsPlaceholder": "مثال: تناوله مع الطعام",
     "startDateLabel": "تاريخ البدء",
@@ -1078,6 +1107,8 @@
       "dosage": "الجرعة",
       "frequency": "التكرار",
       "duration": "المدة",
+      "startDate": "تاريخ البدء",
+      "endDate": "تاريخ الانتهاء",
       "status": "الحالة",
       "instructions": "التعليمات",
       "patient": "المريض",
@@ -1468,7 +1499,8 @@
     "changePlan": "تغيير الخطة",
     "new": "جديد",
     "edit": "تعديل",
-    "usage": "الاستخدام"
+    "usage": "الاستخدام",
+    "viewer": "العارض"
   },
   "shareNew": {
     "title": "إنشاء مشاركة جديدة",

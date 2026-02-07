@@ -64,7 +64,10 @@
     "records": "Records",
     "healthInsights": "Health Insights",
     "aiAssistant": "AI Assistant",
-    "aiSection": "AI"
+    "aiSection": "AI",
+    "language": "Language",
+    "lightMode": "Light mode",
+    "darkMode": "Dark mode"
   },
   "plans": {
     "free": "Free",
@@ -1039,9 +1042,35 @@
     "nameLabel": "Name",
     "namePlaceholder": "Medication name",
     "dosageLabel": "Dosage",
-    "dosagePlaceholder": "e.g., 500mg",
+    "dosageAmountPlaceholder": "Amount",
+    "dosageUnitPlaceholder": "Unit",
     "frequencyLabel": "Frequency",
-    "frequencyPlaceholder": "e.g., Twice daily",
+    "frequencyPlaceholder": "Select frequency",
+    "dosageUnits": {
+      "mg": "mg",
+      "g": "g",
+      "mcg": "mcg",
+      "ml": "mL",
+      "IU": "IU",
+      "tablet": "Tablet",
+      "capsule": "Capsule",
+      "drop": "Drop",
+      "puff": "Puff",
+      "patch": "Patch",
+      "unit": "Unit"
+    },
+    "frequencies": {
+      "once_daily": "Once daily",
+      "twice_daily": "Twice daily",
+      "three_times_daily": "Three times daily",
+      "four_times_daily": "Four times daily",
+      "every_4_hours": "Every 4 hours",
+      "every_6_hours": "Every 6 hours",
+      "every_8_hours": "Every 8 hours",
+      "every_12_hours": "Every 12 hours",
+      "once_weekly": "Once weekly",
+      "as_needed": "As needed"
+    },
     "instructionsLabel": "Instructions",
     "instructionsPlaceholder": "e.g., Take with food",
     "startDateLabel": "Start Date",
@@ -1078,6 +1107,8 @@
       "dosage": "Dosage",
       "frequency": "Frequency",
       "duration": "Duration",
+      "startDate": "Start Date",
+      "endDate": "End Date",
       "status": "Status",
       "instructions": "Instructions",
       "patient": "Patient",
@@ -1468,7 +1499,8 @@
     "changePlan": "Change Plan",
     "new": "New",
     "edit": "Edit",
-    "usage": "Usage"
+    "usage": "Usage",
+    "viewer": "Viewer"
   },
   "shareNew": {
     "title": "Create New Share",
