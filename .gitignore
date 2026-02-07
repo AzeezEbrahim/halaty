@@ -27,6 +27,10 @@ out/
 build
 dist
 
+# OHIF Viewer
+apps/viewer/.ohif-source/
+apps/web/public/ohif/
+
 
 # Debug
 npm-debug.log*

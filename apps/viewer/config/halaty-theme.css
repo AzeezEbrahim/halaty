@@ -260,6 +260,26 @@
   opacity: 0.3 !important;
 }
 
+/* Hide settings gear icon button */
+button:has(g#icon-settings),
+.flex-shrink-0:has(g#icon-settings) {
+  display: none !important;
+}
+
+/* Investigational use popup — override blue SVG strokes to neutral */
+svg circle[stroke="#3A3F99"] {
+  stroke: #71717a !important;
+}
+svg path[stroke="#3A3F99"] {
+  stroke: #71717a !important;
+}
+svg path[stroke="#348CFD"] {
+  stroke: #e4e4e7 !important;
+}
+svg rect[fill="#090C29"] {
+  fill: #0a0a0a !important;
+}
+
 /* Scrollbar styling for side panels */
 ::-webkit-scrollbar {
   width: 6px;

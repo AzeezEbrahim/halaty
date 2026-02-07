@@ -113,6 +113,54 @@ window.config = {
 })();
 
 /**
+ * Patch the investigational-use popup.
+ *
+ * 1. "OHIF Viewer is …" → "Viewer is …"
+ * 2. Remove "Learn more about OHIF viewer" link
+ */
+(function () {
+  var patched = false;
+  var observer = new MutationObserver(function () {
+    if (patched) return;
+    // Find the title: "OHIF Viewer is <span>for investigational use only</span>"
+    var spans = document.querySelectorAll('div.text-white');
+    for (var i = 0; i < spans.length; i++) {
+      var el = spans[i];
+      if (el.textContent && el.textContent.indexOf('OHIF Viewer') !== -1) {
+        // Replace text node "OHIF Viewer is " → "Viewer is "
+        for (var j = 0; j < el.childNodes.length; j++) {
+          var node = el.childNodes[j];
+          if (node.nodeType === 3 && node.textContent.indexOf('OHIF') !== -1) {
+            node.textContent = node.textContent.replace('OHIF Viewer', 'Viewer');
+          }
+        }
+        patched = true;
+        break;
+      }
+    }
+    // Remove "Learn more" link
+    if (patched) {
+      var links = document.querySelectorAll('a');
+      for (var k = 0; k < links.length; k++) {
+        if (links[k].textContent && links[k].textContent.indexOf('Learn more') !== -1 &&
+            links[k].textContent.indexOf('OHIF') !== -1) {
+          links[k].remove();
+        }
+      }
+      observer.disconnect();
+    }
+  });
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener('DOMContentLoaded', function () {
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+  setTimeout(function () { observer.disconnect(); }, 30000);
+})();
+
+/**
  * Smooth controlled scrolling for DICOM viewport.
  *
  * Design:
