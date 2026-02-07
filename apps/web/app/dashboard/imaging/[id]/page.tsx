@@ -1,28 +1,11 @@
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
-import {
-  IconArrowLeft,
-  IconDownload,
-} from "@tabler/icons-react";
-import { Button } from "@workspace/ui/components/button";
-import { Badge } from "@workspace/ui/components/badge";
 import { getCurrentUser } from "@/lib/queries/user";
 import { getImagingStudy } from "@/lib/queries/imaging";
 import { ImagingDetailClient } from "./page-client";
-import { IMAGING_MODALITY_LABELS } from "@/lib/constants/imaging";
 
 interface ImagingDetailPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ edit?: string }>;
-}
-
-function formatDate(dateString: string | null): string {
-  if (!dateString) return "Not specified";
-  return new Date(dateString).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
 }
 
 export default async function ImagingDetailPage({
@@ -44,47 +27,15 @@ export default async function ImagingDetailPage({
     notFound();
   }
 
-  const modalityLabel = IMAGING_MODALITY_LABELS[study.modality] ?? study.modality;
   const isEditMode = edit === "true";
+  const iframeSrc = `/ohif/viewer?StudyInstanceUIDs=${encodeURIComponent(study.study_instance_uid)}`;
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/dashboard/imaging">
-            <IconArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
-            <span className="sr-only">Back to imaging</span>
-          </Link>
-        </Button>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold truncate">{study.title}</h1>
-            <Badge variant="secondary">{modalityLabel}</Badge>
-          </div>
-          <p className="text-muted-foreground">
-            {study.study_date
-              ? `Study date: ${formatDate(study.study_date)}`
-              : `Uploaded on ${formatDate(study.created_at)}`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/api/imaging/${id}/download`} download>
-              <IconDownload className="me-2 h-4 w-4" />
-              Download
-            </Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* Content Grid - DICOM Viewer + Study Info Card */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
-        <ImagingDetailClient
-          study={study}
-          isEditMode={isEditMode}
-        />
-      </div>
-    </div>
+    <ImagingDetailClient
+      study={study}
+      isEditMode={isEditMode}
+      iframeSrc={iframeSrc}
+      studyInstanceUid={study.study_instance_uid}
+    />
   );
 }

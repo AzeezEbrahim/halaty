@@ -100,7 +100,7 @@
 - **Auth** — signup, login, password reset, OTP verification, OAuth callback, email/phone change
 - **Dashboard home** — welcome header, quick actions, recent documents/imaging/lab results
 - **Documents** — upload, list/grid view, detail, edit, delete, bulk delete, filters (format, date, tags, hospital, doctor), thumbnail, OCR processing
-- **Imaging** — upload DICOM, list/grid view, detail, edit, delete, modality filter, date filters, series/instances hierarchy, Cornerstone.js viewer, OHIF v3 advanced viewer (DICOMweb API), FDA/medical disclaimer
+- **Imaging** — upload DICOM, list/grid view, detail (inline OHIF viewer + compact metadata header), edit, delete, modality filter, date filters, series/instances hierarchy, OHIF v3 viewer embedded inline on detail page + dedicated fullscreen route, FDA/medical disclaimer
 - **Medications** — CRUD, photo upload, active/inactive toggle, filters, bulk delete
 - **Family profiles** — create, edit, delete, avatar upload/crop, profile switcher, drag-to-reorder, medical info, per-profile stats
 - **Settings: Profile** — user profile edit form
@@ -122,7 +122,7 @@
 - **AI / OCR** — two-stage pipeline: GLM-OCR (text extraction) → GLM-4.7 (biomarker analysis), processing jobs, credit deduction — needs real API key and field mapping validation
 - **Billing** — current plan display, change plan page — Polar.sh integration not connected, invoices are mock
 - **Usage** — storage breakdown, AI credits display — functional but tied to subscription which isn't payment-connected
-- **DICOM advanced viewer** — OHIF v3 built from source, served as static files at `/ohif/`, DICOMweb API endpoints (QIDO-RS + WADO-RS + WADO-URI), Halaty branding, cookie + bearer token auth — needs end-to-end testing with real DICOM files
+- **DICOM advanced viewer** — OHIF v3 built from source, served as static files at `/ohif/`, embedded inline on imaging detail page via iframe (no separate "Open Viewer" step), dedicated fullscreen `/viewer` route as fallback, DICOMweb API endpoints (QIDO-RS + WADO-RS + WADO-URI), Halaty branding, cookie + bearer token auth — needs end-to-end testing with real DICOM files
 
 ### Not Implemented
 
@@ -342,7 +342,7 @@ halaty/
 | **View modes** | List/grid toggle with localStorage persistence |
 | **Bulk operations** | Multi-select + bulk delete across documents, imaging, medications, case studies |
 | **Error boundaries** | Loading states (`loading.tsx`) and error boundaries (`error.tsx`) per route |
-| **OHIF Viewer** | Static OHIF v3 build at `/ohif/`, DICOMweb API (QIDO-RS + WADO-RS + WADO-URI), WADO-URI mode for pixel data, same-origin serving (no CORS), Halaty branding via `whiteLabeling.createLogoComponentFn` |
+| **OHIF Viewer** | Static OHIF v3 build at `/ohif/`, embedded inline on imaging detail page via iframe, dedicated fullscreen `/viewer` route as fallback, DICOMweb API (QIDO-RS + WADO-RS + WADO-URI), WADO-URI mode for pixel data, same-origin serving (no CORS), Halaty branding via `whiteLabeling.createLogoComponentFn` |
 | **DICOMweb API** | 7 endpoints translating Supabase DB → DICOM JSON, auth via cookies (same-origin) + Bearer token (OHIF), metadata parsed from DICOM files on demand |
 
 ---

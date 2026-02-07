@@ -54,7 +54,7 @@ export function OhifIframeViewer({ src, studyTitle, studyInstanceUid }: OhifIfra
   };
 
   return (
-    <div className="relative w-full min-h-[calc(100vh-200px)] px-2 pt-2">
+    <div className="relative w-full h-full overscroll-contain">
       {/* Loading overlay */}
       {status === "loading" && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-background">
@@ -100,7 +100,7 @@ export function OhifIframeViewer({ src, studyTitle, studyInstanceUid }: OhifIfra
         key={`${src}-${retryCount}`}
         src={src}
         title={`DICOM Viewer — ${studyTitle}`}
-        className="w-full h-full min-h-[calc(100vh-200px)] border-0"
+        className="w-full h-full border-0"
         allow="fullscreen"
         onLoad={handleLoad}
         onError={handleError}
