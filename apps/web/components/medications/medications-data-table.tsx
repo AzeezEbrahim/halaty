@@ -22,8 +22,6 @@ import {
   IconArrowsUpDown,
   IconPencil,
   IconTrash,
-  IconCheck,
-  IconX,
   IconDotsVertical,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
@@ -36,7 +34,6 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { Button } from "@workspace/ui/components/button";
-import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Switch } from "@workspace/ui/components/switch";
 import {
@@ -139,25 +136,19 @@ function SortableHeader({
 }
 
 /**
- * Action cell component with toggle and delete
+ * Status cell component with toggle switch
  */
-function ActionCell({
+function StatusCell({
   medication,
-  onEdit,
-  onDelete,
   t,
 }: {
   medication: Medication;
-  onEdit?: (medication: Medication) => void;
-  onDelete?: (id: string) => void;
   t: (key: string) => string;
 }) {
-  const [isTogglingActive, setIsTogglingActive] = React.useState(false);
-  const [isDeleting, setIsDeleting] = React.useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
+  const [isToggling, setIsToggling] = React.useState(false);
 
-  const handleToggleActive = async () => {
-    setIsTogglingActive(true);
+  const handleToggle = async () => {
+    setIsToggling(true);
     try {
       const result = await toggleMedicationActive(medication.id, !medication.is_active);
       if (result.success) {
@@ -170,9 +161,41 @@ function ActionCell({
     } catch {
       toast.error(t("dataTable.toast.error"));
     } finally {
-      setIsTogglingActive(false);
+      setIsToggling(false);
     }
   };
+
+  return (
+    <div className="flex items-center gap-2">
+      <Switch
+        checked={medication.is_active}
+        onCheckedChange={handleToggle}
+        disabled={isToggling}
+        aria-label={medication.is_active ? t("dataTable.actions.markInactive") : t("dataTable.actions.markActive")}
+      />
+      <span className={cn("text-sm", medication.is_active ? "text-foreground" : "text-muted-foreground")}>
+        {medication.is_active ? t("dataTable.status.active") : t("dataTable.status.inactive")}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Action cell component with edit and delete
+ */
+function ActionCell({
+  medication,
+  onEdit,
+  onDelete,
+  t,
+}: {
+  medication: Medication;
+  onEdit?: (medication: Medication) => void;
+  onDelete?: (id: string) => void;
+  t: (key: string) => string;
+}) {
+  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -193,12 +216,6 @@ function ActionCell({
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <Switch
-        checked={medication.is_active}
-        onCheckedChange={handleToggleActive}
-        disabled={isTogglingActive}
-        aria-label={medication.is_active ? t("dataTable.actions.markInactive") : t("dataTable.actions.markActive")}
-      />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -356,19 +373,7 @@ export function MedicationsDataTable({
         accessorKey: "is_active",
         header: t("dataTable.columns.status"),
         cell: ({ row }) => (
-          <Badge variant={row.original.is_active ? "default" : "secondary"}>
-            {row.original.is_active ? (
-              <>
-                <IconCheck className="me-1 h-3 w-3" />
-                {t("dataTable.status.active")}
-              </>
-            ) : (
-              <>
-                <IconX className="me-1 h-3 w-3" />
-                {t("dataTable.status.inactive")}
-              </>
-            )}
-          </Badge>
+          <StatusCell medication={row.original} t={t} />
         ),
       },
       {

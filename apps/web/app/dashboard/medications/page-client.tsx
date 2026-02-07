@@ -19,7 +19,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 const VIEW_MODE_KEY = STORAGE_KEYS.MEDICATIONS_VIEW_MODE;
 
 function loadViewMode(): ViewMode {
-  if (typeof window === "undefined") return "grid";
+  if (typeof window === "undefined") return "list";
   try {
     const stored = localStorage.getItem(VIEW_MODE_KEY);
     if (stored === "list" || stored === "grid") {
@@ -28,7 +28,7 @@ function loadViewMode(): ViewMode {
   } catch {
     // Ignore errors
   }
-  return "grid";
+  return "list";
 }
 
 function saveViewMode(mode: ViewMode) {
@@ -222,7 +222,7 @@ export function MedicationsPageClient({
         primaryFilter={primaryFilterConfig}
         onClearFilters={handleClearFilters}
         hasActiveFilters={hasActiveFilters}
-        viewMode={viewMode ?? "grid"}
+        viewMode={viewMode ?? "list"}
         onViewModeChange={handleViewModeChange}
         selectedCount={selectedIds.size}
         onClearSelection={handleClearSelection}
@@ -232,7 +232,7 @@ export function MedicationsPageClient({
       {/* Medications List */}
       <MedicationsList
         medications={medications}
-        viewMode={viewMode ?? "grid"}
+        viewMode={viewMode ?? "list"}
         onEdit={handleEdit}
         onBulkDelete={handleBulkDelete}
         selectedIds={selectedIds}
