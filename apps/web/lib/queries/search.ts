@@ -151,10 +151,10 @@ export async function globalSearch(
   if (types.includes('medications')) {
     let medsQuery = supabaseAny
       .from('medications')
-      .select('id, name, dosage, frequency, prescribed_by, start_date, profile_id')
+      .select('id, name, dosage_amount, dosage_unit, frequency, prescribed_by, start_date, profile_id')
       .in('profile_id', profileIds)
       .or(
-        `name.ilike.%${searchQuery}%,dosage.ilike.%${searchQuery}%,prescribed_by.ilike.%${searchQuery}%`
+        `name.ilike.%${searchQuery}%,prescribed_by.ilike.%${searchQuery}%`
       )
       .order('start_date', { ascending: false, nullsFirst: false })
       .limit(perTypeLimit);
@@ -167,10 +167,10 @@ export async function globalSearch(
   if (types.includes('case_studies')) {
     let csQuery = supabaseAny
       .from('case_studies')
-      .select('id, title, description, patient_display_name, created_at, profile_id')
+      .select('id, title, description, created_at, profile_id')
       .eq('created_by_user_id', internalUser.id)
       .or(
-        `title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,patient_display_name.ilike.%${searchQuery}%,chief_complaint.ilike.%${searchQuery}%`
+        `title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`
       )
       .order('created_at', { ascending: false })
       .limit(perTypeLimit);
@@ -233,19 +233,23 @@ export async function globalSearch(
         results.medications = (data as Array<{
           id: string;
           name: string;
-          dosage: string | null;
+          dosage_amount: number | null;
+          dosage_unit: string | null;
           frequency: string | null;
           prescribed_by: string | null;
           start_date: string | null;
           profile_id: string | null;
-        }>).map((med) => ({
-          id: med.id,
-          type: 'medication' as const,
-          title: med.name,
-          subtitle: [med.dosage, med.frequency].filter(Boolean).join(' - ') || undefined,
-          date: med.start_date || undefined,
-          profileId: med.profile_id || undefined,
-        }));
+        }>).map((med) => {
+          const dosageStr = med.dosage_amount ? `${med.dosage_amount} ${med.dosage_unit ?? ''}`.trim() : null;
+          return {
+            id: med.id,
+            type: 'medication' as const,
+            title: med.name,
+            subtitle: [dosageStr, med.frequency].filter(Boolean).join(' - ') || undefined,
+            date: med.start_date || undefined,
+            profileId: med.profile_id || undefined,
+          };
+        });
         results.total += results.medications.length;
         break;
 
@@ -254,14 +258,13 @@ export async function globalSearch(
           id: string;
           title: string;
           description: string | null;
-          patient_display_name: string | null;
           created_at: string;
           profile_id: string | null;
         }>).map((cs) => ({
           id: cs.id,
           type: 'case_study' as const,
           title: cs.title,
-          subtitle: cs.patient_display_name || cs.description?.slice(0, 50) || undefined,
+          subtitle: cs.description?.slice(0, 50) || undefined,
           date: cs.created_at,
           profileId: cs.profile_id || undefined,
         }));

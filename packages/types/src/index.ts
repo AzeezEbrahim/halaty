@@ -90,6 +90,7 @@ export type {
   CaseStudyWithItems,
   CaseStudyItemResolved,
   CaseStudySummary,
+  CaseStudyWizardData,
   ShareStatus,
   Share,
   ShareInsert,
@@ -111,9 +112,10 @@ export type {
   MedicationSummary,
   MedicationsGrouped,
   MedicationFrequency,
+  DosageUnit,
   MedicationReminder,
 } from './medication.js';
-export { MEDICATION_FREQUENCIES } from './medication.js';
+export { MEDICATION_FREQUENCIES, DOSAGE_UNITS } from './medication.js';
 
 // Subscription and billing types
 export type {

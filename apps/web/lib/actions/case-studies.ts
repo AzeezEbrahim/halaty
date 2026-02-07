@@ -12,6 +12,7 @@ import {
   caseStudyUpdateSchema,
   caseStudyItemInsertSchema,
   caseStudyItemReorderSchema,
+  caseStudyWizardSchema,
 } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
@@ -76,9 +77,6 @@ await (supabase as any)
     profileId: formData.get('profileId'),
     title: formData.get('title'),
     description: formData.get('description') || '',
-    patientDisplayName: formData.get('patientDisplayName'),
-    chiefComplaint: formData.get('chiefComplaint') || null,
-    historySummary: formData.get('historySummary') || null,
   };
 
   // Parse initial items if provided (JSON array of { documentId?, imagingStudyId? })
@@ -99,8 +97,6 @@ await (supabase as any)
     const fieldErrors: Record<string, string[]> = {};
     if (errors.fieldErrors.title) fieldErrors.title = errors.fieldErrors.title;
     if (errors.fieldErrors.profileId) fieldErrors.profileId = errors.fieldErrors.profileId;
-    if (errors.fieldErrors.patientDisplayName)
-      fieldErrors.patientDisplayName = errors.fieldErrors.patientDisplayName;
     if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
     return {
       success: false,
@@ -132,9 +128,6 @@ await (supabase as any)
       created_by_user_id: internalUserId,
       title: result.data.title,
       description: result.data.description,
-      patient_display_name: result.data.patientDisplayName,
-      chief_complaint: result.data.chiefComplaint,
-      history_summary: result.data.historySummary,
     })
     .select('id')
     .single();
@@ -205,6 +198,456 @@ await (supabase as any)
 }
 
 /**
+ * Create a case study from the wizard flow.
+ * Standalone async function (not a form action).
+ */
+export async function createCaseStudyFromWizard(params: {
+  profileId: string;
+  title: string;
+  notes: string;
+  imagingStudyIds: string[];
+  documentIds: string[];
+  medicationIds: string[];
+}): Promise<CaseStudyActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user using safe auth helper
+  const authUser = await getSafeAuthUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to create a case study'] },
+    };
+  }
+
+  // Get internal user ID from auth user ID
+  const { data: internalUser, error: userError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+
+  if (userError || !internalUser) {
+    console.error('Error fetching internal user:', userError);
+    return {
+      success: false,
+      error: { _form: ['User not found. Please try logging in again.'] },
+    };
+  }
+
+  const internalUserId = internalUser.id;
+
+  // Validate wizard payload
+  const parsed = caseStudyWizardSchema.safeParse({
+    title: params.title,
+    notes: params.notes,
+    imagingStudyIds: params.imagingStudyIds,
+    documentIds: params.documentIds,
+    medicationIds: params.medicationIds,
+  });
+
+  if (!parsed.success) {
+    const errors = parsed.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.title) fieldErrors.title = errors.fieldErrors.title;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Check limit
+  const limitCheck = await checkCaseStudyLimit(authUser.id);
+  if (!limitCheck.allowed) {
+    return {
+      success: false,
+      error: {
+        _form: [
+          `You have reached your case study limit (${limitCheck.current}/${limitCheck.max}). Please upgrade your plan.`,
+        ],
+      },
+    };
+  }
+
+  // Verify profile belongs to user
+  const { data: profile, error: profileError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('profiles')
+    .select('user_id')
+    .eq('id', params.profileId)
+    .single();
+
+  if (profileError || !profile || profile.user_id !== internalUserId) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found or you do not have access'] },
+    };
+  }
+
+  // Validate all referenced IDs belong to the given profile
+  const { imagingStudyIds, documentIds, medicationIds } = parsed.data;
+
+  if (imagingStudyIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: imagingStudies } = await (supabase as any)
+      .from('imaging_studies')
+      .select('id')
+      .eq('profile_id', params.profileId)
+      .in('id', imagingStudyIds);
+    if (!imagingStudies || imagingStudies.length !== imagingStudyIds.length) {
+      return {
+        success: false,
+        error: { _form: ['One or more imaging studies not found or do not belong to this profile'] },
+      };
+    }
+  }
+
+  if (documentIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: documents } = await (supabase as any)
+      .from('documents')
+      .select('id')
+      .eq('profile_id', params.profileId)
+      .in('id', documentIds);
+    if (!documents || documents.length !== documentIds.length) {
+      return {
+        success: false,
+        error: { _form: ['One or more documents not found or do not belong to this profile'] },
+      };
+    }
+  }
+
+  if (medicationIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: medications } = await (supabase as any)
+      .from('medications')
+      .select('id')
+      .eq('profile_id', params.profileId)
+      .in('id', medicationIds);
+    if (!medications || medications.length !== medicationIds.length) {
+      return {
+        success: false,
+        error: { _form: ['One or more medications not found or do not belong to this profile'] },
+      };
+    }
+  }
+
+  // Insert case study
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: caseStudy, error: createError } = await (supabase as any)
+    .from('case_studies')
+    .insert({
+      profile_id: params.profileId,
+      created_by_user_id: internalUserId,
+      title: parsed.data.title,
+      description: parsed.data.notes,
+    })
+    .select('id')
+    .single();
+
+  if (createError || !caseStudy) {
+    console.error('Error creating case study:', createError);
+    return {
+      success: false,
+      error: { _form: ['Failed to create case study. Please try again.'] },
+    };
+  }
+
+  // Bulk insert items: imaging first, then documents, then medications
+  let displayOrder = 1;
+  const itemsToInsert: Array<{
+    case_study_id: string;
+    imaging_study_id: string | null;
+    document_id: string | null;
+    medication_id: string | null;
+    display_order: number;
+  }> = [];
+
+  for (const id of imagingStudyIds) {
+    itemsToInsert.push({
+      case_study_id: caseStudy.id,
+      imaging_study_id: id,
+      document_id: null,
+      medication_id: null,
+      display_order: displayOrder++,
+    });
+  }
+
+  for (const id of documentIds) {
+    itemsToInsert.push({
+      case_study_id: caseStudy.id,
+      imaging_study_id: null,
+      document_id: id,
+      medication_id: null,
+      display_order: displayOrder++,
+    });
+  }
+
+  for (const id of medicationIds) {
+    itemsToInsert.push({
+      case_study_id: caseStudy.id,
+      imaging_study_id: null,
+      document_id: null,
+      medication_id: id,
+      display_order: displayOrder++,
+    });
+  }
+
+  if (itemsToInsert.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: itemsError } = await (supabase as any)
+      .from('case_study_items')
+      .insert(itemsToInsert);
+
+    if (itemsError) {
+      console.error('Error adding wizard items:', itemsError);
+      // Don't fail - the case study was created successfully
+    }
+  }
+
+  revalidatePath('/dashboard/case-studies');
+  return { success: true, data: { caseStudyId: caseStudy.id } };
+}
+
+/**
+ * Update a case study from the wizard flow.
+ * Standalone async function (not a form action).
+ */
+export async function updateCaseStudyFromWizard(
+  caseStudyId: string,
+  params: {
+    profileId: string;
+    title: string;
+    notes: string;
+    imagingStudyIds: string[];
+    documentIds: string[];
+    medicationIds: string[];
+  }
+): Promise<CaseStudyActionResult> {
+  const supabase = await createServerClient();
+
+  // Get current user using safe auth helper
+  const authUser = await getSafeAuthUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to update a case study'] },
+    };
+  }
+
+  // Get internal user ID from auth user ID
+  const { data: internalUser, error: userError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+
+  if (userError || !internalUser) {
+    console.error('Error fetching internal user:', userError);
+    return {
+      success: false,
+      error: { _form: ['User not found. Please try logging in again.'] },
+    };
+  }
+
+  const internalUserId = internalUser.id;
+
+  // Validate wizard payload
+  const parsed = caseStudyWizardSchema.safeParse({
+    title: params.title,
+    notes: params.notes,
+    imagingStudyIds: params.imagingStudyIds,
+    documentIds: params.documentIds,
+    medicationIds: params.medicationIds,
+  });
+
+  if (!parsed.success) {
+    const errors = parsed.error.flatten();
+    const fieldErrors: Record<string, string[]> = {};
+    if (errors.fieldErrors.title) fieldErrors.title = errors.fieldErrors.title;
+    if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    return {
+      success: false,
+      error: fieldErrors,
+    };
+  }
+
+  // Verify case study belongs to user
+  const { data: caseStudy, error: csError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('case_studies')
+    .select('id')
+    .eq('id', caseStudyId)
+    .eq('created_by_user_id', internalUserId)
+    .single();
+
+  if (csError || !caseStudy) {
+    return {
+      success: false,
+      error: { _form: ['Case study not found or you do not have access'] },
+    };
+  }
+
+  // Verify profile belongs to user
+  const { data: profile, error: profileError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('profiles')
+    .select('user_id')
+    .eq('id', params.profileId)
+    .single();
+
+  if (profileError || !profile || profile.user_id !== internalUserId) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found or you do not have access'] },
+    };
+  }
+
+  // Validate all referenced IDs belong to the given profile
+  const { imagingStudyIds, documentIds, medicationIds } = parsed.data;
+
+  if (imagingStudyIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: imagingStudies } = await (supabase as any)
+      .from('imaging_studies')
+      .select('id')
+      .eq('profile_id', params.profileId)
+      .in('id', imagingStudyIds);
+    if (!imagingStudies || imagingStudies.length !== imagingStudyIds.length) {
+      return {
+        success: false,
+        error: { _form: ['One or more imaging studies not found or do not belong to this profile'] },
+      };
+    }
+  }
+
+  if (documentIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: documents } = await (supabase as any)
+      .from('documents')
+      .select('id')
+      .eq('profile_id', params.profileId)
+      .in('id', documentIds);
+    if (!documents || documents.length !== documentIds.length) {
+      return {
+        success: false,
+        error: { _form: ['One or more documents not found or do not belong to this profile'] },
+      };
+    }
+  }
+
+  if (medicationIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: medications } = await (supabase as any)
+      .from('medications')
+      .select('id')
+      .eq('profile_id', params.profileId)
+      .in('id', medicationIds);
+    if (!medications || medications.length !== medicationIds.length) {
+      return {
+        success: false,
+        error: { _form: ['One or more medications not found or do not belong to this profile'] },
+      };
+    }
+  }
+
+  // Update case study row
+  const { error: updateError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('case_studies')
+    .update({
+      title: parsed.data.title,
+      description: parsed.data.notes,
+    })
+    .eq('id', caseStudyId)
+    .eq('created_by_user_id', internalUserId);
+
+  if (updateError) {
+    console.error('Error updating case study:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to update case study. Please try again.'] },
+    };
+  }
+
+  // Delete all existing items for this case study
+  const { error: deleteItemsError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('case_study_items')
+    .delete()
+    .eq('case_study_id', caseStudyId);
+
+  if (deleteItemsError) {
+    console.error('Error deleting existing items:', deleteItemsError);
+    return {
+      success: false,
+      error: { _form: ['Failed to update case study items. Please try again.'] },
+    };
+  }
+
+  // Re-insert the new selections: imaging first, then documents, then medications
+  let displayOrder = 1;
+  const itemsToInsert: Array<{
+    case_study_id: string;
+    imaging_study_id: string | null;
+    document_id: string | null;
+    medication_id: string | null;
+    display_order: number;
+  }> = [];
+
+  for (const id of imagingStudyIds) {
+    itemsToInsert.push({
+      case_study_id: caseStudyId,
+      imaging_study_id: id,
+      document_id: null,
+      medication_id: null,
+      display_order: displayOrder++,
+    });
+  }
+
+  for (const id of documentIds) {
+    itemsToInsert.push({
+      case_study_id: caseStudyId,
+      imaging_study_id: null,
+      document_id: id,
+      medication_id: null,
+      display_order: displayOrder++,
+    });
+  }
+
+  for (const id of medicationIds) {
+    itemsToInsert.push({
+      case_study_id: caseStudyId,
+      imaging_study_id: null,
+      document_id: null,
+      medication_id: id,
+      display_order: displayOrder++,
+    });
+  }
+
+  if (itemsToInsert.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: itemsError } = await (supabase as any)
+      .from('case_study_items')
+      .insert(itemsToInsert);
+
+    if (itemsError) {
+      console.error('Error adding wizard items:', itemsError);
+      // Don't fail - the case study was updated successfully
+    }
+  }
+
+  revalidatePath('/dashboard/case-studies');
+  revalidatePath(`/dashboard/case-studies/${caseStudyId}`);
+  return { success: true, data: { caseStudyId } };
+}
+
+/**
  * Update an existing case study.
  */
 export async function updateCaseStudy(
@@ -251,15 +694,6 @@ await (supabase as any)
   const description = formData.get('description');
   if (description !== null) rawData.description = description;
 
-  const patientDisplayName = formData.get('patientDisplayName');
-  if (patientDisplayName) rawData.patientDisplayName = patientDisplayName;
-
-  const chiefComplaint = formData.get('chiefComplaint');
-  if (chiefComplaint !== null) rawData.chiefComplaint = chiefComplaint || null;
-
-  const historySummary = formData.get('historySummary');
-  if (historySummary !== null) rawData.historySummary = historySummary || null;
-
   // Validate
   const result = caseStudyUpdateSchema.safeParse(rawData);
   if (!result.success) {
@@ -277,12 +711,6 @@ await (supabase as any)
   const updateData: Record<string, unknown> = {};
   if (result.data.title !== undefined) updateData.title = result.data.title;
   if (result.data.description !== undefined) updateData.description = result.data.description;
-  if (result.data.patientDisplayName !== undefined)
-    updateData.patient_display_name = result.data.patientDisplayName;
-  if (result.data.chiefComplaint !== undefined)
-    updateData.chief_complaint = result.data.chiefComplaint;
-  if (result.data.historySummary !== undefined)
-    updateData.history_summary = result.data.historySummary;
 
   // Update case study (only if user owns it)
   const { error: updateError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -429,7 +857,7 @@ await (supabase as any)
 export async function addItemToCaseStudy(
   caseStudyId: string,
   recordId: string,
-  recordType: 'document' | 'imaging'
+  recordType: 'document' | 'imaging' | 'medication'
 ): Promise<ItemActionResult> {
   const supabase = await createServerClient();
 
@@ -485,7 +913,12 @@ await (supabase as any)
     .eq('user_id', internalUserId);
   const userProfileIds = new Set((userProfiles ?? []).map((p: { id: string }) => p.id));
 
-  const tableName = recordType === 'document' ? 'documents' : 'imaging_studies';
+  const tableNameMap: Record<string, string> = {
+    document: 'documents',
+    imaging: 'imaging_studies',
+    medication: 'medications',
+  };
+  const tableName = tableNameMap[recordType];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: record } = await (supabase as any)
     .from(tableName)
@@ -516,6 +949,7 @@ await (supabase as any)
     caseStudyId,
     documentId: recordType === 'document' ? recordId : null,
     imagingStudyId: recordType === 'imaging' ? recordId : null,
+    medicationId: recordType === 'medication' ? recordId : null,
     displayOrder: maxOrder + 1,
     contextNotes: '',
   };
@@ -536,6 +970,7 @@ await (supabase as any)
       case_study_id: caseStudyId,
       document_id: result.data.documentId,
       imaging_study_id: result.data.imagingStudyId,
+      medication_id: result.data.medicationId,
       display_order: result.data.displayOrder,
       context_notes: result.data.contextNotes,
     })
@@ -791,9 +1226,6 @@ await (supabase as any)
       created_by_user_id: internalUserId,
       title: `${original.title} (Copy)`,
       description: original.description,
-      patient_display_name: original.patient_display_name,
-      chief_complaint: original.chief_complaint,
-      history_summary: original.history_summary,
     })
     .select('id')
     .single();
@@ -812,6 +1244,7 @@ await (supabase as any)
       (item: {
         document_id: string | null;
         imaging_study_id: string | null;
+        medication_id: string | null;
         display_order: number;
         context_notes: string;
         include_ai_summary: boolean;
@@ -820,6 +1253,7 @@ await (supabase as any)
         case_study_id: newCaseStudy.id,
         document_id: item.document_id,
         imaging_study_id: item.imaging_study_id,
+        medication_id: item.medication_id,
         display_order: item.display_order,
         context_notes: item.context_notes,
         include_ai_summary: item.include_ai_summary,

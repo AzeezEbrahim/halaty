@@ -36,9 +36,6 @@ export async function GET(
           id,
           title,
           description,
-          patient_display_name,
-          chief_complaint,
-          history_summary,
           created_at,
           profile:profiles(
             first_name,
@@ -70,9 +67,6 @@ export async function GET(
             id,
             title,
             description,
-            patient_display_name,
-            chief_complaint,
-            history_summary,
             created_at,
             profile:profiles(
               first_name,
@@ -173,6 +167,16 @@ export async function GET(
           body_part,
           folder_path,
           ai_summary
+        ),
+        medication:medications(
+          id,
+          name,
+          dosage_amount,
+          dosage_unit,
+          frequency,
+          is_active,
+          instructions,
+          prescribed_by
         )
       `)
       .eq("case_study_id", share.case_study.id)
@@ -210,6 +214,16 @@ export async function GET(
             body_part: string | null;
             folder_path: string;
             ai_summary: string | null;
+          } | null;
+          medication: {
+            id: string;
+            name: string;
+            dosage_amount: number | null;
+            dosage_unit: string | null;
+            frequency: string | null;
+            is_active: boolean;
+            instructions: string | null;
+            prescribed_by: string | null;
           } | null;
         }) => {
           let documentSignedUrl: string | null = null;
@@ -261,6 +275,18 @@ export async function GET(
                   aiSummary: item.include_ai_summary ? item.imaging_study.ai_summary : null,
                 }
               : null,
+            medication: item.medication
+              ? {
+                  id: item.medication.id,
+                  name: item.medication.name,
+                  dosageAmount: item.medication.dosage_amount,
+                  dosageUnit: item.medication.dosage_unit,
+                  frequency: item.medication.frequency,
+                  isActive: item.medication.is_active,
+                  instructions: item.medication.instructions,
+                  prescribedBy: item.medication.prescribed_by,
+                }
+              : null,
           };
         }
       )
@@ -274,9 +300,6 @@ export async function GET(
         id: share.case_study.id,
         title: share.case_study.title,
         description: share.case_study.description,
-        patientDisplayName: share.case_study.patient_display_name,
-        chiefComplaint: share.case_study.chief_complaint,
-        historySummary: share.case_study.history_summary,
         createdAt: share.case_study.created_at,
         profile: share.case_study.profile
           ? {

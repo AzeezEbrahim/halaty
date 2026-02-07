@@ -36,7 +36,7 @@ export const defaultGridViewSettings: CaseStudyGridViewSettings = {
 };
 
 function loadViewMode(): ViewMode {
-  if (typeof window === "undefined") return "grid";
+  if (typeof window === "undefined") return "list";
   try {
     const stored = localStorage.getItem(VIEW_MODE_KEY);
     if (stored === "list" || stored === "grid") {
@@ -45,7 +45,7 @@ function loadViewMode(): ViewMode {
   } catch {
     // Ignore errors
   }
-  return "grid";
+  return "list";
 }
 
 function saveViewMode(mode: ViewMode) {
@@ -352,7 +352,7 @@ export function CaseStudiesPageClient({
         activeAdvancedFilterCount={activeAdvancedFilterCount}
         onClearFilters={handleClearFilters}
         hasActiveFilters={hasActiveFilters}
-        viewMode={viewMode ?? "grid"}
+        viewMode={viewMode ?? "list"}
         onViewModeChange={handleViewModeChange}
         selectedCount={selectedIds.size}
         onClearSelection={handleClearSelection}
@@ -362,7 +362,7 @@ export function CaseStudiesPageClient({
       {/* Case Studies List */}
       <CaseStudiesList
         caseStudies={caseStudies}
-        viewMode={viewMode ?? "grid"}
+        viewMode={viewMode ?? "list"}
         gridSettings={columnSettings}
         onDelete={handleDelete}
         onBulkDelete={handleBulkDelete}

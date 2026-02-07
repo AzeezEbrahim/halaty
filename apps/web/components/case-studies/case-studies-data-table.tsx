@@ -226,16 +226,6 @@ export function CaseStudiesDataTable({
         ),
       },
       {
-        id: "patient",
-        accessorKey: "patient_display_name",
-        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.patient")}</SortableHeader>,
-        cell: ({ row }) => (
-          <span className="truncate max-w-[150px] block">
-            {row.original.patient_display_name || "-"}
-          </span>
-        ),
-      },
-      {
         id: "share_status",
         accessorKey: "latest_share_status",
         header: t("dataTable.columns.shareStatus"),

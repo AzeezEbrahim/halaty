@@ -156,9 +156,6 @@ interface CaseStudy {
   id: string;
   title: string;
   description: string | null;
-  patient_display_name: string | null;
-  chief_complaint: string | null;
-  history_summary: string | null;
   created_at: string;
   profile: Profile | null;
 }
@@ -182,10 +179,22 @@ interface ImagingItem {
   ai_summary: string | null;
 }
 
+interface MedicationItem {
+  id: string;
+  name: string;
+  dosage_amount: number | null;
+  dosage_unit: string | null;
+  frequency: string | null;
+  is_active: boolean;
+  instructions: string | null;
+  prescribed_by: string | null;
+}
+
 interface CaseStudyItem {
   include_ai_summary: boolean;
   document: DocumentItem | null;
   imaging_study: ImagingItem | null;
+  medication: MedicationItem | null;
 }
 
 // Helper functions
@@ -219,13 +228,13 @@ function MedicalReportPDF({
   shortCode: string;
 }) {
   const patientName =
-    caseStudy.patient_display_name ||
     (caseStudy.profile
       ? `${caseStudy.profile.first_name || ""} ${caseStudy.profile.last_name || ""}`.trim()
-      : "Unknown Patient");
+      : null) || "Unknown Patient";
 
   const documents = items.filter((item) => item.document !== null);
   const imaging = items.filter((item) => item.imaging_study !== null);
+  const medications = items.filter((item) => item.medication !== null);
 
   return React.createElement(
     Document,
@@ -296,14 +305,6 @@ function MedicalReportPDF({
             React.createElement(Text, { style: styles.allergiesTitle }, "Known Allergies"),
             React.createElement(Text, { style: styles.allergiesText }, caseStudy.profile.allergies)
           ),
-        // Chief Complaint
-        caseStudy.chief_complaint &&
-          React.createElement(
-            View,
-            { style: { marginTop: 10 } },
-            React.createElement(Text, { style: styles.infoLabel }, "Chief Complaint"),
-            React.createElement(Text, { style: styles.infoValue }, caseStudy.chief_complaint)
-          )
       ),
       // Medical Imaging
       imaging.length > 0 &&
@@ -392,6 +393,50 @@ function MedicalReportPDF({
             )
           )
         ),
+      // Medications
+      medications.length > 0 &&
+        React.createElement(
+          View,
+          { style: styles.section },
+          React.createElement(
+            Text,
+            { style: styles.sectionTitle },
+            `Medications (${medications.length})`
+          ),
+          ...medications.map((item, idx) =>
+            React.createElement(
+              View,
+              { key: idx, style: styles.documentItem },
+              React.createElement(
+                Text,
+                { style: styles.documentTitle },
+                item.medication?.name
+              ),
+              React.createElement(
+                Text,
+                { style: styles.documentMeta },
+                [
+                  item.medication?.dosage_amount && item.medication?.dosage_unit
+                    ? `${item.medication.dosage_amount} ${item.medication.dosage_unit}`
+                    : null,
+                  item.medication?.frequency,
+                  item.medication?.is_active ? "Active" : "Inactive",
+                  item.medication?.prescribed_by
+                    ? `Prescribed by: ${item.medication.prescribed_by}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" | ")
+              ),
+              item.medication?.instructions &&
+                React.createElement(
+                  Text,
+                  { style: { fontSize: 9, color: "#6b7280", marginTop: 4 } },
+                  `Instructions: ${item.medication.instructions}`
+                )
+            )
+          )
+        ),
       // Disclaimer
       React.createElement(
         View,
@@ -447,9 +492,6 @@ export async function GET(
           id,
           title,
           description,
-          patient_display_name,
-          chief_complaint,
-          history_summary,
           created_at,
           profile:profiles(
             first_name,
@@ -480,9 +522,6 @@ export async function GET(
             id,
             title,
             description,
-            patient_display_name,
-            chief_complaint,
-            history_summary,
             created_at,
             profile:profiles(
               first_name,
@@ -549,6 +588,16 @@ export async function GET(
           study_date,
           body_part,
           ai_summary
+        ),
+        medication:medications(
+          id,
+          name,
+          dosage_amount,
+          dosage_unit,
+          frequency,
+          is_active,
+          instructions,
+          prescribed_by
         )
       `)
       .eq("case_study_id", share.case_study.id)

@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/queries/user";
 import { getCaseStudyWithItems } from "@/lib/queries/case-studies";
 import { getDocuments } from "@/lib/queries/documents";
 import { getImagingStudies } from "@/lib/queries/imaging";
-import { getProfiles } from "@/lib/queries/profile";
+import { getMedications } from "@/lib/queries/medications";
 import { CaseStudyEditPageClient } from "./page-client";
 
 interface CaseStudyEditPageProps {
@@ -30,19 +30,38 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
     notFound();
   }
 
-  // Fetch all profiles for selection
-  const profiles = await getProfiles();
+  // Fetch all data for the case study's profile
+  const [documents, imagingStudies, medications] = await Promise.all([
+    getDocuments(caseStudy.profile_id),
+    getImagingStudies(caseStudy.profile_id),
+    getMedications(caseStudy.profile_id),
+  ]);
 
-  // Fetch documents and imaging for the profile
-  const documents = await getDocuments(caseStudy.profile_id);
-  const imagingStudies = await getImagingStudies(caseStudy.profile_id);
+  // Derive initial data from existing items
+  const selectedImagingIds = caseStudy.items
+    .filter((item) => item.imaging_study_id)
+    .map((item) => item.imaging_study_id as string);
+  const selectedDocumentIds = caseStudy.items
+    .filter((item) => item.document_id)
+    .map((item) => item.document_id as string);
+  const selectedMedicationIds = caseStudy.items
+    .filter((item) => item.medication_id)
+    .map((item) => item.medication_id as string);
 
   return (
     <CaseStudyEditPageClient
-      caseStudy={caseStudy}
-      profiles={profiles}
+      caseStudyId={caseStudy.id}
+      profileId={caseStudy.profile_id}
       documents={documents}
       imagingStudies={imagingStudies}
+      medications={medications}
+      initialData={{
+        title: caseStudy.title,
+        notes: caseStudy.description || "",
+        selectedImagingIds,
+        selectedDocumentIds,
+        selectedMedicationIds,
+      }}
     />
   );
 }

@@ -15,16 +15,10 @@ interface PatientProfile {
 
 interface PatientInfoCardProps {
   profile: PatientProfile | null;
-  patientDisplayName: string | null;
-  chiefComplaint: string | null;
-  historySummary: string | null;
 }
 
 export function PatientInfoCard({
   profile,
-  patientDisplayName,
-  chiefComplaint,
-  historySummary,
 }: PatientInfoCardProps) {
   // Calculate age from DOB
   function calculateAge(dob: string): number {
@@ -47,9 +41,8 @@ export function PatientInfoCard({
     });
   }
 
-  // Get patient name
+  // Get patient name from profile
   const patientName =
-    patientDisplayName ||
     (profile
       ? `${profile.firstName || ""} ${profile.lastName || ""}`.trim()
       : null) ||
@@ -152,21 +145,6 @@ export function PatientInfoCard({
           </div>
         )}
 
-        {/* Chief Complaint */}
-        {chiefComplaint && (
-          <div className="mt-4">
-            <p className="text-sm text-muted-foreground mb-1">Chief Complaint</p>
-            <p className="text-foreground">{chiefComplaint}</p>
-          </div>
-        )}
-
-        {/* History Summary */}
-        {historySummary && (
-          <div className="mt-4">
-            <p className="text-sm text-muted-foreground mb-1">Medical History Summary</p>
-            <p className="text-foreground whitespace-pre-wrap">{historySummary}</p>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
 import { getDocuments } from "@/lib/queries/documents";
 import { getImagingStudies } from "@/lib/queries/imaging";
-import { getProfiles } from "@/lib/queries/profile";
+import { getMedications } from "@/lib/queries/medications";
+import { checkCaseStudyLimit } from "@/lib/queries/case-studies";
 import { CaseStudyNewPageClient } from "./page-client";
 
 export default async function CaseStudyNewPage() {
@@ -18,19 +19,23 @@ export default async function CaseStudyNewPage() {
     redirect("/dashboard");
   }
 
-  // Fetch all profiles for selection
-  const profiles = await getProfiles();
+  // Check case study limit using auth user ID
+  const limitCheck = await checkCaseStudyLimit(currentUser.user.external_auth_id);
 
-  // Fetch documents and imaging for the active profile
-  const documents = await getDocuments(activeProfile.id);
-  const imagingStudies = await getImagingStudies(activeProfile.id);
+  // Fetch all data for the active profile in parallel
+  const [documents, imagingStudies, medications] = await Promise.all([
+    getDocuments(activeProfile.id),
+    getImagingStudies(activeProfile.id),
+    getMedications(activeProfile.id),
+  ]);
 
   return (
     <CaseStudyNewPageClient
-      profiles={profiles}
+      profileId={activeProfile.id}
       documents={documents}
       imagingStudies={imagingStudies}
-      defaultProfileId={activeProfile.id}
+      medications={medications}
+      limitCheck={limitCheck}
     />
   );
 }

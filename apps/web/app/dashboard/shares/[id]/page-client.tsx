@@ -624,7 +624,7 @@ export function ShareDetailPageClient({
                     {share.case_study?.title ?? t("caseStudyDetail.unknown")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {share.case_study?.patient_display_name ?? "-"}
+                    {share.case_study?.description?.slice(0, 50) ?? "-"}
                   </p>
                 </div>
               </Link>

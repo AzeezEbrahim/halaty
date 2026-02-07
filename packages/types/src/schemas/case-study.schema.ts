@@ -18,13 +18,7 @@ export const caseStudyInsertSchema = z.object({
     .string()
     .min(1, 'Title is required')
     .max(255, 'Title must be 255 characters or less'),
-  description: z.string().max(2000).optional().default(''),
-  patientDisplayName: z
-    .string()
-    .min(1, 'Patient display name is required')
-    .max(255, 'Patient display name must be 255 characters or less'),
-  chiefComplaint: z.string().max(1000).nullable().optional(),
-  historySummary: z.string().max(5000).nullable().optional(),
+  description: z.string().max(5000).optional().default(''),
 });
 
 /** Schema for updating a case study */
@@ -34,14 +28,7 @@ export const caseStudyUpdateSchema = z.object({
     .min(1, 'Title is required')
     .max(255, 'Title must be 255 characters or less')
     .optional(),
-  description: z.string().max(2000).optional(),
-  patientDisplayName: z
-    .string()
-    .min(1, 'Patient display name is required')
-    .max(255, 'Patient display name must be 255 characters or less')
-    .optional(),
-  chiefComplaint: z.string().max(1000).nullable().optional(),
-  historySummary: z.string().max(5000).nullable().optional(),
+  description: z.string().max(5000).optional(),
 });
 
 // =============================================================================
@@ -54,14 +41,15 @@ export const caseStudyItemInsertSchema = z
     caseStudyId: z.string().uuid(),
     documentId: z.string().uuid().nullable().optional(),
     imagingStudyId: z.string().uuid().nullable().optional(),
+    medicationId: z.string().uuid().nullable().optional(),
     displayOrder: z.number().int().positive().optional().default(1),
     contextNotes: z.string().max(1000).optional().default(''),
     includeAiSummary: z.boolean().optional().default(true),
     includeExtractedData: z.boolean().optional().default(true),
   })
   .refine(
-    (data) => data.documentId || data.imagingStudyId,
-    'Either documentId or imagingStudyId is required'
+    (data) => data.documentId || data.imagingStudyId || data.medicationId,
+    'Either documentId, imagingStudyId, or medicationId is required'
   );
 
 /** Schema for updating case study item order */
@@ -75,6 +63,19 @@ export const caseStudyItemUpdateSchema = z.object({
   contextNotes: z.string().max(1000).optional(),
   includeAiSummary: z.boolean().optional(),
   includeExtractedData: z.boolean().optional(),
+});
+
+// =============================================================================
+// Wizard Schema
+// =============================================================================
+
+/** Schema for the case study wizard payload */
+export const caseStudyWizardSchema = z.object({
+  imagingStudyIds: z.array(z.string().uuid()),
+  documentIds: z.array(z.string().uuid()),
+  medicationIds: z.array(z.string().uuid()),
+  title: z.string().min(1, 'Title is required').max(255),
+  notes: z.string().max(5000).optional().default(''),
 });
 
 // =============================================================================
@@ -139,6 +140,7 @@ export type CaseStudyUpdateInput = z.infer<typeof caseStudyUpdateSchema>;
 export type CaseStudyItemInsertInput = z.infer<typeof caseStudyItemInsertSchema>;
 export type CaseStudyItemReorderInput = z.infer<typeof caseStudyItemReorderSchema>;
 export type CaseStudyItemUpdateInput = z.infer<typeof caseStudyItemUpdateSchema>;
+export type CaseStudyWizardInput = z.infer<typeof caseStudyWizardSchema>;
 export type ShareInsertInput = z.infer<typeof shareInsertSchema>;
 export type ShareUpdateInput = z.infer<typeof shareUpdateSchema>;
 export type ShareVerifyPasswordInput = z.infer<typeof shareVerifyPasswordSchema>;

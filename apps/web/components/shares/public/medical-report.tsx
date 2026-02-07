@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconDownload, IconPrinter } from "@tabler/icons-react";
+import { IconDownload, IconPill, IconPrinter } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { PatientInfoCard } from "./patient-info-card";
 import { MedicalImagingSection } from "./medical-imaging-section";
@@ -12,9 +12,6 @@ interface CaseStudy {
   id: string;
   title: string;
   description: string | null;
-  patientDisplayName: string | null;
-  chiefComplaint: string | null;
-  historySummary: string | null;
   createdAt: string;
   profile: {
     firstName: string | null;
@@ -52,6 +49,16 @@ interface CaseStudyItem {
     folderPath: string;
     aiSummary: string | null;
   } | null;
+  medication: {
+    id: string;
+    name: string;
+    dosageAmount: number | null;
+    dosageUnit: string | null;
+    frequency: string | null;
+    isActive: boolean;
+    instructions: string | null;
+    prescribedBy: string | null;
+  } | null;
 }
 
 interface MedicalReportProps {
@@ -76,6 +83,10 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
       contextNotes: item.contextNotes,
       includeAiSummary: item.includeAiSummary,
     }));
+
+  const medications = items
+    .filter((item) => item.medication !== null)
+    .map((item) => item.medication!);
 
   function handlePrint() {
     window.print();
@@ -134,12 +145,7 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
         </div>
 
         {/* Patient Information */}
-        <PatientInfoCard
-          profile={caseStudy.profile}
-          patientDisplayName={caseStudy.patientDisplayName}
-          chiefComplaint={caseStudy.chiefComplaint}
-          historySummary={caseStudy.historySummary}
-        />
+        <PatientInfoCard profile={caseStudy.profile} />
 
         {/* Medical Imaging */}
         {imagingStudies.length > 0 && (
@@ -149,6 +155,61 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
         {/* Documents */}
         {documents.length > 0 && (
           <DocumentsSection documents={documents} />
+        )}
+
+        {/* Medications */}
+        {medications.length > 0 && (
+          <section className="rounded-lg border bg-card">
+            <div className="p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <IconPill className="h-5 w-5 text-muted-foreground" />
+                <h2 className="text-lg font-semibold">Medications</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-start py-2 pe-4 font-medium text-muted-foreground">Medication</th>
+                      <th className="text-start py-2 pe-4 font-medium text-muted-foreground">Dosage</th>
+                      <th className="text-start py-2 pe-4 font-medium text-muted-foreground">Frequency</th>
+                      <th className="text-start py-2 pe-4 font-medium text-muted-foreground">Status</th>
+                      <th className="text-start py-2 font-medium text-muted-foreground">Prescribed By</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {medications.map((med) => (
+                      <tr key={med.id} className="border-b last:border-b-0">
+                        <td className="py-3 pe-4">
+                          <p className="font-medium">{med.name}</p>
+                          {med.instructions && (
+                            <p className="text-xs text-muted-foreground mt-1">{med.instructions}</p>
+                          )}
+                        </td>
+                        <td className="py-3 pe-4">
+                          {med.dosageAmount && med.dosageUnit
+                            ? `${med.dosageAmount} ${med.dosageUnit}`
+                            : "—"}
+                        </td>
+                        <td className="py-3 pe-4">{med.frequency || "—"}</td>
+                        <td className="py-3 pe-4">
+                          <span
+                            className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
+                              med.isActive
+                                ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400"
+                                : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
+                            }`}
+                          >
+                            {med.isActive ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td className="py-3">{med.prescribedBy || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
         )}
 
         {/* Footer */}

@@ -6,6 +6,7 @@ export type CaseStudy = Tables<'case_studies'>;
 export type CaseStudyItem = Tables<'case_study_items'>;
 export type Document = Tables<'documents'>;
 export type ImagingStudy = Tables<'imaging_studies'>;
+export type Medication = Tables<'medications'>;
 export type Share = Tables<'shares'>;
 
 /**
@@ -34,6 +35,7 @@ export interface CaseStudyWithShareInfo extends CaseStudy {
 export interface CaseStudyItemWithRecord extends CaseStudyItem {
   document: Document | null;
   imaging_study: ImagingStudy | null;
+  medication: Medication | null;
 }
 
 export interface CaseStudyWithItems extends CaseStudy {
@@ -93,7 +95,7 @@ await (supabase as any)
   if (filters?.search) {
     const searchEscaped = escapeLikePattern(filters.search);
     query = query.or(
-      `title.ilike.%${searchEscaped}%,description.ilike.%${searchEscaped}%,patient_display_name.ilike.%${searchEscaped}%`
+      `title.ilike.%${searchEscaped}%,description.ilike.%${searchEscaped}%`
     );
   }
 
@@ -225,7 +227,7 @@ await (supabase as any)
 }
 
 /**
- * Get a case study with all its items and resolved documents/imaging.
+ * Get a case study with all its items and resolved documents/imaging/medications.
  */
 export async function getCaseStudyWithItems(
   caseStudyId: string
@@ -268,14 +270,15 @@ await (supabase as any)
     return null;
   }
 
-  // Get items with related documents and imaging
+  // Get items with related documents, imaging, and medications
   const { data: items, error: itemsError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('case_study_items')
     .select(`
       *,
       document:documents(*),
-      imaging_study:imaging_studies(*)
+      imaging_study:imaging_studies(*),
+      medication:medications(*)
     `)
     .eq('case_study_id', caseStudyId)
     .order('display_order', { ascending: true });
@@ -338,14 +341,15 @@ await (supabase as any)
     return null;
   }
 
-  // Get items with related documents and imaging
+  // Get items with related documents, imaging, and medications
   const { data: items, error: itemsError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('case_study_items')
     .select(`
       *,
       document:documents(*),
-      imaging_study:imaging_studies(*)
+      imaging_study:imaging_studies(*),
+      medication:medications(*)
     `)
     .eq('case_study_id', caseStudyId)
     .order('display_order', { ascending: true });

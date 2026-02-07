@@ -8,6 +8,7 @@ import {
   IconFolder,
   IconFileDescription,
   IconPhoto,
+  IconPill,
   IconPencil,
   IconTrash,
   IconShare,
@@ -19,7 +20,6 @@ import {
   IconEye,
   IconLoader2,
   IconCalendar,
-  IconUser,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
@@ -47,6 +47,15 @@ import type { CaseStudyWithDetails } from "@/lib/queries/case-studies";
 interface CaseStudyDetailPageClientProps {
   caseStudy: CaseStudyWithDetails;
   authUserId: string;
+}
+
+type CaseStudyItem = CaseStudyWithDetails["items"][number];
+type MedicationCaseStudyItem = CaseStudyItem & {
+  medication: NonNullable<CaseStudyItem["medication"]>;
+};
+
+function hasMedication(item: CaseStudyItem): item is MedicationCaseStudyItem {
+  return item.medication != null;
 }
 
 function formatDate(dateString: string | null, locale: string = "en"): string {
@@ -161,6 +170,11 @@ export function CaseStudyDetailPageClient({
     return s.status === "active" && !isExpired;
   }).length;
 
+  // Group items by type for the included records section
+  const imagingItems = caseStudy.items.filter((item) => item.imaging_study != null);
+  const documentItems = caseStudy.items.filter((item) => item.document != null);
+  const medicationItems = caseStudy.items.filter(hasMedication);
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
@@ -179,10 +193,6 @@ export function CaseStudyDetailPageClient({
             <div>
               <h1 className="text-xl font-semibold">{caseStudy.title}</h1>
               <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <IconUser className="h-3.5 w-3.5" />
-                  {caseStudy.patient_display_name}
-                </span>
                 <span className="flex items-center gap-1">
                   <IconCalendar className="h-3.5 w-3.5" />
                   {formatDate(caseStudy.created_at, locale)}
@@ -245,37 +255,14 @@ export function CaseStudyDetailPageClient({
       <div className="grid gap-6 lg:grid-cols-[1fr_350px]">
         {/* Main content */}
         <div className="space-y-6">
-          {/* Description */}
-          {(caseStudy.description || caseStudy.chief_complaint || caseStudy.history_summary) && (
+          {/* Notes - only show if description exists */}
+          {caseStudy.description && (
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle>{t("caseStudyDetail.details")}</CardTitle>
+                <CardTitle>{t("caseStudyDetail.notes")}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {caseStudy.description && (
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground mb-1">
-                      {t("caseStudyDetail.description")}
-                    </p>
-                    <p className="text-sm">{caseStudy.description}</p>
-                  </div>
-                )}
-                {caseStudy.chief_complaint && (
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground mb-1">
-                      {t("caseStudyDetail.chiefComplaint")}
-                    </p>
-                    <p className="text-sm">{caseStudy.chief_complaint}</p>
-                  </div>
-                )}
-                {caseStudy.history_summary && (
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground mb-1">
-                      {t("caseStudyDetail.medicalHistory")}
-                    </p>
-                    <p className="text-sm">{caseStudy.history_summary}</p>
-                  </div>
-                )}
+              <CardContent>
+                <p className="text-sm">{caseStudy.description}</p>
               </CardContent>
             </Card>
           )}
@@ -299,48 +286,122 @@ export function CaseStudyDetailPageClient({
                   </Button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {caseStudy.items.map((item, index) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center gap-3 p-3 rounded-lg border"
-                    >
-                      <span className="text-xs text-muted-foreground w-5 text-center">
-                        {index + 1}
-                      </span>
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        {item.document ? (
-                          <IconFileDescription className="h-4 w-4" />
-                        ) : (
-                          <IconPhoto className="h-4 w-4" />
-                        )}
+                <div className="space-y-6">
+                  {/* Imaging Section */}
+                  {imagingItems.length > 0 && (
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+                        <IconPhoto className="h-4 w-4" />
+                        {t("caseStudyDetail.sectionImaging")}
+                      </h3>
+                      <div className="space-y-2">
+                        {imagingItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center gap-3 p-3 rounded-lg border"
+                          >
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <IconPhoto className="h-4 w-4" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">
+                                {item.imaging_study?.title || t("caseStudyDetail.unknown")}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {item.imaging_study?.modality} - {formatDate(item.imaging_study?.study_date ?? null, locale)}
+                              </p>
+                            </div>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                              <Link href={`/dashboard/imaging/${item.imaging_study?.id}`}>
+                                <IconEye className="h-4 w-4" />
+                                <span className="sr-only">{t("common.view")}</span>
+                              </Link>
+                            </Button>
+                          </div>
+                        ))}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">
-                          {item.document?.title || item.imaging_study?.title || t("caseStudyDetail.unknown")}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.document
-                            ? `${t("caseStudyDetail.documentType")} - ${formatDate(item.document.document_date, locale)}`
-                            : item.imaging_study
-                            ? `${item.imaging_study.modality} - ${formatDate(item.imaging_study.study_date, locale)}`
-                            : ""}
-                        </p>
-                      </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                        <Link
-                          href={
-                            item.document
-                              ? `/dashboard/documents/${item.document.id}`
-                              : `/dashboard/imaging/${item.imaging_study?.id}`
-                          }
-                        >
-                          <IconEye className="h-4 w-4" />
-                          <span className="sr-only">{t("common.view")}</span>
-                        </Link>
-                      </Button>
                     </div>
-                  ))}
+                  )}
+
+                  {/* Documents Section */}
+                  {documentItems.length > 0 && (
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+                        <IconFileDescription className="h-4 w-4" />
+                        {t("caseStudyDetail.sectionDocuments")}
+                      </h3>
+                      <div className="space-y-2">
+                        {documentItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center gap-3 p-3 rounded-lg border"
+                          >
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <IconFileDescription className="h-4 w-4" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">
+                                {item.document?.title || t("caseStudyDetail.unknown")}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {t("caseStudyDetail.documentType")} - {formatDate(item.document?.document_date ?? null, locale)}
+                              </p>
+                            </div>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                              <Link href={`/dashboard/documents/${item.document?.id}`}>
+                                <IconEye className="h-4 w-4" />
+                                <span className="sr-only">{t("common.view")}</span>
+                              </Link>
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Medications Section */}
+                  {medicationItems.length > 0 && (
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+                        <IconPill className="h-4 w-4" />
+                        {t("caseStudyDetail.sectionMedications")}
+                      </h3>
+                      <div className="space-y-2">
+                        {medicationItems.map((item) => {
+                          const medication = item.medication;
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex items-center gap-3 p-3 rounded-lg border"
+                            >
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <IconPill className="h-4 w-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">
+                                  {medication.name || t("caseStudyDetail.unknown")}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {medication.dosage_amount != null && medication.dosage_unit
+                                    ? `${medication.dosage_amount} ${medication.dosage_unit}`
+                                    : ""}
+                                  {medication.frequency
+                                    ? ` - ${medication.frequency}`
+                                    : ""}
+                                </p>
+                              </div>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                                <Link href={`/dashboard/medications/${medication.id}`}>
+                                  <IconEye className="h-4 w-4" />
+                                  <span className="sr-only">{t("common.view")}</span>
+                                </Link>
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>

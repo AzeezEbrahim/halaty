@@ -15,9 +15,6 @@ interface PublicShareData {
     id: string;
     title: string;
     description: string | null;
-    patientDisplayName: string | null;
-    chiefComplaint: string | null;
-    historySummary: string | null;
     createdAt: string;
     profile: {
       firstName: string | null;
@@ -53,6 +50,16 @@ interface PublicShareData {
       bodyPart: string | null;
       folderPath: string;
       aiSummary: string | null;
+    } | null;
+    medication: {
+      id: string;
+      name: string;
+      dosageAmount: number | null;
+      dosageUnit: string | null;
+      frequency: string | null;
+      isActive: boolean;
+      instructions: string | null;
+      prescribedBy: string | null;
     } | null;
   }>;
 }

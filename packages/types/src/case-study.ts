@@ -1,5 +1,6 @@
 import type { Database } from '@workspace/supabase/types';
 import type { Document, ImagingStudy } from './records.js';
+import type { Medication } from './medication.js';
 
 // =============================================================================
 // Enum Types
@@ -32,15 +33,16 @@ export type CaseStudyItemInsert = CaseStudyItemsTable['Insert'];
 /** Fields for updating an existing case study item */
 export type CaseStudyItemUpdate = CaseStudyItemsTable['Update'];
 
-/** Case study with resolved items (documents and imaging) */
+/** Case study with resolved items (documents, imaging, and medications) */
 export interface CaseStudyWithItems extends CaseStudy {
   items: CaseStudyItemResolved[];
 }
 
-/** Case study item with resolved document or imaging */
+/** Case study item with resolved document, imaging, or medication */
 export interface CaseStudyItemResolved extends CaseStudyItem {
   document: Document | null;
   imagingStudy: ImagingStudy | null;
+  medication: Medication | null;
 }
 
 /** Case study summary for list views */
@@ -48,11 +50,19 @@ export interface CaseStudySummary {
   id: string;
   title: string;
   description: string;
-  patientDisplayName: string;
   itemCount: number;
   shareCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Wizard input shape for creating/editing case studies */
+export interface CaseStudyWizardData {
+  imagingStudyIds: string[];
+  documentIds: string[];
+  medicationIds: string[];
+  title: string;
+  notes: string;
 }
 
 // =============================================================================
