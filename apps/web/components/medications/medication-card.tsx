@@ -7,8 +7,6 @@ import {
   IconDotsVertical,
   IconPencil,
   IconTrash,
-  IconCheck,
-  IconX,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
@@ -243,28 +241,9 @@ export function MedicationCard({
 
         {/* Footer with status toggle */}
         <div className="flex items-center justify-between pt-2.5 border-t">
-          <Badge
-            variant="outline"
-            className={cn(
-              "text-xs font-normal",
-              medication.is_active
-                ? "border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400"
-                : "border-muted text-muted-foreground"
-            )}
-          >
-            {medication.is_active ? (
-              <>
-                <IconCheck className="me-1 h-3 w-3" />
-                Active
-              </>
-            ) : (
-              <>
-                <IconX className="me-1 h-3 w-3" />
-                Inactive
-              </>
-            )}
-          </Badge>
-
+          <span className={cn("text-xs", medication.is_active ? "text-foreground" : "text-muted-foreground")}>
+            {medication.is_active ? "Active" : "Inactive"}
+          </span>
           <Switch
             checked={medication.is_active}
             onCheckedChange={handleToggleActive}
