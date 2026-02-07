@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import Link from 'next/link';
 import {
   IconCheck,
@@ -9,9 +8,7 @@ import {
   IconDotsVertical,
   IconLanguage,
   IconLogout,
-  IconMoon,
   IconSettings,
-  IconSun,
 } from '@tabler/icons-react';
 
 import {
@@ -56,7 +53,6 @@ export function NavUser({
   const { isMobile } = useSidebar();
   const router = useRouter();
   const { t, locale, setLocale } = useLocale();
-  const { resolvedTheme, setTheme } = useTheme();
 
   const getPlanLabel = (plan: string) => {
     const key = `plans.${plan}` as const;
@@ -167,12 +163,6 @@ export function NavUser({
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
-              <DropdownMenuItem
-                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              >
-                {resolvedTheme === "dark" ? <IconSun /> : <IconMoon />}
-                {resolvedTheme === "dark" ? t("nav.lightMode") : t("nav.darkMode")}
-              </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleSignOut}>

@@ -78,7 +78,7 @@ export function DashboardHeader({
             notifications={notifications}
             unreadCount={unreadNotificationCount}
           />
-          <ThemeToggle className="hidden sm:inline-flex" />
+          <ThemeToggle />
           <ProfileSwitcher
             profiles={profiles}
             activeProfile={activeProfile}
