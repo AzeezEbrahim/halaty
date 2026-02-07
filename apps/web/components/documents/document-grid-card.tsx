@@ -12,25 +12,17 @@ import {
   IconEye,
   IconPencil,
   IconTrash,
-  IconDotsVertical,
 } from "@tabler/icons-react";
-import { cn } from "@workspace/ui/lib/utils";
-import {
-  Card,
-  CardContent,
-} from "@workspace/ui/components/card";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
-  DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import type { Document } from "@/lib/queries/documents";
 import { useLocale } from "@/components/providers/locale-provider";
+import { RecordCard } from "@/components/shared/record-card";
 
 export interface GridViewSettings {
   showThumbnail: boolean;
@@ -97,34 +89,45 @@ export function DocumentGridCard({
     document.file_format.toLowerCase()
   );
 
-  // Check if document can have a preview (image or has thumbnail)
   const canHavePreview = document.thumbnail_path || isImageFormat;
-
-  // Use proxy URL directly - it returns binary image data
   const thumbnailUrl = canHavePreview ? `/api/documents/${document.id}/thumbnail` : null;
 
-  return (
-    <Card className={cn(
-      "group relative overflow-hidden transition-all",
-      isSelected && "ring-2 ring-primary",
-      className
-    )}>
-      {/* Selection checkbox */}
-      {onSelect && (
-        <div className="absolute top-2 start-2 z-10">
-          <Checkbox
-            checked={isSelected}
-            onCheckedChange={onSelect}
-            aria-label={`Select ${document.title}`}
-            className="bg-background/80 backdrop-blur-sm"
-          />
-        </div>
-      )}
+  const menuContent = (
+    <DropdownMenuContent align="end">
+      <DropdownMenuItem asChild>
+        <Link href={`/dashboard/documents/${document.id}`}>
+          <IconEye className="me-2 h-4 w-4" />
+          {t("cardActions.view")}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild>
+        <Link href={`/dashboard/documents/${document.id}?edit=true`}>
+          <IconPencil className="me-2 h-4 w-4" />
+          {t("cardActions.edit")}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        className="text-destructive focus:text-destructive"
+        onClick={() => onDelete?.(document.id)}
+      >
+        <IconTrash className="me-2 h-4 w-4" />
+        {t("cardActions.delete")}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  );
 
-      {/* Thumbnail/Preview area */}
-      {settings.showThumbnail && (
-        <Link href={`/dashboard/documents/${document.id}`} className="block">
-          <div className="relative aspect-[3/2] bg-muted overflow-hidden">
+  // When thumbnails are shown, use the thumbnail layout
+  if (settings.showThumbnail) {
+    return (
+      <RecordCard
+        isSelected={isSelected}
+        onSelect={onSelect}
+        selectLabel={`Select ${document.title}`}
+        className={className}
+        menuContent={menuContent}
+        thumbnail={
+          <Link href={`/dashboard/documents/${document.id}`} className="block h-full">
             {thumbnailUrl && !thumbnailError ? (
               <img
                 src={thumbnailUrl}
@@ -149,65 +152,19 @@ export function DocumentGridCard({
                 </Button>
               </div>
             </div>
-          </div>
-        </Link>
-      )}
-
-      <CardContent className={cn("p-3", !settings.showThumbnail && "pt-3")}>
-        {/* Header with title and menu */}
+          </Link>
+        }
+      >
+        {/* Title + metadata */}
         <div className="flex items-start justify-between gap-1 mb-1.5">
-          <div className="flex-1 min-w-0">
-            {!settings.showThumbnail && (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary/10 text-primary mb-1.5">
-                <FormatIcon className="h-4 w-4" />
-              </div>
-            )}
-            <Link
-              href={`/dashboard/documents/${document.id}`}
-              className="font-medium hover:underline line-clamp-1 text-sm"
-            >
-              {document.title}
-            </Link>
-          </div>
-
-          {/* Actions dropdown menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity -me-1"
-              >
-                <IconDotsVertical className="h-4 w-4" />
-                <span className="sr-only">{t("cardActions.openMenu")}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/dashboard/documents/${document.id}`}>
-                  <IconEye className="me-2 h-4 w-4" />
-                  {t("cardActions.view")}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/dashboard/documents/${document.id}?edit=true`}>
-                  <IconPencil className="me-2 h-4 w-4" />
-                  {t("cardActions.edit")}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => onDelete?.(document.id)}
-              >
-                <IconTrash className="me-2 h-4 w-4" />
-                {t("cardActions.delete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Link
+            href={`/dashboard/documents/${document.id}`}
+            className="font-medium hover:underline line-clamp-1 text-sm"
+          >
+            {document.title}
+          </Link>
         </div>
 
-        {/* Compact metadata - inline style */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {settings.showDocumentType && (
             <Badge variant="secondary" className="uppercase text-[10px] px-1.5 py-0 h-4">
@@ -245,7 +202,68 @@ export function DocumentGridCard({
             </>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </RecordCard>
+    );
+  }
+
+  // No thumbnail — use header-icon layout
+  return (
+    <RecordCard
+      isSelected={isSelected}
+      onSelect={onSelect}
+      selectLabel={`Select ${document.title}`}
+      className={className}
+      menuContent={menuContent}
+      headerIcon={
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary/10 text-primary">
+          <FormatIcon className="h-4 w-4" />
+        </div>
+      }
+    >
+      <Link
+        href={`/dashboard/documents/${document.id}`}
+        className="font-medium hover:underline line-clamp-1 text-sm block mb-1.5"
+      >
+        {document.title}
+      </Link>
+
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        {settings.showDocumentType && (
+          <Badge variant="secondary" className="uppercase text-[10px] px-1.5 py-0 h-4">
+            {document.file_format}
+          </Badge>
+        )}
+        {settings.showDate && document.document_date && (
+          <span className="flex items-center gap-1">
+            <IconCalendar className="h-3 w-3" />
+            {formatDate(document.document_date)}
+          </span>
+        )}
+        {settings.showHospital && document.hospital_name && (
+          <span className="flex items-center gap-1 truncate max-w-[100px]">
+            <IconBuilding className="h-3 w-3 shrink-0" />
+            {document.hospital_name}
+          </span>
+        )}
+        {settings.showDoctor && document.doctor_name && (
+          <span className="flex items-center gap-1 truncate max-w-[80px]">
+            <IconStethoscope className="h-3 w-3 shrink-0" />
+            {document.doctor_name}
+          </span>
+        )}
+        {settings.showTags && document.tags && document.tags.length > 0 && (
+          <>
+            {document.tags.slice(0, 2).map((tag) => (
+              <Badge key={tag} variant="outline" className="text-[10px] px-1.5 py-0 h-4">
+                {tag}
+              </Badge>
+            ))}
+            {document.tags.length > 2 && (
+              <span className="text-[10px]">+{document.tags.length - 2}</span>
+            )}
+          </>
+        )}
+      </div>
+    </RecordCard>
   );
 }

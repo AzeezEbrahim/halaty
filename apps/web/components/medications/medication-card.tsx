@@ -10,7 +10,6 @@ import {
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
-import { Card, CardContent } from "@workspace/ui/components/card";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Switch } from "@workspace/ui/components/switch";
 import {
@@ -24,6 +23,8 @@ import { cn } from "@workspace/ui/lib/utils";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Medication } from "@/lib/queries/medications";
 import { toggleMedicationActive, deleteMedication } from "@/lib/actions/medications";
+import { useLocale } from "@/components/providers/locale-provider";
+import { RecordCard } from "@/components/shared/record-card";
 
 interface MedicationCardProps {
   medication: Medication;
@@ -40,6 +41,7 @@ export function MedicationCard({
   onSelect,
   onEdit,
 }: MedicationCardProps) {
+  const { t, locale } = useLocale();
   const [isTogglingActive, setIsTogglingActive] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
@@ -78,9 +80,33 @@ export function MedicationCard({
     }
   };
 
-  const formatFrequency = (frequency: string | null): string => {
-    if (!frequency) return "";
-    return frequency;
+  const formatDate = (dateString: string | null): string => {
+    if (!dateString) return "";
+    return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const formatDateRange = (): string | null => {
+    if (!medication.start_date) return null;
+    const start = formatDate(medication.start_date);
+    if (!medication.end_date) {
+      return `${start} — ${t("dataTable.status.ongoing")}`;
+    }
+    return `${start} — ${formatDate(medication.end_date)}`;
+  };
+
+  const formatDosage = (): string => {
+    if (!medication.dosage_amount) return "";
+    const unitLabel = medication.dosage_unit ? t(`medicationDialog.dosageUnits.${medication.dosage_unit}`) : "";
+    return `${medication.dosage_amount} ${unitLabel}`.trim();
+  };
+
+  const formatFrequency = (): string => {
+    if (!medication.frequency) return "";
+    return t(`medicationDialog.frequencies.${medication.frequency}`);
   };
 
   const menuContent = (
@@ -144,9 +170,12 @@ export function MedicationCard({
             </Badge>
           </div>
           <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-            {medication.dosage && <span>{medication.dosage}</span>}
+            {medication.dosage_amount && <span>{formatDosage()}</span>}
             {medication.frequency && (
-              <span className="truncate" dir="auto">{formatFrequency(medication.frequency)}</span>
+              <span className="truncate" dir="auto">{formatFrequency()}</span>
+            )}
+            {formatDateRange() && (
+              <span className="text-xs truncate">{formatDateRange()}</span>
             )}
           </div>
         </div>
@@ -174,86 +203,65 @@ export function MedicationCard({
     );
   }
 
-  // Grid variant
-  return (
-    <Card className={cn(
-      "group relative overflow-hidden transition-all hover:shadow-md",
-      !medication.is_active && "opacity-60",
-      isSelected && "ring-2 ring-primary"
-    )}>
-      {/* Image area */}
-      <div className="relative aspect-[4/3] bg-muted/50 overflow-hidden">
-        {medication.photo_path ? (
-          <img
-            src={`/api/medications/${medication.id}/photo`}
-            alt={medication.name}
-            className="h-full w-full object-contain p-2"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
-              <IconPill className="h-8 w-8 text-muted-foreground/60" />
-            </div>
-          </div>
-        )}
+  // Grid variant — uses RecordCard
+  const dosage = formatDosage();
+  const freq = formatFrequency();
+  const dateRange = formatDateRange();
 
-        {/* Overlay controls - checkbox & menu */}
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
-          {onSelect ? (
-            <Checkbox
-              checked={isSelected}
-              onCheckedChange={onSelect}
-              aria-label={`Select ${medication.name}`}
-              className="h-5 w-5 border-2 border-muted-foreground/30 bg-background/90 backdrop-blur-sm data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+  return (
+    <>
+      <RecordCard
+        isSelected={isSelected}
+        onSelect={onSelect}
+        selectLabel={`Select ${medication.name}`}
+        dimmed={!medication.is_active}
+        menuContent={menuContent}
+        thumbnail={
+          medication.photo_path ? (
+            <img
+              src={`/api/medications/${medication.id}/photo`}
+              alt={medication.name}
+              className="h-full w-full object-contain p-2"
             />
           ) : (
-            <div />
-          )}
-          <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 bg-background/90 backdrop-blur-sm hover:bg-background shadow-sm"
-                >
-                  <IconDotsVertical className="h-4 w-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              {menuContent}
-            </DropdownMenu>
+            <div className="flex h-full w-full items-center justify-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
+                <IconPill className="h-7 w-7 text-muted-foreground/60" />
+              </div>
+            </div>
+          )
+        }
+        thumbnailOverlay={
+          <div className="absolute bottom-2 end-2">
+            <div className="flex items-center gap-1.5 bg-background/80 backdrop-blur-sm rounded-full px-2 py-1 shadow-sm">
+              <span className="text-[10px] font-medium text-muted-foreground">
+                {medication.is_active ? t("dataTable.status.active") : t("dataTable.status.inactive")}
+              </span>
+              <Switch
+                checked={medication.is_active}
+                onCheckedChange={handleToggleActive}
+                disabled={isTogglingActive}
+                aria-label={medication.is_active ? "Mark as inactive" : "Mark as active"}
+                className="scale-75 origin-center"
+              />
+            </div>
           </div>
-        </div>
-      </div>
-
-      <CardContent className="p-3.5">
-        {/* Name & dosage */}
-        <h3 className="font-semibold text-sm truncate mb-0.5" dir="auto">{medication.name}</h3>
-        {(medication.dosage || medication.frequency) && (
-          <p className="text-xs text-muted-foreground truncate mb-3" dir="auto">
-            {[medication.dosage, medication.frequency && formatFrequency(medication.frequency)]
-              .filter(Boolean)
-              .join(" · ")}
+        }
+      >
+        <h3 className="font-semibold text-sm truncate" dir="auto">{medication.name}</h3>
+        {(dosage || freq) && (
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
+            {[dosage, freq].filter(Boolean).join(" · ")}
           </p>
         )}
-        {!medication.dosage && !medication.frequency && <div className="mb-3" />}
+        {dateRange && (
+          <p className="text-[11px] text-muted-foreground/60 truncate mt-0.5">
+            {dateRange}
+          </p>
+        )}
+      </RecordCard>
 
-        {/* Footer with status toggle */}
-        <div className="flex items-center justify-between pt-2.5 border-t">
-          <span className={cn("text-xs", medication.is_active ? "text-foreground" : "text-muted-foreground")}>
-            {medication.is_active ? "Active" : "Inactive"}
-          </span>
-          <Switch
-            checked={medication.is_active}
-            onCheckedChange={handleToggleActive}
-            disabled={isTogglingActive}
-            aria-label={medication.is_active ? "Mark as inactive" : "Mark as active"}
-          />
-        </div>
-
-        {confirmDialog}
-      </CardContent>
-    </Card>
+      {confirmDialog}
+    </>
   );
 }
