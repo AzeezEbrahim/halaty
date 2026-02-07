@@ -72,6 +72,7 @@ export function WizardStepImaging({ imagingStudies, selectedIds, onToggle }: Wiz
                   key={study.id}
                   isSelected={selectedIds.has(study.id)}
                   onToggle={() => onToggle(study.id)}
+                  onPreview={() => window.open(`/dashboard/imaging/${study.id}`, "_blank")}
                   icon={<IconPhoto className="h-4 w-4" />}
                   title={study.title}
                   subtitle={`${study.modality}${study.body_part ? ` - ${study.body_part}` : ""}`}

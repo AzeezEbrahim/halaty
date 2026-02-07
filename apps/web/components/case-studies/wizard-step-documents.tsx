@@ -73,6 +73,7 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle }: Wizard
                   key={doc.id}
                   isSelected={selectedIds.has(doc.id)}
                   onToggle={() => onToggle(doc.id)}
+                  onPreview={() => window.open(`/dashboard/documents/${doc.id}`, "_blank")}
                   icon={<IconFileDescription className="h-4 w-4" />}
                   title={doc.title}
                   subtitle={doc.hospital_name || doc.doctor_name || ""}
