@@ -19,7 +19,7 @@ export default function ImagingDetailLoading() {
         {/* DICOM Viewer skeleton */}
         <div className="relative min-h-[600px] rounded-lg bg-black overflow-hidden">
           {/* Toolbar skeleton */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 p-2 bg-background/80 rounded-lg border">
+          <div className="absolute top-4 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-10 flex items-center gap-1 p-2 bg-background/80 rounded-lg border">
             <Skeleton className="h-8 w-8" />
             <Skeleton className="h-8 w-8" />
             <Skeleton className="h-8 w-8" />

@@ -76,6 +76,18 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 }
 
 /**
+ * Safely get the authenticated user without throwing errors.
+ * Returns the auth user or null if not authenticated.
+ */
+export async function getSafeAuthUser() {
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+}
+
+/**
  * Check if the user can add more profiles based on their subscription limit.
  */
 export async function checkProfileLimit(userId: string): Promise<boolean> {

@@ -1,6 +1,6 @@
 'use server';
 
-import { createAdminClient } from '@workspace/supabase/server';
+import { createAdminClient, createServerClient } from '@workspace/supabase/server';
 import { performOCR, getMimeType, isAIAvailable, type Biomarker } from '@/lib/ai';
 import { AI_CREDITS_PER_OCR, AI_OPERATION_OCR } from '@/lib/constants/ai';
 import { createNotification } from './notifications';
@@ -331,14 +331,23 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
 }
 
 /**
- * Retry processing for a failed document
+ * Retry processing for a failed document.
+ * Verifies the caller owns the document before retrying.
  */
 export async function retryDocumentProcessing(documentId: string): Promise<ProcessResult> {
-  const supabase = await createAdminClient();
+  // Use authenticated client to verify ownership via RLS
+  const authClient = await createServerClient();
+  const {
+    data: { user: authUser },
+  } = await authClient.auth.getUser();
 
-  // Verify the document exists and is in failed state
+  if (!authUser) {
+    return { success: false, error: 'Authentication required' };
+  }
+
+  // Query with authenticated client — RLS ensures only owned documents are returned
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: document, error } = await (supabase as any)
+  const { data: document, error } = await (authClient as any)
     .from('documents')
     .select('processing_status')
     .eq('id', documentId)

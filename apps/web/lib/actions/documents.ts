@@ -91,6 +91,24 @@ export async function createDocument(
     };
   }
 
+  // Validate file_path matches the expected pattern for this user/profile
+  // Prevents path traversal attacks (e.g., referencing another user's files)
+  const filePath = result.data.filePath;
+  if (!filePath.startsWith(`${authUser.id}/${result.data.profileId}/`)) {
+    return {
+      success: false,
+      error: { _form: ['Invalid file path'] },
+    };
+  }
+
+  // Reject path traversal sequences
+  if (filePath.includes('..') || filePath.includes('//')) {
+    return {
+      success: false,
+      error: { _form: ['Invalid file path'] },
+    };
+  }
+
   // Check if AI is available before creating document
   const aiAvailable = isAIAvailable();
   const processingStatus = aiAvailable ? 'pending' : 'completed';
@@ -306,6 +324,78 @@ export async function bulkDeleteDocuments(documentIds: string[]): Promise<Action
   await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/documents');
   return { success: true, data: { deleted: documentIds.length } };
+}
+
+/**
+ * Get the impact of deleting a document.
+ * Returns information about lab results and case studies that reference this document.
+ */
+export interface DocumentDeletionImpact {
+  labResultsCount: number;
+  caseStudiesAffected: Array<{
+    id: string;
+    title: string;
+    willBeEmpty: boolean;
+    hasActiveShares: boolean;
+  }>;
+}
+
+export async function getDocumentDeletionImpact(
+  documentId: string
+): Promise<DocumentDeletionImpact> {
+  const supabase = await createServerClient();
+
+  // Count lab results associated with this document
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { count: labResultsCount } = await (supabase as any)
+    .from('lab_results')
+    .select('id', { count: 'exact', head: true })
+    .eq('document_id', documentId);
+
+  // Check if document is part of any case studies
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: items } = await (supabase as any)
+    .from('case_study_items')
+    .select('case_study_id, case_studies(id, title)')
+    .eq('document_id', documentId);
+
+  // Extract unique case studies and check their status
+  const caseStudiesAffected: DocumentDeletionImpact['caseStudiesAffected'] = [];
+  const processedIds = new Set<string>();
+
+  for (const item of items ?? []) {
+    const cs = item.case_studies;
+    if (cs && !processedIds.has(cs.id)) {
+      processedIds.add(cs.id);
+
+      // Check if this will be the only item (case study will be empty)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { count: itemCount } = await (supabase as any)
+        .from('case_study_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('case_study_id', cs.id);
+
+      // Check if case study has active shares
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { count: shareCount } = await (supabase as any)
+        .from('shares')
+        .select('id', { count: 'exact', head: true })
+        .eq('case_study_id', cs.id)
+        .eq('status', 'active');
+
+      caseStudiesAffected.push({
+        id: cs.id,
+        title: cs.title,
+        willBeEmpty: itemCount === 1,
+        hasActiveShares: (shareCount ?? 0) > 0,
+      });
+    }
+  }
+
+  return {
+    labResultsCount: labResultsCount ?? 0,
+    caseStudiesAffected,
+  };
 }
 
 /**

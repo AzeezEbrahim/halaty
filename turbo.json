@@ -1,11 +1,25 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "globalEnv": [
+    "NODE_ENV",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "GLM_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENAI_BASE_URL",
+    "GLM_MODEL",
+    "OPENAI_MODEL",
+    "AI_CREDITS_PER_OCR"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+    },
+    "@workspace/viewer#build": {
+      "inputs": ["config/**", "build.sh"],
+      "outputs": ["../web/public/ohif/**"]
     },
     "lint": {
       "dependsOn": ["^lint"]

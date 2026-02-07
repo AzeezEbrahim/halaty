@@ -1,8 +1,5 @@
 import { parseDicom } from 'dicom-parser';
 
-// Debug: Log that the module was loaded
-console.log('[dicom-parser] Module loaded, parseDicom:', typeof parseDicom);
-
 /**
  * Parsed DICOM metadata from a file
  */
@@ -19,6 +16,7 @@ export interface DicomMetadata {
 
   // Instance level
   sopInstanceUid: string | null;
+  sopClassUid: string | null;
   instanceNumber: number | null;
 
   // Technical
@@ -78,6 +76,7 @@ const DICOM_TAGS = {
   SERIES_DESCRIPTION: 'x0008103e',
 
   // Instance level
+  SOP_CLASS_UID: 'x00080016',
   SOP_INSTANCE_UID: 'x00080018',
   INSTANCE_NUMBER: 'x00200013',
 
@@ -100,22 +99,14 @@ const DICOM_TAGS = {
  */
 export async function parseDicomFile(file: File): Promise<DicomMetadata | null> {
   try {
-    console.log('[parseDicomFile] Parsing file:', file.name, 'size:', file.size);
-
     // Verify parseDicom is available
     if (typeof parseDicom !== 'function') {
-      console.error('[parseDicomFile] parseDicom is not a function!', typeof parseDicom);
       return null;
     }
 
     const arrayBuffer = await file.arrayBuffer();
-    console.log('[parseDicomFile] Got arrayBuffer, size:', arrayBuffer.byteLength);
-
     const byteArray = new Uint8Array(arrayBuffer);
-    console.log('[parseDicomFile] Created Uint8Array, calling parseDicom...');
-
     const dataSet = parseDicom(byteArray);
-    console.log('[parseDicomFile] Parsed successfully, dataSet:', dataSet ? 'valid' : 'null');
 
     const getString = (tag: string): string | null => {
       try {
@@ -126,10 +117,23 @@ export async function parseDicomFile(file: File): Promise<DicomMetadata | null> 
       }
     };
 
-    const getInt = (tag: string): number | null => {
+    // For VR US (Unsigned Short) — binary 16-bit integer (Rows, Columns, etc.)
+    const getUS = (tag: string): number | null => {
       try {
-        const value = dataSet.uint16(tag) ?? dataSet.int16(tag);
+        const value = dataSet.uint16(tag);
         return value ?? null;
+      } catch {
+        return null;
+      }
+    };
+
+    // For VR IS (Integer String) — ASCII-encoded integer (InstanceNumber, SeriesNumber, etc.)
+    const getIS = (tag: string): number | null => {
+      try {
+        const raw = dataSet.string(tag)?.trim();
+        if (!raw) return null;
+        const num = parseInt(raw, 10);
+        return isNaN(num) ? null : num;
       } catch {
         return null;
       }
@@ -141,11 +145,12 @@ export async function parseDicomFile(file: File): Promise<DicomMetadata | null> 
       studyDescription: getString(DICOM_TAGS.STUDY_DESCRIPTION),
 
       seriesInstanceUid: getString(DICOM_TAGS.SERIES_INSTANCE_UID),
-      seriesNumber: getInt(DICOM_TAGS.SERIES_NUMBER),
+      seriesNumber: getIS(DICOM_TAGS.SERIES_NUMBER),
       seriesDescription: getString(DICOM_TAGS.SERIES_DESCRIPTION),
 
       sopInstanceUid: getString(DICOM_TAGS.SOP_INSTANCE_UID),
-      instanceNumber: getInt(DICOM_TAGS.INSTANCE_NUMBER),
+      sopClassUid: getString(DICOM_TAGS.SOP_CLASS_UID),
+      instanceNumber: getIS(DICOM_TAGS.INSTANCE_NUMBER),
 
       modality: getString(DICOM_TAGS.MODALITY),
       bodyPartExamined: getString(DICOM_TAGS.BODY_PART_EXAMINED),
@@ -153,9 +158,9 @@ export async function parseDicomFile(file: File): Promise<DicomMetadata | null> 
       patientName: getString(DICOM_TAGS.PATIENT_NAME),
       patientId: getString(DICOM_TAGS.PATIENT_ID),
 
-      rows: getInt(DICOM_TAGS.ROWS),
-      columns: getInt(DICOM_TAGS.COLUMNS),
-      numberOfFrames: getInt(DICOM_TAGS.NUMBER_OF_FRAMES),
+      rows: getUS(DICOM_TAGS.ROWS),
+      columns: getUS(DICOM_TAGS.COLUMNS),
+      numberOfFrames: getIS(DICOM_TAGS.NUMBER_OF_FRAMES),
     };
   } catch (error) {
     console.error('Failed to parse DICOM file:', file.name, error);

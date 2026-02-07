@@ -41,9 +41,12 @@ import {
 } from "@workspace/ui/components/alert-dialog";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
 import { switchProfile, deleteProfile } from "@/lib/actions/profile";
-import { getAvatarUrl, getInitials } from "@/lib/utils/avatar";
+import { getAvatarUrl } from "@/lib/utils/avatar";
+import { useLocale } from "@/components/providers/locale-provider";
 
 type ProfileType = Profile | ProfileWithStats;
+
+type TranslateFunction = (key: string, params?: Record<string, string>) => string;
 
 interface ProfileTableProps {
   profiles: ProfileWithStats[];
@@ -51,30 +54,18 @@ interface ProfileTableProps {
   onEdit?: (profile: ProfileType) => void;
 }
 
-// Helper to format relationship
-function formatRelationship(relationship: string | null): string {
-  if (!relationship) return "";
-  if (relationship === "self") return "Owner";
-  const labels: Record<string, string> = {
-    spouse: "Spouse",
-    child: "Child",
-    parent: "Parent",
-    sibling: "Sibling",
-    other: "Family Member",
-  };
-  return labels[relationship] ?? relationship.charAt(0).toUpperCase() + relationship.slice(1).replace("_", " ");
-}
-
 function ProfileTableRow({
   profile,
   isActive,
   isOwner,
   onEdit,
+  t,
 }: {
   profile: ProfileWithStats;
   isActive: boolean;
   isOwner: boolean;
   onEdit?: (profile: ProfileType) => void;
+  t: TranslateFunction;
 }) {
   const [isSwitching, setIsSwitching] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -87,12 +78,12 @@ function ProfileTableRow({
     try {
       const result = await switchProfile(profile.id);
       if (result.success) {
-        toast.success(`Switched to ${profile.first_name}'s profile`);
+        toast.success(t("familyTable.toast.switched", { name: profile.first_name }));
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to switch profile");
+        toast.error(result.error?._form?.[0] ?? t("familyTable.toast.switchFailed"));
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(t("familyTable.toast.error"));
     } finally {
       setIsSwitching(false);
     }
@@ -100,7 +91,7 @@ function ProfileTableRow({
 
   const handleDeleteClick = () => {
     if (isOwner) {
-      toast.error("Cannot delete the owner profile");
+      toast.error(t("familyTable.toast.cannotDeleteOwner"));
       return;
     }
     setShowDeleteDialog(true);
@@ -111,13 +102,13 @@ function ProfileTableRow({
     try {
       const result = await deleteProfile(profile.id);
       if (result.success) {
-        toast.success("Profile deleted successfully");
+        toast.success(t("familyTable.toast.deleted"));
         setShowDeleteDialog(false);
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to delete profile");
+        toast.error(result.error?._form?.[0] ?? t("familyTable.toast.deleteFailed"));
       }
     } catch {
-      toast.error("An error occurred while deleting");
+      toast.error(t("familyTable.toast.error"));
     } finally {
       setIsDeleting(false);
     }
@@ -144,8 +135,8 @@ function ProfileTableRow({
                 {fullName}
                 {isActive && (
                   <Badge variant="default" className="text-xs">
-                    <IconCheck className="mr-1 h-3 w-3" />
-                    Active
+                    <IconCheck className="me-1 h-3 w-3" />
+                    {t("familyTable.active")}
                   </Badge>
                 )}
               </div>
@@ -156,24 +147,26 @@ function ProfileTableRow({
         {/* Relationship */}
         <TableCell>
           {isOwner ? (
-            <Badge variant="secondary" className="text-xs">Owner</Badge>
+            <Badge variant="secondary" className="text-xs">{t("familyTable.relationships.owner")}</Badge>
           ) : (
-            <span className="text-muted-foreground">{formatRelationship(profile.relationship)}</span>
+            <span className="text-muted-foreground">
+              {profile.relationship ? t(`familyTable.relationships.${profile.relationship}`) : ""}
+            </span>
           )}
         </TableCell>
 
         {/* Stats */}
         <TableCell>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1 text-muted-foreground" title="Documents">
+            <div className="flex items-center gap-1 text-muted-foreground" title={t("nav.documents")}>
               <IconFileText className="h-4 w-4" />
               <span className="text-sm">{profile.documentsCount}</span>
             </div>
-            <div className="flex items-center gap-1 text-muted-foreground" title="Imaging Studies">
+            <div className="flex items-center gap-1 text-muted-foreground" title={t("nav.imaging")}>
               <IconPhoto className="h-4 w-4" />
               <span className="text-sm">{profile.imagingStudiesCount}</span>
             </div>
-            <div className="flex items-center gap-1 text-muted-foreground" title="Medications">
+            <div className="flex items-center gap-1 text-muted-foreground" title={t("nav.medications")}>
               <IconPill className="h-4 w-4" />
               <span className="text-sm">{profile.medicationsCount}</span>
             </div>
@@ -181,7 +174,7 @@ function ProfileTableRow({
         </TableCell>
 
         {/* Actions */}
-        <TableCell className="text-right">
+        <TableCell className="text-end">
           <div className="flex items-center justify-end gap-2">
             {!isActive && (
               <Button
@@ -190,21 +183,21 @@ function ProfileTableRow({
                 onClick={handleSwitch}
                 disabled={isSwitching}
               >
-                <IconSwitchHorizontal className="mr-1 h-4 w-4" />
-                Switch
+                <IconSwitchHorizontal className="me-1 h-4 w-4" />
+                {t("familyTable.switch")}
               </Button>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8">
                   <IconDotsVertical className="h-4 w-4" />
-                  <span className="sr-only">Open menu</span>
+                  <span className="sr-only">{t("familyTable.openMenu")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => onEdit?.(profile)}>
-                  <IconPencil className="mr-2 h-4 w-4" />
-                  Edit
+                  <IconPencil className="me-2 h-4 w-4" />
+                  {t("cardActions.edit")}
                 </DropdownMenuItem>
                 {!isOwner && (
                   <>
@@ -214,8 +207,8 @@ function ProfileTableRow({
                       disabled={isDeleting}
                       className="text-destructive focus:text-destructive"
                     >
-                      <IconTrash className="mr-2 h-4 w-4" />
-                      Delete
+                      <IconTrash className="me-2 h-4 w-4" />
+                      {t("cardActions.delete")}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -229,21 +222,19 @@ function ProfileTableRow({
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Profile</AlertDialogTitle>
+            <AlertDialogTitle>{t("familyTable.deleteProfile.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete {profile.first_name}&apos;s profile? This will
-              delete all associated records including documents, imaging studies, and
-              medications. This action cannot be undone.
+              {t("familyTable.deleteProfile.description", { name: profile.first_name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>{t("familyTable.deleteProfile.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
               disabled={isDeleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? "Deleting..." : "Delete Profile"}
+              {isDeleting ? t("familyTable.deleteProfile.deleting") : t("familyTable.deleteProfile.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -257,15 +248,17 @@ export function ProfileTable({
   activeProfileId,
   onEdit,
 }: ProfileTableProps) {
+  const { t } = useLocale();
+
   return (
     <div className="rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Relationship</TableHead>
-            <TableHead>Records</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead>{t("familyTable.columns.name")}</TableHead>
+            <TableHead>{t("familyTable.columns.relationship")}</TableHead>
+            <TableHead>{t("familyTable.columns.records")}</TableHead>
+            <TableHead className="text-end">{t("familyTable.columns.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -276,6 +269,7 @@ export function ProfileTable({
               isActive={profile.id === activeProfileId}
               isOwner={profile.profile_type === "owner"}
               onEdit={onEdit}
+              t={t}
             />
           ))}
         </TableBody>

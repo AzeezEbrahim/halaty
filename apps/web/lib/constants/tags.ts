@@ -1,9 +1,3 @@
-/**
- * Default Tags
- *
- * Common tags for medical documents that users can quickly select.
- */
-
 export const DEFAULT_DOCUMENT_TAGS = [
   "blood work",
   "lab results",

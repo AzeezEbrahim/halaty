@@ -14,18 +14,15 @@ import {
 } from "@workspace/ui/components/select";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
+import { MEDICATION_STATUS_OPTIONS } from "@/lib/constants/medications";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface MedicationFiltersProps {
   className?: string;
 }
 
-const STATUS_OPTIONS = [
-  { value: "all", label: "All Status" },
-  { value: "active", label: "Active Only" },
-  { value: "inactive", label: "Inactive Only" },
-] as const;
-
 export function MedicationFilters({ className }: MedicationFiltersProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -71,26 +68,39 @@ export function MedicationFilters({ className }: MedicationFiltersProps) {
 
   const hasActiveFilters = currentStatus !== "all" || currentSearch !== "";
 
+  // Translate status options
+  const statusOptions = React.useMemo(() => {
+    return MEDICATION_STATUS_OPTIONS.map((option) => ({
+      value: option.value,
+      label:
+        option.value === "all"
+          ? t("filters.allStatus")
+          : option.value === "active"
+            ? t("filters.activeOnly")
+            : t("filters.inactiveOnly"),
+    }));
+  }, [t]);
+
   return (
     <div className={cn("flex flex-col sm:flex-row gap-4", className)}>
       {/* Search Input */}
       <div className="relative flex-1 max-w-sm">
-        <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Search medications..."
+          placeholder={t("filters.searchMedications")}
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
-          className="pl-9 pr-9"
+          className="ps-9 pe-9"
         />
         {searchValue && (
           <button
             type="button"
             onClick={() => setSearchValue("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           >
             <IconX className="h-4 w-4" />
-            <span className="sr-only">Clear search</span>
+            <span className="sr-only">{t("filters.clearSearch")}</span>
           </button>
         )}
       </div>
@@ -98,11 +108,11 @@ export function MedicationFilters({ className }: MedicationFiltersProps) {
       {/* Status Filter */}
       <Select value={currentStatus} onValueChange={handleStatusChange}>
         <SelectTrigger className="w-[160px]">
-          <IconFilter className="mr-2 h-4 w-4" />
-          <SelectValue placeholder="Status" />
+          <IconFilter className="me-2 h-4 w-4" />
+          <SelectValue placeholder={t("filters.status")} />
         </SelectTrigger>
         <SelectContent>
-          {STATUS_OPTIONS.map((option) => (
+          {statusOptions.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>
@@ -113,9 +123,9 @@ export function MedicationFilters({ className }: MedicationFiltersProps) {
       {/* Clear Filters */}
       {hasActiveFilters && (
         <Button variant="ghost" size="sm" onClick={handleClearFilters}>
-          <IconX className="mr-2 h-4 w-4" />
-          Clear filters
-          <Badge variant="secondary" className="ml-2">
+          <IconX className="me-2 h-4 w-4" />
+          {t("filters.clearFilters")}
+          <Badge variant="secondary" className="ms-2">
             {(currentStatus !== "all" ? 1 : 0) + (currentSearch ? 1 : 0)}
           </Badge>
         </Button>

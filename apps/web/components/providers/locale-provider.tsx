@@ -1,0 +1,128 @@
+"use client";
+
+import * as React from "react";
+import { DirectionProvider } from "@workspace/ui/components/direction";
+import {
+  Locale,
+  defaultLocale,
+  getLocaleDirection,
+  isRtlLocale,
+} from "@/lib/i18n/config";
+
+// Import translation files
+import enMessages from "@/messages/en.json";
+import arMessages from "@/messages/ar.json";
+import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
+
+type Messages = typeof enMessages;
+
+const messages: Record<Locale, Messages> = {
+  en: enMessages,
+  ar: arMessages,
+};
+
+interface LocaleContextType {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  direction: "ltr" | "rtl";
+  isRtl: boolean;
+  t: (key: string) => string;
+}
+
+const LocaleContext = React.createContext<LocaleContextType | undefined>(
+  undefined
+);
+
+export function useLocale() {
+  const context = React.useContext(LocaleContext);
+  if (!context) {
+    throw new Error("useLocale must be used within a LocaleProvider");
+  }
+  return context;
+}
+
+// Storage key for locale preference
+const LOCALE_STORAGE_KEY = STORAGE_KEYS.LOCALE;
+
+interface LocaleProviderProps {
+  children: React.ReactNode;
+  initialLocale?: Locale;
+}
+
+export function LocaleProvider({
+  children,
+  initialLocale,
+}: LocaleProviderProps) {
+  const [locale, setLocaleState] = React.useState<Locale>(
+    initialLocale ?? defaultLocale
+  );
+
+  // Load locale from localStorage on mount and sync to cookie
+  React.useEffect(() => {
+    if (typeof window !== "undefined" && !initialLocale) {
+      const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (stored === "en" || stored === "ar") {
+        setLocaleState(stored);
+        // Sync to cookie for server-side access
+        document.cookie = `${LOCALE_STORAGE_KEY}=${stored};path=/;max-age=31536000;SameSite=Lax`;
+      }
+    }
+  }, [initialLocale]);
+
+  // Update document attributes when locale changes
+  React.useEffect(() => {
+    const dir = getLocaleDirection(locale);
+    document.documentElement.lang = locale;
+    document.documentElement.dir = dir;
+    // Note: Tailwind's rtl: variants use [dir="rtl"] selector, no class needed
+  }, [locale]);
+
+  const setLocale = React.useCallback((newLocale: Locale) => {
+    setLocaleState(newLocale);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
+      // Also set cookie for server-side access (expires in 1 year)
+      document.cookie = `${LOCALE_STORAGE_KEY}=${newLocale};path=/;max-age=31536000;SameSite=Lax`;
+    }
+  }, []);
+
+  // Translation function
+  const t = React.useCallback(
+    (key: string): string => {
+      const keys = key.split(".");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let value: any = messages[locale];
+
+      for (const k of keys) {
+        if (value && typeof value === "object" && k in value) {
+          value = value[k];
+        } else {
+          // Key not found, return the key itself
+          return key;
+        }
+      }
+
+      return typeof value === "string" ? value : key;
+    },
+    [locale]
+  );
+
+  const value = React.useMemo(
+    () => ({
+      locale,
+      setLocale,
+      direction: getLocaleDirection(locale),
+      isRtl: isRtlLocale(locale),
+      t,
+    }),
+    [locale, setLocale, t]
+  );
+
+  return (
+    <LocaleContext.Provider value={value}>
+      <DirectionProvider dir={getLocaleDirection(locale)}>
+        {children}
+      </DirectionProvider>
+    </LocaleContext.Provider>
+  );
+}

@@ -1,16 +1,11 @@
-/**
- * AI OCR Module
- *
- * Two-stage pipeline:
- * 1. Tesseract.js (free OCR) - Extract text from images
- * 2. GLM-4.7 (reasoning model) - Analyze and structure the extracted text
- */
-
 import { getAIConfig, type AIConfig } from "./config";
-import Tesseract from "tesseract.js";
 
 // Timeout constants
-const API_TIMEOUT_MS = 120000; // 120 seconds for LLM analysis
+const OCR_TIMEOUT_MS = 180000; // 180 seconds for OCR (handles large PDFs up to 100 pages)
+const LLM_TIMEOUT_MS = 120000; // 120 seconds for LLM analysis
+
+// GLM-OCR API endpoint
+const GLM_OCR_API_URL = "https://api.z.ai/api/paas/v4/layout_parsing";
 
 export interface Biomarker {
   name: string;
@@ -36,7 +31,7 @@ export interface OCRResult {
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
-  timeoutMs: number = API_TIMEOUT_MS
+  timeoutMs: number
 ): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -57,138 +52,107 @@ async function fetchWithTimeout(
   }
 }
 
+interface GLMOCRResponse {
+  id: string;
+  created: number;
+  model: string;
+  md_results?: string;
+  layout_details?: Array<Array<{
+    index: number;
+    label: "image" | "text" | "formula" | "table";
+    bbox_2d: [number, number, number, number];
+    content: string;
+    height: number;
+    width: number;
+  }>>;
+  data_info?: {
+    num_pages: number;
+    pages: Array<{ width: number; height: number }>;
+  };
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  };
+  request_id?: string;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
 interface LLMResponse {
   choices: Array<{
     finish_reason?: string;
     message: {
       content: string;
-      reasoning_content?: string; // GLM-4.7 uses this for reasoning models
+      reasoning_content?: string;
     };
   }>;
 }
 
 /**
- * Stage 1: Extract text from image using Tesseract.js OCR
- * Free, runs locally, supports multiple languages
+ * Stage 1: Extract text from image/PDF using GLM-OCR
+ * SOTA OCR model with 0.9B parameters, supports up to 100 pages
  */
-async function extractTextWithOCR(imageBase64: string, mimeType: string): Promise<string> {
-  console.log("[OCR] Stage 1: Tesseract OCR starting");
-  console.log("[OCR] Image size:", Math.round(imageBase64.length / 1024), "KB");
+async function extractTextWithGLMOCR(
+  config: AIConfig,
+  fileBase64: string,
+  mimeType: string
+): Promise<string> {
+  // GLM-OCR accepts base64 with data URL prefix
+  const fileInput = `data:${mimeType};base64,${fileBase64}`;
 
-  const imageDataUrl = `data:${mimeType};base64,${imageBase64}`;
-
-  try {
-    // Use English + Arabic for medical documents
-    const result = await Tesseract.recognize(imageDataUrl, "eng+ara", {
-      logger: (m) => {
-        if (m.status === "recognizing text") {
-          console.log(`[OCR] Progress: ${Math.round((m.progress || 0) * 100)}%`);
-        }
+  const response = await fetchWithTimeout(
+    GLM_OCR_API_URL,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKey}`,
       },
-    });
+      body: JSON.stringify({
+        model: "glm-ocr",
+        file: fileInput,
+      }),
+    },
+    OCR_TIMEOUT_MS
+  );
 
-    console.log("[OCR] Stage 1 complete. Confidence:", result.data.confidence);
-    console.log("[OCR] Extracted text length:", result.data.text.length);
-    return result.data.text;
-  } catch (error) {
-    console.error("[OCR] Tesseract error:", error);
-    throw new Error(`OCR failed: ${error instanceof Error ? error.message : "Unknown error"}`);
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`GLM-OCR API error: ${response.status} - ${errorText}`);
   }
-}
 
-/**
- * Extract text from a PDF using pdf-parse v2
- */
-async function extractTextFromPDF(pdfBase64: string): Promise<string> {
-  console.log("[OCR] Starting PDF text extraction...");
-  console.log("[OCR] PDF size:", Math.round(pdfBase64.length / 1024), "KB");
+  const data = (await response.json()) as GLMOCRResponse;
 
-  try {
-    // Dynamic import pdf-parse v2
-    const { PDFParse } = await import("pdf-parse");
-    const buffer = Buffer.from(pdfBase64, "base64");
-    // Convert Buffer to Uint8Array for pdf-parse v2
-    const uint8Array = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-    const parser = new PDFParse({ data: uint8Array });
-    const textResult = await parser.getText();
-
-    console.log("[OCR] PDF extraction complete. Pages:", textResult.pages.length);
-    return textResult.pages.map(p => p.text).join("\n\n");
-  } catch (error) {
-    console.error("[OCR] PDF extraction error:", error);
-    throw new Error(`PDF extraction failed: ${error instanceof Error ? error.message : "Unknown error"}`);
+  if (data.error) {
+    throw new Error(`GLM-OCR error: ${data.error.code} - ${data.error.message}`);
   }
+
+  // Extract text from markdown results (primary output)
+  let extractedText = data.md_results || "";
+
+  // If md_results is empty, try to extract from layout_details
+  if (!extractedText && data.layout_details) {
+    const textParts: string[] = [];
+    for (const page of data.layout_details) {
+      for (const element of page) {
+        if (element.content) {
+          textParts.push(element.content);
+        }
+      }
+    }
+    extractedText = textParts.join("\n\n");
+  }
+
+  return extractedText;
 }
 
 interface AnalysisResult {
   summary: string;
   biomarkers: Biomarker[];
   documentType: string;
-}
-
-/**
- * Parse biomarkers from AI response
- */
-function parseBiomarkers(response: string): Biomarker[] {
-  try {
-    // Try multiple patterns to find JSON
-    const patterns = [
-      /```json\s*([\s\S]*?)\s*```/,           // Standard markdown code block
-      /```\s*([\s\S]*?)\s*```/,               // Code block without language
-      /\{[\s\S]*"biomarkers"\s*:\s*\[[\s\S]*\]\s*\}/, // Raw JSON object
-    ];
-
-    let jsonStr: string | null = null;
-
-    for (const pattern of patterns) {
-      const match = response.match(pattern);
-      if (match) {
-        jsonStr = match[1] || match[0];
-        break;
-      }
-    }
-
-    if (!jsonStr) {
-      console.log("[OCR] No JSON block found in response");
-      return [];
-    }
-
-    // Clean up the JSON string
-    jsonStr = jsonStr.trim();
-
-    // Try to parse
-    const parsed = JSON.parse(jsonStr);
-    console.log("[OCR] Successfully parsed JSON:", JSON.stringify(parsed).substring(0, 200));
-
-    if (!parsed.biomarkers || !Array.isArray(parsed.biomarkers)) {
-      console.log("[OCR] No biomarkers array in parsed JSON");
-      return [];
-    }
-
-    const biomarkers = parsed.biomarkers.map((b: Record<string, unknown>) => ({
-      name: String(b.name || ""),
-      value: Number(b.value) || 0,
-      unit: String(b.unit || ""),
-      referenceMin: b.referenceMin !== null && b.referenceMin !== undefined ? Number(b.referenceMin) : undefined,
-      referenceMax: b.referenceMax !== null && b.referenceMax !== undefined ? Number(b.referenceMax) : undefined,
-      status: (b.status === "normal" || b.status === "high" || b.status === "low") ? b.status : "unknown",
-    }));
-
-    console.log("[OCR] Parsed", biomarkers.length, "biomarkers");
-    return biomarkers;
-  } catch (error) {
-    console.error("[OCR] Failed to parse biomarkers:", error);
-    console.log("[OCR] Response excerpt:", response.substring(0, 500));
-    return [];
-  }
-}
-
-/**
- * Parse document type from AI response
- */
-function parseDocumentType(response: string): string {
-  const match = response.match(/## Document Type\s*\n+([^\n#]+)/);
-  return match?.[1]?.trim() ?? "Unknown";
 }
 
 /**
@@ -202,7 +166,6 @@ function parseUnifiedResponse(response: string): AnalysisResult {
       try {
         const parsed = JSON.parse(trimmed);
         if (parsed.biomarkers && Array.isArray(parsed.biomarkers)) {
-          console.log("[OCR] Successfully parsed raw JSON response");
           return {
             summary: String(parsed.summary || ""),
             documentType: String(parsed.documentType || "Unknown"),
@@ -241,7 +204,6 @@ function parseUnifiedResponse(response: string): AnalysisResult {
     if (jsonStr) {
       jsonStr = jsonStr.trim();
       const parsed = JSON.parse(jsonStr);
-      console.log("[OCR] Successfully parsed unified JSON");
 
       return {
         summary: String(parsed.summary || ""),
@@ -256,31 +218,16 @@ function parseUnifiedResponse(response: string): AnalysisResult {
         })),
       };
     }
-  } catch (error) {
-    console.log("[OCR] Failed to parse unified JSON, trying section parsing:", error);
+  } catch {
+    // Failed to parse JSON, fallback to empty result
   }
 
-  // Fallback to section-based parsing
+  // Fallback to empty result
   return {
-    summary: parseSummary(response),
-    biomarkers: parseBiomarkers(response),
-    documentType: parseDocumentType(response),
+    summary: response.substring(0, 500),
+    biomarkers: [],
+    documentType: "Unknown",
   };
-}
-
-/**
- * Parse summary from AI response (fallback)
- */
-function parseSummary(response: string): string {
-  // Try to find summary section
-  const match = response.match(/## Summary\s*\n+([\s\S]*?)(?:$|##)/);
-  if (match?.[1]?.trim()) {
-    return match[1].trim();
-  }
-
-  // Fallback: return full response minus the JSON block
-  const withoutJson = response.replace(/```json[\s\S]*?```/g, "").replace(/```[\s\S]*?```/g, "");
-  return withoutJson.trim() || response.trim();
 }
 
 /**
@@ -290,11 +237,6 @@ async function analyzeWithLLM(config: AIConfig, extractedText: string): Promise<
   const apiUrl = config.baseUrl
     ? `${config.baseUrl}/chat/completions`
     : "https://open.bigmodel.cn/api/paas/v4/chat/completions";
-
-  console.log("[OCR] Stage 2: LLM Analysis starting");
-  console.log("[OCR] API URL:", apiUrl);
-  console.log("[OCR] Model:", config.model);
-  console.log("[OCR] Text length:", extractedText.length, "chars");
 
   const analysisPrompt = `Extract all numeric health measurements from this medical document as JSON.
 
@@ -318,15 +260,12 @@ ${extractedText}`;
     body: JSON.stringify({
       model: config.model,
       messages: [{ role: "user", content: analysisPrompt }],
-      max_tokens: 4000, // Increased for reasoning models
+      max_tokens: 4000,
     }),
-  });
-
-  console.log("[OCR] Stage 2 response status:", response.status);
+  }, LLM_TIMEOUT_MS);
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error("[OCR] LLM API error:", errorText);
     throw new Error(`LLM API error: ${response.status} - ${errorText}`);
   }
 
@@ -337,51 +276,28 @@ ${extractedText}`;
   let content = choice?.message?.content || "";
   const reasoningContent = choice?.message?.reasoning_content || "";
 
-  console.log("[OCR] LLM finish_reason:", choice?.finish_reason);
-  console.log("[OCR] LLM content length:", content.length);
-  console.log("[OCR] LLM reasoning_content length:", reasoningContent.length);
-
   // If content is empty but reasoning_content has data, try to extract from reasoning
   if (!content && reasoningContent) {
-    console.log("[OCR] Content empty, extracting from reasoning_content");
     content = reasoningContent;
   }
 
-  console.log("[OCR] Final content length:", content.length);
-  console.log("[OCR] Content preview:", content.substring(0, 500));
-
-  // Try to parse as unified JSON first, then fall back to section parsing
-  const result = parseUnifiedResponse(content);
-
-  console.log("[OCR] Parsed summary length:", result.summary.length);
-  console.log("[OCR] Parsed biomarkers count:", result.biomarkers.length);
-  console.log("[OCR] Parsed document type:", result.documentType);
-
-  return result;
+  return parseUnifiedResponse(content);
 }
 
 /**
  * Main OCR function - two-stage pipeline
- * Stage 1: Tesseract OCR extracts text (free, local)
+ * Stage 1: GLM-OCR extracts text (SOTA, handles images and PDFs)
  * Stage 2: GLM-4.7 analyzes the text
  */
 export async function performOCR(
-  imageBase64: string,
+  fileBase64: string,
   mimeType: string
 ): Promise<OCRResult> {
   try {
     const config = getAIConfig();
-    console.log("[OCR] Starting two-stage document processing");
-    console.log("[OCR] MIME type:", mimeType);
 
-    let extractedText: string;
-
-    // Stage 1: Extract text
-    if (mimeType === "application/pdf") {
-      extractedText = await extractTextFromPDF(imageBase64);
-    } else {
-      extractedText = await extractTextWithOCR(imageBase64, mimeType);
-    }
+    // Stage 1: Extract text with GLM-OCR
+    const extractedText = await extractTextWithGLMOCR(config, fileBase64, mimeType);
 
     if (!extractedText || extractedText.trim().length < 10) {
       return {
@@ -401,7 +317,6 @@ export async function performOCR(
       documentType: analysis.documentType,
     };
   } catch (error) {
-    console.error("[OCR] Error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Document processing failed",

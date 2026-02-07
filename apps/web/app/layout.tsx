@@ -1,9 +1,12 @@
-import { Geist, Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google"
+import { cookies } from "next/headers"
 import Script from "next/script";
 
 import "@workspace/ui/globals.css"
 import { Providers } from "@/components/providers"
 import { ToasterProvider } from "@/components/toaster-provider"
+import { LOCALE_COOKIE_NAME } from "@/lib/i18n/server"
+import type { Locale } from "@/lib/i18n/config"
 
 const fontSans = Geist({
   subsets: ["latin"],
@@ -15,13 +18,27 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export default function RootLayout({
+const fontArabic = Noto_Sans_Arabic({
+  subsets: ["arabic"],
+  variable: "--font-arabic",
+  weight: ["400", "500", "600", "700"],
+})
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Read locale from cookie to prevent RTL flicker
+  const cookieStore = await cookies()
+  const localeCookie = cookieStore.get(LOCALE_COOKIE_NAME)
+  const locale: Locale = (localeCookie?.value === "ar" || localeCookie?.value === "en")
+    ? localeCookie.value
+    : "en"
+  const dir = locale === "ar" ? "rtl" : "ltr"
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} dir={dir} suppressHydrationWarning>
       <head>
         {process.env.NODE_ENV === "development" && (
           <Script
@@ -32,10 +49,10 @@ export default function RootLayout({
         )}
       </head>
       <body
-        className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased `}
+        className={`${fontSans.variable} ${fontMono.variable} ${fontArabic.variable} font-sans antialiased rtl:font-arabic`}
         suppressHydrationWarning
       >
-        <Providers>
+        <Providers initialLocale={locale}>
           {children}
           <ToasterProvider />
         </Providers>

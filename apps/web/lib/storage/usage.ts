@@ -1,4 +1,3 @@
-import type { Database } from "@workspace/supabase/types";
 
 type SupabaseClient = Awaited<
   ReturnType<typeof import("@workspace/supabase/server").createServerClient>

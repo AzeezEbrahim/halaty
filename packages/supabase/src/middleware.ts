@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
+import { isAuthApiError } from '@supabase/supabase-js';
 import type { Database } from './types/database.js';
 
 // Type for cookie options - compatible with Next.js
@@ -90,7 +91,23 @@ export async function updateSession(request: NextRequestLike) {
 
   // Refresh the session if it exists
   // This is important for Server Components to read fresh session data
-  await supabase.auth.getUser();
+  try {
+    await supabase.auth.getUser();
+  } catch (error) {
+    // Handle refresh_token_already_used errors gracefully
+    // This can happen when multiple concurrent requests try to refresh the same token
+    // Use isAuthApiError helper as recommended by Supabase
+    const isTokenRaceCondition = isAuthApiError(error) &&
+      error.code === 'refresh_token_already_used';
+
+    if (isTokenRaceCondition) {
+      // Silent - this is a normal race condition
+      // The client will have the correct token from the request that succeeded
+    } else {
+      // Log unexpected errors but don't crash
+      console.error('Auth session refresh error:', error);
+    }
+  }
 
   return supabaseResponse;
 }
@@ -168,12 +185,38 @@ export function createAuthMiddleware(options: {
       },
     });
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // Try to get user
+    let user = null;
+    let hitRaceCondition = false;
+
+    try {
+      const { data } = await supabase.auth.getUser();
+      user = data.user;
+    } catch (error) {
+      // Handle refresh_token_already_used errors gracefully
+      // Use isAuthApiError helper as recommended by Supabase
+      const isTokenRaceCondition = isAuthApiError(error) &&
+        error.code === 'refresh_token_already_used';
+
+      if (isTokenRaceCondition) {
+        // Token was refreshed by another concurrent request
+        // Don't redirect - defer to client which has the correct token
+        // See: https://supabase.com/docs/guides/auth/server-side/advanced-guide
+        hitRaceCondition = true;
+      } else {
+        // Log unexpected errors but don't crash
+        console.error('Auth getUser error in protected route:', error);
+      }
+    }
+
+    // If we hit a race condition, let the request through
+    // The client will have the correct auth state from the parallel request that succeeded
+    if (hitRaceCondition) {
+      return supabaseResponse;
+    }
 
     if (!user) {
-      // Redirect to login
+      // Redirect to login only if we're truly not authenticated
       const url = new URL(request.nextUrl);
       url.pathname = loginRoute;
       url.searchParams.set('redirectTo', pathname);

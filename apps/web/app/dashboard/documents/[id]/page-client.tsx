@@ -8,7 +8,6 @@ import {
   IconFileTypePdf,
   IconPhoto,
   IconPencil,
-  IconTrash,
   IconSparkles,
   IconAlertTriangle,
   IconCheck,
@@ -45,11 +44,10 @@ import {
   Alert,
   AlertDescription,
 } from "@workspace/ui/components/alert";
-import { ConfirmDialog } from "@/components/confirm-dialog";
-import { DocumentForm } from "@/components/documents/document-form";
-import { deleteDocument } from "@/lib/actions/documents";
+import { DocumentEditDialog } from "@/components/documents/document-form";
 import { retryDocumentProcessing } from "@/lib/actions/process-document";
 import type { Document, LabResultWithStatus } from "@/lib/queries/documents";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface DocumentDetailClientProps {
   document: Document;
@@ -67,25 +65,25 @@ const formatIcons: Record<string, React.ElementType> = {
   heif: IconPhoto,
 };
 
-function formatFileSize(bytes: number | null): string {
-  if (!bytes) return "Unknown";
+function formatFileSize(bytes: number | null, unknownText: string = "Unknown"): string {
+  if (!bytes) return unknownText;
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatDate(dateString: string | null): string {
-  if (!dateString) return "Not specified";
-  return new Date(dateString).toLocaleDateString("en-US", {
+function formatDate(dateString: string | null, locale: string = "en"): string {
+  if (!dateString) return "";
+  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 }
 
-function formatDateTime(dateString: string | null): string {
-  if (!dateString) return "Not specified";
-  return new Date(dateString).toLocaleString("en-US", {
+function formatDateTime(dateString: string | null, locale: string = "en"): string {
+  if (!dateString) return "";
+  return new Date(dateString).toLocaleString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -94,20 +92,29 @@ function formatDateTime(dateString: string | null): string {
   });
 }
 
-function getProcessingStatusConfig(status: string) {
+interface ProcessingStatusConfig {
+  label: string;
+  description: string;
+  icon: React.ElementType;
+  variant: "default" | "secondary" | "destructive" | "outline";
+  className: string;
+  iconClassName?: string;
+}
+
+function getProcessingStatusConfig(status: string, t: (key: string) => string): ProcessingStatusConfig {
   switch (status) {
     case "completed":
       return {
-        label: "Processed",
-        description: "AI analysis complete",
+        label: t("documentDetail.ai.status.processed"),
+        description: t("documentDetail.ai.status.processedDesc"),
         icon: IconCircleCheck,
         variant: "default" as const,
         className: "bg-green-600",
       };
     case "processing":
       return {
-        label: "Processing",
-        description: "AI is analyzing this document...",
+        label: t("documentDetail.ai.status.processing"),
+        description: t("documentDetail.ai.status.processingDesc"),
         icon: IconLoader2,
         variant: "secondary" as const,
         className: "",
@@ -115,16 +122,16 @@ function getProcessingStatusConfig(status: string) {
       };
     case "failed":
       return {
-        label: "Failed",
-        description: "AI processing encountered an error",
+        label: t("documentDetail.ai.status.failed"),
+        description: t("documentDetail.ai.status.failedDesc"),
         icon: IconCircleX,
         variant: "destructive" as const,
         className: "",
       };
     default:
       return {
-        label: "Pending",
-        description: "Waiting to be processed",
+        label: t("documentDetail.ai.status.pending"),
+        description: t("documentDetail.ai.status.pendingDesc"),
         icon: IconCircleDashed,
         variant: "outline" as const,
         className: "",
@@ -139,12 +146,18 @@ export function DocumentDetailClient({
   isEditMode: initialEditMode,
 }: DocumentDetailClientProps) {
   const router = useRouter();
+  const { t, locale } = useLocale();
   const { setDynamicLabel, clearDynamicLabel } = useBreadcrumb();
-  const [isEditMode, setIsEditMode] = React.useState(initialEditMode);
-  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(initialEditMode);
   const [isRetrying, setIsRetrying] = React.useState(false);
   const [aiSectionOpen, setAiSectionOpen] = React.useState(true);
-  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
+
+  // Sync edit mode with URL parameter
+  React.useEffect(() => {
+    if (initialEditMode) {
+      setIsEditDialogOpen(true);
+    }
+  }, [initialEditMode]);
 
   // Set breadcrumb label for document ID (title + extension)
   React.useEffect(() => {
@@ -157,114 +170,54 @@ export function DocumentDetailClient({
   const FormatIcon = formatIcons[document.file_format] ?? IconFile;
   const hasAiData = document.ai_summary || document.extracted_text || labResults.length > 0;
   const abnormalCount = labResults.filter(r => r.status === "high" || r.status === "low").length;
-  const statusConfig = getProcessingStatusConfig(document.processing_status);
+  const statusConfig = getProcessingStatusConfig(document.processing_status, t);
   const StatusIcon = statusConfig.icon;
-
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      const result = await deleteDocument(document.id);
-      if (result.success) {
-        toast.success("Document deleted successfully");
-        router.push("/dashboard/documents");
-      } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to delete document");
-      }
-    } catch {
-      toast.error("An error occurred while deleting the document");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const handleEditSuccess = () => {
-    setIsEditMode(false);
-    router.refresh();
-  };
 
   const handleRetryProcessing = async () => {
     setIsRetrying(true);
     try {
       const result = await retryDocumentProcessing(document.id);
       if (result.success) {
-        toast.success("AI processing started", {
-          description: "You'll be notified when analysis is complete.",
+        toast.success(t("documentDetail.ai.processingStarted"), {
+          description: t("documentDetail.ai.processingStartedDesc"),
         });
         router.refresh();
       } else {
-        toast.error("Failed to retry processing", {
+        toast.error(t("documentDetail.ai.processingFailed"), {
           description: result.error,
         });
       }
     } catch {
-      toast.error("An error occurred while retrying");
+      toast.error(t("errors.generic"));
     } finally {
       setIsRetrying(false);
     }
   };
 
-  if (isEditMode) {
-    return (
-      <DocumentForm
-        document={document}
-        onSuccess={handleEditSuccess}
-        onCancel={() => setIsEditMode(false)}
-      />
-    );
-  }
-
   return (
     <div className="space-y-4">
-      {/* Actions Section */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Actions</CardTitle>
-        </CardHeader>
-        <CardContent className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1"
-            onClick={() => setIsEditMode(true)}
-          >
-            <IconPencil className="mr-2 h-4 w-4" />
-            Edit
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 text-destructive hover:text-destructive hover:bg-destructive/10"
-            onClick={() => setShowDeleteConfirm(true)}
-            disabled={isDeleting}
-          >
-            <IconTrash className="mr-2 h-4 w-4" />
-            {isDeleting ? "Deleting..." : "Delete"}
-          </Button>
-
-          <ConfirmDialog
-            open={showDeleteConfirm}
-            onOpenChange={setShowDeleteConfirm}
-            title="Delete Document"
-            description="Are you sure you want to delete this document? This action cannot be undone."
-            confirmLabel="Delete"
-            variant="destructive"
-            onConfirm={handleDelete}
-            isLoading={isDeleting}
-          />
-        </CardContent>
-      </Card>
+      {/* Edit Button */}
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full"
+        onClick={() => setIsEditDialogOpen(true)}
+      >
+        <IconPencil className="me-2 h-4 w-4" />
+        {t("common.edit")}
+      </Button>
 
       {/* Document Details Section - Asset Metadata Style */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Details</CardTitle>
+          <CardTitle className="text-base">{t("documentDetail.details")}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {/* Metadata List */}
           <div className="divide-y divide-border">
             {/* File Info Row */}
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">File</span>
+              <span className="text-sm text-muted-foreground">{t("documentDetail.file")}</span>
               <div className="flex items-center gap-2 text-sm">
                 <FormatIcon className="h-4 w-4 text-muted-foreground" />
                 <span className="font-medium">{document.file_name}</span>
@@ -276,15 +229,15 @@ export function DocumentDetailClient({
 
             {/* Size Row */}
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">Size</span>
-              <span className="text-sm">{formatFileSize(document.file_size_bytes)}</span>
+              <span className="text-sm text-muted-foreground">{t("documentDetail.size")}</span>
+              <span className="text-sm">{formatFileSize(document.file_size_bytes, t("documentDetail.unknown"))}</span>
             </div>
 
             {/* Document Date Row */}
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">Document Date</span>
+              <span className="text-sm text-muted-foreground">{t("documentDetail.documentDate")}</span>
               <span className="text-sm">
-                {document.document_date ? formatDate(document.document_date) : (
+                {document.document_date ? formatDate(document.document_date, locale) : (
                   <span className="text-muted-foreground/60">—</span>
                 )}
               </span>
@@ -292,7 +245,7 @@ export function DocumentDetailClient({
 
             {/* Facility Row */}
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">Facility</span>
+              <span className="text-sm text-muted-foreground">{t("documentDetail.facility")}</span>
               <span className="text-sm">
                 {document.hospital_name || <span className="text-muted-foreground/60">—</span>}
               </span>
@@ -300,7 +253,7 @@ export function DocumentDetailClient({
 
             {/* Doctor Row */}
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">Doctor</span>
+              <span className="text-sm text-muted-foreground">{t("documentDetail.doctor")}</span>
               <span className="text-sm">
                 {document.doctor_name || <span className="text-muted-foreground/60">—</span>}
               </span>
@@ -308,7 +261,7 @@ export function DocumentDetailClient({
 
             {/* Tags Row */}
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">Tags</span>
+              <span className="text-sm text-muted-foreground">{t("documentDetail.tags")}</span>
               <div className="flex items-center gap-1.5">
                 {document.tags && document.tags.length > 0 ? (
                   document.tags.map((tag) => (
@@ -325,21 +278,21 @@ export function DocumentDetailClient({
             {/* Notes Row - only if present */}
             {document.notes && (
               <div className="px-4 py-3">
-                <span className="text-sm text-muted-foreground block mb-1.5">Notes</span>
+                <span className="text-sm text-muted-foreground block mb-1.5">{t("documentDetail.notes")}</span>
                 <p className="text-sm whitespace-pre-wrap leading-relaxed">{document.notes}</p>
               </div>
             )}
 
             {/* Timestamps Row */}
             <div className="flex items-center justify-between px-4 py-3 bg-muted/30">
-              <span className="text-sm text-muted-foreground">Uploaded</span>
-              <span className="text-sm text-muted-foreground">{formatDateTime(document.created_at)}</span>
+              <span className="text-sm text-muted-foreground">{t("documentDetail.uploaded")}</span>
+              <span className="text-sm text-muted-foreground">{formatDateTime(document.created_at, locale)}</span>
             </div>
 
             {document.updated_at !== document.created_at && (
               <div className="flex items-center justify-between px-4 py-3 bg-muted/30">
-                <span className="text-sm text-muted-foreground">Modified</span>
-                <span className="text-sm text-muted-foreground">{formatDateTime(document.updated_at)}</span>
+                <span className="text-sm text-muted-foreground">{t("documentDetail.modified")}</span>
+                <span className="text-sm text-muted-foreground">{formatDateTime(document.updated_at, locale)}</span>
               </div>
             )}
           </div>
@@ -354,18 +307,18 @@ export function DocumentDetailClient({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <IconSparkles className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base">AI Analysis</CardTitle>
+                  <CardTitle className="text-base">{t("documentDetail.ai.title")}</CardTitle>
                   {abnormalCount > 0 && (
                     <Badge variant="destructive" className="text-xs">
-                      {abnormalCount} abnormal
+                      {abnormalCount} {t("documentDetail.ai.abnormal")}
                     </Badge>
                   )}
                 </div>
                 <Badge variant="outline" className="text-xs">
-                  {aiSectionOpen ? "Hide" : "Show"}
+                  {aiSectionOpen ? t("documentDetail.ai.hide") : t("documentDetail.ai.show")}
                 </Badge>
               </div>
-              <CardDescription>AI-extracted insights and values</CardDescription>
+              <CardDescription>{t("documentDetail.ai.description")}</CardDescription>
             </CardHeader>
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -377,7 +330,7 @@ export function DocumentDetailClient({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium">Processing Status</p>
+                    <p className="text-sm font-medium">{t("documentDetail.ai.processingStatus")}</p>
                     <Badge variant={statusConfig.variant} className={statusConfig.className}>
                       {statusConfig.label}
                     </Badge>
@@ -386,7 +339,7 @@ export function DocumentDetailClient({
                     {statusConfig.description}
                   </p>
                 </div>
-                {(document.processing_status === "failed" || document.processing_status === "pending") && (
+                {document.processing_status !== "processing" && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -395,13 +348,17 @@ export function DocumentDetailClient({
                   >
                     {isRetrying ? (
                       <>
-                        <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Processing...
+                        <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+                        {t("documentDetail.ai.processingBtn")}
                       </>
                     ) : (
                       <>
-                        <IconSparkles className="mr-2 h-4 w-4" />
-                        {document.processing_status === "failed" ? "Retry" : "Process"}
+                        <IconSparkles className="me-2 h-4 w-4" />
+                        {document.processing_status === "completed"
+                          ? t("documentDetail.ai.reanalyze")
+                          : document.processing_status === "failed"
+                            ? t("documentDetail.ai.retry")
+                            : t("documentDetail.ai.process")}
                       </>
                     )}
                   </Button>
@@ -411,11 +368,11 @@ export function DocumentDetailClient({
               {!hasAiData ? (
                 <div className="text-center py-6 text-muted-foreground">
                   <IconSparkles className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No AI insights available yet</p>
+                  <p className="text-sm">{t("documentDetail.ai.noInsights")}</p>
                   <p className="text-xs">
                     {document.processing_status === "processing"
-                      ? "Document is being processed..."
-                      : "Click Process above to enable AI analysis"}
+                      ? t("documentDetail.ai.beingProcessed")
+                      : t("documentDetail.ai.clickProcess")}
                   </p>
                 </div>
               ) : (
@@ -425,7 +382,7 @@ export function DocumentDetailClient({
                     <div>
                       <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
                         <IconSparkles className="h-4 w-4" />
-                        Summary
+                        {t("documentDetail.ai.summary")}
                       </h4>
                       <div className="p-3 rounded-lg bg-muted/50 text-sm">
                         <p className="whitespace-pre-wrap">{document.ai_summary}</p>
@@ -436,15 +393,15 @@ export function DocumentDetailClient({
                   {/* Lab Results Table */}
                   {labResults.length > 0 && (
                     <div>
-                      <h4 className="text-sm font-medium mb-2">Lab Results ({labResults.length})</h4>
+                      <h4 className="text-sm font-medium mb-2">{t("documentDetail.ai.labResults")} ({labResults.length})</h4>
                       <div className="rounded-lg border overflow-hidden">
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead className="text-xs">Biomarker</TableHead>
-                              <TableHead className="text-xs">Value</TableHead>
-                              <TableHead className="text-xs">Reference Range</TableHead>
-                              <TableHead className="text-xs text-right">Status</TableHead>
+                              <TableHead className="text-xs">{t("documentDetail.ai.biomarker")}</TableHead>
+                              <TableHead className="text-xs">{t("documentDetail.ai.value")}</TableHead>
+                              <TableHead className="text-xs">{t("documentDetail.ai.referenceRange")}</TableHead>
+                              <TableHead className="text-xs text-end">{t("documentDetail.ai.statusLabel")}</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -463,25 +420,25 @@ export function DocumentDetailClient({
                                     "—"
                                   )}
                                 </TableCell>
-                                <TableCell className="text-right">
+                                <TableCell className="text-end">
                                   {result.status === "normal" ? (
                                     <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
-                                      <IconCheck className="h-3 w-3 mr-1" />
-                                      Normal
+                                      <IconCheck className="h-3 w-3 me-1" />
+                                      {t("documentDetail.ai.normal")}
                                     </Badge>
                                   ) : result.status === "high" ? (
                                     <Badge variant="outline" className="text-red-600 border-red-200 bg-red-50">
-                                      <IconAlertTriangle className="h-3 w-3 mr-1" />
-                                      High
+                                      <IconAlertTriangle className="h-3 w-3 me-1" />
+                                      {t("documentDetail.ai.high")}
                                     </Badge>
                                   ) : result.status === "low" ? (
                                     <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50">
-                                      <IconAlertTriangle className="h-3 w-3 mr-1" />
-                                      Low
+                                      <IconAlertTriangle className="h-3 w-3 me-1" />
+                                      {t("documentDetail.ai.low")}
                                     </Badge>
                                   ) : (
                                     <Badge variant="outline" className="text-muted-foreground">
-                                      Unknown
+                                      {t("documentDetail.unknown")}
                                     </Badge>
                                   )}
                                 </TableCell>
@@ -497,8 +454,7 @@ export function DocumentDetailClient({
                   <Alert>
                     <IconInfoCircle className="h-4 w-4" />
                     <AlertDescription className="text-xs">
-                      AI analysis is for informational purposes only. This is not medical advice.
-                      Always consult with your healthcare provider to verify results and discuss any concerns.
+                      {t("documentDetail.ai.disclaimer")}
                     </AlertDescription>
                   </Alert>
                 </>
@@ -507,6 +463,13 @@ export function DocumentDetailClient({
           </CollapsibleContent>
         </Collapsible>
       </Card>
+
+      {/* Edit Dialog */}
+      <DocumentEditDialog
+        document={document}
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
+      />
     </div>
   );
 }

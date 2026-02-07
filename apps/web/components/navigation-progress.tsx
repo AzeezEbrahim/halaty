@@ -101,7 +101,7 @@ export function NavigationProgress() {
     : 'bg-black/80';
 
   return (
-    <div className="absolute left-0 right-0 top-full h-0.5 overflow-hidden bg-transparent z-50">
+    <div className="absolute start-0 end-0 top-full h-0.5 overflow-hidden bg-transparent z-50">
       <div
         className={`h-full ${barColor} transition-all duration-200 ease-out`}
         style={{

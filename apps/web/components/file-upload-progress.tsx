@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconFile, IconCheck, IconX, IconLoader2 } from "@tabler/icons-react";
+import { IconCheck, IconX, IconLoader2 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import { Progress } from "@workspace/ui/components/progress";

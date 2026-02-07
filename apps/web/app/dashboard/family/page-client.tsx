@@ -2,22 +2,39 @@
 
 import * as React from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { IconUsers, IconPlus, IconLayoutGrid, IconList } from "@tabler/icons-react";
+import { IconUsers, IconPlus } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
-import { ToggleGroup, ToggleGroupItem } from "@workspace/ui/components/toggle-group";
 import { ProfileCard } from "@/components/family/profile-card";
 import { ProfileTable } from "@/components/family/profile-table";
 import { ProfileDialog } from "@/components/family/profile-dialog";
 import { EmptyState } from "@/components/empty-state";
+import { ViewToggle, type ViewMode } from "@/components/view-toggle";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
+import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
+import { useLocale } from "@/components/providers/locale-provider";
 
-const VIEW_MODE_KEY = "halaty:family:view-mode";
+const VIEW_MODE_KEY = STORAGE_KEYS.FAMILY_VIEW_MODE;
 
-// Read localStorage safely (returns null during SSR)
-function getInitialViewMode(): "grid" | "list" {
+function loadViewMode(): ViewMode {
   if (typeof window === "undefined") return "list";
-  const saved = localStorage.getItem(VIEW_MODE_KEY);
-  return saved === "grid" ? "grid" : "list";
+  try {
+    const stored = localStorage.getItem(VIEW_MODE_KEY);
+    if (stored === "list" || stored === "grid") {
+      return stored;
+    }
+  } catch {
+    // Ignore errors
+  }
+  return "list";
+}
+
+function saveViewMode(mode: ViewMode) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 interface FamilyPageClientProps {
@@ -33,9 +50,10 @@ export function FamilyPageClient({
 }: FamilyPageClientProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { t } = useLocale();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingProfile, setEditingProfile] = React.useState<ProfileWithStats | null>(null);
-  const [viewMode, setViewMode] = React.useState<"grid" | "list" | null>(null);
+  const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
 
   // Handle ?add=true query param from navbar redirect
   React.useEffect(() => {
@@ -47,17 +65,16 @@ export function FamilyPageClient({
     }
   }, [searchParams, router]);
 
-  // Load view mode from localStorage on mount (only once)
+  // Load view mode from localStorage on mount
   React.useEffect(() => {
-    setViewMode(getInitialViewMode());
+    setViewMode(loadViewMode());
   }, []);
 
-  // Persist view mode to localStorage when it changes
-  React.useEffect(() => {
-    if (viewMode) {
-      localStorage.setItem(VIEW_MODE_KEY, viewMode);
-    }
-  }, [viewMode]);
+  // Handle view mode change
+  const handleViewModeChange = React.useCallback((mode: ViewMode) => {
+    setViewMode(mode);
+    saveViewMode(mode);
+  }, []);
 
   const handleEdit = (profile: Profile | ProfileWithStats) => {
     // We know we're passing ProfileWithStats from the page
@@ -82,10 +99,10 @@ export function FamilyPageClient({
       <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
         <EmptyState
           icon={<IconUsers className="h-12 w-12" />}
-          title="No profiles yet"
-          description="Create your first profile to start managing health records for yourself or family members."
+          title={t("family.noProfiles")}
+          description={t("family.noProfilesDescription")}
           action={{
-            label: "Create Profile",
+            label: t("family.createProfile"),
             onClick: handleAddNew,
           }}
         />
@@ -102,40 +119,30 @@ export function FamilyPageClient({
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold flex items-center gap-2">
-            <IconUsers className="h-6 w-6" />
-            Family Profiles
-          </h1>
+          <h1 className="text-2xl font-semibold">{t("family.title")}</h1>
           <p className="text-muted-foreground">
-            Manage health records for yourself and family members
+            {t("family.subtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <ToggleGroup
-            type="single"
-            value={viewMode ?? "list"}
-            onValueChange={(value) => {
-              if (value === "grid" || value === "list") {
-                setViewMode(value);
-              }
-            }}
-            className="border rounded-md"
-          >
-            <ToggleGroupItem value="grid" aria-label="Grid view" className="h-9 px-3">
-              <IconLayoutGrid className="h-4 w-4" />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="list" aria-label="List view" className="h-9 px-3">
-              <IconList className="h-4 w-4" />
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <Button onClick={handleAddNew}>
-            <IconPlus className="mr-2 h-4 w-4" />
-            Add Family Member
+        <div className="flex items-center gap-3">
+          {viewMode && (
+            <ViewToggle view={viewMode} onViewChange={handleViewModeChange} />
+          )}
+          <Button onClick={handleAddNew} className="gap-2">
+            <IconPlus className="h-4 w-4" />
+            {t("family.addMember")}
           </Button>
         </div>
       </div>
+
+      {/* Count */}
+      <p className="text-sm text-muted-foreground">
+        {profiles.length === 1
+          ? t("family.profileCount").replace("{count}", "1")
+          : t("family.profileCountPlural").replace("{count}", String(profiles.length))}
+      </p>
 
       {/* Profiles Grid/List */}
       {!viewMode ? null : viewMode === "grid" ? (

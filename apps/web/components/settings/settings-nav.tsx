@@ -5,32 +5,34 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconUser, IconCreditCard, IconChartBar, IconShield } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
-
-const navItems = [
-  {
-    title: "Profile",
-    href: "/dashboard/settings/profile",
-    icon: IconUser,
-  },
-  {
-    title: "Billing",
-    href: "/dashboard/settings/billing",
-    icon: IconCreditCard,
-  },
-  {
-    title: "Usage",
-    href: "/dashboard/settings/usage",
-    icon: IconChartBar,
-  },
-  {
-    title: "Security",
-    href: "/dashboard/settings/security",
-    icon: IconShield,
-  },
-];
+import { useLocale } from "@/components/providers/locale-provider";
 
 export function SettingsNav() {
   const pathname = usePathname();
+  const { t } = useLocale();
+
+  const navItems = [
+    {
+      title: t("settings.profile"),
+      href: "/dashboard/settings/profile",
+      icon: IconUser,
+    },
+    {
+      title: t("settings.billing"),
+      href: "/dashboard/settings/billing",
+      icon: IconCreditCard,
+    },
+    {
+      title: t("settings.usage"),
+      href: "/dashboard/settings/usage",
+      icon: IconChartBar,
+    },
+    {
+      title: t("settings.security"),
+      href: "/dashboard/settings/security",
+      icon: IconShield,
+    },
+  ];
 
   return (
     <div className="flex items-center gap-1 border-b pb-2">

@@ -11,7 +11,7 @@ export default async function FamilyPage() {
   }
 
   // Get all profiles for the user
-  const profiles = await getProfiles(currentUser.user.id);
+  const profiles = await getProfiles();
 
   // Get stats for each profile
   const profilesWithStats = await Promise.all(

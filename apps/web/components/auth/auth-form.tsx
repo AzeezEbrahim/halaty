@@ -11,11 +11,6 @@ import {
   FieldError,
 } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '@workspace/ui/components/input-otp';
 import { Logo } from '@workspace/ui/components/logo';
 import { FloatingPaths } from '@workspace/ui/components/floating-paths';
 import {
@@ -23,21 +18,22 @@ import {
   signUpWithName,
   checkEmailExists,
   resetPassword,
-  verifyOtp,
-  resendOtp,
 } from '@/lib/actions/auth';
+import { createBrowserClient } from '@workspace/supabase/client';
 import { useActionState } from 'react';
 import Link from 'next/link';
 import { ChevronLeftIcon, Loader2Icon, CheckCircle2Icon } from 'lucide-react';
-import { toast } from 'sonner';
+import { useLocale } from '@/components/providers/locale-provider';
 
-type AuthStep = 'email' | 'signup' | 'login' | 'forgot-password' | 'forgot-password-sent' | 'otp';
+type AuthStep = 'email' | 'signup' | 'login' | 'forgot-password' | 'forgot-password-sent';
 
 export function AuthForm({ className }: { className?: string }) {
+  const { t } = useLocale();
   const [step, setStep] = React.useState<AuthStep>('email');
   const [email, setEmail] = React.useState('');
   const [isCheckingEmail, setIsCheckingEmail] = React.useState(false);
   const [emailError, setEmailError] = React.useState<string | null>(null);
+  const [oauthLoading, setOauthLoading] = React.useState<string | null>(null);
 
   // Sign up form state
   const [signUpState, signUpAction, signUpPending] = useActionState(signUpWithName, null);
@@ -48,18 +44,6 @@ export function AuthForm({ className }: { className?: string }) {
   // Reset password state
   const [resetState, resetAction, resetPending] = useActionState(resetPassword, null);
 
-  // OTP verification state
-  const [verifyState, verifyAction, verifyPending] = useActionState(verifyOtp, null);
-  const [resendState, resendAction, resendPending] = useActionState(resendOtp, null);
-  const [otpValue, setOtpValue] = React.useState('');
-
-  // Handle signUp success - switch to OTP step
-  React.useEffect(() => {
-    if (signUpState?.success) {
-      setStep('otp');
-    }
-  }, [signUpState]);
-
   // Handle reset password success
   React.useEffect(() => {
     if (resetState?.success) {
@@ -67,36 +51,20 @@ export function AuthForm({ className }: { className?: string }) {
     }
   }, [resetState]);
 
-  // Handle OTP resend feedback
-  React.useEffect(() => {
-    if (resendState?.success) {
-      toast.success('Verification code resent to your email');
-    } else if (resendState && !resendState.success && resendState.error?._form) {
-      toast.error(resendState.error._form[0]);
-    }
-  }, [resendState]);
-
-  // Handle OTP verify error
-  React.useEffect(() => {
-    if (verifyState && !verifyState.success && verifyState.error?._form) {
-      toast.error(verifyState.error._form[0]);
-    }
-  }, [verifyState]);
-
   const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setEmailError(null);
 
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) {
-      setEmailError('Please enter your email address');
+      setEmailError(t('auth.emailStep.enterEmailError'));
       return;
     }
 
     // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(trimmedEmail)) {
-      setEmailError('Please enter a valid email address');
+      setEmailError(t('auth.emailStep.invalidEmailError'));
       return;
     }
 
@@ -109,7 +77,7 @@ export function AuthForm({ className }: { className?: string }) {
         setStep('signup');
       }
     } catch {
-      setEmailError('Failed to check email. Please try again.');
+      setEmailError(t('auth.emailStep.checkEmailFailed'));
     } finally {
       setIsCheckingEmail(false);
     }
@@ -118,9 +86,6 @@ export function AuthForm({ className }: { className?: string }) {
   const handleBack = () => {
     if (step === 'forgot-password' || step === 'forgot-password-sent') {
       setStep('login');
-    } else if (step === 'otp') {
-      setStep('signup');
-      setOtpValue('');
     } else {
       setStep('email');
       setEmailError(null);
@@ -131,22 +96,42 @@ export function AuthForm({ className }: { className?: string }) {
     setStep('forgot-password');
   };
 
-  const isPending = signUpPending || signInPending || isCheckingEmail || resetPending || verifyPending;
+  const handleOAuthSignIn = async (provider: 'google' | 'apple' | 'azure') => {
+    setOauthLoading(provider);
+    try {
+      const supabase = createBrowserClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        console.error('OAuth error:', error);
+        setOauthLoading(null);
+      }
+    } catch (err) {
+      console.error('OAuth error:', err);
+      setOauthLoading(null);
+    }
+  };
+
+  const isPending = signUpPending || signInPending || isCheckingEmail || resetPending || !!oauthLoading;
 
   return (
     <main className={cn("relative md:h-screen md:overflow-hidden lg:grid lg:grid-cols-2", className)}>
       {/* Left panel with background animation */}
-      <div className="relative hidden h-full flex-col border-r bg-secondary p-10 lg:flex dark:bg-secondary/20">
+      <div className="relative hidden h-full flex-col border-e bg-secondary p-10 lg:flex dark:bg-secondary/20">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
-        <Logo className="mr-auto" iconSize="md" />
+        <Logo className="me-auto" iconSize="md" />
 
         <div className="z-10 mt-auto">
           <blockquote className="space-y-2">
             <p className="text-xl">
-              &ldquo;Keep all your family&apos;s health records organized and secure in one place.&rdquo;
+              &ldquo;{t('auth.leftPanelQuote')}&rdquo;
             </p>
             <footer className="font-mono font-semibold text-sm">
-              ~ Halaty Team
+              {t('auth.leftPanelAuthor')}
             </footer>
           </blockquote>
         </div>
@@ -162,15 +147,15 @@ export function AuthForm({ className }: { className?: string }) {
           aria-hidden
           className="-z-10 absolute inset-0 isolate opacity-60 contain-strict"
         >
-          <div className="-translate-y-87.5 absolute top-0 right-0 h-320 w-140 rounded-full bg-[radial-gradient(68.54%_68.72%_at_55.02%_31.46%,--theme(--color-foreground/.06)_0,hsla(0,0%,55%,.02)_50%,--theme(--color-foreground/.01)_80%)]" />
-          <div className="absolute top-0 right-0 h-320 w-60 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,--theme(--color-foreground/.04)_0,--theme(--color-foreground/.01)_80%,transparent_100%)] [translate:5%_-50%]" />
-          <div className="-translate-y-87.5 absolute top-0 right-0 h-320 w-60 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,--theme(--color-foreground/.04)_0,--theme(--color-foreground/.01)_80%,transparent_100%)]" />
+          <div className="-translate-y-87.5 absolute top-0 end-0 h-320 w-140 rounded-full bg-[radial-gradient(68.54%_68.72%_at_55.02%_31.46%,--theme(--color-foreground/.06)_0,hsla(0,0%,55%,.02)_50%,--theme(--color-foreground/.01)_80%)]" />
+          <div className="absolute top-0 end-0 h-320 w-60 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,--theme(--color-foreground/.04)_0,--theme(--color-foreground/.01)_80%,transparent_100%)] [translate:5%_-50%]" />
+          <div className="-translate-y-87.5 absolute top-0 end-0 h-320 w-60 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,--theme(--color-foreground/.04)_0,--theme(--color-foreground/.01)_80%,transparent_100%)]" />
         </div>
 
-        <Button asChild className="absolute top-7 left-5" variant="ghost">
+        <Button asChild className="absolute top-7 start-5" variant="ghost">
           <Link href="/">
-            <ChevronLeftIcon />
-            Home
+            <ChevronLeftIcon className="rtl:rotate-180" />
+            {t('auth.home')}
           </Link>
         </Button>
 
@@ -184,6 +169,9 @@ export function AuthForm({ className }: { className?: string }) {
               emailError={emailError}
               onSubmit={handleEmailSubmit}
               isPending={isPending}
+              onOAuthSignIn={handleOAuthSignIn}
+              oauthLoading={oauthLoading}
+              t={t}
             />
           )}
 
@@ -194,6 +182,7 @@ export function AuthForm({ className }: { className?: string }) {
               formAction={signUpAction}
               isPending={signUpPending}
               onBack={handleBack}
+              t={t}
             />
           )}
 
@@ -205,6 +194,7 @@ export function AuthForm({ className }: { className?: string }) {
               isPending={signInPending}
               onBack={handleBack}
               onForgotPassword={handleForgotPassword}
+              t={t}
             />
           )}
 
@@ -215,6 +205,7 @@ export function AuthForm({ className }: { className?: string }) {
               formAction={resetAction}
               isPending={resetPending}
               onBack={handleBack}
+              t={t}
             />
           )}
 
@@ -222,37 +213,24 @@ export function AuthForm({ className }: { className?: string }) {
             <ForgotPasswordSentStep
               email={email}
               onBack={handleBack}
-            />
-          )}
-
-          {step === 'otp' && (
-            <OTPStep
-              email={email}
-              otpValue={otpValue}
-              setOtpValue={setOtpValue}
-              verifyState={verifyState}
-              verifyAction={verifyAction}
-              verifyPending={verifyPending}
-              resendAction={resendAction}
-              resendPending={resendPending}
-              onBack={handleBack}
+              t={t}
             />
           )}
 
           <p className="text-muted-foreground text-sm text-center">
-            By continuing, you agree to our{' '}
+            {t('auth.termsNotice')}{' '}
             <Link
               className="underline underline-offset-4 hover:text-primary"
               href="/terms"
             >
-              Terms of Service
+              {t('auth.termsOfService')}
             </Link>{' '}
-            and{' '}
+            {t('auth.and')}{' '}
             <Link
               className="underline underline-offset-4 hover:text-primary"
               href="/privacy"
             >
-              Privacy Policy
+              {t('auth.privacyPolicy')}
             </Link>
             .
           </p>
@@ -269,56 +247,51 @@ function EmailStep({
   emailError,
   onSubmit,
   isPending,
+  onOAuthSignIn,
+  oauthLoading,
+  t,
 }: {
   email: string;
   setEmail: (email: string) => void;
   emailError: string | null;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
   isPending: boolean;
+  onOAuthSignIn: (provider: 'google' | 'apple' | 'azure') => void;
+  oauthLoading: string | null;
+  t: (key: string) => string;
 }) {
   return (
     <>
       <div className="flex flex-col space-y-1">
         <h1 className="font-bold text-2xl tracking-wide">
-          Welcome to Halaty
+          {t('auth.emailStep.title')}
         </h1>
         <p className="text-base text-muted-foreground">
-          Sign in or create your account
+          {t('auth.emailStep.subtitle')}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Button className="w-full" size="lg" type="button" variant="outline" disabled>
-          <GoogleIcon className="size-4" />
-          Continue with Google
-        </Button>
-        <Button className="w-full" size="lg" type="button" variant="outline" disabled>
-          <MicrosoftIcon className="size-4" />
-          Continue with Microsoft
-        </Button>
-        <Button className="w-full" size="lg" type="button" variant="outline" disabled>
-          <AppleIcon className="size-4" />
-          Continue with Apple
+        <Button className="w-full" size="lg" type="button" variant="outline" disabled={isPending} onClick={() => onOAuthSignIn('google')}>
+          {oauthLoading === 'google' ? <Loader2Icon className="size-4 animate-spin" /> : <GoogleIcon className="size-4" />}
+          {t('auth.emailStep.continueWithGoogle')}
         </Button>
       </div>
 
       <div className="flex w-full items-center justify-center">
         <div className="h-px w-full bg-border" />
-        <span className="px-2 text-muted-foreground text-xs whitespace-nowrap">OR</span>
+        <span className="px-2 text-muted-foreground text-xs whitespace-nowrap">{t('auth.or')}</span>
         <div className="h-px w-full bg-border" />
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4">
-        <p className="text-start text-muted-foreground text-sm">
-          Enter your email to continue
-        </p>
         <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <FieldLabel htmlFor="email">{t('auth.email')}</FieldLabel>
           <Input
             id="email"
             name="email"
             type="email"
-            placeholder="your.email@example.com"
+            placeholder={t('auth.emailStep.emailPlaceholder')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={isPending}
@@ -332,10 +305,10 @@ function EmailStep({
           {isPending ? (
             <>
               <Loader2Icon className="size-4 animate-spin" />
-              Checking...
+              {t('auth.emailStep.checking')}
             </>
           ) : (
-            'Continue with Email'
+            t('auth.emailStep.continueWithEmail')
           )}
         </Button>
       </form>
@@ -350,12 +323,14 @@ function SignupStep({
   formAction,
   isPending,
   onBack,
+  t,
 }: {
   email: string;
   state: Awaited<ReturnType<typeof signUpWithName>> | null;
   formAction: (formData: FormData) => void;
   isPending: boolean;
   onBack: () => void;
+  t: (key: string) => string;
 }) {
   return (
     <>
@@ -365,14 +340,14 @@ function SignupStep({
           onClick={onBack}
           className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 w-fit"
         >
-          <ChevronLeftIcon className="size-4" />
-          Back
+          <ChevronLeftIcon className="size-4 rtl:rotate-180" />
+          {t('auth.back')}
         </button>
         <h1 className="font-bold text-2xl tracking-wide">
-          Create your account
+          {t('auth.signupStep.title')}
         </h1>
         <p className="text-base text-muted-foreground">
-          Enter your details to get started
+          {t('auth.signupStep.subtitle')}
         </p>
       </div>
 
@@ -385,20 +360,15 @@ function SignupStep({
           </div>
         )}
 
-        <div className="rounded-md bg-muted/50 px-3 py-2 text-sm">
-          <span className="text-muted-foreground">Email: </span>
-          <span className="font-medium">{email}</span>
-        </div>
-
         <FieldGroup>
           <div className="grid grid-cols-2 gap-4">
             <Field>
-              <FieldLabel htmlFor="firstName">First Name</FieldLabel>
+              <FieldLabel htmlFor="firstName">{t('auth.signupStep.firstName')}</FieldLabel>
               <Input
                 id="firstName"
                 name="firstName"
                 type="text"
-                placeholder="John"
+                placeholder={t('auth.signupStep.firstNamePlaceholder')}
                 required
                 disabled={isPending}
                 autoFocus
@@ -408,12 +378,12 @@ function SignupStep({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="lastName">Last Name</FieldLabel>
+              <FieldLabel htmlFor="lastName">{t('auth.signupStep.lastName')}</FieldLabel>
               <Input
                 id="lastName"
                 name="lastName"
                 type="text"
-                placeholder="Doe"
+                placeholder={t('auth.signupStep.lastNamePlaceholder')}
                 required
                 disabled={isPending}
               />
@@ -424,12 +394,12 @@ function SignupStep({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <FieldLabel htmlFor="password">{t('auth.password')}</FieldLabel>
             <Input
               id="password"
               name="password"
               type="password"
-              placeholder="At least 8 characters"
+              placeholder={t('auth.signupStep.passwordPlaceholder')}
               required
               disabled={isPending}
             />
@@ -437,17 +407,17 @@ function SignupStep({
               <FieldError>{state.error.password[0]}</FieldError>
             )}
             <FieldDescription>
-              Must be at least 8 characters long
+              {t('auth.signupStep.passwordHint')}
             </FieldDescription>
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
+            <FieldLabel htmlFor="confirmPassword">{t('auth.signupStep.confirmPassword')}</FieldLabel>
             <Input
               id="confirmPassword"
               name="confirmPassword"
               type="password"
-              placeholder="Confirm your password"
+              placeholder={t('auth.signupStep.confirmPasswordPlaceholder')}
               required
               disabled={isPending}
             />
@@ -461,10 +431,10 @@ function SignupStep({
           {isPending ? (
             <>
               <Loader2Icon className="size-4 animate-spin" />
-              Creating account...
+              {t('auth.signupStep.creatingAccount')}
             </>
           ) : (
-            'Create Account'
+            t('auth.signupStep.createAccount')
           )}
         </Button>
       </form>
@@ -480,6 +450,7 @@ function LoginStep({
   isPending,
   onBack,
   onForgotPassword,
+  t,
 }: {
   email: string;
   state: Awaited<ReturnType<typeof signIn>> | null;
@@ -487,6 +458,7 @@ function LoginStep({
   isPending: boolean;
   onBack: () => void;
   onForgotPassword: () => void;
+  t: (key: string) => string;
 }) {
   return (
     <>
@@ -496,14 +468,14 @@ function LoginStep({
           onClick={onBack}
           className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 w-fit"
         >
-          <ChevronLeftIcon className="size-4" />
-          Back
+          <ChevronLeftIcon className="size-4 rtl:rotate-180" />
+          {t('auth.back')}
         </button>
         <h1 className="font-bold text-2xl tracking-wide">
-          Welcome back
+          {t('auth.loginStep.title')}
         </h1>
         <p className="text-base text-muted-foreground">
-          Enter your password to sign in
+          {t('auth.loginStep.subtitle')}
         </p>
       </div>
 
@@ -516,21 +488,16 @@ function LoginStep({
           </div>
         )}
 
-        <div className="rounded-md bg-muted/50 px-3 py-2 text-sm">
-          <span className="text-muted-foreground">Email: </span>
-          <span className="font-medium">{email}</span>
-        </div>
-
         <FieldGroup>
           <Field>
             <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <FieldLabel htmlFor="password">{t('auth.password')}</FieldLabel>
               <button
                 type="button"
                 onClick={onForgotPassword}
                 className="text-sm text-muted-foreground hover:text-primary underline-offset-4 hover:underline"
               >
-                Forgot password?
+                {t('auth.forgotPassword')}
               </button>
             </div>
             <Input
@@ -551,10 +518,10 @@ function LoginStep({
           {isPending ? (
             <>
               <Loader2Icon className="size-4 animate-spin" />
-              Signing in...
+              {t('auth.loginStep.signingIn')}
             </>
           ) : (
-            'Sign In'
+            t('auth.loginStep.signInButton')
           )}
         </Button>
       </form>
@@ -569,12 +536,14 @@ function ForgotPasswordStep({
   formAction,
   isPending,
   onBack,
+  t,
 }: {
   email: string;
   state: Awaited<ReturnType<typeof resetPassword>> | null;
   formAction: (formData: FormData) => void;
   isPending: boolean;
   onBack: () => void;
+  t: (key: string) => string;
 }) {
   return (
     <>
@@ -584,14 +553,14 @@ function ForgotPasswordStep({
           onClick={onBack}
           className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 w-fit"
         >
-          <ChevronLeftIcon className="size-4" />
-          Back
+          <ChevronLeftIcon className="size-4 rtl:rotate-180" />
+          {t('auth.back')}
         </button>
         <h1 className="font-bold text-2xl tracking-wide">
-          Reset your password
+          {t('auth.forgotPasswordStep.title')}
         </h1>
         <p className="text-base text-muted-foreground">
-          We&apos;ll send you a link to reset your password
+          {t('auth.forgotPasswordStep.subtitle')}
         </p>
       </div>
 
@@ -604,19 +573,14 @@ function ForgotPasswordStep({
           </div>
         )}
 
-        <div className="rounded-md bg-muted/50 px-3 py-2 text-sm">
-          <span className="text-muted-foreground">Email: </span>
-          <span className="font-medium">{email}</span>
-        </div>
-
         <Button className="w-full" type="submit" disabled={isPending}>
           {isPending ? (
             <>
               <Loader2Icon className="size-4 animate-spin" />
-              Sending...
+              {t('auth.forgotPasswordStep.sending')}
             </>
           ) : (
-            'Send Reset Link'
+            t('auth.forgotPasswordStep.sendResetLink')
           )}
         </Button>
       </form>
@@ -628,9 +592,11 @@ function ForgotPasswordStep({
 function ForgotPasswordSentStep({
   email,
   onBack,
+  t,
 }: {
   email: string;
   onBack: () => void;
+  t: (key: string) => string;
 }) {
   return (
     <>
@@ -640,10 +606,10 @@ function ForgotPasswordSentStep({
         </div>
         <div className="space-y-1">
           <h1 className="font-bold text-2xl tracking-wide">
-            Check your email
+            {t('auth.forgotPasswordSentStep.title')}
           </h1>
           <p className="text-base text-muted-foreground">
-            We sent a password reset link to
+            {t('auth.forgotPasswordSentStep.subtitle')}
           </p>
           <p className="font-medium">{email}</p>
         </div>
@@ -651,7 +617,7 @@ function ForgotPasswordSentStep({
 
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground text-center">
-          Click the link in the email to reset your password. The link will expire in 1 hour.
+          {t('auth.forgotPasswordSentStep.instructions')}
         </p>
 
         <Button
@@ -659,111 +625,9 @@ function ForgotPasswordSentStep({
           className="w-full"
           onClick={onBack}
         >
-          Back to sign in
+          {t('auth.forgotPasswordSentStep.backToSignIn')}
         </Button>
       </div>
-    </>
-  );
-}
-
-// OTP Step Component
-function OTPStep({
-  email,
-  otpValue,
-  setOtpValue,
-  verifyState,
-  verifyAction,
-  verifyPending,
-  resendAction,
-  resendPending,
-  onBack,
-}: {
-  email: string;
-  otpValue: string;
-  setOtpValue: (value: string) => void;
-  verifyState: Awaited<ReturnType<typeof verifyOtp>> | null;
-  verifyAction: (formData: FormData) => void;
-  verifyPending: boolean;
-  resendAction: (formData: FormData) => void;
-  resendPending: boolean;
-  onBack: () => void;
-}) {
-  return (
-    <>
-      <div className="flex flex-col space-y-1">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 w-fit"
-        >
-          <ChevronLeftIcon className="size-4" />
-          Back
-        </button>
-        <h1 className="font-bold text-2xl tracking-wide">
-          Enter verification code
-        </h1>
-        <p className="text-base text-muted-foreground">
-          We sent a 6-digit code to <span className="font-medium">{email}</span>
-        </p>
-      </div>
-
-      <form action={verifyAction} className="space-y-4">
-        <input type="hidden" name="email" value={email} />
-        <input type="hidden" name="token" value={otpValue} />
-
-        {verifyState && !verifyState.success && verifyState.error?._form && (
-          <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive text-center">
-            {verifyState.error._form[0]}
-          </div>
-        )}
-
-        <div className="flex justify-center">
-          <InputOTP
-            maxLength={6}
-            value={otpValue}
-            onChange={setOtpValue}
-            autoFocus
-          >
-            <InputOTPGroup className="gap-2">
-              <InputOTPSlot index={0} />
-              <InputOTPSlot index={1} />
-              <InputOTPSlot index={2} />
-              <InputOTPSlot index={3} />
-              <InputOTPSlot index={4} />
-              <InputOTPSlot index={5} />
-            </InputOTPGroup>
-          </InputOTP>
-        </div>
-
-        <Button
-          type="submit"
-          className="w-full"
-          disabled={verifyPending || otpValue.length !== 6}
-        >
-          {verifyPending ? (
-            <>
-              <Loader2Icon className="size-4 animate-spin" />
-              Verifying...
-            </>
-          ) : (
-            'Verify'
-          )}
-        </Button>
-
-        <div className="text-center text-sm text-muted-foreground">
-          Didn&apos;t receive the code?{' '}
-          <form action={resendAction} className="inline">
-            <input type="hidden" name="email" value={email} />
-            <button
-              type="submit"
-              disabled={resendPending}
-              className="text-primary hover:underline disabled:opacity-50"
-            >
-              {resendPending ? 'Sending...' : 'Resend'}
-            </button>
-          </form>
-        </div>
-      </form>
     </>
   );
 }

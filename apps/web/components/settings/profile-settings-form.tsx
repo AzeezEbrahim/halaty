@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Textarea } from "@workspace/ui/components/textarea";
 import {
   Select,
@@ -22,6 +23,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { updateProfile } from "@/lib/actions/profile";
+import { useLocale } from "@/components/providers/locale-provider";
 import type { Tables } from "@workspace/supabase/types";
 import { BLOOD_TYPE_OPTIONS, GENDER_OPTIONS } from "@/lib/constants/profile";
 
@@ -34,34 +36,47 @@ interface ProfileSettingsFormProps {
 const bloodTypes = BLOOD_TYPE_OPTIONS.map((value) => ({ value, label: value }));
 
 export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
+  const { t } = useLocale();
   const updateProfileWithId = updateProfile.bind(null, profile.id);
 
   const [state, formAction, isPending] = useActionState(updateProfileWithId, null);
+  const [dateOfBirth, setDateOfBirth] = React.useState(profile.date_of_birth ?? "");
+
+  // Update date when profile changes
+  React.useEffect(() => {
+    setDateOfBirth(profile.date_of_birth ?? "");
+  }, [profile.date_of_birth]);
 
   // Show toast on state change
   React.useEffect(() => {
     if (state?.success) {
-      toast.success("Profile settings updated");
+      toast.success(t("profileForm.updateSuccess"));
     } else if (state && !state.success && state.error?._form) {
       toast.error(state.error._form[0]);
     }
-  }, [state]);
+  }, [state, t]);
+
+  // Get translated gender options
+  const getGenderLabel = (value: string) => {
+    const key = `profileForm.genderOptions.${value}` as const;
+    return t(key) || value;
+  };
 
   return (
     <form action={formAction} className="space-y-4">
       {/* Personal & Physical Info - Combined Card */}
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle>Personal Information</CardTitle>
+          <CardTitle>{t("profileForm.personalInfo")}</CardTitle>
           <CardDescription>
-            Basic details and physical measurements
+            {t("profileForm.personalInfoDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Row 1: Name */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="firstName">First Name</Label>
+              <Label htmlFor="firstName">{t("profileForm.firstName")}</Label>
               <Input
                 id="firstName"
                 name="firstName"
@@ -75,7 +90,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="lastName">Last Name</Label>
+              <Label htmlFor="lastName">{t("profileForm.lastName")}</Label>
               <Input
                 id="lastName"
                 name="lastName"
@@ -87,34 +102,35 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
           {/* Row 2: DOB, Gender, Blood Type */}
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="dateOfBirth">Date of Birth</Label>
-              <Input
+              <Label htmlFor="dateOfBirth">{t("profileForm.dateOfBirth")}</Label>
+              <DatePicker
                 id="dateOfBirth"
                 name="dateOfBirth"
-                type="date"
-                defaultValue={profile.date_of_birth ?? ""}
+                value={dateOfBirth}
+                onChange={setDateOfBirth}
+                placeholder={t("profileForm.selectDate")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="gender">Gender</Label>
+              <Label htmlFor="gender">{t("profileForm.gender")}</Label>
               <Select name="gender" defaultValue={profile.gender}>
                 <SelectTrigger id="gender">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue placeholder={t("profileForm.select")} />
                 </SelectTrigger>
                 <SelectContent>
                   {GENDER_OPTIONS.map((gender) => (
                     <SelectItem key={gender.value} value={gender.value}>
-                      {gender.label}
+                      {getGenderLabel(gender.value)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bloodType">Blood Type</Label>
+              <Label htmlFor="bloodType">{t("profileForm.bloodType")}</Label>
               <Select name="bloodType" defaultValue={profile.blood_type ?? ""}>
                 <SelectTrigger id="bloodType">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue placeholder={t("profileForm.select")} />
                 </SelectTrigger>
                 <SelectContent>
                   {bloodTypes.map((type) => (
@@ -130,7 +146,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
           {/* Row 3: Height & Weight */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="heightCm">Height (cm)</Label>
+              <Label htmlFor="heightCm">{t("profileForm.heightCm")}</Label>
               <Input
                 id="heightCm"
                 name="heightCm"
@@ -138,11 +154,11 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 min="0"
                 max="300"
                 defaultValue={profile.height_cm ?? ""}
-                placeholder="e.g., 170"
+                placeholder={t("profileForm.heightPlaceholder")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="weightKg">Weight (kg)</Label>
+              <Label htmlFor="weightKg">{t("profileForm.weightKg")}</Label>
               <Input
                 id="weightKg"
                 name="weightKg"
@@ -151,7 +167,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 max="500"
                 step="0.1"
                 defaultValue={profile.weight_kg ?? ""}
-                placeholder="e.g., 70"
+                placeholder={t("profileForm.weightPlaceholder")}
               />
             </div>
           </div>
@@ -161,46 +177,46 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
       {/* Medical Information */}
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle>Medical Information</CardTitle>
+          <CardTitle>{t("profileForm.medicalInfo")}</CardTitle>
           <CardDescription>
-            Allergies, conditions, and important notes
+            {t("profileForm.medicalInfoDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="allergies">Allergies</Label>
+              <Label htmlFor="allergies">{t("profileForm.allergies")}</Label>
               <Input
                 id="allergies"
                 name="allergies"
                 defaultValue={profile.allergies?.join(", ") ?? ""}
-                placeholder="e.g., Penicillin, Peanuts"
+                placeholder={t("profileForm.allergiesPlaceholder")}
               />
               <p className="text-xs text-muted-foreground">
-                Separate with commas
+                {t("profileForm.separateWithCommas")}
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="chronicConditions">Chronic Conditions</Label>
+              <Label htmlFor="chronicConditions">{t("profileForm.chronicConditions")}</Label>
               <Input
                 id="chronicConditions"
                 name="chronicConditions"
                 defaultValue={profile.chronic_conditions?.join(", ") ?? ""}
-                placeholder="e.g., Diabetes, Asthma"
+                placeholder={t("profileForm.chronicConditionsPlaceholder")}
               />
               <p className="text-xs text-muted-foreground">
-                Separate with commas
+                {t("profileForm.separateWithCommas")}
               </p>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="importantNotes">Important Notes</Label>
+            <Label htmlFor="importantNotes">{t("profileForm.importantNotes")}</Label>
             <Textarea
               id="importantNotes"
               name="importantNotes"
               defaultValue={profile.important_notes}
-              placeholder="Any other important medical information..."
+              placeholder={t("profileForm.importantNotesPlaceholder")}
               rows={3}
             />
           </div>
@@ -210,7 +226,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
       {/* Submit */}
       <div className="flex justify-end">
         <Button type="submit" disabled={isPending}>
-          {isPending ? "Saving..." : "Save Changes"}
+          {isPending ? t("profileForm.saving") : t("profileForm.saveChanges")}
         </Button>
       </div>
     </form>

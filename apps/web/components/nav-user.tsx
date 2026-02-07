@@ -30,6 +30,7 @@ import {
   useSidebar,
 } from '@workspace/ui/components/sidebar';
 import { signOut } from '@/lib/actions/auth';
+import { useLocale } from '@/components/providers/locale-provider';
 import { getAvatarUrl, getInitials } from '@/lib/utils/avatar';
 
 export function NavUser({
@@ -43,14 +44,11 @@ export function NavUser({
   };
 }) {
   const { isMobile } = useSidebar();
+  const { t } = useLocale();
 
   const getPlanLabel = (plan: string) => {
-    const labels: Record<string, string> = {
-      free: 'Free',
-      basic: 'Basic',
-      family: 'Family',
-    };
-    return labels[plan] ?? plan;
+    const key = `plans.${plan}` as const;
+    return t(key) || plan;
   };
 
   const getPlanVariant = (plan: string) => {
@@ -80,7 +78,7 @@ export function NavUser({
                 <AvatarImage src={avatarUrl} alt={user.name} />
                 <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <div className="grid flex-1 text-start text-sm leading-tight">
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium">{user.name}</span>
                   <Badge variant={getPlanVariant(user.plan)} className="text-xs">
@@ -91,7 +89,7 @@ export function NavUser({
                   {user.email}
                 </span>
               </div>
-              <IconDotsVertical className="ml-auto size-4" />
+              <IconDotsVertical className="ms-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -101,12 +99,12 @@ export function NavUser({
             sideOffset={4}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+              <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
                   <AvatarImage src={avatarUrl} alt={user.name} />
                   <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-start text-sm leading-tight">
                   <div className="flex items-center gap-2">
                     <span className="truncate font-medium">{user.name}</span>
                     <Badge variant={getPlanVariant(user.plan)} className="text-xs">
@@ -124,20 +122,20 @@ export function NavUser({
               <DropdownMenuItem asChild>
                 <Link href="/dashboard/settings/profile">
                   <IconSettings />
-                  Settings
+                  {t("nav.settings")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard/settings/billing">
                   <IconCreditCard />
-                  Billing
+                  {t("nav.billing")}
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleSignOut}>
               <IconLogout />
-              Sign out
+              {t("nav.signOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

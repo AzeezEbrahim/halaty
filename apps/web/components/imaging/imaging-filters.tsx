@@ -6,6 +6,7 @@ import { IconSearch, IconX, IconFilter } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Input } from "@workspace/ui/components/input";
 import { Button } from "@workspace/ui/components/button";
+import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Badge } from "@workspace/ui/components/badge";
 import {
   Select,
@@ -21,14 +22,14 @@ import {
 } from "@workspace/ui/components/popover";
 import { Label } from "@workspace/ui/components/label";
 import { IMAGING_MODALITY_OPTIONS } from "@/lib/constants/imaging";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface ImagingFiltersProps {
   className?: string;
 }
 
-const MODALITIES = IMAGING_MODALITY_OPTIONS;
-
 export function ImagingFilters({ className }: ImagingFiltersProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -106,28 +107,36 @@ export function ImagingFilters({ className }: ImagingFiltersProps) {
   const hasAnyFilters =
     search || modality !== "all" || dateFrom || dateTo;
 
+  // Translate modality options
+  const modalityOptions = React.useMemo(() => {
+    return IMAGING_MODALITY_OPTIONS.map((m) => ({
+      value: m.value,
+      label: m.value === "all" ? t("filters.allModalities") : t(`modalities.${m.value}`) || m.label,
+    }));
+  }, [t]);
+
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
       {/* Search */}
       <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-sm">
-        <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <IconSearch className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Search imaging studies..."
+          placeholder={t("filters.searchImaging")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-9 pr-9"
+          className="ps-9 pe-9"
         />
         {search && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
+            className="absolute end-1 top-1/2 h-7 w-7 -translate-y-1/2"
             onClick={handleClearSearch}
           >
             <IconX className="h-4 w-4" />
-            <span className="sr-only">Clear search</span>
+            <span className="sr-only">{t("filters.clearSearch")}</span>
           </Button>
         )}
       </form>
@@ -135,10 +144,10 @@ export function ImagingFilters({ className }: ImagingFiltersProps) {
       {/* Modality Select */}
       <Select value={modality} onValueChange={handleModalityChange}>
         <SelectTrigger className="w-[160px]">
-          <SelectValue placeholder="Modality" />
+          <SelectValue placeholder={t("filters.modality")} />
         </SelectTrigger>
         <SelectContent>
-          {MODALITIES.map((m) => (
+          {modalityOptions.map((m) => (
             <SelectItem key={m.value} value={m.value}>
               {m.label}
             </SelectItem>
@@ -151,9 +160,9 @@ export function ImagingFilters({ className }: ImagingFiltersProps) {
         <PopoverTrigger asChild>
           <Button variant="outline" className="gap-2">
             <IconFilter className="h-4 w-4" />
-            Date
+            {t("filters.dateFilter")}
             {activeFilterCount > 0 && (
-              <Badge variant="secondary" className="ml-1 h-5 px-1.5">
+              <Badge variant="secondary" className="ms-1 h-5 px-1.5">
                 {activeFilterCount}
               </Badge>
             )}
@@ -162,28 +171,28 @@ export function ImagingFilters({ className }: ImagingFiltersProps) {
         <PopoverContent className="w-80" align="end">
           <div className="grid gap-4">
             <div className="space-y-2">
-              <h4 className="font-medium leading-none">Filter by Date</h4>
+              <h4 className="font-medium leading-none">{t("filters.filterByDate")}</h4>
               <p className="text-sm text-muted-foreground">
-                Filter studies by study date range.
+                {t("filters.filterStudiesDesc")}
               </p>
             </div>
             <div className="grid gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="dateFrom">From</Label>
-                <Input
+                <Label htmlFor="dateFrom">{t("filters.from")}</Label>
+                <DatePicker
                   id="dateFrom"
-                  type="date"
                   value={dateFrom}
-                  onChange={(e) => handleDateChange("dateFrom", e.target.value)}
+                  onChange={(value) => handleDateChange("dateFrom", value)}
+                  placeholder={t("common.from")}
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="dateTo">To</Label>
-                <Input
+                <Label htmlFor="dateTo">{t("filters.to")}</Label>
+                <DatePicker
                   id="dateTo"
-                  type="date"
                   value={dateTo}
-                  onChange={(e) => handleDateChange("dateTo", e.target.value)}
+                  onChange={(value) => handleDateChange("dateTo", value)}
+                  placeholder={t("common.to")}
                 />
               </div>
             </div>
@@ -200,7 +209,7 @@ export function ImagingFilters({ className }: ImagingFiltersProps) {
           className="gap-1"
         >
           <IconX className="h-4 w-4" />
-          Clear
+          {t("filters.clear")}
         </Button>
       )}
     </div>

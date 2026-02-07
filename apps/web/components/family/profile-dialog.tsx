@@ -4,9 +4,11 @@ import * as React from "react";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import { IconUsers, IconPlus, IconDeviceFloppy } from "@tabler/icons-react";
+import { useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Textarea } from "@workspace/ui/components/textarea";
 import {
   Select,
@@ -48,18 +50,25 @@ const RELATIONSHIPS = RELATIONSHIP_OPTIONS.filter((rel) => rel.value !== "self")
 const GENDERS = GENDER_OPTIONS;
 const BLOOD_TYPES = BLOOD_TYPE_OPTIONS.map((value) => ({ value, label: value }));
 
+function formatDateForInput(dateString: string | null): string {
+  if (!dateString) return "";
+  return dateString.split("T")[0] ?? "";
+}
+
 export function ProfileDialog({
   userId,
   profile,
   open,
   onOpenChange,
 }: ProfileDialogProps) {
+  const { t } = useLocale();
   const isEditing = !!profile;
   const isOwnerProfile = profile?.profile_type === "owner";
   const [selectedAvatarUrl, setSelectedAvatarUrl] = React.useState<string | null>(null);
   const [avatarColor, setAvatarColor] = React.useState(profile?.avatar_color ?? DEFAULT_AVATAR_COLOR);
   const [firstName, setFirstName] = React.useState(profile?.first_name ?? "");
   const [lastName, setLastName] = React.useState(profile?.last_name ?? "");
+  const [dateOfBirth, setDateOfBirth] = React.useState(formatDateForInput(profile?.date_of_birth ?? null));
   const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
 
   // Update local state when profile changes
@@ -69,12 +78,14 @@ export function ProfileDialog({
       setAvatarColor(profile.avatar_color ?? DEFAULT_AVATAR_COLOR);
       setFirstName(profile.first_name ?? "");
       setLastName(profile.last_name ?? "");
+      setDateOfBirth(formatDateForInput(profile.date_of_birth ?? null));
       setPendingAvatarBlob(null);
     } else {
       setSelectedAvatarUrl(null);
       setAvatarColor(DEFAULT_AVATAR_COLOR);
       setFirstName("");
       setLastName("");
+      setDateOfBirth("");
       setPendingAvatarBlob(null);
     }
   }, [profile, open]);
@@ -109,7 +120,7 @@ export function ProfileDialog({
           // Don't block the success - avatar can be uploaded later
         }
       }
-      toast.success(isEditing ? "Profile updated successfully" : "Profile created successfully");
+      toast.success(isEditing ? t("profileDialog.updateSuccess") : t("profileDialog.createSuccess"));
       onOpenChange(false);
     };
 
@@ -132,11 +143,6 @@ export function ProfileDialog({
     }
   }, [open]);
 
-  const formatDateForInput = (dateString: string | null): string => {
-    if (!dateString) return "";
-    return dateString.split("T")[0] ?? "";
-  };
-
   const handleAvatarSelect = (blob: Blob | null) => {
     setPendingAvatarBlob(blob);
   };
@@ -149,12 +155,12 @@ export function ProfileDialog({
             <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
               <IconUsers className="h-5 w-5 text-primary" />
             </div>
-            {isEditing ? "Edit Profile" : "Add Family Member"}
+            {isEditing ? t("profileDialog.editTitle") : t("profileDialog.addTitle")}
           </SheetTitle>
           <SheetDescription>
             {isEditing
-              ? "Update the profile details below."
-              : "Create a new profile for a family member."}
+              ? t("profileDialog.editDescription")
+              : t("profileDialog.addDescription")}
           </SheetDescription>
         </SheetHeader>
 
@@ -165,7 +171,7 @@ export function ProfileDialog({
 
             {/* Avatar Section */}
             <div className="space-y-4">
-              <h4 className="text-sm font-medium text-foreground">Profile Photo</h4>
+              <h4 className="text-sm font-medium text-foreground">{t("profileDialog.profilePhoto")}</h4>
               <div className="grid gap-4 sm:grid-cols-2">
                 {/* Photo Upload */}
                 <div>
@@ -195,20 +201,20 @@ export function ProfileDialog({
 
             {/* Divider */}
             <div className="border-t pt-5">
-              <h4 className="text-sm font-medium text-foreground mb-4">Basic Information</h4>
+              <h4 className="text-sm font-medium text-foreground mb-4">{t("profileDialog.basicInfo")}</h4>
 
               {/* Name Fields */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">
-                    First Name <span className="text-destructive">*</span>
+                    {t("profileDialog.firstName")} <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="firstName"
                     name="firstName"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="First name"
+                    placeholder={t("profileDialog.firstNamePlaceholder")}
                     required
                   />
                   {state && !state.success && state.error?.firstName && (
@@ -216,13 +222,13 @@ export function ProfileDialog({
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                  <Label htmlFor="lastName">{t("profileDialog.lastName")}</Label>
                   <Input
                     id="lastName"
                     name="lastName"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Last name"
+                    placeholder={t("profileDialog.lastNamePlaceholder")}
                   />
                 </div>
               </div>
@@ -233,15 +239,15 @@ export function ProfileDialog({
               {/* Relationship - show for non-owner profiles */}
               {!isOwnerProfile && (
                 <div className="space-y-2">
-                  <Label htmlFor="relationship">Relationship</Label>
+                  <Label htmlFor="relationship">{t("profileDialog.relationship")}</Label>
                   <Select name="relationship" defaultValue={profile?.relationship ?? "other"}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select relationship" />
+                      <SelectValue placeholder={t("profileDialog.selectRelationship")} />
                     </SelectTrigger>
                     <SelectContent>
                       {RELATIONSHIPS.map((rel) => (
                         <SelectItem key={rel.value} value={rel.value}>
-                          {rel.label}
+                          {t(`profileDialog.relationships.${rel.value}`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -249,12 +255,13 @@ export function ProfileDialog({
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                <Input
+                <Label htmlFor="dateOfBirth">{t("profileDialog.dateOfBirth")}</Label>
+                <DatePicker
                   id="dateOfBirth"
                   name="dateOfBirth"
-                  type="date"
-                  defaultValue={formatDateForInput(profile?.date_of_birth ?? null)}
+                  value={dateOfBirth}
+                  onChange={setDateOfBirth}
+                  placeholder={t("profileDialog.selectDate")}
                 />
                 {state && !state.success && state.error?.dateOfBirth && (
                   <p className="text-sm text-destructive">{state.error.dateOfBirth[0]}</p>
@@ -265,25 +272,25 @@ export function ProfileDialog({
             {/* Gender + Blood Type */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="gender">Gender</Label>
+                <Label htmlFor="gender">{t("profileDialog.gender")}</Label>
                 <Select name="gender" defaultValue={profile?.gender ?? ""}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
+                    <SelectValue placeholder={t("profileDialog.selectGender")} />
                   </SelectTrigger>
                   <SelectContent>
                     {GENDERS.map((g) => (
                       <SelectItem key={g.value} value={g.value}>
-                        {g.label}
+                        {t(`profileDialog.genders.${g.value}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="bloodType">Blood Type</Label>
+                <Label htmlFor="bloodType">{t("profileDialog.bloodType")}</Label>
                 <Select name="bloodType" defaultValue={profile?.blood_type ?? ""}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select blood type" />
+                    <SelectValue placeholder={t("profileDialog.selectBloodType")} />
                   </SelectTrigger>
                   <SelectContent>
                     {BLOOD_TYPES.map((bt) => (
@@ -299,19 +306,19 @@ export function ProfileDialog({
             {/* Height & Weight */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="heightCm">Height (cm)</Label>
+                <Label htmlFor="heightCm">{t("profileDialog.heightCm")}</Label>
                 <Input
                   id="heightCm"
                   name="heightCm"
                   type="number"
                   min={0}
                   max={300}
-                  placeholder="e.g., 170"
+                  placeholder={t("profileDialog.heightPlaceholder")}
                   defaultValue={profile?.height_cm ?? ""}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="weightKg">Weight (kg)</Label>
+                <Label htmlFor="weightKg">{t("profileDialog.weightKg")}</Label>
                 <Input
                   id="weightKg"
                   name="weightKg"
@@ -319,7 +326,7 @@ export function ProfileDialog({
                   min={0}
                   max={500}
                   step={0.1}
-                  placeholder="e.g., 70"
+                  placeholder={t("profileDialog.weightPlaceholder")}
                   defaultValue={profile?.weight_kg ?? ""}
                 />
               </div>
@@ -327,26 +334,26 @@ export function ProfileDialog({
 
             {/* Medical Information */}
             <div className="border-t pt-5">
-              <h4 className="text-sm font-medium text-foreground mb-4">Medical Information</h4>
+              <h4 className="text-sm font-medium text-foreground mb-4">{t("profileDialog.medicalInfo")}</h4>
 
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="allergies">Allergies</Label>
+                    <Label htmlFor="allergies">{t("profileDialog.allergies")}</Label>
                     <Textarea
                       id="allergies"
                       name="allergies"
-                      placeholder="e.g., Penicillin, Peanuts"
+                      placeholder={t("profileDialog.allergiesPlaceholder")}
                       defaultValue={profile?.allergies?.join(", ") ?? ""}
                       rows={2}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="chronicConditions">Chronic Conditions</Label>
+                    <Label htmlFor="chronicConditions">{t("profileDialog.chronicConditions")}</Label>
                     <Textarea
                       id="chronicConditions"
                       name="chronicConditions"
-                      placeholder="e.g., Diabetes, Hypertension"
+                      placeholder={t("profileDialog.chronicConditionsPlaceholder")}
                       defaultValue={profile?.chronic_conditions?.join(", ") ?? ""}
                       rows={2}
                     />
@@ -354,11 +361,11 @@ export function ProfileDialog({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="importantNotes">Important Notes</Label>
+                  <Label htmlFor="importantNotes">{t("profileDialog.importantNotes")}</Label>
                   <Textarea
                     id="importantNotes"
                     name="importantNotes"
-                    placeholder="Any important medical notes"
+                    placeholder={t("profileDialog.importantNotesPlaceholder")}
                     defaultValue={profile?.important_notes ?? ""}
                     rows={2}
                   />
@@ -379,7 +386,7 @@ export function ProfileDialog({
               onClick={() => onOpenChange(false)}
               className="flex-1 sm:flex-none"
             >
-              Cancel
+              {t("profileDialog.cancel")}
             </Button>
             <Button
               type="submit"
@@ -388,16 +395,16 @@ export function ProfileDialog({
               onClick={() => formRef.current?.requestSubmit()}
             >
               {isPending ? (
-                "Saving..."
+                t("profileDialog.saving")
               ) : isEditing ? (
                 <>
-                  <IconDeviceFloppy className="mr-2 h-4 w-4" />
-                  Save Changes
+                  <IconDeviceFloppy className="me-2 h-4 w-4" />
+                  {t("profileDialog.saveChanges")}
                 </>
               ) : (
                 <>
-                  <IconPlus className="mr-2 h-4 w-4" />
-                  Add Profile
+                  <IconPlus className="me-2 h-4 w-4" />
+                  {t("profileDialog.addProfile")}
                 </>
               )}
             </Button>

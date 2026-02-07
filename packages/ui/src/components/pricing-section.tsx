@@ -12,6 +12,17 @@ import Link from "next/link";
 import React from "react";
 import { type FREQUENCY, FrequencyToggle } from "@workspace/ui/components/frequency-toggle";
 
+export type PricingLabels = {
+	popular: string;
+	percentOff: string;
+	free: string;
+	perMonth: string;
+	usdApprox: string;
+	billedYearly: string;
+	monthly: string;
+	yearly: string;
+};
+
 export type Plan = {
 	name: string;
 	info: string;
@@ -39,15 +50,29 @@ interface PricingSectionProps extends React.ComponentProps<"div"> {
 	heading: string;
 	description?: string;
 	currency?: string;
+	labels?: PricingLabels;
 }
+
+const defaultLabels: PricingLabels = {
+	popular: "Popular",
+	percentOff: "% off",
+	free: "Free",
+	perMonth: "/month",
+	usdApprox: "≈ ${amount} USD",
+	billedYearly: "Billed {amount} {currency}/year",
+	monthly: "Monthly",
+	yearly: "Yearly",
+};
 
 export function PricingSection({
 	plans,
 	heading,
 	description,
 	currency = "SAR",
+	labels,
 	...props
 }: PricingSectionProps) {
+	const l = { ...defaultLabels, ...labels };
 	const [frequency, setFrequency] = React.useState<"monthly" | "yearly">(
 		"monthly"
 	);
@@ -74,11 +99,15 @@ export function PricingSection({
 			)}
 
 			<div className="relative z-20">
-				<FrequencyToggle frequency={frequency} setFrequency={setFrequency} />
+				<FrequencyToggle
+					frequency={frequency}
+					setFrequency={setFrequency}
+					frequencyLabels={{ monthly: l.monthly, yearly: l.yearly }}
+				/>
 			</div>
 			<div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-3 pt-4">
 				{plans.map((plan) => (
-					<PricingCard frequency={frequency} key={plan.name} plan={plan} currency={currency} />
+					<PricingCard frequency={frequency} key={plan.name} plan={plan} currency={currency} labels={l} />
 				))}
 			</div>
 		</div>
@@ -89,6 +118,7 @@ type PricingCardProps = React.ComponentProps<"div"> & {
 	plan: Plan;
 	frequency?: FREQUENCY;
 	currency?: string;
+	labels?: PricingLabels;
 };
 
 export function PricingCard({
@@ -96,12 +126,14 @@ export function PricingCard({
 	className,
 	frequency = "monthly",
 	currency = "SAR",
+	labels,
 	...props
 }: PricingCardProps) {
+	const l = { ...defaultLabels, ...labels };
 	const renderButton = () => {
 		const buttonContent = plan.btn.loading ? (
 			<>
-				<Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+				<Loader2Icon className="me-2 h-4 w-4 animate-spin" />
 				{plan.btn.text}
 			</>
 		) : (
@@ -148,7 +180,7 @@ export function PricingCard({
 					plan.highlighted && "bg-card dark:bg-card/80"
 				)}
 			>
-				<div className="absolute top-2 right-2 z-10 flex items-center gap-2">
+				<div className="absolute top-2 end-2 z-10 flex items-center gap-2">
 					{plan.badge && (
 						<p className="flex items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-xs">
 							{plan.highlighted && <StarIcon className="h-3 w-3 fill-current" />}
@@ -158,7 +190,7 @@ export function PricingCard({
 					{!plan.badge && plan.highlighted && (
 						<p className="flex items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-xs">
 							<StarIcon className="h-3 w-3 fill-current" />
-							Popular
+							{l.popular}
 						</p>
 					)}
 					{frequency === "yearly" && plan.price.monthly > 0 && (
@@ -169,7 +201,7 @@ export function PricingCard({
 									12) *
 									100
 							)}
-							% off
+							{l.percentOff}
 						</p>
 					)}
 				</div>
@@ -180,20 +212,20 @@ export function PricingCard({
 					<span className="font-extrabold text-3xl">
 						{plan.price.monthly > 0
 							? `${frequency === "yearly" ? Math.round(plan.price.yearly / 12) : plan.price.monthly} ${currency}`
-							: "Free"}
+							: l.free}
 					</span>
 					<span className="text-muted-foreground">
-						{plan.price.monthly > 0 ? "/month" : ""}
+						{plan.price.monthly > 0 ? l.perMonth : ""}
 					</span>
 				</h3>
 				{plan.price.monthly > 0 && (
 					<p className="text-xs text-muted-foreground mb-1">
-						≈ ${Math.round((frequency === "yearly" ? plan.price.yearly / 12 : plan.price.monthly) / 3.75)} USD
+						{l.usdApprox.replace("{amount}", String(Math.round((frequency === "yearly" ? plan.price.yearly / 12 : plan.price.monthly) / 3.75)))}
 					</p>
 				)}
 				{frequency === "yearly" && plan.price.monthly > 0 && (
 					<p className="text-xs text-muted-foreground">
-						Billed {plan.price.yearly} {currency}/year
+						{l.billedYearly.replace("{amount}", String(plan.price.yearly)).replace("{currency}", currency)}
 					</p>
 				)}
 			</div>

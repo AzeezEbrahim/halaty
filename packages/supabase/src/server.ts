@@ -1,4 +1,5 @@
 import { createServerClient as createSupabaseServerClient } from '@supabase/ssr';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './types/database.js';
 
 // Type for cookie store methods - compatible with Next.js cookies()
@@ -82,23 +83,11 @@ export async function createAdminClient() {
     );
   }
 
-  const { cookies } = await import('next/headers');
-  const cookieStore = await cookies();
-
-  return createSupabaseServerClient<Database>(supabaseUrl, supabaseServiceKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet: CookieToSet[]) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
-          });
-        } catch {
-          // Ignore in Server Components
-        }
-      },
+  // Use standard client (not SSR) for admin operations to properly bypass RLS
+  return createSupabaseClient<Database>(supabaseUrl, supabaseServiceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
     },
   });
 }

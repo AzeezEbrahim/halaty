@@ -1,0 +1,40 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/queries/user";
+import { getProfiles } from "@/lib/queries/profile";
+import {
+  getLabResults,
+  getUniqueTestNames,
+  getHealthDataStats,
+  getVitalSigns,
+} from "@/lib/queries/health-data";
+import { HealthDataPageClient } from "./page-client";
+
+export default async function HealthDataPage() {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser) {
+    redirect("/signup");
+  }
+
+  const { activeProfile } = currentUser;
+
+  // Fetch data in parallel
+  const [profiles, labResults, testNames, stats, vitalSigns] = await Promise.all([
+    getProfiles(),
+    getLabResults({ profileId: activeProfile?.id, limit: 50 }),
+    getUniqueTestNames(activeProfile?.id),
+    getHealthDataStats(activeProfile?.id),
+    getVitalSigns({ profileId: activeProfile?.id, limit: 20 }),
+  ]);
+
+  return (
+    <HealthDataPageClient
+      profiles={profiles}
+      activeProfile={activeProfile}
+      labResults={labResults}
+      testNames={testNames}
+      stats={stats}
+      vitalSigns={vitalSigns}
+    />
+  );
+}

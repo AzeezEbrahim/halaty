@@ -51,10 +51,18 @@ export async function createImagingStudy(
   if (!result.success) {
     const errors = result.error.flatten();
     const fieldErrors: Record<string, string[]> = {};
-    if (errors.fieldErrors.title) fieldErrors.title = errors.fieldErrors.title;
-    if (errors.fieldErrors.profileId) fieldErrors.profileId = errors.fieldErrors.profileId;
-    if (errors.fieldErrors.modality) fieldErrors.modality = errors.fieldErrors.modality;
+    // Map all field errors
+    for (const [key, value] of Object.entries(errors.fieldErrors)) {
+      if (value && value.length > 0) {
+        fieldErrors[key] = value;
+      }
+    }
     if (errors.formErrors.length > 0) fieldErrors._form = errors.formErrors;
+    // If no specific field errors mapped, add a generic message
+    if (Object.keys(fieldErrors).length === 0) {
+      fieldErrors._form = ['Validation failed. Please check your input.'];
+    }
+    console.error('[createImagingStudy] Validation error:', JSON.stringify(fieldErrors));
     return {
       success: false,
       error: fieldErrors,
@@ -96,9 +104,15 @@ export async function createImagingStudy(
 
   if (createError || !study) {
     console.error('[createImagingStudy] Error creating imaging study:', createError);
+    // Detect unique constraint violation
+    const isDuplicate = createError?.code === '23505' || createError?.message?.includes('duplicate');
     return {
       success: false,
-      error: { _form: ['Failed to create imaging study. Please try again.'] },
+      error: {
+        _form: [isDuplicate
+          ? 'This imaging study already exists. It may have been uploaded previously.'
+          : `Failed to create imaging study: ${createError?.message || 'Unknown error'}`],
+      },
     };
   }
 
@@ -242,7 +256,7 @@ export async function uploadImagingInstance(
   const filePath = String(formData.get('filePath'));
 
   // Get or create series
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, prefer-const
   let { data: series, error: seriesError } = await (supabase as any)
     .from('imaging_series')
     .select('id')
@@ -412,6 +426,7 @@ export interface InstanceData {
   filePath: string;
   width?: number | null;
   height?: number | null;
+  sopClassUid?: string | null;
 }
 
 /**
@@ -432,13 +447,15 @@ export async function checkDuplicateStudyAction(
 ): Promise<DuplicateStudyInfo | null> {
   const supabase = await createServerClient();
 
+  // Check within the same profile (constraint is now per-profile unique)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
     .from('imaging_studies')
     .select('id, title, study_date, modality, created_at')
     .eq('profile_id', profileId)
     .eq('study_instance_uid', studyInstanceUid)
-    .single();
+    .limit(1)
+    .maybeSingle();
 
   if (error || !data) {
     return null;
@@ -495,6 +512,7 @@ export async function createImagingSeriesAndInstances(
     const instancesData = series.instances.map((instance) => ({
       series_id: newSeries.id,
       sop_instance_uid: instance.sopInstanceUid,
+      sop_class_uid: instance.sopClassUid ?? null,
       instance_number: instance.instanceNumber,
       file_path: instance.filePath,
       width: instance.width ?? null,

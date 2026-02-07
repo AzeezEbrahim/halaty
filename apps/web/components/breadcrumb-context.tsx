@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
 
 interface BreadcrumbContextType {
   dynamicLabels: Record<string, string>;
@@ -19,7 +19,7 @@ export function BreadcrumbProvider({ children }: { children: ReactNode }) {
 
   const clearDynamicLabel = useCallback((segment: string) => {
     setDynamicLabels(prev => {
-      const { [segment]: _, ...rest } = prev;
+      const { [segment]: _removed, ...rest } = prev;
       return rest;
     });
   }, []);
@@ -39,15 +39,17 @@ export function useBreadcrumb() {
   return context;
 }
 
-// Hook to set a breadcrumb label for a dynamic segment (like a UUID)
+/**
+ * Hook to set a breadcrumb label for a dynamic segment (like a UUID).
+ * Uses useEffect to avoid synchronous state mutation during render.
+ */
 export function useBreadcrumbLabel(segment: string | undefined, label: string | undefined) {
   const { setDynamicLabel, clearDynamicLabel } = useBreadcrumb();
 
-  // Set label on mount/update, clear on unmount
-  if (typeof window !== 'undefined' && segment && label) {
-    // Use useEffect-like behavior but synchronously for SSR compatibility
-    setDynamicLabel(segment, label);
-  }
-
-  return null;
+  useEffect(() => {
+    if (segment && label) {
+      setDynamicLabel(segment, label);
+      return () => clearDynamicLabel(segment);
+    }
+  }, [segment, label, setDynamicLabel, clearDynamicLabel]);
 }

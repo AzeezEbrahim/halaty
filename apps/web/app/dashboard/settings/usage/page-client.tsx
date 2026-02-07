@@ -11,6 +11,7 @@ import { Progress } from "@workspace/ui/components/progress";
 import { IconSparkles, IconCloud } from "@tabler/icons-react";
 import type { Subscription } from "@/lib/queries/subscription";
 import type { StorageUsage, AiCredits } from "@/lib/queries/usage";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface UsagePageClientProps {
   subscription: Subscription | null;
@@ -26,10 +27,10 @@ function formatBytes(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 }
 
-function formatDate(date: Date | string | null | undefined): string {
+function formatDate(date: Date | string | null | undefined, locale: string = "en"): string {
   if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -41,6 +42,7 @@ export function UsagePageClient({
   storageUsage,
   aiCredits,
 }: UsagePageClientProps) {
+  const { t, locale } = useLocale();
   // AI Credits calculation
   const creditsRemaining = aiCredits?.credits_remaining ?? 0;
   const creditsTotal = aiCredits?.credits_monthly_allocation ?? 5;
@@ -57,9 +59,9 @@ export function UsagePageClient({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">Usage</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">{t("settings.usagePage.title")}</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Monitor your AI credits and storage usage
+          {t("settings.usagePage.subtitle")}
         </p>
       </div>
 
@@ -68,24 +70,24 @@ export function UsagePageClient({
         <CardHeader>
           <div className="flex items-center gap-2">
             <IconSparkles className="h-5 w-5 text-primary" />
-            <CardTitle>AI Credits</CardTitle>
+            <CardTitle>{t("settings.usagePage.aiCredits")}</CardTitle>
           </div>
           <CardDescription>
-            Used for document analysis, summaries, and AI-powered features
+            {t("settings.usagePage.aiCreditsDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">{creditsUsed} of {creditsTotal} used</span>
+              <span className="font-medium">{creditsUsed} {t("settings.usagePage.of")} {creditsTotal} {t("settings.usagePage.used")}</span>
               <span className="text-muted-foreground">
-                {creditsRemaining} remaining
+                {creditsRemaining} {t("settings.usagePage.remaining")}
               </span>
             </div>
             <Progress value={creditsPercentage} className="h-2" />
           </div>
           <p className="text-sm text-muted-foreground">
-            Resets on {formatDate(creditsResetDate)}
+            {t("settings.usagePage.resetsOn").replace("{date}", formatDate(creditsResetDate, locale))}
           </p>
         </CardContent>
       </Card>
@@ -95,20 +97,20 @@ export function UsagePageClient({
         <CardHeader>
           <div className="flex items-center gap-2">
             <IconCloud className="h-5 w-5 text-primary" />
-            <CardTitle>Storage</CardTitle>
+            <CardTitle>{t("settings.usagePage.storage")}</CardTitle>
           </div>
           <CardDescription>
-            Space used by your documents, imaging, and other files
+            {t("settings.usagePage.storageDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium">
-                {formatBytes(usedStorageBytes)} of {formatBytes(maxStorageBytes)} used
+                {formatBytes(usedStorageBytes)} {t("settings.usagePage.of")} {formatBytes(maxStorageBytes)} {t("settings.usagePage.used")}
               </span>
               <span className="text-muted-foreground">
-                {formatBytes(storageRemaining)} remaining
+                {formatBytes(storageRemaining)} {t("settings.usagePage.remaining")}
               </span>
             </div>
             <Progress value={storagePercentage} className="h-2" />

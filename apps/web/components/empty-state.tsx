@@ -6,10 +6,11 @@ interface EmptyStateProps {
   icon?: React.ReactNode;
   title: string;
   description?: string;
-  action?: {
+  action?: React.ReactNode | {
     label: string;
     onClick: () => void;
   };
+  secondaryAction?: React.ReactNode;
   className?: string;
 }
 
@@ -18,8 +19,12 @@ export function EmptyState({
   title,
   description,
   action,
+  secondaryAction,
   className,
 }: EmptyStateProps) {
+  // Check if action is a React element or an object with label/onClick
+  const isActionElement = React.isValidElement(action);
+
   return (
     <div
       className={cn(
@@ -37,9 +42,16 @@ export function EmptyState({
         </p>
       )}
       {action && (
-        <Button onClick={action.onClick} variant="default">
-          {action.label}
-        </Button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          {isActionElement ? (
+            action
+          ) : (
+            <Button onClick={(action as { label: string; onClick: () => void }).onClick} variant="default">
+              {(action as { label: string; onClick: () => void }).label}
+            </Button>
+          )}
+          {secondaryAction}
+        </div>
       )}
     </div>
   );

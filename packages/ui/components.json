@@ -10,6 +10,7 @@
     "cssVariables": true
   },
   "iconLibrary": "lucide",
+  "rtl": true,
   "aliases": {
     "components": "@workspace/ui/components",
     "utils": "@workspace/ui/lib/utils",

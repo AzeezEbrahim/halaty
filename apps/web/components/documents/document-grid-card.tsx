@@ -12,6 +12,7 @@ import {
   IconEye,
   IconPencil,
   IconTrash,
+  IconDotsVertical,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -20,7 +21,16 @@ import {
 } from "@workspace/ui/components/card";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu";
 import type { Document } from "@/lib/queries/documents";
+import { useLocale } from "@/components/providers/locale-provider";
 
 export interface GridViewSettings {
   showThumbnail: boolean;
@@ -43,6 +53,8 @@ export const defaultGridViewSettings: GridViewSettings = {
 interface DocumentGridCardProps {
   document: Document;
   settings: GridViewSettings;
+  isSelected?: boolean;
+  onSelect?: (checked: boolean) => void;
   onDelete?: (id: string) => void;
   className?: string;
 }
@@ -72,9 +84,12 @@ function formatDate(dateString: string | null): string {
 export function DocumentGridCard({
   document,
   settings,
+  isSelected = false,
+  onSelect,
   onDelete,
   className,
 }: DocumentGridCardProps) {
+  const { t } = useLocale();
   const FormatIcon = formatIcons[document.file_format] ?? IconFile;
   const [thumbnailError, setThumbnailError] = React.useState(false);
 
@@ -89,7 +104,23 @@ export function DocumentGridCard({
   const thumbnailUrl = canHavePreview ? `/api/documents/${document.id}/thumbnail` : null;
 
   return (
-    <Card className={cn("group relative overflow-hidden", className)}>
+    <Card className={cn(
+      "group relative overflow-hidden transition-all",
+      isSelected && "ring-2 ring-primary",
+      className
+    )}>
+      {/* Selection checkbox */}
+      {onSelect && (
+        <div className="absolute top-2 start-2 z-10">
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={onSelect}
+            aria-label={`Select ${document.title}`}
+            className="bg-background/80 backdrop-blur-sm"
+          />
+        </div>
+      )}
+
       {/* Thumbnail/Preview area */}
       {settings.showThumbnail && (
         <Link href={`/dashboard/documents/${document.id}`} className="block">
@@ -113,8 +144,8 @@ export function DocumentGridCard({
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
               <div className="opacity-0 group-hover:opacity-100 transition-opacity">
                 <Button size="sm" variant="secondary" className="shadow-lg">
-                  <IconEye className="h-4 w-4 mr-1" />
-                  View
+                  <IconEye className="h-4 w-4 me-1" />
+                  {t("cardActions.view")}
                 </Button>
               </div>
             </div>
@@ -138,30 +169,42 @@ export function DocumentGridCard({
               {document.title}
             </Link>
           </div>
-          <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity -mr-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              asChild
-              title="Edit"
-            >
-              <Link href={`/dashboard/documents/${document.id}?edit=true`}>
-                <IconPencil className="h-3.5 w-3.5" />
-                <span className="sr-only">Edit</span>
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10"
-              onClick={() => onDelete?.(document.id)}
-              title="Delete"
-            >
-              <IconTrash className="h-3.5 w-3.5" />
-              <span className="sr-only">Delete</span>
-            </Button>
-          </div>
+
+          {/* Actions dropdown menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity -me-1"
+              >
+                <IconDotsVertical className="h-4 w-4" />
+                <span className="sr-only">{t("cardActions.openMenu")}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/documents/${document.id}`}>
+                  <IconEye className="me-2 h-4 w-4" />
+                  {t("cardActions.view")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/documents/${document.id}?edit=true`}>
+                  <IconPencil className="me-2 h-4 w-4" />
+                  {t("cardActions.edit")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => onDelete?.(document.id)}
+              >
+                <IconTrash className="me-2 h-4 w-4" />
+                {t("cardActions.delete")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         {/* Compact metadata - inline style */}

@@ -3,69 +3,88 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Button } from "@workspace/ui/components/button";
-import { PricingSection, type Plan } from "@workspace/ui/components/pricing-section";
-import { IconHeart, IconArrowLeft } from "@tabler/icons-react";
-
-const plans: Plan[] = [
-  {
-    name: "Free",
-    info: "Perfect for getting started",
-    price: { monthly: 0, yearly: 0 },
-    features: [
-      { text: "1 profile" },
-      { text: "10 records (docs/imaging)", tooltip: "Upload up to 10 documents and imaging files" },
-      { text: "100MB storage" },
-      { text: "1 case study (2 records)", tooltip: "Create a medical case study with up to 2 records" },
-      { text: "5 AI credits/month", tooltip: "AI-powered document analysis and insights" },
-      { text: "1 share for 24 hours", tooltip: "Share your records with a doctor for 24 hours" },
-    ],
-    btn: {
-      text: "Get Started",
-      href: "/signup",
-    },
-  },
-  {
-    name: "Basic",
-    info: "For individuals with more needs",
-    price: { monthly: 49, yearly: 348 },
-    features: [
-      { text: "1 profile" },
-      { text: "100 records", tooltip: "Upload up to 100 documents and imaging files" },
-      { text: "10GB storage" },
-      { text: "10 case studies", tooltip: "Create up to 10 medical case studies" },
-      { text: "50 AI credits/month", tooltip: "AI-powered document analysis and insights" },
-      { text: "Share via link/QR + custom expiry", tooltip: "Share records with custom expiration dates" },
-    ],
-    highlighted: true,
-    btn: {
-      text: "Get Started",
-      href: "/signup",
-    },
-  },
-  {
-    name: "Family",
-    info: "For families managing health together",
-    price: { monthly: 99, yearly: 708 },
-    features: [
-      { text: "All basic features" },
-      { text: "Up to 6 family members", tooltip: "1 owner + up to 5 family member profiles" },
-      { text: "50GB storage" },
-      { text: "200 AI credits/month", tooltip: "Shared pool of AI credits for the whole family" },
-      { text: "Multi-profile dashboards", tooltip: "Color-coded dashboards for each family member" },
-      { text: "Extended share expiration", tooltip: "Longer share durations for your records" },
-    ],
-    btn: {
-      text: "Get Started",
-      href: "/signup",
-    },
-  },
-];
+import { PricingSection, type Plan, type PricingLabels } from "@workspace/ui/components/pricing-section";
+import { IconHeart } from "@tabler/icons-react";
+import { TIER_PRICING } from "@/lib/constants/pricing";
+import { useLocale } from "@/components/providers/locale-provider";
 
 export default function PricingPage() {
+  const { t } = useLocale();
+
+  /**
+   * Pricing plans configuration.
+   * Prices come from TIER_PRICING constants; features describe tier limits
+   * which are enforced by the database via get_tier_limits() function.
+   */
+  const pricingLabels: PricingLabels = {
+    popular: t("pricing.labels.popular"),
+    percentOff: t("pricing.labels.percentOff"),
+    free: t("pricing.labels.free"),
+    perMonth: t("pricing.labels.perMonth"),
+    usdApprox: t("pricing.labels.usdApprox"),
+    billedYearly: t("pricing.labels.billedYearly"),
+    monthly: t("pricing.labels.monthly"),
+    yearly: t("pricing.labels.yearly"),
+  };
+
+  const plans: Plan[] = [
+    {
+      name: t("pricing.tierNames.free"),
+      info: t("pricing.tierDescriptions.free"),
+      price: TIER_PRICING.free.pricing,
+      features: [
+        { text: `1 ${t("pricing.plans.features.profile")}` },
+        { text: `10 ${t("pricing.plans.features.records")}`, tooltip: t("pricing.plans.features.recordsTooltip").replace("{count}", "10") },
+        { text: `100MB ${t("pricing.plans.features.storage")}` },
+        { text: `1 ${t("pricing.plans.features.caseStudy")} (2 ${t("pricing.plans.features.caseStudyRecords")})`, tooltip: t("pricing.plans.features.caseStudyTooltip").replace("{count}", "2") },
+        { text: `5 ${t("pricing.plans.features.aiCredits")}`, tooltip: t("pricing.plans.features.aiCreditsTooltip") },
+        { text: `1 ${t("pricing.plans.features.share")}`, tooltip: t("pricing.plans.features.shareTooltip") },
+      ],
+      btn: {
+        text: t("pricing.plans.getStarted"),
+        href: "/signup",
+      },
+    },
+    {
+      name: t("pricing.tierNames.basic"),
+      info: t("pricing.tierDescriptions.basic"),
+      price: TIER_PRICING.basic.pricing,
+      features: [
+        { text: `1 ${t("pricing.plans.features.profile")}` },
+        { text: `100 ${t("pricing.plans.features.records")}`, tooltip: t("pricing.plans.features.recordsTooltip").replace("{count}", "100") },
+        { text: `10GB ${t("pricing.plans.features.storage")}` },
+        { text: `10 ${t("pricing.plans.features.caseStudies")}`, tooltip: t("pricing.plans.features.caseStudyTooltip").replace("{count}", "10") },
+        { text: `50 ${t("pricing.plans.features.aiCredits")}`, tooltip: t("pricing.plans.features.aiCreditsTooltip") },
+        { text: t("pricing.plans.features.shareVia"), tooltip: t("pricing.plans.features.shareViaTooltip") },
+      ],
+      highlighted: TIER_PRICING.basic.highlighted,
+      btn: {
+        text: t("pricing.plans.getStarted"),
+        href: "/signup",
+      },
+    },
+    {
+      name: t("pricing.tierNames.family"),
+      info: t("pricing.tierDescriptions.family"),
+      price: TIER_PRICING.family.pricing,
+      features: [
+        { text: t("pricing.plans.features.allBasicFeatures") },
+        { text: t("pricing.plans.features.familyMembers").replace("{count}", "6"), tooltip: t("pricing.plans.features.familyMembersTooltip").replace("{count}", "5") },
+        { text: `50GB ${t("pricing.plans.features.storage")}` },
+        { text: `200 ${t("pricing.plans.features.aiCredits")}`, tooltip: t("pricing.plans.features.aiCreditsTooltip") },
+        { text: t("pricing.plans.features.multiDashboards"), tooltip: t("pricing.plans.features.multiDashboardsTooltip") },
+        { text: t("pricing.plans.features.extendedShare"), tooltip: t("pricing.plans.features.extendedShareTooltip") },
+      ],
+      btn: {
+        text: t("pricing.plans.getStarted"),
+        href: "/signup",
+      },
+    },
+  ];
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
+      <nav className="fixed top-0 start-0 end-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
             <div className="size-8 rounded-lg bg-foreground flex items-center justify-center">
@@ -76,10 +95,10 @@ export default function PricingPage() {
 
           <div className="flex items-center gap-4">
             <Link href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Home
+              {t("pricing.nav.home")}
             </Link>
             <Button size="sm" asChild>
-              <Link href="/signup">Get started</Link>
+              <Link href="/signup">{t("pricing.nav.getStarted")}</Link>
             </Button>
           </div>
         </div>
@@ -93,7 +112,7 @@ export default function PricingPage() {
             animate={{ opacity: 1, y: 0 }}
             className="text-4xl md:text-5xl font-semibold tracking-tight mb-4"
           >
-            Simple, transparent pricing
+            {t("pricing.hero.title")}
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -101,7 +120,7 @@ export default function PricingPage() {
             transition={{ delay: 0.1 }}
             className="text-lg text-muted-foreground"
           >
-            Choose the plan that fits your health management needs
+            {t("pricing.hero.description")}
           </motion.p>
         </div>
       </section>
@@ -115,6 +134,7 @@ export default function PricingPage() {
         <PricingSection
           heading=""
           plans={plans}
+          labels={pricingLabels}
           className="py-8"
         />
       </motion.div>
@@ -122,7 +142,7 @@ export default function PricingPage() {
       {/* Currency Note */}
       <div className="text-center pb-8">
         <p className="text-sm text-muted-foreground">
-          Prices shown in SAR (Saudi Riyal)
+          {t("pricing.footer.currencyNote")}
         </p>
       </div>
 
@@ -137,9 +157,9 @@ export default function PricingPage() {
           </div>
 
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-foreground transition-colors">Terms</Link>
-            <Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors">{t("pricing.footer.privacy")}</Link>
+            <Link href="/terms" className="hover:text-foreground transition-colors">{t("pricing.footer.terms")}</Link>
+            <Link href="/contact" className="hover:text-foreground transition-colors">{t("pricing.footer.contact")}</Link>
           </div>
 
           <p className="text-sm text-muted-foreground">

@@ -23,10 +23,16 @@ function PopoverContent({
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const dir =
+    typeof document !== "undefined"
+      ? (document.documentElement.dir as "ltr" | "rtl") || "ltr"
+      : "ltr"
+
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
+        dir={dir}
         align={align}
         sideOffset={sideOffset}
         className={cn(

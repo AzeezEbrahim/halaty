@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState, useCallback, Suspense } from "react"
+import { useEffect, useRef, useState, Suspense } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { motion, useScroll, useSpring, useInView, useMotionValue } from "framer-motion"
+import { motion, useScroll, useSpring, useInView } from "framer-motion"
 import { Button } from "@workspace/ui/components/button"
+import { createBrowserClient } from "@workspace/supabase/client"
 import {
   IconArrowRight,
   IconHeart,
@@ -33,26 +34,14 @@ import {
   IconChevronRight,
   IconFlask,
 } from "@tabler/icons-react"
+import { LanguageSwitcher } from "@/components/language-switcher"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { useLocale } from "@/components/providers/locale-provider"
 
 // ============================================================================
 // ZERO GRAVITY EFFECT - Floating elements with barriers and collision
 // ============================================================================
 
-type FloatingElementData = {
-  icon: React.ElementType
-  label: string
-  x: number
-  y: number
-  size: number
-  delay: number
-}
-
-type ElementState = {
-  x: number
-  y: number
-  vx: number
-  vy: number
-}
 
 function FloatingIcon({
   icon: Icon,
@@ -137,11 +126,12 @@ function FloatingIcon({
 
     animationFrame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(animationFrame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Animation loop reads pos through ref, not state
   }, [mousePos.x, mousePos.y, anchorX, anchorY, index, allPositions])
 
   return (
     <motion.div
-      className="absolute left-1/2 top-1/2"
+      className="absolute start-1/2 top-1/2"
       initial={{ opacity: 0, scale: 0 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{
@@ -234,7 +224,7 @@ function GravityEffect() {
 // DICOM VIEWER - Medical imaging viewer mockup
 // ============================================================================
 
-function DicomViewer({ isInView }: { isInView: boolean }) {
+function DicomViewer({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
   const [selectedScan, setSelectedScan] = useState(0)
   const [zoom, setZoom] = useState(100)
   const [windowLevel, setWindowLevel] = useState(50)
@@ -262,7 +252,7 @@ function DicomViewer({ isInView }: { isInView: boolean }) {
               <Icon className="size-4 text-white/60" />
             </button>
           ))}
-          <span className="text-[10px] text-white/40 ml-2">{zoom}%</span>
+          <span className="text-[10px] text-white/40 ms-2">{zoom}%</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-white/40">W/L: {windowLevel}</span>
@@ -279,7 +269,7 @@ function DicomViewer({ isInView }: { isInView: boolean }) {
 
       <div className="flex">
         {/* Scan List */}
-        <div className="w-32 border-r border-white/10 bg-black/30 p-2 space-y-1">
+        <div className="w-32 border-e border-white/10 bg-black/30 p-2 space-y-1">
           {scans.map((scan, i) => (
             <motion.button
               key={scan.name}
@@ -287,7 +277,7 @@ function DicomViewer({ isInView }: { isInView: boolean }) {
               animate={isInView ? { opacity: 1, x: 0 } : {}}
               transition={{ delay: 0.3 + i * 0.1 }}
               onClick={() => setSelectedScan(i)}
-              className={`w-full text-left p-2 rounded-lg transition-all ${
+              className={`w-full text-start p-2 rounded-lg transition-all ${
                 selectedScan === i
                   ? "bg-white/10 ring-1 ring-white/20"
                   : "hover:bg-white/5"
@@ -331,20 +321,20 @@ function DicomViewer({ isInView }: { isInView: boolean }) {
           </motion.div>
 
           {/* Info overlay */}
-          <div className="absolute top-2 left-2 text-[9px] text-white/50 font-mono space-y-0.5">
-            <p>Patient: Ahmed Mansour</p>
-            <p>Study: {currentScan.name}</p>
-            <p>Date: {currentScan.date}</p>
+          <div className="absolute top-2 start-2 text-[9px] text-white/50 font-mono space-y-0.5">
+            <p>{t("landing.dicomViewer.patient")}: Ahmed Mansour</p>
+            <p>{t("landing.dicomViewer.study")}: {currentScan.name}</p>
+            <p>{t("landing.dicomViewer.date")}: {currentScan.date}</p>
           </div>
 
           {/* Navigation */}
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
+          <div className="absolute bottom-2 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2">
             <button className="p-1 rounded bg-white/10 hover:bg-white/20 transition-colors">
-              <IconChevronLeft className="size-4 text-white/60" />
+              <IconChevronLeft className="size-4 text-white/60 rtl:rotate-180" />
             </button>
             <span className="text-[10px] text-white/50">1 / 24</span>
             <button className="p-1 rounded bg-white/10 hover:bg-white/20 transition-colors">
-              <IconChevronRight className="size-4 text-white/60" />
+              <IconChevronRight className="size-4 text-white/60 rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -357,7 +347,7 @@ function DicomViewer({ isInView }: { isInView: boolean }) {
 // DOCUMENT VIEWER - Scrollable documents preview
 // ============================================================================
 
-function DocumentViewer({ isInView }: { isInView: boolean }) {
+function DocumentViewer({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
   const [selectedDoc, setSelectedDoc] = useState(0)
 
   const documents = [
@@ -373,8 +363,8 @@ function DocumentViewer({ isInView }: { isInView: boolean }) {
     <div className="rounded-xl border border-border bg-card overflow-hidden">
       <div className="flex">
         {/* Document List */}
-        <div className="w-48 border-r border-border bg-muted/30 p-3 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground mb-3">Documents</p>
+        <div className="w-48 border-e border-border bg-muted/30 p-3 space-y-2">
+          <p className="text-xs font-medium text-muted-foreground mb-3">{t("landing.documentViewer.documents")}</p>
           {documents.map((doc, i) => (
             <motion.button
               key={doc.name}
@@ -382,7 +372,7 @@ function DocumentViewer({ isInView }: { isInView: boolean }) {
               animate={isInView ? { opacity: 1, x: 0 } : {}}
               transition={{ delay: 0.3 + i * 0.1 }}
               onClick={() => setSelectedDoc(i)}
-              className={`w-full text-left p-2.5 rounded-lg transition-all flex items-start gap-2.5 ${
+              className={`w-full text-start p-2.5 rounded-lg transition-all flex items-start gap-2.5 ${
                 selectedDoc === i
                   ? "bg-background border border-border shadow-sm"
                   : "hover:bg-background/50"
@@ -393,7 +383,7 @@ function DocumentViewer({ isInView }: { isInView: boolean }) {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-medium truncate">{doc.name}</p>
-                <p className="text-[10px] text-muted-foreground">{doc.pages} pages</p>
+                <p className="text-[10px] text-muted-foreground">{doc.pages} {t("landing.documentViewer.pages")}</p>
               </div>
             </motion.button>
           ))}
@@ -414,8 +404,8 @@ function DocumentViewer({ isInView }: { isInView: boolean }) {
                 <p className="text-xs text-muted-foreground">{currentDoc.date}</p>
               </div>
               <Button variant="outline" size="sm">
-                <IconDownload className="size-3.5 mr-1.5" />
-                Download
+                <IconDownload className="size-3.5 me-1.5" />
+                {t("landing.documentViewer.download")}
               </Button>
             </div>
 
@@ -456,7 +446,7 @@ function DocumentViewer({ isInView }: { isInView: boolean }) {
 // LAB RESULTS - Latest lab results display
 // ============================================================================
 
-function LabResults({ isInView }: { isInView: boolean }) {
+function LabResults({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
   const results = [
     { name: "Hemoglobin", value: "14.2", unit: "g/dL", status: "normal", range: "13.5-17.5" },
     { name: "Glucose (Fasting)", value: "98", unit: "mg/dL", status: "normal", range: "70-100" },
@@ -471,7 +461,7 @@ function LabResults({ isInView }: { isInView: boolean }) {
       <div className="p-4 border-b border-border flex items-center justify-between">
         <div className="flex items-center gap-2">
           <IconFlask className="size-4 text-muted-foreground" />
-          <h4 className="text-sm font-semibold">Latest Lab Results</h4>
+          <h4 className="text-sm font-semibold">{t("landing.labResults.title")}</h4>
         </div>
         <span className="text-xs text-muted-foreground">Jan 15, 2026</span>
       </div>
@@ -494,14 +484,14 @@ function LabResults({ isInView }: { isInView: boolean }) {
                     ? "bg-red-500/10 text-red-600 dark:text-red-400"
                     : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
                 }`}>
-                  {result.status}
+                  {t(`landing.labResults.${result.status}`)}
                 </span>
               </div>
               <p className="text-xl font-semibold">
                 {result.value}
-                <span className="text-xs text-muted-foreground ml-1">{result.unit}</span>
+                <span className="text-xs text-muted-foreground ms-1">{result.unit}</span>
               </p>
-              <p className="text-[9px] text-muted-foreground">Ref: {result.range}</p>
+              <p className="text-[9px] text-muted-foreground">{t("landing.labResults.ref")}: {result.range}</p>
             </motion.div>
           ))}
         </div>
@@ -514,7 +504,7 @@ function LabResults({ isInView }: { isInView: boolean }) {
 // SHARED PROFILE PREVIEW - Complete medical case study view
 // ============================================================================
 
-function SharedProfilePreview() {
+function SharedProfilePreview({ t }: { t: (key: string) => string }) {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
@@ -540,7 +530,7 @@ function SharedProfilePreview() {
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border border-border max-w-md mx-auto">
                   <IconExternalLink className="size-3.5 text-muted-foreground" />
                   <span className="text-xs text-muted-foreground font-mono">hlty.co/share/ahmed-772</span>
-                  <div className="ml-auto flex items-center gap-1">
+                  <div className="ms-auto flex items-center gap-1">
                     <div className="size-1.5 rounded-full bg-green-500" />
                     <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Secure</span>
                   </div>
@@ -580,12 +570,12 @@ function SharedProfilePreview() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm">
-                      <IconDownload className="size-4 mr-1.5" />
-                      Download Report
+                      <IconDownload className="size-4 me-1.5" />
+                      {t("landing.sharedProfile.downloadReport")}
                     </Button>
                     <Button size="sm">
-                      <IconShare2 className="size-4 mr-1.5" />
-                      Share
+                      <IconShare2 className="size-4 me-1.5" />
+                      {t("landing.sharedProfile.share")}
                     </Button>
                   </div>
                 </div>
@@ -600,10 +590,10 @@ function SharedProfilePreview() {
               >
                 <div className="flex items-center gap-2">
                   <IconRadioactive className="size-4 text-muted-foreground" />
-                  <h4 className="text-sm font-semibold">Medical Imaging</h4>
-                  <span className="text-xs text-muted-foreground ml-auto">4 studies available</span>
+                  <h4 className="text-sm font-semibold">{t("landing.sharedProfile.medicalImaging")}</h4>
+                  <span className="text-xs text-muted-foreground ms-auto">4 {t("landing.sharedProfile.studiesAvailable")}</span>
                 </div>
-                <DicomViewer isInView={isInView} />
+                <DicomViewer isInView={isInView} t={t} />
               </motion.div>
 
               {/* === SECTION 3: Documents & Reports === */}
@@ -615,10 +605,10 @@ function SharedProfilePreview() {
               >
                 <div className="flex items-center gap-2">
                   <IconFileText className="size-4 text-muted-foreground" />
-                  <h4 className="text-sm font-semibold">Documents & Reports</h4>
-                  <span className="text-xs text-muted-foreground ml-auto">4 files</span>
+                  <h4 className="text-sm font-semibold">{t("landing.sharedProfile.documentsReports")}</h4>
+                  <span className="text-xs text-muted-foreground ms-auto">4 {t("landing.sharedProfile.files")}</span>
                 </div>
-                <DocumentViewer isInView={isInView} />
+                <DocumentViewer isInView={isInView} t={t} />
               </motion.div>
 
               {/* === SECTION 4: Lab Results === */}
@@ -627,7 +617,7 @@ function SharedProfilePreview() {
                 animate={isInView ? { opacity: 1, y: 0 } : {}}
                 transition={{ delay: 0.5 }}
               >
-                <LabResults isInView={isInView} />
+                <LabResults isInView={isInView} t={t} />
               </motion.div>
 
             </div>
@@ -638,10 +628,10 @@ function SharedProfilePreview() {
             initial={{ opacity: 0, scale: 0.8, y: 20 }}
             animate={isInView ? { opacity: 1, scale: 1, y: 0 } : {}}
             transition={{ delay: 0.8, type: "spring" }}
-            className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl"
+            className="absolute -bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl"
           >
             <IconWorld className="size-4" />
-            <span>Doctors worldwide can view this</span>
+            <span>{t("landing.sharedProfile.doctorsWorldwide")}</span>
           </motion.div>
         </motion.div>
       </div>
@@ -653,7 +643,7 @@ function SharedProfilePreview() {
 // BENTO GRID FEATURES - Uneven grid layout
 // ============================================================================
 
-function BentoFeatures() {
+function BentoFeatures({ t }: { t: (key: string) => string }) {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
@@ -666,10 +656,10 @@ function BentoFeatures() {
           className="text-center mb-12"
         >
           <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-3">
-            Everything you need
+            {t("landing.bento.title")}
           </h2>
           <p className="text-muted-foreground">
-            Simple tools for complete health management
+            {t("landing.bento.subtitle")}
           </p>
         </motion.div>
 
@@ -686,9 +676,9 @@ function BentoFeatures() {
               <div className="size-12 rounded-xl bg-muted flex items-center justify-center mb-4">
                 <IconUpload className="size-6 text-foreground/60" />
               </div>
-              <h3 className="text-xl font-semibold mb-2">Upload everything</h3>
+              <h3 className="text-xl font-semibold mb-2">{t("landing.bento.upload.title")}</h3>
               <p className="text-muted-foreground text-sm">
-                PDFs, scans, X-rays, MRIs, DICOM files — all your medical records in one secure place.
+                {t("landing.bento.upload.description")}
               </p>
             </div>
             <div className="flex gap-2 flex-wrap">
@@ -706,8 +696,8 @@ function BentoFeatures() {
             className="col-span-1 row-span-1 rounded-2xl border border-border bg-card p-5 hover:border-foreground/20 transition-all hover:shadow-lg"
           >
             <IconSparkles className="size-8 text-foreground/60 mb-3" />
-            <h3 className="font-semibold mb-1">AI Insights</h3>
-            <p className="text-xs text-muted-foreground">Extract data automatically</p>
+            <h3 className="font-semibold mb-1">{t("landing.bento.aiInsights.title")}</h3>
+            <p className="text-xs text-muted-foreground">{t("landing.bento.aiInsights.description")}</p>
           </motion.div>
 
           {/* Share - Medium */}
@@ -718,8 +708,8 @@ function BentoFeatures() {
             className="col-span-1 row-span-1 rounded-2xl border border-border bg-card p-5 hover:border-foreground/20 transition-all hover:shadow-lg"
           >
             <IconQrcode className="size-8 text-foreground/60 mb-3" />
-            <h3 className="font-semibold mb-1">QR Share</h3>
-            <p className="text-xs text-muted-foreground">One scan, instant access</p>
+            <h3 className="font-semibold mb-1">{t("landing.bento.qrShare.title")}</h3>
+            <p className="text-xs text-muted-foreground">{t("landing.bento.qrShare.description")}</p>
           </motion.div>
 
           {/* Family - Wide */}
@@ -731,8 +721,8 @@ function BentoFeatures() {
           >
             <IconUsers className="size-10 text-foreground/60 flex-shrink-0" />
             <div>
-              <h3 className="font-semibold mb-1">Family Profiles</h3>
-              <p className="text-sm text-muted-foreground">Manage records for parents, children, everyone — all organized.</p>
+              <h3 className="font-semibold mb-1">{t("landing.bento.family.title")}</h3>
+              <p className="text-sm text-muted-foreground">{t("landing.bento.family.description")}</p>
             </div>
           </motion.div>
 
@@ -744,8 +734,8 @@ function BentoFeatures() {
             className="col-span-1 row-span-2 rounded-2xl border border-border bg-card p-5 flex flex-col hover:border-foreground/20 transition-all hover:shadow-lg"
           >
             <IconChartBar className="size-8 text-foreground/60 mb-3" />
-            <h3 className="font-semibold mb-2">Health Trends</h3>
-            <p className="text-xs text-muted-foreground mb-4">Track your metrics over time with visual charts.</p>
+            <h3 className="font-semibold mb-2">{t("landing.bento.trends.title")}</h3>
+            <p className="text-xs text-muted-foreground mb-4">{t("landing.bento.trends.description")}</p>
             <div className="flex-1 flex items-end gap-1">
               {[40, 65, 45, 80, 55, 70].map((h, i) => (
                 <motion.div
@@ -767,8 +757,8 @@ function BentoFeatures() {
             className="col-span-1 row-span-1 rounded-2xl border border-border bg-foreground text-background p-5 hover:shadow-lg"
           >
             <IconCheck className="size-8 mb-3" />
-            <h3 className="font-semibold mb-1">Secure</h3>
-            <p className="text-xs opacity-80">End-to-end encrypted</p>
+            <h3 className="font-semibold mb-1">{t("landing.bento.secure.title")}</h3>
+            <p className="text-xs opacity-80">{t("landing.bento.secure.description")}</p>
           </motion.div>
 
           {/* Link Sharing - Medium */}
@@ -783,8 +773,8 @@ function BentoFeatures() {
               <span className="text-sm font-mono">hlty.co/your-link</span>
             </div>
             <div>
-              <h3 className="font-semibold mb-0.5">Short Links</h3>
-              <p className="text-xs text-muted-foreground">Easy to share, auto-expire</p>
+              <h3 className="font-semibold mb-0.5">{t("landing.bento.shortLinks.title")}</h3>
+              <p className="text-xs text-muted-foreground">{t("landing.bento.shortLinks.description")}</p>
             </div>
           </motion.div>
         </div>
@@ -797,7 +787,7 @@ function BentoFeatures() {
 // CTA SECTION
 // ============================================================================
 
-function CTASection() {
+function CTASection({ t, ctaHref }: { t: (key: string) => string; ctaHref: string }) {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
@@ -809,21 +799,21 @@ function CTASection() {
         className="max-w-2xl mx-auto text-center"
       >
         <h2 className="text-3xl md:text-5xl font-semibold tracking-tight mb-6">
-          Ready to go digital?
+          {t("landing.cta.title")}
         </h2>
         <p className="text-lg text-muted-foreground mb-8">
-          Join thousands of families managing their health records with Halaty.
+          {t("landing.cta.description")}
         </p>
         <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
           <Button size="lg" className="px-8 h-12" asChild>
-            <Link href="/signup">
-              Get started free
-              <IconArrowRight className="ml-2 size-4" />
+            <Link href={ctaHref}>
+              {t("landing.cta.button")}
+              <IconArrowRight className="ms-2 size-4 rtl:rotate-180" />
             </Link>
           </Button>
         </motion.div>
         <p className="mt-4 text-sm text-muted-foreground">
-          No credit card required
+          {t("landing.cta.noCreditCard")}
         </p>
       </motion.div>
     </section>
@@ -877,14 +867,49 @@ function AuthCallbackHandler() {
 // ============================================================================
 
 export default function LandingPage() {
+  const { t } = useLocale()
   const { scrollYProgress } = useScroll()
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
   const [isScrolled, setIsScrolled] = useState(false)
+  const [getStartedHref, setGetStartedHref] = useState("/signup")
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50)
     window.addEventListener("scroll", handleScroll)
     return () => window.removeEventListener("scroll", handleScroll)
+  }, [])
+
+  useEffect(() => {
+    const supabase = createBrowserClient()
+    let isMounted = true
+
+    const syncAuthState = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!isMounted) {
+        return
+      }
+
+      setGetStartedHref(user ? "/dashboard" : "/signup")
+    }
+
+    void syncAuthState()
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!isMounted) {
+        return
+      }
+      setGetStartedHref(session?.user ? "/dashboard" : "/signup")
+    })
+
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   return (
@@ -897,7 +922,7 @@ export default function LandingPage() {
       {/* Progress bar */}
       <motion.div
         style={{ scaleX: smoothProgress }}
-        className="fixed top-0 left-0 right-0 h-[2px] bg-foreground origin-left z-50"
+        className="fixed top-0 start-0 end-0 h-[2px] bg-foreground origin-start z-50"
       />
 
       {/* Navigation */}
@@ -919,16 +944,20 @@ export default function LandingPage() {
             <span className="text-lg font-semibold tracking-tight">Halaty</span>
           </motion.div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4">
             <Link
               href="/pricing"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Pricing
+              {t("landing.nav.pricing")}
             </Link>
+            <div className="flex items-center gap-1">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
               <Button size="sm" asChild>
-                <Link href="/signup">Get started</Link>
+                <Link href={getStartedHref}>{t("landing.nav.getStarted")}</Link>
               </Button>
             </motion.div>
           </div>
@@ -949,7 +978,7 @@ export default function LandingPage() {
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border mb-8"
           >
             <span className="size-2 rounded-full bg-green-500" />
-            <span className="text-sm text-muted-foreground">No more CDs to carry</span>
+            <span className="text-sm text-muted-foreground">{t("landing.hero.badge")}</span>
           </motion.div>
 
           <motion.h1
@@ -958,8 +987,8 @@ export default function LandingPage() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-6"
           >
-            Share your health records<br />
-            <span className="text-muted-foreground">with doctors worldwide</span>
+            {t("landing.hero.title")}<br />
+            <span className="text-muted-foreground">{t("landing.hero.titleHighlight")}</span>
           </motion.h1>
 
           <motion.p
@@ -968,8 +997,7 @@ export default function LandingPage() {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8"
           >
-            Create your medical case study, upload imaging &amp; reports, and share
-            with any doctor instantly via QR code or link. Get second opinions from specialists anywhere.
+            {t("landing.hero.description")}
           </motion.p>
 
           <motion.div
@@ -979,9 +1007,9 @@ export default function LandingPage() {
             className="flex flex-col sm:flex-row items-center justify-center gap-3"
           >
             <Button size="lg" className="px-8 h-12" asChild>
-              <Link href="/signup">
-                Create your case study
-                <IconArrowRight className="ml-2 size-4" />
+              <Link href={getStartedHref}>
+                {t("landing.hero.cta")}
+                <IconArrowRight className="ms-2 size-4 rtl:rotate-180" />
               </Link>
             </Button>
           </motion.div>
@@ -992,19 +1020,19 @@ export default function LandingPage() {
             transition={{ delay: 0.6 }}
             className="mt-6 text-sm text-muted-foreground"
           >
-            Free forever for personal use
+            {t("landing.hero.freeForever")}
           </motion.p>
         </div>
       </section>
 
       {/* Section 2: Shared Case Study Preview */}
-      <SharedProfilePreview />
+      <SharedProfilePreview t={t} />
 
       {/* Section 3: Bento Grid Features */}
-      <BentoFeatures />
+      <BentoFeatures t={t} />
 
       {/* CTA */}
-      <CTASection />
+      <CTASection t={t} ctaHref={getStartedHref} />
 
       {/* Footer */}
       <footer className="relative border-t border-border">
@@ -1023,31 +1051,31 @@ export default function LandingPage() {
                 <span className="text-lg font-semibold tracking-tight">Halaty</span>
               </Link>
               <p className="text-sm text-muted-foreground max-w-[260px] leading-relaxed">
-                Your health records, accessible anywhere. Share securely with doctors worldwide.
+                {t("landing.footer.tagline")}
               </p>
             </div>
 
             {/* Links */}
             <nav className="flex gap-12 md:gap-16">
               <div className="flex flex-col gap-3">
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">Product</span>
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">{t("landing.footer.product")}</span>
                 <div className="flex flex-col gap-2.5">
                   <Link href="/pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    Pricing
+                    {t("landing.nav.pricing")}
                   </Link>
                   <Link href="/blog" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    Blog
+                    {t("landing.footer.blog")}
                   </Link>
                 </div>
               </div>
               <div className="flex flex-col gap-3">
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">Legal</span>
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">{t("landing.footer.legal")}</span>
                 <div className="flex flex-col gap-2.5">
                   <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    Privacy
+                    {t("landing.footer.privacy")}
                   </Link>
                   <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    Terms
+                    {t("landing.footer.terms")}
                   </Link>
                 </div>
               </div>
@@ -1060,7 +1088,7 @@ export default function LandingPage() {
           {/* Bottom row */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground order-2 sm:order-1">
-              &copy; {new Date().getFullYear()} Halaty. All rights reserved.
+              &copy; {new Date().getFullYear()} Halaty. {t("landing.footer.allRights")}
             </p>
 
             {/* Creator credit & social */}
@@ -1071,7 +1099,7 @@ export default function LandingPage() {
                 rel="noopener noreferrer"
                 className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
-                <span>Built by</span>
+                <span>{t("landing.footer.builtBy")}</span>
                 <span className="font-medium text-foreground">@azeeez_ebrahim</span>
                 <svg
                   className="size-4 opacity-60 group-hover:opacity-100 transition-opacity"

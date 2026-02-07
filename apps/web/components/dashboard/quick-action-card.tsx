@@ -11,22 +11,18 @@ interface QuickActionCardProps {
   icon: React.ReactNode;
   href?: string;
   onClick?: () => void;
-  variant?: "default" | "primary" | "success" | "warning";
+  variant?: "default" | "primary";
   className?: string;
 }
 
 const variantStyles = {
   default: "hover:bg-muted/50",
   primary: "bg-primary/5 hover:bg-primary/10 border-primary/20",
-  success: "bg-green-500/5 hover:bg-green-500/10 border-green-500/20",
-  warning: "bg-amber-500/5 hover:bg-amber-500/10 border-amber-500/20",
 };
 
 const iconVariantStyles = {
   default: "bg-muted text-muted-foreground",
   primary: "bg-primary/10 text-primary",
-  success: "bg-green-500/10 text-green-600 dark:text-green-400",
-  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
 };
 
 export function QuickActionCard({
@@ -56,8 +52,8 @@ export function QuickActionCard({
           {icon}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-medium truncate">{title}</h3>
-          <p className="text-sm text-muted-foreground truncate">{description}</p>
+          <h3 className="font-medium truncate" dir="auto">{title}</h3>
+          <p className="text-sm text-muted-foreground truncate" dir="auto">{description}</p>
         </div>
       </CardContent>
     </Card>
@@ -68,7 +64,7 @@ export function QuickActionCard({
   }
 
   return (
-    <button type="button" onClick={onClick} className="w-full text-left">
+    <button type="button" onClick={onClick} className="w-full text-start">
       {content}
     </button>
   );

@@ -16,6 +16,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { updateSubscriptionTier } from "@/lib/actions/subscription";
 import type { Subscription } from "@/lib/queries/subscription";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface ChangePlanPageClientProps {
   subscription: Subscription | null;
@@ -49,10 +50,10 @@ const PLANS: Plan[] = [
   },
 ];
 
-function formatDate(date: Date | string | null | undefined): string {
-  if (!date) return "your next billing cycle";
+function formatDateForPlan(date: Date | string | null | undefined, locale: string = "en"): string {
+  if (!date) return "";
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     month: "long",
     day: "numeric",
   });
@@ -80,6 +81,7 @@ function deriveBillingCycle(subscription: Subscription | null): BillingCycle {
 
 export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps) {
   const router = useRouter();
+  const { t, locale } = useLocale();
   const currentTier = (subscription?.tier ?? "free") as PlanTier;
   const currentPlan = PLANS.find((p) => p.tier === currentTier);
   const currentBillingCycle = deriveBillingCycle(subscription);
@@ -116,27 +118,29 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
     try {
       const result = await updateSubscriptionTier(selectedTier);
       if (result.success) {
+        const dateStr = renewalDate ? formatDateForPlan(renewalDate, locale) : t("settings.changePlan.nextBillingCycle");
         toast.success(
           isDowngrade
-            ? `Plan will be downgraded to ${selectedPlan.name} on ${formatDate(renewalDate)}`
-            : `Successfully upgraded to ${selectedPlan.name}!`
+            ? t("settings.changePlan.downgradeSuccess").replace("{planName}", selectedPlan.name).replace("{date}", dateStr)
+            : t("settings.changePlan.upgradeSuccess").replace("{planName}", selectedPlan.name)
         );
         router.push("/dashboard/settings/billing");
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to change plan");
+        toast.error(result.error?._form?.[0] ?? t("settings.changePlan.changeFailed"));
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(t("errors.generic"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const billingCycleLabel = billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase();
   const pageTitle = isSameTier
-    ? `Switch to ${billingCycle} billing`
+    ? t("settings.changePlan.switchBilling").replace("{cycle}", billingCycleLabel)
     : isDowngrade
-      ? `Switch to ${selectedPlan.name} plan`
-      : `Upgrade to ${selectedPlan.name} plan`;
+      ? t("settings.changePlan.switchPlan").replace("{planName}", selectedPlan.name)
+      : t("settings.changePlan.upgradePlan").replace("{planName}", selectedPlan.name);
 
   return (
     <div className="space-y-6">
@@ -147,7 +151,7 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
           size="icon"
           onClick={() => router.back()}
         >
-          <IconArrowLeft className="h-5 w-5" />
+          <IconArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
         </Button>
         <h2 className="text-2xl font-semibold tracking-tight">{pageTitle}</h2>
       </div>
@@ -158,7 +162,7 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
           <button
             onClick={() => setBillingCycle("monthly")}
             className={cn(
-              "flex-1 rounded-lg border-2 p-4 text-left transition-colors",
+              "flex-1 rounded-lg border-2 p-4 text-start transition-colors",
               billingCycle === "monthly"
                 ? "border-primary bg-primary/5"
                 : "border-muted hover:border-muted-foreground/50"
@@ -173,24 +177,24 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
                     : "border-muted-foreground"
                 )}
               />
-              <span className="font-medium">Monthly</span>
+              <span className="font-medium">{t("settings.changePlan.monthly")}</span>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              {selectedPlan.monthly} SAR/month
+              {t("settings.changePlan.sarMonth").replace("{price}", String(selectedPlan.monthly))}
             </p>
           </button>
           <button
             onClick={() => setBillingCycle("yearly")}
             className={cn(
-              "flex-1 rounded-lg border-2 p-4 text-left transition-colors relative",
+              "flex-1 rounded-lg border-2 p-4 text-start transition-colors relative",
               billingCycle === "yearly"
                 ? "border-primary bg-primary/5"
                 : "border-muted hover:border-muted-foreground/50"
             )}
           >
             {yearlySavings > 0 && (
-              <Badge className="absolute -top-2 right-2" variant="secondary">
-                Save {yearlySavings}%
+              <Badge className="absolute -top-2 end-2" variant="secondary">
+                {t("settings.changePlan.save").replace("{percent}", String(yearlySavings))}
               </Badge>
             )}
             <div className="flex items-center gap-2">
@@ -202,10 +206,10 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
                     : "border-muted-foreground"
                 )}
               />
-              <span className="font-medium">Yearly</span>
+              <span className="font-medium">{t("settings.changePlan.yearly")}</span>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              {selectedPlan.yearly} SAR/year
+              {t("settings.changePlan.sarYear").replace("{price}", String(selectedPlan.yearly))}
             </p>
           </button>
         </div>
@@ -218,7 +222,7 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
             key={plan.tier}
             onClick={() => setSelectedTier(plan.tier)}
             className={cn(
-              "w-full rounded-lg border-2 p-4 text-left transition-colors",
+              "w-full rounded-lg border-2 p-4 text-start transition-colors",
               selectedTier === plan.tier
                 ? "border-primary bg-primary/5"
                 : "border-muted hover:border-muted-foreground/50",
@@ -244,22 +248,24 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
                     <span className="font-medium">{plan.name}</span>
                     {plan.tier === currentTier && (
                       <Badge variant="outline" className="text-xs">
-                        Current
+                        {t("settings.changePlan.current")}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-sm text-muted-foreground">{plan.description}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {plan.tier === "basic" ? t("settings.changePlan.forIndividuals") : t("settings.changePlan.forFamily")}
+                  </p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="font-medium">
                   {plan.tier === "free"
-                    ? "Free"
-                    : `${billingCycle === "monthly" ? plan.monthly : plan.yearly} SAR`}
+                    ? t("settings.changePlan.free")
+                    : t("settings.changePlan.sarPrice").replace("{price}", String(billingCycle === "monthly" ? plan.monthly : plan.yearly))}
                 </p>
                 {plan.tier !== "free" && (
                   <p className="text-xs text-muted-foreground">
-                    /{billingCycle === "monthly" ? "month" : "year"}
+                    {billingCycle === "monthly" ? t("settings.changePlan.perMonth") : t("settings.changePlan.perYear")}
                   </p>
                 )}
               </div>
@@ -274,23 +280,23 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
           {/* Order Details */}
           <Card>
             <CardContent className="pt-6">
-              <h3 className="font-semibold mb-4">Order details</h3>
+              <h3 className="font-semibold mb-4">{t("settings.changePlan.orderDetails")}</h3>
               <div className="flex items-center justify-between text-sm">
                 <div>
-                  <p className="text-muted-foreground">Current</p>
-                  <p className="font-medium">{currentPlan?.name ?? "Free"} plan</p>
+                  <p className="text-muted-foreground">{t("settings.changePlan.current")}</p>
+                  <p className="font-medium">{currentPlan?.name ?? t("settings.changePlan.free")} {t("settings.changePlan.plan")}</p>
                   {currentTier !== "free" && (
-                    <p className="text-xs text-muted-foreground capitalize">
-                      {currentBillingCycle}
+                    <p className="text-xs text-muted-foreground">
+                      {currentBillingCycle === "monthly" ? t("settings.changePlan.monthly") : t("settings.changePlan.yearly")}
                     </p>
                   )}
                 </div>
-                <IconArrowRight className="h-4 w-4 text-muted-foreground" />
-                <div className="text-right">
-                  <p className="text-muted-foreground">New</p>
-                  <p className="font-medium">{selectedPlan.name} plan</p>
-                  <p className="text-xs text-muted-foreground capitalize">
-                    {billingCycle}
+                <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
+                <div className="text-end">
+                  <p className="text-muted-foreground">{t("settings.changePlan.new")}</p>
+                  <p className="font-medium">{selectedPlan.name} {t("settings.changePlan.plan")}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {billingCycle === "monthly" ? t("settings.changePlan.monthly") : t("settings.changePlan.yearly")}
                   </p>
                 </div>
               </div>
@@ -301,11 +307,18 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
           <div className="flex items-start gap-3 rounded-lg border p-4">
             <IconCalendar className="h-5 w-5 text-muted-foreground mt-0.5" />
             <p className="text-sm text-muted-foreground">
-              {isDowngrade
-                ? `Your plan will be downgraded to ${selectedPlan.name} on ${formatDate(renewalDate)}.`
-                : isSameTier
-                  ? `Your billing will switch to ${billingCycle} on ${formatDate(renewalDate)}.`
-                  : `You'll be charged ${billingCycle === "monthly" ? selectedPlan.monthly : selectedPlan.yearly} SAR and upgraded to ${selectedPlan.name} immediately.`}
+              {(() => {
+                const dateStr = renewalDate ? formatDateForPlan(renewalDate, locale) : t("settings.changePlan.nextBillingCycle");
+                const price = billingCycle === "monthly" ? selectedPlan.monthly : selectedPlan.yearly;
+                const cycleLabel = billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase();
+                if (isDowngrade) {
+                  return t("settings.changePlan.downgradeInfo").replace("{planName}", selectedPlan.name).replace("{date}", dateStr);
+                } else if (isSameTier) {
+                  return t("settings.changePlan.billingSwitch").replace("{cycle}", cycleLabel).replace("{date}", dateStr);
+                } else {
+                  return t("settings.changePlan.upgradeInfo").replace("{price}", String(price)).replace("{planName}", selectedPlan.name);
+                }
+              })()}
             </p>
           </div>
 
@@ -316,8 +329,8 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
             disabled={!agreedToTerms || isSubmitting}
             onClick={handleConfirm}
           >
-            {isSubmitting && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Confirm {selectedPlan.name} plan
+            {isSubmitting && <IconLoader2 className="me-2 h-4 w-4 animate-spin" />}
+            {t("settings.changePlan.confirmPlan").replace("{planName}", selectedPlan.name)}
           </Button>
 
           {/* Terms Agreement */}
@@ -328,12 +341,11 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
               onCheckedChange={(checked) => setAgreedToTerms(checked === true)}
             />
             <p className="text-sm text-muted-foreground leading-relaxed">
-              You agree that Halaty will charge your card in the amount above now and on a
-              recurring {billingCycle} basis until you cancel in accordance with our{" "}
+              {t("settings.changePlan.termsAgreement").replace("{cycle}", billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase())}{" "}
               <a href="/terms" className="underline hover:text-foreground">
-                terms
+                {t("settings.changePlan.terms")}
               </a>
-              . You can cancel at any time in your account settings.
+              {t("settings.changePlan.cancelAnytime")}
             </p>
           </div>
         </>

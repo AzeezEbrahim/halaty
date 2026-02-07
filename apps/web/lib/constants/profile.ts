@@ -15,8 +15,6 @@ export const RELATIONSHIP_OPTIONS: Array<{ value: Relationship; label: string }>
 export const GENDER_OPTIONS: Array<{ value: Gender; label: string }> = [
   { value: "male", label: "Male" },
   { value: "female", label: "Female" },
-  { value: "other", label: "Other" },
-  { value: "prefer_not_to_say", label: "Prefer not to say" },
 ];
 
 export const BLOOD_TYPE_OPTIONS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];

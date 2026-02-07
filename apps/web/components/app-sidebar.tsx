@@ -2,12 +2,13 @@
 
 import * as React from 'react';
 import {
+  IconActivity,
   IconCamera,
   IconDashboard,
-  IconFileDescription,
   IconFolder,
   IconHelp,
   IconInnerShadowTop,
+  IconMessageChatbot,
   IconPill,
   IconPresentation,
   IconShare,
@@ -17,6 +18,7 @@ import {
 import { NavMain } from '@/components/nav-main';
 import { NavSecondary } from '@/components/nav-secondary';
 import { NavUser } from '@/components/nav-user';
+import { useLocale } from '@/components/providers/locale-provider';
 import {
   Sidebar,
   SidebarContent,
@@ -34,55 +36,46 @@ export interface AppSidebarUser {
   plan: string;
 }
 
-const navMain = [
-  {
-    title: 'Dashboard',
-    url: '/dashboard',
-    icon: IconDashboard,
-  },
-  {
-    title: 'My Records',
-    icon: IconFolder,
-    items: [
-      { title: 'Documents', url: '/dashboard/documents' },
-      { title: 'Imaging', url: '/dashboard/imaging' },
-    ],
-  },
-  {
-    title: 'Case Studies',
-    url: '/dashboard/case-studies',
-    icon: IconPresentation,
-  },
-  {
-    title: 'Medications',
-    url: '/dashboard/medications',
-    icon: IconPill,
-  },
-  {
-    title: 'Shares',
-    url: '/dashboard/shares',
-    icon: IconShare,
-  },
-  {
-    title: 'Family',
-    url: '/dashboard/family',
-    icon: IconUsers,
-  },
-];
-
-const navSecondary = [
-  {
-    title: 'Get Help',
-    url: '#',
-    icon: IconHelp,
-  },
-];
-
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   user: AppSidebarUser;
 }
 
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
+  const { t } = useLocale();
+
+  const navTop = [
+    {
+      title: t('nav.dashboard'),
+      url: '/dashboard',
+      icon: IconDashboard,
+    },
+  ];
+
+  const navRecords = [
+    { title: t('nav.documents'), url: '/dashboard/documents', icon: IconFolder },
+    { title: t('nav.imaging'), url: '/dashboard/imaging', icon: IconCamera },
+    { title: t('nav.medications'), url: '/dashboard/medications', icon: IconPill },
+  ];
+
+  const navMiddle = [
+    { title: t('nav.caseStudies'), url: '/dashboard/case-studies', icon: IconPresentation },
+    { title: t('nav.shares'), url: '/dashboard/shares', icon: IconShare },
+    { title: t('nav.family'), url: '/dashboard/family', icon: IconUsers },
+  ];
+
+  const navAI = [
+    { title: t('nav.healthInsights'), url: '/dashboard/health-data', icon: IconActivity },
+    { title: t('nav.aiAssistant'), url: '/dashboard/ai-assistant', icon: IconMessageChatbot },
+  ];
+
+  const navSecondary = [
+    {
+      title: t('nav.help'),
+      url: '#',
+      icon: IconHelp,
+    },
+  ];
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -97,7 +90,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <IconInnerShadowTop className="size-5" />
                 </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate text-base font-semibold">Halaty</span>
                 </div>
               </a>
@@ -106,7 +99,10 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navMain} />
+        <NavMain items={navTop} />
+        <NavMain items={navRecords} label={t('nav.records')} />
+        <NavMain items={navMiddle} />
+        <NavMain items={navAI} label={t('nav.aiSection')} />
         <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

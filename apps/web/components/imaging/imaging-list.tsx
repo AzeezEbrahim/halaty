@@ -6,46 +6,70 @@ import { cn } from "@workspace/ui/lib/utils";
 import { ImagingCard } from "@/components/imaging/imaging-card";
 import { ImagingDataTable } from "@/components/imaging/imaging-data-table";
 import { EmptyState } from "@/components/empty-state";
-import { ViewToggle, type ViewMode } from "@/components/view-toggle";
+import type { ViewMode } from "@/components/view-toggle";
 import type { ImagingStudy } from "@/lib/queries/imaging";
 
-// localStorage key for view mode persistence
-const VIEW_MODE_KEY = "halaty:imaging:view-mode";
+export interface ImagingGridViewSettings {
+  showModality: boolean;
+  showDate: boolean;
+  showBodyPart: boolean;
+  showImageCount: boolean;
+}
+
+export const defaultImagingGridViewSettings: ImagingGridViewSettings = {
+  showModality: true,
+  showDate: true,
+  showBodyPart: true,
+  showImageCount: true,
+};
 
 interface ImagingListProps {
   studies: ImagingStudy[];
+  viewMode: ViewMode;
+  gridSettings: ImagingGridViewSettings;
   onDelete?: (id: string) => void;
   onBulkDelete?: (ids: string[]) => void;
   onUpload?: () => void;
+  selectedIds?: Set<string>;
+  onSelectionChange?: (ids: Set<string>) => void;
   className?: string;
 }
 
 export function ImagingList({
   studies,
+  viewMode,
+  gridSettings,
   onDelete,
   onBulkDelete,
   onUpload,
+  selectedIds: controlledSelectedIds,
+  onSelectionChange,
   className,
 }: ImagingListProps) {
-  const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
+  // Use controlled state if provided, otherwise local state
+  const [localSelectedIds, setLocalSelectedIds] = React.useState<Set<string>>(new Set());
+  const selectedIds = controlledSelectedIds ?? localSelectedIds;
+  const setSelectedIds = onSelectionChange ?? setLocalSelectedIds;
 
-  // Load view mode from localStorage on mount - default to "list" (table view)
+  // Clear selection when view mode changes (only for local state)
   React.useEffect(() => {
-    const stored = localStorage.getItem(VIEW_MODE_KEY);
-    if (stored === "list" || stored === "grid") {
-      setViewMode(stored);
-    } else {
-      setViewMode("list"); // Default to list/table view
+    if (!controlledSelectedIds) {
+      setLocalSelectedIds(new Set());
     }
-  }, []);
+  }, [viewMode, controlledSelectedIds]);
 
-  // Handle view change with persistence
-  const handleViewChange = React.useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    localStorage.setItem(VIEW_MODE_KEY, mode);
-  }, []);
+  // Grid selection handler
+  const handleSelectItem = React.useCallback((id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    setSelectedIds(next);
+  }, [selectedIds, setSelectedIds]);
 
-  // Empty state check comes first (doesn't depend on view mode)
+  // Empty state check comes first
   if (studies.length === 0) {
     return (
       <EmptyState
@@ -65,25 +89,16 @@ export function ImagingList({
     );
   }
 
-  // Don't render list until we've loaded the view preference to prevent flash
-  if (viewMode === null) {
-    return null;
-  }
-
   return (
-    <div className={cn("space-y-4", className)}>
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {studies.length} scan{studies.length !== 1 ? "s" : ""}
-        </p>
-        <ViewToggle view={viewMode} onViewChange={handleViewChange} />
-      </div>
-
+    <div className={cn("space-y-3", className)}>
+      {/* Content */}
       {viewMode === "list" ? (
         <ImagingDataTable
           studies={studies}
           onDelete={onDelete}
           onBulkDelete={onBulkDelete}
+          selectedIds={Array.from(selectedIds)}
+          onSelectionChange={(ids) => setSelectedIds(new Set(ids))}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -92,6 +107,9 @@ export function ImagingList({
               key={study.id}
               study={study}
               viewMode="grid"
+              settings={gridSettings}
+              isSelected={selectedIds.has(study.id)}
+              onSelect={(checked) => handleSelectItem(study.id, checked)}
               onDelete={onDelete}
             />
           ))}

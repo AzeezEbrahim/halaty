@@ -28,3 +28,6 @@ export { createServerClient, createAdminClient } from './server.js';
 export { updateSession, createAuthMiddleware } from './middleware.js';
 export type { Database } from './types/database.js';
 export * from './storage/buckets.js';
+
+// Re-export auth types from @supabase/supabase-js
+export type { User as AuthUser } from '@supabase/supabase-js';

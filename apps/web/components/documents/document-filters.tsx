@@ -6,6 +6,7 @@ import { IconSearch, IconX, IconFilter } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Input } from "@workspace/ui/components/input";
 import { Button } from "@workspace/ui/components/button";
+import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Badge } from "@workspace/ui/components/badge";
 import {
   Select,
@@ -21,6 +22,7 @@ import {
 } from "@workspace/ui/components/popover";
 import { Label } from "@workspace/ui/components/label";
 import { DOCUMENT_FORMAT_OPTIONS } from "@/lib/constants/documents";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface DocumentFiltersProps {
   className?: string;
@@ -28,6 +30,7 @@ interface DocumentFiltersProps {
 
 
 export function DocumentFilters({ className }: DocumentFiltersProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -162,28 +165,36 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
   const hasAnyFilters =
     search || format !== "all" || dateFrom || dateTo || hospital || doctor;
 
+  // Translate format options
+  const formatOptions = React.useMemo(() => {
+    return DOCUMENT_FORMAT_OPTIONS.map((f) => ({
+      value: f.value,
+      label: f.value === "all" ? t("filters.allFormats") : f.value === "images" ? t("filters.allImages") : f.label,
+    }));
+  }, [t]);
+
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
       {/* Search */}
       <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-sm">
-        <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <IconSearch className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Search documents..."
+          placeholder={t("filters.searchDocuments")}
           value={search}
           onChange={handleSearchChange}
-          className="pl-9 pr-9"
+          className="ps-9 pe-9"
         />
         {search && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
+            className="absolute end-1 top-1/2 h-7 w-7 -translate-y-1/2"
             onClick={handleClearSearch}
           >
             <IconX className="h-4 w-4" />
-            <span className="sr-only">Clear search</span>
+            <span className="sr-only">{t("filters.clearSearch")}</span>
           </Button>
         )}
       </form>
@@ -191,10 +202,10 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
       {/* Format Select */}
       <Select value={format} onValueChange={handleFormatChange}>
         <SelectTrigger className="w-[140px]">
-          <SelectValue placeholder="Format" />
+          <SelectValue placeholder={t("filters.format")} />
         </SelectTrigger>
         <SelectContent>
-          {DOCUMENT_FORMAT_OPTIONS.map((f) => (
+          {formatOptions.map((f) => (
             <SelectItem key={f.value} value={f.value}>
               {f.label}
             </SelectItem>
@@ -207,9 +218,9 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
         <PopoverTrigger asChild>
           <Button variant="outline" className="gap-2">
             <IconFilter className="h-4 w-4" />
-            More Filters
+            {t("filters.moreFilters")}
             {activeFilterCount > 0 && (
-              <Badge variant="secondary" className="ml-1 h-5 px-1.5">
+              <Badge variant="secondary" className="ms-1 h-5 px-1.5">
                 {activeFilterCount}
               </Badge>
             )}
@@ -218,46 +229,46 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
         <PopoverContent className="w-80" align="end">
           <div className="grid gap-4">
             <div className="space-y-2">
-              <h4 className="font-medium leading-none">Additional Filters</h4>
+              <h4 className="font-medium leading-none">{t("filters.additionalFilters")}</h4>
               <p className="text-sm text-muted-foreground">
-                Filter by date range, hospital, or doctor.
+                {t("filters.filterDescription")}
               </p>
             </div>
             <div className="grid gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="dateFrom">Date From</Label>
-                <Input
+                <Label htmlFor="dateFrom">{t("filters.dateFrom")}</Label>
+                <DatePicker
                   id="dateFrom"
-                  type="date"
                   value={dateFrom}
-                  onChange={(e) => handleDateChange("dateFrom", e.target.value)}
+                  onChange={(value) => handleDateChange("dateFrom", value)}
+                  placeholder={t("common.from")}
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="dateTo">Date To</Label>
-                <Input
+                <Label htmlFor="dateTo">{t("filters.dateTo")}</Label>
+                <DatePicker
                   id="dateTo"
-                  type="date"
                   value={dateTo}
-                  onChange={(e) => handleDateChange("dateTo", e.target.value)}
+                  onChange={(value) => handleDateChange("dateTo", value)}
+                  placeholder={t("common.to")}
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="hospital">Hospital/Clinic</Label>
+                <Label htmlFor="hospital">{t("filters.hospitalClinic")}</Label>
                 <Input
                   id="hospital"
                   type="text"
-                  placeholder="Filter by hospital..."
+                  placeholder={t("filters.filterByHospital")}
                   value={hospital}
                   onChange={(e) => handleHospitalChange(e.target.value)}
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="doctor">Doctor</Label>
+                <Label htmlFor="doctor">{t("dataTable.columns.doctor")}</Label>
                 <Input
                   id="doctor"
                   type="text"
-                  placeholder="Filter by doctor..."
+                  placeholder={t("filters.filterByDoctor")}
                   value={doctor}
                   onChange={(e) => handleDoctorChange(e.target.value)}
                 />
@@ -276,7 +287,7 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
           className="gap-1"
         >
           <IconX className="h-4 w-4" />
-          Clear
+          {t("filters.clear")}
         </Button>
       )}
     </div>

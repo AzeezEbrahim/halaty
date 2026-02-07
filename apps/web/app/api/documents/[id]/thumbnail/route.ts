@@ -61,7 +61,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=3600, immutable", // Cache for 1 hour
+        "Cache-Control": "private, max-age=3600, immutable",
         "Content-Length": arrayBuffer.byteLength.toString(),
       },
     });

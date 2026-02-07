@@ -78,9 +78,11 @@ export const BUCKET_ALLOWED_TYPES = {
  * Pattern: {authId}/avatar.{ext}
  *
  * @param authId - The Supabase auth.uid() (external_auth_id)
+ * @throws Error if extension is not allowed for avatars bucket
  */
 export function getAvatarPath(authId: string, extension: string = 'jpg'): string {
-  return `${authId}/avatar.${extension}`;
+  const ext = sanitizeExtension(STORAGE_BUCKETS.AVATARS, extension);
+  return `${authId}/avatar.${ext}`;
 }
 
 /**
@@ -95,7 +97,8 @@ export function getProfileAvatarPath(
   profileId: string,
   extension: string = 'jpg'
 ): string {
-  return `${authId}/${profileId}/avatar.${extension}`;
+  const ext = sanitizeExtension(STORAGE_BUCKETS.AVATARS, extension);
+  return `${authId}/${profileId}/avatar.${ext}`;
 }
 
 /**
@@ -110,7 +113,8 @@ export function getDocumentPath(
   documentId: string,
   extension: string = 'pdf'
 ): string {
-  return `${authId}/${profileId}/${documentId}.${extension}`;
+  const ext = sanitizeExtension(STORAGE_BUCKETS.DOCUMENTS, extension);
+  return `${authId}/${profileId}/${documentId}.${ext}`;
 }
 
 /**
@@ -127,7 +131,8 @@ export function getImagingPath(
   instanceId: string,
   extension: string = 'dcm'
 ): string {
-  return `${authId}/${profileId}/imaging/${studyId}/${seriesId}/${instanceId}.${extension}`;
+  const ext = sanitizeExtension(STORAGE_BUCKETS.IMAGING, extension);
+  return `${authId}/${profileId}/imaging/${studyId}/${seriesId}/${instanceId}.${ext}`;
 }
 
 /**
@@ -142,7 +147,8 @@ export function getMedicationPath(
   medicationId: string,
   extension: string = 'jpg'
 ): string {
-  return `${authId}/${profileId}/medications/${medicationId}.${extension}`;
+  const ext = sanitizeExtension(STORAGE_BUCKETS.MEDICATIONS, extension);
+  return `${authId}/${profileId}/medications/${medicationId}.${ext}`;
 }
 
 /**
@@ -158,8 +164,21 @@ export function getThumbnailPath(
   recordId: string,
   extension: string = 'jpg'
 ): string {
-  return `${authId}/${profileId}/thumbnails/${recordType}/${recordId}.${extension}`;
+  const ext = sanitizeExtension(STORAGE_BUCKETS.THUMBNAILS, extension);
+  return `${authId}/${profileId}/thumbnails/${recordType}/${recordId}.${ext}`;
 }
+
+// =============================================================================
+// Allowed File Extensions (derived from MIME types)
+// =============================================================================
+
+export const BUCKET_ALLOWED_EXTENSIONS = {
+  [STORAGE_BUCKETS.AVATARS]: ['jpg', 'jpeg', 'png', 'webp'],
+  [STORAGE_BUCKETS.DOCUMENTS]: ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tiff', 'tif', 'gif', 'bmp'],
+  [STORAGE_BUCKETS.IMAGING]: ['dcm', 'dicom', 'jpg', 'jpeg', 'png'],
+  [STORAGE_BUCKETS.MEDICATIONS]: ['jpg', 'jpeg', 'png', 'webp'],
+  [STORAGE_BUCKETS.THUMBNAILS]: ['jpg', 'jpeg', 'png', 'webp'],
+} as const;
 
 // =============================================================================
 // Validation Helpers
@@ -182,6 +201,15 @@ export function validateMimeType(bucket: StorageBucket, mimeType: string): boole
 }
 
 /**
+ * Validate file extension for a bucket.
+ * Returns true if extension is allowed, false otherwise.
+ */
+export function validateExtension(bucket: StorageBucket, extension: string): boolean {
+  const allowedExtensions = BUCKET_ALLOWED_EXTENSIONS[bucket] as readonly string[];
+  return allowedExtensions.includes(extension.toLowerCase());
+}
+
+/**
  * Get human-readable size limit for a bucket.
  */
 export function getHumanReadableLimit(bucket: StorageBucket): string {
@@ -190,4 +218,17 @@ export function getHumanReadableLimit(bucket: StorageBucket): string {
     return `${bytes / (1024 * 1024)}MB`;
   }
   return `${bytes / 1024}KB`;
+}
+
+/**
+ * Sanitize and validate a file extension.
+ * Throws an error if extension is not allowed for the bucket.
+ */
+export function sanitizeExtension(bucket: StorageBucket, extension: string): string {
+  const ext = extension.toLowerCase().replace(/^\./, ''); // Remove leading dot if present
+  if (!validateExtension(bucket, ext)) {
+    const allowed = BUCKET_ALLOWED_EXTENSIONS[bucket].join(', ');
+    throw new Error(`Invalid file extension "${ext}" for ${bucket}. Allowed: ${allowed}`);
+  }
+  return ext;
 }

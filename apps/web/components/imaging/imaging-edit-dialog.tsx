@@ -13,6 +13,7 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { DatePicker } from "@workspace/ui/components/date-picker";
 import {
   Sheet,
   SheetContent,
@@ -25,6 +26,7 @@ import { Separator } from "@workspace/ui/components/separator";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { updateImagingStudy, deleteImagingStudy } from "@/lib/actions/imaging";
 import type { ImagingStudyWithDetails } from "@/lib/queries/imaging";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface ImagingEditDialogProps {
   study: ImagingStudyWithDetails;
@@ -37,10 +39,17 @@ export function ImagingEditDialog({
   open,
   onOpenChange,
 }: ImagingEditDialogProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const [studyDate, setStudyDate] = React.useState<string>("");
+
+  // Initialize study date when study changes
+  React.useEffect(() => {
+    setStudyDate(formatDateForInput(study.study_date));
+  }, [study.study_date]);
 
   // Create action with study ID bound
   const updateStudyWithId = React.useMemo(
@@ -59,7 +68,7 @@ export function ImagingEditDialog({
 
     if (state?.success) {
       handledStateRef.current = state;
-      toast.success("Imaging record updated");
+      toast.success(t("imagingEdit.updateSuccess"));
       onOpenChange(false);
       router.refresh();
     } else if (state && !state.success) {
@@ -69,7 +78,7 @@ export function ImagingEditDialog({
       } else if (state.error?.title) {
         toast.error(state.error.title[0]);
       } else {
-        toast.error("Failed to update imaging record");
+        toast.error(t("imagingEdit.updateFailed"));
       }
     }
   }, [state, router, onOpenChange]);
@@ -94,14 +103,14 @@ export function ImagingEditDialog({
     try {
       const result = await deleteImagingStudy(study.id);
       if (result.success) {
-        toast.success("Imaging record deleted");
+        toast.success(t("imagingEdit.deleteSuccess"));
         onOpenChange(false);
         router.push("/dashboard/imaging");
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to delete imaging record");
+        toast.error(result.error?._form?.[0] ?? t("imagingEdit.deleteFailed"));
       }
     } catch {
-      toast.error("An error occurred while deleting");
+      toast.error(t("imagingEdit.deleteFailed"));
     } finally {
       setIsDeleting(false);
     }
@@ -119,10 +128,10 @@ export function ImagingEditDialog({
               <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
                 <IconRadar className="h-5 w-5 text-primary" />
               </div>
-              Edit Imaging Record
+              {t("imagingEdit.title")}
             </SheetTitle>
             <SheetDescription>
-              Update the imaging record metadata.
+              {t("imagingEdit.description")}
             </SheetDescription>
           </SheetHeader>
 
@@ -139,13 +148,13 @@ export function ImagingEditDialog({
               {/* Title (required) */}
               <div className="space-y-2">
                 <Label htmlFor="title">
-                  Title <span className="text-destructive">*</span>
+                  {t("imagingEdit.titleLabel")} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="title"
                   name="title"
                   defaultValue={study.title}
-                  placeholder="Study title"
+                  placeholder={t("imagingEdit.titlePlaceholder")}
                   required
                 />
                 {state && !state.success && state.error?.title && (
@@ -156,22 +165,23 @@ export function ImagingEditDialog({
               {/* Study Date and Body Part */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="studyDate">Study Date</Label>
-                  <Input
+                  <Label htmlFor="studyDate">{t("imagingEdit.studyDateLabel")}</Label>
+                  <DatePicker
                     id="studyDate"
                     name="studyDate"
-                    type="date"
-                    defaultValue={formatDateForInput(study.study_date)}
+                    value={studyDate}
+                    onChange={setStudyDate}
+                    placeholder={t("imagingEdit.selectDate")}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="bodyPart">Body Part</Label>
+                  <Label htmlFor="bodyPart">{t("imagingEdit.bodyPartLabel")}</Label>
                   <Input
                     id="bodyPart"
                     name="bodyPart"
                     defaultValue={study.body_part ?? ""}
-                    placeholder="e.g., Chest, Head, Spine"
+                    placeholder={t("imagingEdit.bodyPartPlaceholder")}
                   />
                 </div>
               </div>
@@ -182,11 +192,10 @@ export function ImagingEditDialog({
                 <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 space-y-3">
                   <div className="flex items-center gap-2 text-destructive">
                     <IconAlertTriangle className="h-4 w-4" />
-                    <span className="text-sm font-medium">Danger Zone</span>
+                    <span className="text-sm font-medium">{t("imagingEdit.dangerZone")}</span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Permanently delete this imaging record and all associated data.
-                    This action cannot be undone.
+                    {t("imagingEdit.dangerDesc")}
                   </p>
                   <Button
                     type="button"
@@ -196,8 +205,8 @@ export function ImagingEditDialog({
                     onClick={() => setShowDeleteConfirm(true)}
                     disabled={isDeleting}
                   >
-                    <IconTrash className="mr-2 h-4 w-4" />
-                    Delete
+                    <IconTrash className="me-2 h-4 w-4" />
+                    {t("imagingEdit.delete")}
                   </Button>
                 </div>
               </div>
@@ -215,7 +224,7 @@ export function ImagingEditDialog({
                 onClick={() => onOpenChange(false)}
                 className="flex-1 sm:flex-none"
               >
-                Cancel
+                {t("imagingEdit.cancel")}
               </Button>
               <Button
                 type="submit"
@@ -224,11 +233,11 @@ export function ImagingEditDialog({
                 onClick={() => formRef.current?.requestSubmit()}
               >
                 {isPending ? (
-                  "Saving..."
+                  t("imagingEdit.saving")
                 ) : (
                   <>
-                    <IconDeviceFloppy className="mr-2 h-4 w-4" />
-                    Save Changes
+                    <IconDeviceFloppy className="me-2 h-4 w-4" />
+                    {t("imagingEdit.saveChanges")}
                   </>
                 )}
               </Button>
@@ -240,9 +249,9 @@ export function ImagingEditDialog({
       <ConfirmDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
-        title="Delete imaging record?"
-        description="Are you sure you want to delete this imaging record? All associated series and images will be permanently removed. This action cannot be undone."
-        confirmLabel="Delete"
+        title={t("imagingEdit.deleteTitle")}
+        description={t("imagingEdit.deleteDesc")}
+        confirmLabel={t("imagingEdit.delete")}
         variant="destructive"
         onConfirm={handleDelete}
         isLoading={isDeleting}

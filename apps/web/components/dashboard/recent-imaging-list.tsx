@@ -3,9 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
+import { ar, enUS } from "date-fns/locale";
 import { IconCamera, IconChevronRight } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Badge } from "@workspace/ui/components/badge";
+import { useLocale } from "@/components/providers/locale-provider";
 import type { ImagingStudy } from "@/lib/queries/imaging";
 
 interface RecentImagingListProps {
@@ -17,11 +19,14 @@ export function RecentImagingList({
   studies,
   className,
 }: RecentImagingListProps) {
+  const { t, locale } = useLocale();
+  const dateLocale = locale === "ar" ? ar : enUS;
+
   if (studies.length === 0) {
     return (
       <div className={cn("text-center py-8 text-muted-foreground", className)}>
         <IconCamera className="h-8 w-8 mx-auto mb-2 opacity-50" />
-        <p className="text-sm">No imaging studies yet</p>
+        <p className="text-sm">{t("imaging.noStudies")}</p>
       </div>
     );
   }
@@ -39,8 +44,8 @@ export function RecentImagingList({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h4 className="font-medium truncate text-sm">
-                {study.title || study.body_part || "Imaging Study"}
+              <h4 className="font-medium truncate text-sm" dir="auto">
+                {study.title || study.body_part || t("imaging.title")}
               </h4>
               {study.modality && (
                 <Badge variant="secondary" className="text-xs shrink-0">
@@ -49,11 +54,11 @@ export function RecentImagingList({
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {study.image_count} image{study.image_count !== 1 ? "s" : ""} •
-              {formatDistanceToNow(new Date(study.created_at), { addSuffix: true })}
+              {study.image_count} {study.image_count !== 1 ? t("imaging.images") : t("imaging.image")} •{" "}
+              {formatDistanceToNow(new Date(study.created_at), { addSuffix: true, locale: dateLocale })}
             </p>
           </div>
-          <IconChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+          <IconChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180" />
         </Link>
       ))}
     </div>

@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { BreadcrumbNav } from "@/components/breadcrumb-nav";
 import { BreadcrumbProvider } from "@/components/breadcrumb-context";
+import { DashboardProviders } from "@/components/providers/dashboard-providers";
 import {
   SidebarInset,
   SidebarProvider,
@@ -28,7 +29,7 @@ export default async function DashboardLayout({
 
   // Fetch all profiles, check if user can add more, subscription, and notifications
   const [profiles, canAddProfile, subscription, notifications, unreadNotificationCount] = await Promise.all([
-    getProfiles(user.id),
+    getProfiles(),
     checkProfileLimit(user.id),
     getUserSubscription(user.id),
     getNotifications({ limit: 10 }),
@@ -51,28 +52,30 @@ export default async function DashboardLayout({
 
   return (
     <BreadcrumbProvider>
-      <SidebarProvider
-        style={
-          {
-            "--sidebar-width": "calc(var(--spacing) * 72)",
-            "--header-height": "calc(var(--spacing) * 12)",
-          } as React.CSSProperties
-        }
-        className="!h-screen !min-h-0 overflow-hidden"
-      >
-        <AppSidebar variant="inset" user={sidebarUser} />
-        <SidebarInset className="overflow-hidden flex flex-col">
-          <DashboardHeader
-            profiles={profiles}
-            activeProfile={activeProfile}
-            canAddProfile={canAddProfile}
-            notifications={notifications}
-            unreadNotificationCount={unreadNotificationCount}
-          />
-          <BreadcrumbNav />
-          <main className="flex-1 overflow-auto">{children}</main>
-        </SidebarInset>
-      </SidebarProvider>
+      <DashboardProviders>
+        <SidebarProvider
+          style={
+            {
+              "--sidebar-width": "calc(var(--spacing) * 72)",
+              "--header-height": "calc(var(--spacing) * 12)",
+            } as React.CSSProperties
+          }
+          className="!h-screen !min-h-0 overflow-hidden"
+        >
+          <AppSidebar variant="inset" user={sidebarUser} />
+          <SidebarInset className="overflow-hidden flex flex-col">
+            <DashboardHeader
+              profiles={profiles}
+              activeProfile={activeProfile}
+              canAddProfile={canAddProfile}
+              notifications={notifications}
+              unreadNotificationCount={unreadNotificationCount}
+            />
+            <BreadcrumbNav />
+            <main className="flex-1 overflow-auto">{children}</main>
+          </SidebarInset>
+        </SidebarProvider>
+      </DashboardProviders>
     </BreadcrumbProvider>
   );
 }

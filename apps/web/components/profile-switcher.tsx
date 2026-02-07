@@ -27,6 +27,7 @@ import { Button } from '@workspace/ui/components/button';
 import { switchProfile } from '@/lib/actions/profile';
 import type { Profile } from '@/lib/queries/profile';
 import { getAvatarUrl, getInitials as getInitialsUtil } from '@/lib/utils/avatar';
+import { useLocale } from '@/components/providers/locale-provider';
 
 interface ProfileSwitcherProps {
   profiles: Profile[];
@@ -42,6 +43,7 @@ export function ProfileSwitcher({
   onAddProfile,
 }: ProfileSwitcherProps) {
   const [isPending, startTransition] = useTransition();
+  const { t } = useLocale();
 
   const handleSwitchProfile = (profileId: string) => {
     if (profileId === activeProfile?.id) return;
@@ -69,17 +71,13 @@ export function ProfileSwitcher({
   const getRelationshipLabel = (profile: Profile) => {
     // Owner profiles show "You" regardless of relationship
     if (profile.profile_type === 'owner') {
-      return 'You';
+      return t('profileSwitcher.relationships.you');
     }
-    const labels: Record<string, string> = {
-      self: 'You',
-      spouse: 'Spouse',
-      child: 'Child',
-      parent: 'Parent',
-      sibling: 'Sibling',
-      other: 'Family',
-    };
-    return labels[profile.relationship] ?? profile.relationship;
+    const relationshipKey = profile.relationship as 'self' | 'spouse' | 'child' | 'parent' | 'sibling' | 'other';
+    if (relationshipKey === 'self') {
+      return t('profileSwitcher.relationships.you');
+    }
+    return t(`profileSwitcher.relationships.${relationshipKey}`) || profile.relationship;
   };
 
   // Show up to 3 avatars in the group, plus count for more
@@ -114,7 +112,7 @@ export function ProfileSwitcher({
           <div className="flex items-center gap-1.5 text-sm">
             <IconSwitchHorizontal className="h-4 w-4 text-muted-foreground" />
             <span className="font-medium hidden sm:inline">
-              {activeProfile ? activeProfile.first_name : 'Switch'}
+              {activeProfile ? activeProfile.first_name : t('profileSwitcher.switch')}
             </span>
           </div>
           <IconChevronDown className="h-4 w-4 opacity-50 shrink-0" />
@@ -123,7 +121,7 @@ export function ProfileSwitcher({
       <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuLabel className="flex items-center gap-2">
           <IconUsers className="h-4 w-4" />
-          Switch Profile
+          {t('profileSwitcher.switchProfile')}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {profiles.map((profile) => (
@@ -157,8 +155,8 @@ export function ProfileSwitcher({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onAddProfile} disabled={isPending}>
-              <IconPlus className="mr-2 h-4 w-4" />
-              Add Family Member
+              <IconPlus className="me-2 h-4 w-4" />
+              {t('profileSwitcher.addFamilyMember')}
             </DropdownMenuItem>
           </>
         )}

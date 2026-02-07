@@ -12,6 +12,7 @@ import {
 } from '@workspace/ui/components/breadcrumb';
 import { IconHome, IconSlash } from '@tabler/icons-react';
 import { useBreadcrumb } from './breadcrumb-context';
+import { useLocale } from '@/components/providers/locale-provider';
 
 // UUID regex pattern
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,6 +20,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export function BreadcrumbNav() {
   const pathname = usePathname();
   const { dynamicLabels } = useBreadcrumb();
+  const { t } = useLocale();
 
   // Parse the pathname into segments and skip 'dashboard'
   const segments = pathname.split('/').filter(Boolean);
@@ -31,25 +33,32 @@ export function BreadcrumbNav() {
   // Remove 'dashboard' from segments as we're already in dashboard layout
   const filteredSegments = segments.filter(s => s !== 'dashboard');
 
-  // Map segment names to display names
+  // Map segment names to display names using translations
   const getDisplayName = (segment: string) => {
     // Check if there's a dynamic label for this segment (e.g., UUID -> document name)
     if (dynamicLabels[segment]) {
       return dynamicLabels[segment];
     }
 
-    const displayNames: Record<string, string> = {
-      documents: 'Documents',
-      imaging: 'Imaging',
-      medications: 'Medications',
-      shares: 'Shares',
-      family: 'Family',
-      settings: 'Settings',
-      profile: 'Profile',
-      billing: 'Billing',
-      security: 'Security',
-      notifications: 'Notifications',
-      'case-studies': 'Case Studies',
+    // Map segment to translation key
+    const segmentToTranslation: Record<string, string> = {
+      documents: 'nav.documents',
+      imaging: 'nav.imaging',
+      medications: 'nav.medications',
+      shares: 'nav.shares',
+      family: 'nav.family',
+      settings: 'nav.settings',
+      profile: 'breadcrumb.profile',
+      billing: 'nav.billing',
+      security: 'breadcrumb.security',
+      notifications: 'breadcrumb.notifications',
+      'case-studies': 'nav.caseStudies',
+      'health-data': 'nav.healthInsights',
+      'ai-assistant': 'nav.aiAssistant',
+      'change-plan': 'breadcrumb.changePlan',
+      'new': 'breadcrumb.new',
+      'edit': 'breadcrumb.edit',
+      'usage': 'breadcrumb.usage',
     };
 
     // If it's a UUID and no dynamic label is set, don't show it
@@ -57,7 +66,13 @@ export function BreadcrumbNav() {
       return null; // Will be filtered out
     }
 
-    return displayNames[segment] ?? segment;
+    const translationKey = segmentToTranslation[segment];
+    if (translationKey) {
+      return t(translationKey);
+    }
+
+    // Fallback: capitalize the segment
+    return segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
   };
 
   // Build breadcrumb items (keeping full paths for navigation)
@@ -105,11 +120,12 @@ export function BreadcrumbNav() {
       if (!item) continue;
 
       // If we're on documents or imaging, add "My Records" parent
-      if (item.segment === 'documents' || item.segment === 'imaging') {
+      if (item.segment === 'documents' || item.segment === 'imaging' || item.segment === 'medications') {
+        const myRecordsLabel = t('breadcrumb.myRecords');
         // Only add "My Records" if not already added
-        if (!crumbs.some(c => c.displayName === 'My Records')) {
+        if (!crumbs.some(c => c.displayName === myRecordsLabel)) {
           crumbs.push({
-            displayName: 'My Records',
+            displayName: myRecordsLabel,
             path: null, // Not clickable
             isLast: false,
           });

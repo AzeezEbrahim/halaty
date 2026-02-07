@@ -63,7 +63,6 @@ export function AvatarUploadNew({
   const fallbackUrl = profileId ? getAvatarUrl(null, profileId) : null;
   const displayUrl = previewUrl ?? (avatarRemoved ? fallbackUrl : currentAvatarUrl) ?? fallbackUrl;
   const hasCurrentAvatar = currentAvatarUrl && !previewUrl && !avatarRemoved;
-  const isEditMode = !!currentAvatarUrl || !!profileId;
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -163,7 +162,7 @@ export function AvatarUploadNew({
                 type="button"
                 variant="destructive"
                 size="icon"
-                className="absolute -top-1 -right-1 h-6 w-6 rounded-full"
+                className="absolute -top-1 -end-1 h-6 w-6 rounded-full"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleRemove();

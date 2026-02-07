@@ -1,16 +1,46 @@
 import { createAuthMiddleware } from '@workspace/supabase/middleware';
+import { type NextRequest, NextResponse } from 'next/server';
+
+const TWO_FACTOR_PENDING_COOKIE = 'halaty-2fa-pending';
+
+const authMiddleware = createAuthMiddleware({
+  protectedRoutes: ['/dashboard'],
+  publicRoutes: ['/', '/signup', '/reset-password', '/otp', '/s', '/auth', '/2fa'],
+  loginRoute: '/signup',
+});
 
 /**
- * Middleware for route protection.
+ * Middleware for route protection + 2FA enforcement.
  *
  * Protects dashboard and settings routes, redirecting
  * unauthenticated users to the signup/auth page.
+ *
+ * When 2FA is pending (cookie set), blocks dashboard access
+ * and redirects to /2fa.
  */
-export default createAuthMiddleware({
-  protectedRoutes: ['/dashboard'],
-  publicRoutes: ['/', '/signup', '/reset-password', '/s', '/auth'],
-  loginRoute: '/signup',
-});
+export default async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const has2FAPending = request.cookies.get(TWO_FACTOR_PENDING_COOKIE)?.value;
+
+  // If 2FA is pending, enforce /2fa for dashboard routes
+  if (has2FAPending) {
+    // Allow /2fa, /auth, and API routes
+    if (pathname === '/2fa' || pathname.startsWith('/auth') || pathname.startsWith('/api/')) {
+      return authMiddleware(request);
+    }
+    // Block dashboard access — redirect to /2fa
+    if (pathname.startsWith('/dashboard')) {
+      return NextResponse.redirect(new URL('/2fa', request.url));
+    }
+  }
+
+  // If user hits /2fa without the cookie, redirect to dashboard
+  if (pathname === '/2fa' && !has2FAPending) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
+  }
+
+  return authMiddleware(request);
+}
 
 export const config = {
   matcher: [
@@ -21,6 +51,6 @@ export const config = {
      * - favicon.ico (favicon file)
      * - public folder assets
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|ohif|.*\\.(?:svg|png|jpg|jpeg|gif|webp|js|css|wasm|map|ico)$).*)',
   ],
 };

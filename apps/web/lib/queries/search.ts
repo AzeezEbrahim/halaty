@@ -1,0 +1,274 @@
+import { createServerClient } from '@workspace/supabase/server';
+import { getSafeAuthUser } from './user';
+
+/**
+ * Escape special characters for LIKE/ILIKE patterns.
+ * Prevents SQL injection via wildcards (%, _) and backslash.
+ */
+function escapeLikePattern(str: string): string {
+  return str.replace(/[%_\\]/g, '\\$&');
+}
+
+export interface SearchFilters {
+  types?: ('documents' | 'imaging' | 'medications' | 'case_studies')[];
+  profileId?: string;
+  limit?: number;
+}
+
+export interface SearchResultItem {
+  id: string;
+  type: 'document' | 'imaging' | 'medication' | 'case_study';
+  title: string;
+  subtitle?: string;
+  date?: string;
+  profileId?: string;
+}
+
+export interface SearchResults {
+  documents: SearchResultItem[];
+  imaging: SearchResultItem[];
+  medications: SearchResultItem[];
+  caseStudies: SearchResultItem[];
+  total: number;
+}
+
+/**
+ * Global search across all entity types.
+ * Uses PostgreSQL ilike for text search.
+ */
+export async function globalSearch(
+  query: string,
+  filters?: SearchFilters
+): Promise<SearchResults> {
+  const supabase = await createServerClient();
+
+  // Get current user using safe auth helper
+  const authUser = await getSafeAuthUser();
+
+  if (!authUser) {
+    return {
+      documents: [],
+      imaging: [],
+      medications: [],
+      caseStudies: [],
+      total: 0,
+    };
+  }
+
+  // Get internal user ID from auth user ID
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: internalUser, error: userError } = await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+
+  if (userError || !internalUser) {
+    console.error('Error fetching internal user ID:', userError);
+    return {
+      documents: [],
+      imaging: [],
+      medications: [],
+      caseStudies: [],
+      total: 0,
+    };
+  }
+
+  // Note: internalUser.id is available via `internalUser` for RLS queries
+
+  const searchQuery = escapeLikePattern(query.trim());
+  if (!searchQuery) {
+    return {
+      documents: [],
+      imaging: [],
+      medications: [],
+      caseStudies: [],
+      total: 0,
+    };
+  }
+
+  const perTypeLimit = filters?.limit ?? 10;
+  const types = filters?.types ?? ['documents', 'imaging', 'medications', 'case_studies'];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAny = supabase as any;
+
+  // Prepare results
+  const results: SearchResults = {
+    documents: [],
+    imaging: [],
+    medications: [],
+    caseStudies: [],
+    total: 0,
+  };
+
+  // Get user's profile IDs for filtering records that use profile_id (not created_by_user_id)
+  const { data: userProfiles } = await supabaseAny
+    .from('profiles')
+    .select('id')
+    .eq('user_id', internalUser.id);
+  const profileIds = (userProfiles ?? []).map((p: { id: string }) => p.id);
+
+  if (profileIds.length === 0) {
+    return results;
+  }
+
+  // Build queries for requested types - run them in parallel
+  type QueryPromise = Promise<{ data: unknown[] | null; error: unknown }>;
+  const queries: { type: string; promise: QueryPromise }[] = [];
+
+  if (types.includes('documents')) {
+    let docQuery = supabaseAny
+      .from('documents')
+      .select('id, title, document_date, hospital_name, doctor_name, profile_id')
+      .in('profile_id', profileIds)
+      .or(
+        `title.ilike.%${searchQuery}%,hospital_name.ilike.%${searchQuery}%,doctor_name.ilike.%${searchQuery}%,ai_summary.ilike.%${searchQuery}%`
+      )
+      .order('document_date', { ascending: false, nullsFirst: false })
+      .limit(perTypeLimit);
+    if (filters?.profileId) {
+      docQuery = docQuery.eq('profile_id', filters.profileId);
+    }
+    queries.push({ type: 'documents', promise: docQuery });
+  }
+
+  if (types.includes('imaging')) {
+    let imagingQuery = supabaseAny
+      .from('imaging_studies')
+      .select('id, title, modality, body_part, study_date, profile_id')
+      .in('profile_id', profileIds)
+      .or(
+        `title.ilike.%${searchQuery}%,modality.ilike.%${searchQuery}%,body_part.ilike.%${searchQuery}%,ai_summary.ilike.%${searchQuery}%`
+      )
+      .order('study_date', { ascending: false, nullsFirst: false })
+      .limit(perTypeLimit);
+    if (filters?.profileId) {
+      imagingQuery = imagingQuery.eq('profile_id', filters.profileId);
+    }
+    queries.push({ type: 'imaging', promise: imagingQuery });
+  }
+
+  if (types.includes('medications')) {
+    let medsQuery = supabaseAny
+      .from('medications')
+      .select('id, name, dosage, frequency, prescribed_by, start_date, profile_id')
+      .in('profile_id', profileIds)
+      .or(
+        `name.ilike.%${searchQuery}%,dosage.ilike.%${searchQuery}%,prescribed_by.ilike.%${searchQuery}%`
+      )
+      .order('start_date', { ascending: false, nullsFirst: false })
+      .limit(perTypeLimit);
+    if (filters?.profileId) {
+      medsQuery = medsQuery.eq('profile_id', filters.profileId);
+    }
+    queries.push({ type: 'medications', promise: medsQuery });
+  }
+
+  if (types.includes('case_studies')) {
+    let csQuery = supabaseAny
+      .from('case_studies')
+      .select('id, title, description, patient_display_name, created_at, profile_id')
+      .eq('created_by_user_id', internalUser.id)
+      .or(
+        `title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,patient_display_name.ilike.%${searchQuery}%,chief_complaint.ilike.%${searchQuery}%`
+      )
+      .order('created_at', { ascending: false })
+      .limit(perTypeLimit);
+    if (filters?.profileId) {
+      csQuery = csQuery.eq('profile_id', filters.profileId);
+    }
+    queries.push({ type: 'case_studies', promise: csQuery });
+  }
+
+  // Execute all queries in parallel
+  const queryResults = await Promise.all(queries.map(q => q.promise));
+
+  // Process results by type
+  queries.forEach((query, index) => {
+    const result = queryResults[index];
+    if (!result) return;
+    const { data, error } = result;
+    if (error || !data) return;
+
+    switch (query.type) {
+      case 'documents':
+        results.documents = (data as Array<{
+          id: string;
+          title: string;
+          document_date: string | null;
+          hospital_name: string | null;
+          doctor_name: string | null;
+          profile_id: string | null;
+        }>).map((doc) => ({
+          id: doc.id,
+          type: 'document' as const,
+          title: doc.title,
+          subtitle: [doc.hospital_name, doc.doctor_name].filter(Boolean).join(' - ') || undefined,
+          date: doc.document_date || undefined,
+          profileId: doc.profile_id || undefined,
+        }));
+        results.total += results.documents.length;
+        break;
+
+      case 'imaging':
+        results.imaging = (data as Array<{
+          id: string;
+          title: string;
+          modality: string | null;
+          body_part: string | null;
+          study_date: string | null;
+          profile_id: string | null;
+        }>).map((img) => ({
+          id: img.id,
+          type: 'imaging' as const,
+          title: img.title,
+          subtitle: [img.modality, img.body_part].filter(Boolean).join(' - ') || undefined,
+          date: img.study_date || undefined,
+          profileId: img.profile_id || undefined,
+        }));
+        results.total += results.imaging.length;
+        break;
+
+      case 'medications':
+        results.medications = (data as Array<{
+          id: string;
+          name: string;
+          dosage: string | null;
+          frequency: string | null;
+          prescribed_by: string | null;
+          start_date: string | null;
+          profile_id: string | null;
+        }>).map((med) => ({
+          id: med.id,
+          type: 'medication' as const,
+          title: med.name,
+          subtitle: [med.dosage, med.frequency].filter(Boolean).join(' - ') || undefined,
+          date: med.start_date || undefined,
+          profileId: med.profile_id || undefined,
+        }));
+        results.total += results.medications.length;
+        break;
+
+      case 'case_studies':
+        results.caseStudies = (data as Array<{
+          id: string;
+          title: string;
+          description: string | null;
+          patient_display_name: string | null;
+          created_at: string;
+          profile_id: string | null;
+        }>).map((cs) => ({
+          id: cs.id,
+          type: 'case_study' as const,
+          title: cs.title,
+          subtitle: cs.patient_display_name || cs.description?.slice(0, 50) || undefined,
+          date: cs.created_at,
+          profileId: cs.profile_id || undefined,
+        }));
+        results.total += results.caseStudies.length;
+        break;
+    }
+  });
+
+  return results;
+}

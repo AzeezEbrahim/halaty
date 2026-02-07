@@ -9,12 +9,14 @@ type FrequencyToggleProps = React.ComponentProps<"div"> & {
 	frequency: FREQUENCY;
 	setFrequency: React.Dispatch<React.SetStateAction<FREQUENCY>>;
 	frequencies?: FREQUENCY[];
+	frequencyLabels?: Record<FREQUENCY, string>;
 };
 
 export function FrequencyToggle({
 	frequency,
 	setFrequency,
 	frequencies = ["monthly", "yearly"],
+	frequencyLabels,
 	...props
 }: FrequencyToggleProps) {
 	return (
@@ -32,7 +34,7 @@ export function FrequencyToggle({
 					onClick={() => setFrequency(freq)}
 					type="button"
 				>
-					<span className="relative z-10">{freq}</span>
+					<span className="relative z-10">{frequencyLabels?.[freq] ?? freq}</span>
 					{frequency === freq && (
 						<motion.span
 							className="absolute inset-0 z-10 rounded-full bg-background mix-blend-difference dark:bg-foreground"

@@ -51,7 +51,7 @@ export default async function DocumentDetailPage({
       <div className="flex items-start gap-4">
         <Button variant="ghost" size="icon" asChild className="mt-1">
           <Link href="/dashboard/documents">
-            <IconArrowLeft className="h-5 w-5" />
+            <IconArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
             <span className="sr-only">Back to documents</span>
           </Link>
         </Button>

@@ -13,15 +13,31 @@ export type Profile = Tables<'profiles'>;
 /**
  * Get all profiles for the current user.
  * Profiles are ordered by display_order.
+ * If no userId is provided, it will be fetched from the current authenticated user.
  */
-export async function getProfiles(userId: string): Promise<Profile[]> {
+export async function getProfiles(userId?: string): Promise<Profile[]> {
   const supabase = await createServerClient();
+
+  // Get userId if not provided
+  let resolvedUserId = userId;
+  if (!resolvedUserId) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: user } = await (supabase as any)
+      .from('users')
+      .select('id')
+      .single();
+    if (!user) {
+      console.error('Error fetching user for profiles');
+      return [];
+    }
+    resolvedUserId = user.id;
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
     .from('profiles')
     .select('*')
-    .eq('user_id', userId)
+    .eq('user_id', resolvedUserId)
     .order('display_order', { ascending: true });
 
   if (error) {
@@ -117,7 +133,7 @@ export async function getProfileWithStats(
   }
 
   // Get counts in parallel
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* eslint-disable @typescript-eslint/no-explicit-any */
   const [documentsResult, imagingResult, medicationsResult] = await Promise.all([
     (supabase as any)
       .from('documents')
@@ -132,6 +148,7 @@ export async function getProfileWithStats(
       .select('id', { count: 'exact', head: true })
       .eq('profile_id', profileId),
   ]);
+  /* eslint-enable @typescript-eslint/no-explicit-any */
 
   return {
     ...(profile as Profile),

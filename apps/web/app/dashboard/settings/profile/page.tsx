@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
 import { ProfileSettingsForm } from "@/components/settings/profile-settings-form";
+import { getTranslations } from "@/lib/i18n/server";
 import {
   Card,
   CardContent,
@@ -10,7 +11,10 @@ import {
 } from "@workspace/ui/components/card";
 
 export default async function ProfileSettingsPage() {
-  const currentUser = await getCurrentUser();
+  const [currentUser, t] = await Promise.all([
+    getCurrentUser(),
+    getTranslations(),
+  ]);
 
   if (!currentUser) {
     redirect("/signup");
@@ -22,14 +26,14 @@ export default async function ProfileSettingsPage() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>No Active Profile</CardTitle>
+          <CardTitle>{t("settings.noActiveProfile")}</CardTitle>
           <CardDescription>
-            Please select a profile to manage settings.
+            {t("settings.noActiveProfileDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            Go to the Family section to create or select a profile.
+            {t("settings.goToFamily")}
           </p>
         </CardContent>
       </Card>
@@ -39,9 +43,9 @@ export default async function ProfileSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">Profile Settings</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">{t("settings.profileSettings")}</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Update your personal and medical information
+          {t("settings.profileSettingsDesc")}
         </p>
       </div>
 

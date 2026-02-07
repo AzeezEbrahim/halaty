@@ -60,7 +60,7 @@ export function ResetPasswordClient() {
                   Reset your password
                 </h1>
                 <p className="text-muted-foreground">
-                  Enter your new password below. Make sure it's at least 8 characters long.
+                  Enter your new password below. Make sure it&apos;s at least 8 characters long.
                 </p>
               </div>
 
@@ -109,7 +109,7 @@ export function ResetPasswordClient() {
                 <Button type="submit" className="w-full" disabled={isPending}>
                   {isPending ? (
                     <>
-                      <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2Icon className="me-2 h-4 w-4 animate-spin" />
                       Resetting...
                     </>
                   ) : (

@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { useActionState } from 'react';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -17,6 +18,7 @@ import {
   FieldDescription,
 } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
+import { DatePicker } from '@workspace/ui/components/date-picker';
 import {
   Select,
   SelectContent,
@@ -58,6 +60,15 @@ export function ProfileForm({
     mode === 'edit' ? boundUpdateProfile : createProfile,
     null
   );
+
+  const [dateOfBirth, setDateOfBirth] = React.useState<string>(
+    profile?.date_of_birth ?? ''
+  );
+
+  // Reset date when profile changes
+  React.useEffect(() => {
+    setDateOfBirth(profile?.date_of_birth ?? '');
+  }, [profile?.date_of_birth]);
 
   // Close dialog on success
   if (state?.success && open) {
@@ -138,11 +149,12 @@ export function ProfileForm({
 
             <Field>
               <FieldLabel htmlFor="dateOfBirth">Date of Birth</FieldLabel>
-              <Input
+              <DatePicker
                 id="dateOfBirth"
                 name="dateOfBirth"
-                type="date"
-                defaultValue={profile?.date_of_birth ?? ''}
+                value={dateOfBirth}
+                onChange={setDateOfBirth}
+                placeholder="Select date"
                 disabled={isPending}
               />
               {state?.success === false && state.error?.dateOfBirth && (

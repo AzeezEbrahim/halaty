@@ -22,6 +22,9 @@ import {
 } from '@workspace/types/schemas';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
+import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
+import { generate2FACode } from '@/lib/actions/two-factor';
 
 /**
  * Sign up a new user with email and password.
@@ -70,8 +73,18 @@ export async function signUp(
     };
   }
 
-  // Redirect to OTP verification page
-  redirect(`/otp?email=${encodeURIComponent(parsed.data.email)}`);
+  // Set HTTP-only cookie with email for OTP page persistence (1 hour expiry)
+  const cookieStore = await cookies();
+  cookieStore.set(PENDING_VERIFICATION_COOKIE, parsed.data.email, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 60 * 60, // 1 hour
+    path: '/',
+  });
+
+  // Redirect to OTP verification page (email is read from cookie)
+  redirect('/otp');
 }
 
 /**
@@ -81,7 +94,8 @@ export async function signUp(
  * 1. Validate input with signInSchema
  * 2. Call Supabase auth.signInWithPassword()
  * 3. On success, redirect to /dashboard
- * 4. On error, return { _form: [error.message] }
+ * 4. If email not confirmed, resend OTP and return requiresOtp flag
+ * 5. On other errors, return { _form: [error.message] }
  */
 export async function signIn(
   _prevState: ActionResult | null,
@@ -109,10 +123,71 @@ export async function signIn(
   });
 
   if (error) {
+    // Check if the error is because email is not confirmed
+    if (error.message.toLowerCase().includes('email not confirmed')) {
+      // Resend OTP for email verification
+      const { error: resendError } = await supabase.auth.resend({
+        email: parsed.data.email,
+        type: 'signup',
+      });
+
+      if (resendError) {
+        return {
+          success: false,
+          error: { _form: [`Email not verified. Failed to resend code: ${resendError.message}`] },
+        };
+      }
+
+      // Set HTTP-only cookie with email for OTP page persistence (1 hour expiry)
+      const cookieStore = await cookies();
+      cookieStore.set(PENDING_VERIFICATION_COOKIE, parsed.data.email, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60, // 1 hour
+        path: '/',
+      });
+
+      // Redirect to OTP verification page (email is read from cookie)
+      redirect('/otp');
+    }
+
     return {
       success: false,
       error: { _form: [error.message] },
     };
+  }
+
+  // Check if user has 2FA enabled
+  const {
+    data: { user: signedInUser },
+  } = await supabase.auth.getUser();
+
+  if (signedInUser) {
+    const adminClient = await createAdminClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: userData } = await (adminClient as any)
+      .from('users')
+      .select('id, email_2fa_enabled')
+      .eq('external_auth_id', signedInUser.id)
+      .single();
+
+    if (userData?.email_2fa_enabled) {
+      // Generate and send 2FA code
+      await generate2FACode(userData.id, parsed.data.email);
+
+      // Set 2FA pending cookie
+      const cookieStore = await cookies();
+      cookieStore.set(TWO_FACTOR_PENDING_COOKIE, 'true', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 10 * 60, // 10 minutes
+        path: '/',
+      });
+
+      redirect('/2fa');
+    }
   }
 
   revalidatePath('/', 'layout');
@@ -277,6 +352,10 @@ export async function verifyOtp(
       error: { _form: [error.message] },
     };
   }
+
+  // Clear the pending verification cookie on success
+  const cookieStore = await cookies();
+  cookieStore.delete(PENDING_VERIFICATION_COOKIE);
 
   revalidatePath('/', 'layout');
   redirect('/dashboard');
@@ -579,7 +658,6 @@ export async function updatePhoneDirect(
   }
 
   // Update phone in public.users table (more reliable for local dev)
-  console.log("[updatePhoneDirect] Updating phone to:", phone);
   const adminClient = await createAdminClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: updateError } = await (adminClient as any)
@@ -598,7 +676,6 @@ export async function updatePhoneDirect(
   // Also try to update auth (may not work in local dev)
   await supabase.auth.updateUser({ phone });
 
-  console.log("[updatePhoneDirect] Success, phone saved:", phone);
   revalidatePath('/dashboard/settings/security');
   return { success: true };
 }
@@ -697,8 +774,18 @@ export async function signUpWithName(
       .eq('external_auth_id', data.user.id);
   }
 
-  // Return success - the form will show OTP step
-  return { success: true };
+  // Set HTTP-only cookie with email for OTP page persistence (1 hour expiry)
+  const cookieStore = await cookies();
+  cookieStore.set(PENDING_VERIFICATION_COOKIE, parsed.data.email, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 60 * 60, // 1 hour
+    path: '/',
+  });
+
+  // Redirect to OTP verification page (email is read from cookie)
+  redirect('/otp');
 }
 
 /**

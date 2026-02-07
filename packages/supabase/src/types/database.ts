@@ -343,34 +343,75 @@ export type Database = {
           },
         ]
       }
+      email_2fa_codes: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          used: boolean
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          used?: boolean
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          used?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_2fa_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       imaging_instances: {
         Row: {
           created_at: string
+          dicom_metadata: Json | null
           file_path: string
           height: number | null
           id: string
           instance_number: number | null
           series_id: string
+          sop_class_uid: string | null
           sop_instance_uid: string
           width: number | null
         }
         Insert: {
           created_at?: string
+          dicom_metadata?: Json | null
           file_path: string
           height?: number | null
           id?: string
           instance_number?: number | null
           series_id: string
+          sop_class_uid?: string | null
           sop_instance_uid: string
           width?: number | null
         }
         Update: {
           created_at?: string
+          dicom_metadata?: Json | null
           file_path?: string
           height?: number | null
           id?: string
           instance_number?: number | null
           series_id?: string
+          sop_class_uid?: string | null
           sop_instance_uid?: string
           width?: number | null
         }
@@ -1022,6 +1063,7 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           email: string
+          email_2fa_enabled: boolean
           external_auth_id: string
           id: string
           phone: string | null
@@ -1035,6 +1077,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           email: string
+          email_2fa_enabled?: boolean
           external_auth_id: string
           id?: string
           phone?: string | null
@@ -1048,6 +1091,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           email?: string
+          email_2fa_enabled?: boolean
           external_auth_id?: string
           id?: string
           phone?: string | null
@@ -1146,6 +1190,7 @@ export type Database = {
         Args: { additional_bytes?: number; user_uuid: string }
         Returns: boolean
       }
+      cleanup_expired_2fa_codes: { Args: never; Returns: undefined }
       deduct_ai_credits: {
         Args: {
           credits_amount: number

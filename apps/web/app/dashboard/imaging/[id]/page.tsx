@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   IconArrowLeft,
   IconDownload,
-  IconMaximize,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
@@ -45,17 +44,6 @@ export default async function ImagingDetailPage({
     notFound();
   }
 
-  // Collect instance IDs for all instances - use stable API URLs for caching
-  const instanceIds: string[] = [];
-  for (const series of study.series) {
-    for (const instance of series.instances) {
-      instanceIds.push(instance.id);
-    }
-  }
-
-  // Convert to stable API URLs that can be cached
-  const instanceUrls = instanceIds.map((id) => `/api/imaging/instance/${id}`);
-
   const modalityLabel = IMAGING_MODALITY_LABELS[study.modality] ?? study.modality;
   const isEditMode = edit === "true";
 
@@ -65,7 +53,7 @@ export default async function ImagingDetailPage({
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/dashboard/imaging">
-            <IconArrowLeft className="h-5 w-5" />
+            <IconArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
             <span className="sr-only">Back to imaging</span>
           </Link>
         </Button>
@@ -83,14 +71,8 @@ export default async function ImagingDetailPage({
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
             <Link href={`/api/imaging/${id}/download`} download>
-              <IconDownload className="mr-2 h-4 w-4" />
+              <IconDownload className="me-2 h-4 w-4" />
               Download
-            </Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link href={`/dashboard/imaging/${id}/viewer`}>
-              <IconMaximize className="mr-2 h-4 w-4" />
-              Advanced Viewer
             </Link>
           </Button>
         </div>
@@ -100,7 +82,6 @@ export default async function ImagingDetailPage({
       <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
         <ImagingDetailClient
           study={study}
-          instanceUrls={instanceUrls}
           isEditMode={isEditMode}
         />
       </div>

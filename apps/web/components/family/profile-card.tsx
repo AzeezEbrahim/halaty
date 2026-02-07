@@ -26,7 +26,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
 import { switchProfile, deleteProfile } from "@/lib/actions/profile";
-import { getAvatarUrl, getInitials } from "@/lib/utils/avatar";
+import { getAvatarUrl } from "@/lib/utils/avatar";
 
 type ProfileType = Profile | ProfileWithStats;
 
@@ -101,7 +101,6 @@ export function ProfileCard({
   };
 
   const fullName = `${profile.first_name} ${profile.last_name ?? ""}`.trim();
-  const initials = getInitials(profile.first_name, profile.last_name);
   const avatarUrl = getAvatarUrl(profile.avatar_url, profile.id);
 
   return (
@@ -121,7 +120,7 @@ export function ProfileCard({
           <div className="flex items-center gap-1">
             {isActive && (
               <Badge variant="default" className="text-xs">
-                <IconCheck className="mr-1 h-3 w-3" />
+                <IconCheck className="me-1 h-3 w-3" />
                 Active
               </Badge>
             )}
@@ -139,7 +138,7 @@ export function ProfileCard({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => onEdit?.(profile)}>
-                  <IconPencil className="mr-2 h-4 w-4" />
+                  <IconPencil className="me-2 h-4 w-4" />
                   Edit
                 </DropdownMenuItem>
                 {!isOwner && (
@@ -149,7 +148,7 @@ export function ProfileCard({
                       onClick={handleDeleteClick}
                       className="text-destructive focus:text-destructive"
                     >
-                      <IconTrash className="mr-2 h-4 w-4" />
+                      <IconTrash className="me-2 h-4 w-4" />
                       Delete
                     </DropdownMenuItem>
                   </>
@@ -201,7 +200,7 @@ export function ProfileCard({
             onClick={handleSwitch}
             disabled={isSwitching}
           >
-            <IconSwitchHorizontal className="mr-2 h-4 w-4" />
+            <IconSwitchHorizontal className="me-2 h-4 w-4" />
             {isSwitching ? "Switching..." : "Switch to Profile"}
           </Button>
         )}

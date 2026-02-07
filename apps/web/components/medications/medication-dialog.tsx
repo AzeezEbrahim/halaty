@@ -22,6 +22,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { createMedication, updateMedication, uploadMedicationPhoto } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
+import { useLocale } from "@/components/providers/locale-provider";
 import {
   MEDICATION_ALLOWED_MIME_TYPES,
   MEDICATION_MAX_SIZE_BYTES,
@@ -41,6 +42,7 @@ export function MedicationDialog({
   open,
   onOpenChange,
 }: MedicationDialogProps) {
+  const { t } = useLocale();
   const acceptTypes = React.useMemo(
     () => MEDICATION_ALLOWED_MIME_TYPES.join(","),
     []
@@ -49,15 +51,14 @@ export function MedicationDialog({
   const [isOngoing, setIsOngoing] = React.useState(false);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
-  const [startDate, setStartDate] = React.useState<Date | undefined>(undefined);
-  const [endDate, setEndDate] = React.useState<Date | undefined>(undefined);
+  const [startDate, setStartDate] = React.useState<string>("");
+  const [endDate, setEndDate] = React.useState<string>("");
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  // Parse date string to Date object
-  const parseDate = (dateString: string | null): Date | undefined => {
-    if (!dateString) return undefined;
-    const date = new Date(dateString);
-    return isNaN(date.getTime()) ? undefined : date;
+  // Format date string for input (YYYY-MM-DD)
+  const formatDateForInput = (dateString: string | null): string => {
+    if (!dateString) return "";
+    return dateString.split("T")[0] ?? "";
   };
 
   // Reset state when dialog opens
@@ -67,8 +68,8 @@ export function MedicationDialog({
       setIsOngoing(!medication?.end_date);
       setSelectedFile(null);
       setPreviewUrl(null);
-      setStartDate(parseDate(medication?.start_date ?? null));
-      setEndDate(parseDate(medication?.end_date ?? null));
+      setStartDate(formatDateForInput(medication?.start_date ?? null));
+      setEndDate(formatDateForInput(medication?.end_date ?? null));
     }
   }, [open, medication]);
 
@@ -109,7 +110,7 @@ export function MedicationDialog({
           // Don't block the success - photo can be uploaded later
         }
       }
-      toast.success(isEditing ? "Medication updated successfully" : "Medication added successfully");
+      toast.success(isEditing ? t("medicationDialog.updateSuccess") : t("medicationDialog.addSuccess"));
       onOpenChange(false);
     };
 
@@ -136,13 +137,13 @@ export function MedicationDialog({
 
     // Validate file type
     if (!(MEDICATION_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
-      toast.error("Please select a supported image format");
+      toast.error(t("medicationDialog.invalidFormat"));
       return;
     }
 
     // Validate file size against bucket limits
     if (file.size > MEDICATION_MAX_SIZE_BYTES) {
-      toast.error(`File too large. Maximum size is ${getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)}`);
+      toast.error(t("medicationDialog.fileTooLarge").replace("{limit}", getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)));
       return;
     }
 
@@ -172,12 +173,12 @@ export function MedicationDialog({
             <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
               <IconPill className="h-5 w-5 text-primary" />
             </div>
-            {isEditing ? "Edit Medication" : "Add Medication"}
+            {isEditing ? t("medicationDialog.editTitle") : t("medicationDialog.addTitle")}
           </SheetTitle>
           <SheetDescription>
             {isEditing
-              ? "Update the medication details."
-              : "Add a new medication to track."}
+              ? t("medicationDialog.editDescription")
+              : t("medicationDialog.addDescription")}
           </SheetDescription>
         </SheetHeader>
 
@@ -188,7 +189,7 @@ export function MedicationDialog({
 
             {/* Photo Upload Section */}
             <div className="space-y-2">
-              <Label>Photo (optional)</Label>
+              <Label>{t("medicationDialog.photoLabel")}</Label>
               {previewUrl ? (
                 <div className="relative">
                   <img
@@ -200,11 +201,11 @@ export function MedicationDialog({
                     type="button"
                     variant="destructive"
                     size="icon"
-                    className="absolute top-2 right-2 h-8 w-8"
+                    className="absolute top-2 end-2 h-8 w-8"
                     onClick={handleClearFile}
                   >
                     <IconX className="h-4 w-4" />
-                    <span className="sr-only">Remove photo</span>
+                    <span className="sr-only">{t("medicationDialog.removePhoto")}</span>
                   </Button>
                 </div>
               ) : medication?.photo_path ? (
@@ -214,7 +215,7 @@ export function MedicationDialog({
                     alt={medication.name}
                     className="w-full h-32 object-cover rounded-lg"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Select a new photo to replace.</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t("medicationDialog.selectNewPhoto")}</p>
                 </div>
               ) : (
                 <div
@@ -226,7 +227,7 @@ export function MedicationDialog({
                 >
                   <IconPhoto className="h-6 w-6 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    Upload photo
+                    {t("medicationDialog.uploadPhoto")}
                   </p>
                 </div>
               )}
@@ -242,13 +243,13 @@ export function MedicationDialog({
             {/* Name (required) */}
             <div className="space-y-2">
               <Label htmlFor="name">
-                Name <span className="text-destructive">*</span>
+                {t("medicationDialog.nameLabel")} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="name"
                 name="name"
                 defaultValue={medication?.name ?? ""}
-                placeholder="Medication name"
+                placeholder={t("medicationDialog.namePlaceholder")}
                 required
               />
               {state && !state.success && state.error?.name && (
@@ -259,33 +260,33 @@ export function MedicationDialog({
             {/* Dosage and Frequency */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="dosage">Dosage</Label>
+                <Label htmlFor="dosage">{t("medicationDialog.dosageLabel")}</Label>
                 <Input
                   id="dosage"
                   name="dosage"
                   defaultValue={medication?.dosage ?? ""}
-                  placeholder="e.g., 500mg"
+                  placeholder={t("medicationDialog.dosagePlaceholder")}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="frequency">Frequency</Label>
+                <Label htmlFor="frequency">{t("medicationDialog.frequencyLabel")}</Label>
                 <Input
                   id="frequency"
                   name="frequency"
                   defaultValue={medication?.frequency ?? ""}
-                  placeholder="e.g., Twice daily"
+                  placeholder={t("medicationDialog.frequencyPlaceholder")}
                 />
               </div>
             </div>
 
             {/* Instructions */}
             <div className="space-y-2">
-              <Label htmlFor="instructions">Instructions</Label>
+              <Label htmlFor="instructions">{t("medicationDialog.instructionsLabel")}</Label>
               <Textarea
                 id="instructions"
                 name="instructions"
                 defaultValue={medication?.instructions ?? ""}
-                placeholder="e.g., Take with food"
+                placeholder={t("medicationDialog.instructionsPlaceholder")}
                 rows={2}
               />
             </div>
@@ -294,21 +295,21 @@ export function MedicationDialog({
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Start Date</Label>
+                  <Label>{t("medicationDialog.startDateLabel")}</Label>
                   <DatePicker
                     value={startDate}
                     onChange={setStartDate}
-                    placeholder="Select date"
+                    placeholder={t("medicationDialog.selectDate")}
                     name="startDate"
                   />
                 </div>
                 {!isOngoing && (
                   <div className="space-y-2">
-                    <Label>End Date</Label>
+                    <Label>{t("medicationDialog.endDateLabel")}</Label>
                     <DatePicker
                       value={endDate}
                       onChange={setEndDate}
-                      placeholder="Select date"
+                      placeholder={t("medicationDialog.selectDate")}
                       name="endDate"
                     />
                   </div>
@@ -316,14 +317,14 @@ export function MedicationDialog({
               </div>
 
               {/* Ongoing medication checkbox */}
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 rtl:space-x-reverse rtl:space-x-reverse">
                 <Checkbox
                   id="isOngoing"
                   checked={isOngoing}
                   onCheckedChange={(checked) => setIsOngoing(checked === true)}
                 />
                 <Label htmlFor="isOngoing" className="text-sm font-normal cursor-pointer">
-                  Ongoing medication
+                  {t("medicationDialog.ongoingMedication")}
                 </Label>
               </div>
               {isOngoing && <input type="hidden" name="endDate" value="" />}
@@ -331,7 +332,7 @@ export function MedicationDialog({
 
             {/* Active Status */}
             <div className="flex items-center justify-between rounded-lg border p-3">
-              <Label htmlFor="isActive">Currently taking</Label>
+              <Label htmlFor="isActive">{t("medicationDialog.currentlyTaking")}</Label>
               <Switch
                 id="isActive"
                 name="isActive"
@@ -353,7 +354,7 @@ export function MedicationDialog({
               onClick={() => onOpenChange(false)}
               className="flex-1 sm:flex-none"
             >
-              Cancel
+              {t("medicationDialog.cancel")}
             </Button>
             <Button
               type="submit"
@@ -362,16 +363,16 @@ export function MedicationDialog({
               onClick={() => formRef.current?.requestSubmit()}
             >
               {isPending ? (
-                "Saving..."
+                t("medicationDialog.saving")
               ) : isEditing ? (
                 <>
-                  <IconDeviceFloppy className="mr-2 h-4 w-4" />
-                  Save Changes
+                  <IconDeviceFloppy className="me-2 h-4 w-4" />
+                  {t("medicationDialog.saveChanges")}
                 </>
               ) : (
                 <>
-                  <IconPlus className="mr-2 h-4 w-4" />
-                  Add Medication
+                  <IconPlus className="me-2 h-4 w-4" />
+                  {t("medicationDialog.addMedication")}
                 </>
               )}
             </Button>

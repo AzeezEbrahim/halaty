@@ -138,7 +138,6 @@ function deflateUncompressed(data: Uint8Array): Uint8Array {
   // Calculate total size: zlib header (2) + blocks + adler32 (4)
   let totalSize = 2 + 4; // header + adler32
   for (let i = 0; i < numBlocks; i++) {
-    const isLast = i === numBlocks - 1;
     const blockStart = i * maxBlockSize;
     const blockSize = Math.min(maxBlockSize, data.length - blockStart);
     totalSize += 5 + blockSize; // block header (5) + data
@@ -194,7 +193,6 @@ function renderDicomToRGBA(
     const rows = dataSet.uint16(TAGS.ROWS);
     const columns = dataSet.uint16(TAGS.COLUMNS);
     const bitsAllocated = dataSet.uint16(TAGS.BITS_ALLOCATED) || 16;
-    const bitsStored = dataSet.uint16(TAGS.BITS_STORED) || bitsAllocated;
     const pixelRepresentation = dataSet.uint16(TAGS.PIXEL_REPRESENTATION) || 0;
     const samplesPerPixel = dataSet.uint16(TAGS.SAMPLES_PER_PIXEL) || 1;
     const photometric = dataSet.string(TAGS.PHOTOMETRIC_INTERPRETATION) || "MONOCHROME2";
@@ -250,7 +248,6 @@ function renderDicomToRGBA(
     let maxValue = -Infinity;
 
     if (windowCenter === undefined || windowWidth === undefined) {
-      const bytesPerPixel = bitsAllocated / 8;
       const pixelCount = rows * columns;
 
       for (let i = 0; i < pixelCount && i < 10000; i += 10) {
@@ -392,67 +389,76 @@ export async function GET(
       return NextResponse.json({ error: "No series found" }, { status: 404 });
     }
 
-    // Get the requested series (by index)
-    const targetSeriesIndex = Math.min(seriesIndex, allSeries.length - 1);
-    const series = allSeries[targetSeriesIndex];
+    // Try series starting from the requested index, falling back to others
+    const startIndex = Math.min(seriesIndex, allSeries.length - 1);
+    const seriesOrder = [
+      startIndex,
+      ...Array.from({ length: allSeries.length }, (_, i) => i).filter(i => i !== startIndex),
+    ];
 
-    if (!series) {
-      return NextResponse.json({ error: "No series found" }, { status: 404 });
+    for (const idx of seriesOrder) {
+      const series = allSeries[idx];
+      if (!series) continue;
+
+      // Get all instance file_paths ordered by instance_number to pick the middle one
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: instances, error: instanceError } = await (supabase as any)
+        .from("imaging_instances")
+        .select("file_path")
+        .eq("series_id", series.id)
+        .order("instance_number", { ascending: true });
+
+      if (instanceError || !instances || instances.length === 0) continue;
+
+      // Pick the middle instance for a more representative thumbnail
+      const middleIndex = Math.floor(instances.length / 2);
+      const instance = instances[middleIndex];
+
+      if (!instance) continue;
+
+      // Download the DICOM file
+      const { data: fileData, error: downloadError } = await supabase.storage
+        .from("imaging")
+        .download(instance.file_path);
+
+      if (downloadError || !fileData) {
+        console.error("Error downloading DICOM:", downloadError);
+        continue;
+      }
+
+      // Parse and render DICOM
+      const arrayBuffer = await fileData.arrayBuffer();
+      const byteArray = new Uint8Array(arrayBuffer);
+
+      let dataSet;
+      try {
+        dataSet = dicomParser.parseDicom(byteArray);
+      } catch {
+        continue;
+      }
+
+      const rendered = renderDicomToRGBA(dataSet, 128);
+      if (!rendered) {
+        // This series has compressed/unsupported format, try next series
+        continue;
+      }
+
+      // Create PNG
+      const png = createPNG(rendered.width, rendered.height, rendered.data);
+      const buffer = Buffer.from(png);
+
+      return new NextResponse(buffer, {
+        status: 200,
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "private, max-age=3600, immutable",
+          "Content-Length": buffer.length.toString(),
+        },
+      });
     }
 
-    // Get first instance
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: instance, error: instanceError } = await (supabase as any)
-      .from("imaging_instances")
-      .select("file_path")
-      .eq("series_id", series.id)
-      .order("instance_number", { ascending: true })
-      .limit(1)
-      .single();
-
-    if (instanceError || !instance) {
-      return NextResponse.json({ error: "No instance found" }, { status: 404 });
-    }
-
-    // Download the DICOM file
-    const { data: fileData, error: downloadError } = await supabase.storage
-      .from("imaging")
-      .download(instance.file_path);
-
-    if (downloadError || !fileData) {
-      console.error("Error downloading DICOM:", downloadError);
-      return NextResponse.json(
-        { error: "Failed to download DICOM" },
-        { status: 500 }
-      );
-    }
-
-    // Parse and render DICOM
-    const arrayBuffer = await fileData.arrayBuffer();
-    const byteArray = new Uint8Array(arrayBuffer);
-    const dataSet = dicomParser.parseDicom(byteArray);
-
-    const rendered = renderDicomToRGBA(dataSet, 128);
-    if (!rendered) {
-      // Return 204 No Content for compressed/unsupported formats
-      // This allows the client to show a fallback gracefully
-      return new NextResponse(null, { status: 204 });
-    }
-
-    // Create PNG
-    const png = createPNG(rendered.width, rendered.height, rendered.data);
-
-    // Convert to Buffer for NextResponse
-    const buffer = Buffer.from(png);
-
-    return new NextResponse(buffer, {
-      status: 200,
-      headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=3600, immutable",
-        "Content-Length": buffer.length.toString(),
-      },
-    });
+    // No renderable instance found in any series
+    return new NextResponse(null, { status: 204 });
   } catch (error) {
     console.error("Error generating thumbnail:", error);
     return NextResponse.json(

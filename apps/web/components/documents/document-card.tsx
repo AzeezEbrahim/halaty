@@ -85,6 +85,7 @@ export function DocumentCard({
           <Link
             href={`/dashboard/documents/${document.id}`}
             className="font-medium hover:underline truncate block"
+            dir="auto"
           >
             {document.title}
           </Link>
@@ -98,7 +99,7 @@ export function DocumentCard({
             {document.hospital_name && (
               <span className="flex items-center gap-1 truncate">
                 <IconBuilding className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{document.hospital_name}</span>
+                <span className="truncate" dir="auto">{document.hospital_name}</span>
               </span>
             )}
             <span className="uppercase text-xs">
@@ -133,13 +134,13 @@ export function DocumentCard({
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
                 <Link href={`/dashboard/documents/${document.id}`}>
-                  <IconEye className="mr-2 h-4 w-4" />
+                  <IconEye className="me-2 h-4 w-4" />
                   View
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href={`/dashboard/documents/${document.id}?edit=true`}>
-                  <IconPencil className="mr-2 h-4 w-4" />
+                  <IconPencil className="me-2 h-4 w-4" />
                   Edit
                 </Link>
               </DropdownMenuItem>
@@ -148,7 +149,7 @@ export function DocumentCard({
                 className="text-destructive focus:text-destructive"
                 onClick={() => onDelete?.(document.id)}
               >
-                <IconTrash className="mr-2 h-4 w-4" />
+                <IconTrash className="me-2 h-4 w-4" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -180,13 +181,13 @@ export function DocumentCard({
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
                 <Link href={`/dashboard/documents/${document.id}`}>
-                  <IconEye className="mr-2 h-4 w-4" />
+                  <IconEye className="me-2 h-4 w-4" />
                   View
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href={`/dashboard/documents/${document.id}?edit=true`}>
-                  <IconPencil className="mr-2 h-4 w-4" />
+                  <IconPencil className="me-2 h-4 w-4" />
                   Edit
                 </Link>
               </DropdownMenuItem>
@@ -195,7 +196,7 @@ export function DocumentCard({
                 className="text-destructive focus:text-destructive"
                 onClick={() => onDelete?.(document.id)}
               >
-                <IconTrash className="mr-2 h-4 w-4" />
+                <IconTrash className="me-2 h-4 w-4" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -221,13 +222,13 @@ export function DocumentCard({
           {document.hospital_name && (
             <div className="flex items-center gap-2">
               <IconBuilding className="h-4 w-4 shrink-0" />
-              <span className="truncate">{document.hospital_name}</span>
+              <span className="truncate" dir="auto">{document.hospital_name}</span>
             </div>
           )}
           {document.doctor_name && (
             <div className="flex items-center gap-2">
               <IconStethoscope className="h-4 w-4 shrink-0" />
-              <span className="truncate">{document.doctor_name}</span>
+              <span className="truncate" dir="auto">{document.doctor_name}</span>
             </div>
           )}
         </div>

@@ -32,18 +32,24 @@ BEGIN
     RETURNING id INTO new_user_id;
 
     -- Create default owner profile
+    -- Extract first_name and last_name from auth metadata if provided during signup
     INSERT INTO public.profiles (
         user_id,
         profile_type,
         relationship,
         first_name,
+        last_name,
         display_order
     )
     VALUES (
         new_user_id,
         'owner',
         'self',
-        SPLIT_PART(NEW.email, '@', 1), -- Use email prefix as initial name
+        COALESCE(
+            NEW.raw_user_meta_data->>'first_name',
+            SPLIT_PART(NEW.email, '@', 1) -- Fallback to email prefix
+        ),
+        COALESCE(NEW.raw_user_meta_data->>'last_name', ''),
         1
     )
     RETURNING id INTO new_profile_id;

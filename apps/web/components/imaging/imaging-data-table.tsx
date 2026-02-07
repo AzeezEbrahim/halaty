@@ -23,7 +23,7 @@ import {
   IconEdit,
   IconTrash,
   IconDownload,
-  IconMaximize,
+  IconDotsVertical,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -37,13 +37,23 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu";
 import type { ImagingStudy } from "@/lib/queries/imaging";
 import { IMAGING_MODALITY_LABELS } from "@/lib/constants/imaging";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface ImagingDataTableProps {
   studies: ImagingStudy[];
   onDelete?: (id: string) => void;
   onBulkDelete?: (ids: string[]) => void;
+  selectedIds?: string[];
+  onSelectionChange?: (ids: string[]) => void;
   className?: string;
 }
 
@@ -56,9 +66,9 @@ function formatFileSize(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatDate(dateString: string | null): string {
+function formatDate(dateString: string | null, locale: string = "en"): string {
   if (!dateString) return "-";
-  return new Date(dateString).toLocaleDateString("en-US", {
+  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -119,16 +129,16 @@ function SortableHeader({
     <Button
       variant="ghost"
       size="sm"
-      className="-ml-3 h-8 data-[state=open]:bg-accent"
+      className="-ms-3 h-8 data-[state=open]:bg-accent"
       onClick={() => column.toggleSorting(sorted === "asc")}
     >
       {children}
       {sorted === "asc" ? (
-        <IconArrowUp className="ml-2 h-4 w-4" />
+        <IconArrowUp className="ms-2 h-4 w-4" />
       ) : sorted === "desc" ? (
-        <IconArrowDown className="ml-2 h-4 w-4" />
+        <IconArrowDown className="ms-2 h-4 w-4" />
       ) : (
-        <IconArrowsUpDown className="ml-2 h-4 w-4 opacity-50" />
+        <IconArrowsUpDown className="ms-2 h-4 w-4 opacity-50" />
       )}
     </Button>
   );
@@ -137,14 +147,47 @@ function SortableHeader({
 export function ImagingDataTable({
   studies,
   onDelete,
-  onBulkDelete,
+  onBulkDelete: _onBulkDelete,
+  selectedIds,
+  onSelectionChange,
   className,
 }: ImagingDataTableProps) {
+  const { t, locale } = useLocale();
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "study_date", desc: true },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
+
+  // Convert selectedIds array to RowSelectionState object
+  const rowSelectionFromProps = React.useMemo(() => {
+    if (!selectedIds) return {};
+    return Object.fromEntries(selectedIds.map(id => [id, true]));
+  }, [selectedIds]);
+
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(rowSelectionFromProps);
+
+  // Sync row selection with controlled prop
+  React.useEffect(() => {
+    if (selectedIds !== undefined) {
+      setRowSelection(rowSelectionFromProps);
+    }
+  }, [selectedIds, rowSelectionFromProps]);
+
+  // Handle row selection change
+  const handleRowSelectionChange = React.useCallback(
+    (updaterOrValue: React.SetStateAction<RowSelectionState>) => {
+      const newSelection = typeof updaterOrValue === 'function'
+        ? updaterOrValue(rowSelection)
+        : updaterOrValue;
+      setRowSelection(newSelection);
+
+      if (onSelectionChange) {
+        const newSelectedIds = Object.keys(newSelection).filter(id => newSelection[id]);
+        onSelectionChange(newSelectedIds);
+      }
+    },
+    [rowSelection, onSelectionChange]
+  );
 
   const columns = React.useMemo<ColumnDef<ImagingStudy>[]>(
     () => [
@@ -174,7 +217,7 @@ export function ImagingDataTable({
       },
       {
         accessorKey: "title",
-        header: ({ column }) => <SortableHeader column={column}>Title</SortableHeader>,
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.title")}</SortableHeader>,
         cell: ({ row }) => {
           const study = row.original;
           return (
@@ -192,7 +235,7 @@ export function ImagingDataTable({
       },
       {
         accessorKey: "modality",
-        header: ({ column }) => <SortableHeader column={column}>Modality</SortableHeader>,
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.modality")}</SortableHeader>,
         cell: ({ row }) => (
           <Badge variant="secondary" className="text-xs">
             {modalityLabels[row.original.modality] || row.original.modality}
@@ -201,8 +244,8 @@ export function ImagingDataTable({
       },
       {
         accessorKey: "study_date",
-        header: ({ column }) => <SortableHeader column={column}>Study Date</SortableHeader>,
-        cell: ({ row }) => formatDate(row.original.study_date),
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.studyDate")}</SortableHeader>,
+        cell: ({ row }) => formatDate(row.original.study_date, locale),
         sortingFn: (rowA, rowB) => {
           const dateA = rowA.original.study_date;
           const dateB = rowB.original.study_date;
@@ -214,8 +257,8 @@ export function ImagingDataTable({
       },
       {
         accessorKey: "created_at",
-        header: ({ column }) => <SortableHeader column={column}>Upload Date</SortableHeader>,
-        cell: ({ row }) => formatDate(row.original.created_at),
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.uploadDate")}</SortableHeader>,
+        cell: ({ row }) => formatDate(row.original.created_at, locale),
         sortingFn: (rowA, rowB) => {
           const dateA = rowA.original.created_at;
           const dateB = rowB.original.created_at;
@@ -227,7 +270,7 @@ export function ImagingDataTable({
       },
       {
         accessorKey: "body_part",
-        header: ({ column }) => <SortableHeader column={column}>Body Part</SortableHeader>,
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.bodyPart")}</SortableHeader>,
         cell: ({ row }) => (
           <span className="truncate max-w-[150px] block">
             {row.original.body_part || "-"}
@@ -236,7 +279,7 @@ export function ImagingDataTable({
       },
       {
         accessorKey: "image_count",
-        header: ({ column }) => <SortableHeader column={column}>Images</SortableHeader>,
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.images")}</SortableHeader>,
         cell: ({ row }) => (
           <span className="text-muted-foreground">
             {row.original.image_count}
@@ -244,78 +287,61 @@ export function ImagingDataTable({
         ),
       },
       {
-        id: "series_count",
-        accessorKey: "series_count",
-        header: ({ column }) => <SortableHeader column={column}>Series</SortableHeader>,
-        cell: ({ row }) => (
-          <span className="text-muted-foreground">
-            {row.original.series_count}
-          </span>
-        ),
-      },
-      {
-        id: "total_size_bytes",
-        accessorKey: "total_size_bytes",
-        header: ({ column }) => <SortableHeader column={column}>Size</SortableHeader>,
-        cell: ({ row }) => formatFileSize(row.original.total_size_bytes),
-      },
-      {
         id: "actions",
+        header: () => <span className="text-end block">{t("common.actions")}</span>,
         cell: ({ row }) => {
           const study = row.original;
           return (
-            <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="View">
-                <Link href={`/dashboard/imaging/${study.id}`}>
-                  <IconEye className="h-4 w-4" />
-                  <span className="sr-only">View</span>
-                </Link>
-              </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="Edit">
-                <Link href={`/dashboard/imaging/${study.id}?edit=true`}>
-                  <IconEdit className="h-4 w-4" />
-                  <span className="sr-only">Edit</span>
-                </Link>
-              </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="Advanced Viewer">
-                <Link href={`/dashboard/imaging/${study.id}/viewer`}>
-                  <IconMaximize className="h-4 w-4" />
-                  <span className="sr-only">Advanced Viewer</span>
-                </Link>
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => {
-                  const a = document.createElement("a");
-                  a.href = `/api/imaging/${study.id}/download`;
-                  a.download = `${study.title || "imaging-study"}.zip`;
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                }}
-                title="Download"
-              >
-                <IconDownload className="h-4 w-4" />
-                <span className="sr-only">Download</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                onClick={() => onDelete?.(study.id)}
-                title="Delete"
-              >
-                <IconTrash className="h-4 w-4" />
-                <span className="sr-only">Delete</span>
-              </Button>
+            <div className="flex justify-end">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <IconDotsVertical className="h-4 w-4" />
+                    <span className="sr-only">{t("common.actions")}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/imaging/${study.id}`}>
+                      <IconEye className="me-2 h-4 w-4" />
+                      {t("dataTable.actions.view")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/imaging/${study.id}?edit=true`}>
+                      <IconEdit className="me-2 h-4 w-4" />
+                      {t("dataTable.actions.edit")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      const a = document.createElement("a");
+                      a.href = `/api/imaging/${study.id}/download`;
+                      a.download = `${study.title || "imaging-study"}.zip`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                    }}
+                  >
+                    <IconDownload className="me-2 h-4 w-4" />
+                    {t("dataTable.actions.download")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => onDelete?.(study.id)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <IconTrash className="me-2 h-4 w-4" />
+                    {t("dataTable.actions.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           );
         },
       },
     ],
-    [onDelete]
+    [onDelete, t, locale]
   );
 
   const table = useReactTable({
@@ -326,7 +352,7 @@ export function ImagingDataTable({
     getFilteredRowModel: getFilteredRowModel(),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: handleRowSelectionChange,
     getRowId: (row) => row.id,
     state: {
       sorting,
@@ -335,43 +361,8 @@ export function ImagingDataTable({
     },
   });
 
-  // Get selected study IDs
-  const selectedRows = table.getFilteredSelectedRowModel().rows;
-  const selectedIds = selectedRows.map((row) => row.original.id);
-
-  const handleBulkDelete = () => {
-    if (selectedIds.length > 0 && onBulkDelete) {
-      onBulkDelete(selectedIds);
-      setRowSelection({});
-    }
-  };
-
   return (
     <div className={cn("space-y-2", className)}>
-      {/* Bulk actions bar - only shown when items selected */}
-      {selectedIds.length > 0 && (
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">
-            {selectedIds.length} selected
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setRowSelection({})}
-          >
-            Clear
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={handleBulkDelete}
-          >
-            <IconTrash className="mr-2 h-4 w-4" />
-            Delete
-          </Button>
-        </div>
-      )}
-
       {/* Table */}
       <div className="rounded-md border">
         <Table>
@@ -402,7 +393,7 @@ export function ImagingDataTable({
             ) : (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No imaging scans found.
+                  {t("dataTable.empty.noImaging")}
                 </TableCell>
               </TableRow>
             )}

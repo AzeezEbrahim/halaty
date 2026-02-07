@@ -162,11 +162,11 @@ export function ImageCropper({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={handleCancel}>
-            <IconX className="mr-2 h-4 w-4" />
+            <IconX className="me-2 h-4 w-4" />
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={isProcessing}>
-            <IconCheck className="mr-2 h-4 w-4" />
+            <IconCheck className="me-2 h-4 w-4" />
             {isProcessing ? "Processing..." : "Apply"}
           </Button>
         </DialogFooter>

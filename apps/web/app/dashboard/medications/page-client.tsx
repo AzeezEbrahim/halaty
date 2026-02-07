@@ -1,16 +1,44 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { IconPill, IconPlus } from "@tabler/icons-react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { IconPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
-import { MedicationFilters } from "@/components/medications/medication-filters";
+import { ListToolbar } from "@/components/list-toolbar";
 import { MedicationsList } from "@/components/medications/medications-list";
 import { MedicationDialog } from "@/components/medications/medication-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { deleteMedication } from "@/lib/actions/medications";
+import { MEDICATION_STATUS_OPTIONS } from "@/lib/constants/medications";
 import type { Medication } from "@/lib/queries/medications";
+import type { ViewMode } from "@/components/view-toggle";
+import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
+import { useLocale } from "@/components/providers/locale-provider";
+
+const VIEW_MODE_KEY = STORAGE_KEYS.MEDICATIONS_VIEW_MODE;
+
+function loadViewMode(): ViewMode {
+  if (typeof window === "undefined") return "grid";
+  try {
+    const stored = localStorage.getItem(VIEW_MODE_KEY);
+    if (stored === "list" || stored === "grid") {
+      return stored;
+    }
+  } catch {
+    // Ignore errors
+  }
+  return "grid";
+}
+
+function saveViewMode(mode: ViewMode) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface MedicationsPageClientProps {
   medications: Medication[];
@@ -22,8 +50,25 @@ export function MedicationsPageClient({
   profileId,
 }: MedicationsPageClientProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { t } = useLocale();
+
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingMedication, setEditingMedication] = React.useState<Medication | null>(null);
+
+  // View mode state
+  const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
+
+  // Selection state
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+
+  // Filter state from URL
+  const search = searchParams.get("search") ?? "";
+  const status = searchParams.get("status") ?? "all";
+
+  // Check if any filters are active
+  const hasActiveFilters = Boolean(search) || status !== "all";
 
   // Delete confirmation state
   const [deleteConfirm, setDeleteConfirm] = React.useState<{
@@ -31,6 +76,65 @@ export function MedicationsPageClient({
     ids: string[];
   }>({ open: false, ids: [] });
   const [isDeleting, setIsDeleting] = React.useState(false);
+
+  // Load view mode from localStorage on mount
+  React.useEffect(() => {
+    setViewMode(loadViewMode());
+  }, []);
+
+  // Update URL with filters
+  const updateFilters = React.useCallback(
+    (updates: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
+
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value && value !== "all") {
+          params.set(key, value);
+        } else {
+          params.delete(key);
+        }
+      });
+
+      router.push(`${pathname}?${params.toString()}`);
+    },
+    [router, pathname, searchParams]
+  );
+
+  // Handle search change
+  const handleSearchChange = React.useCallback(
+    (value: string) => {
+      updateFilters({ search: value || null });
+    },
+    [updateFilters]
+  );
+
+  // Handle status change
+  const handleStatusChange = React.useCallback(
+    (value: string) => {
+      updateFilters({ status: value });
+    },
+    [updateFilters]
+  );
+
+  // Clear all filters
+  const handleClearFilters = React.useCallback(() => {
+    router.push(pathname);
+  }, [router, pathname]);
+
+  // Handle view mode change
+  const handleViewModeChange = React.useCallback((mode: ViewMode) => {
+    setViewMode(mode);
+    saveViewMode(mode);
+  }, []);
+
+  // Memoize primary filter to prevent unnecessary re-renders
+  const primaryFilterConfig = React.useMemo(() => ({
+    value: status,
+    options: MEDICATION_STATUS_OPTIONS,
+    placeholder: t("medications.filter.status"),
+    onChange: handleStatusChange,
+    className: "w-[140px]",
+  }), [status, handleStatusChange, t]);
 
   const handleEdit = (medication: Medication) => {
     setEditingMedication(medication);
@@ -54,6 +158,16 @@ export function MedicationsPageClient({
     setDeleteConfirm({ open: true, ids });
   };
 
+  const handleClearSelection = React.useCallback(() => {
+    setSelectedIds(new Set());
+  }, []);
+
+  const handleToolbarBulkDelete = React.useCallback(() => {
+    if (selectedIds.size > 0) {
+      handleBulkDelete(Array.from(selectedIds));
+    }
+  }, [selectedIds]);
+
   const performDelete = async () => {
     setIsDeleting(true);
     try {
@@ -70,16 +184,15 @@ export function MedicationsPageClient({
       }
 
       if (successCount > 0) {
-        toast.success(
-          `Deleted ${successCount} ${successCount === 1 ? "medication" : "medications"}`
-        );
+        toast.success(t("medications.deleteSuccess").replace("{count}", String(successCount)));
+        setSelectedIds(new Set());
         router.refresh();
       }
       if (failCount > 0) {
-        toast.error(`Failed to delete ${failCount} ${failCount === 1 ? "medication" : "medications"}`);
+        toast.error(t("medications.deleteFailed").replace("{count}", String(failCount)));
       }
     } catch {
-      toast.error("An error occurred while deleting");
+      toast.error(t("errors.deleteError"));
     } finally {
       setIsDeleting(false);
     }
@@ -88,30 +201,42 @@ export function MedicationsPageClient({
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold flex items-center gap-2">
-            <IconPill className="h-6 w-6" />
-            Medications
-          </h1>
+          <h1 className="text-2xl font-semibold">{t("medications.title")}</h1>
           <p className="text-muted-foreground">
-            Track your medications, dosages, and schedules
+            {t("medications.subtitle")}
           </p>
         </div>
-        <Button onClick={handleAddNew}>
-          <IconPlus className="mr-2 h-4 w-4" />
-          Add Medication
+        <Button onClick={handleAddNew} className="gap-2">
+          <IconPlus className="h-4 w-4" />
+          {t("medications.add")}
         </Button>
       </div>
 
-      {/* Filters */}
-      <MedicationFilters />
+      {/* Toolbar with search, filters, and view toggle */}
+      <ListToolbar
+        searchPlaceholder={t("medications.searchPlaceholder")}
+        searchValue={search}
+        onSearchChange={handleSearchChange}
+        primaryFilter={primaryFilterConfig}
+        onClearFilters={handleClearFilters}
+        hasActiveFilters={hasActiveFilters}
+        viewMode={viewMode ?? "grid"}
+        onViewModeChange={handleViewModeChange}
+        selectedCount={selectedIds.size}
+        onClearSelection={handleClearSelection}
+        onBulkDelete={handleToolbarBulkDelete}
+      />
 
       {/* Medications List */}
       <MedicationsList
         medications={medications}
+        viewMode={viewMode ?? "grid"}
         onEdit={handleEdit}
         onBulkDelete={handleBulkDelete}
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
       />
 
       {/* Add/Edit Dialog */}
@@ -126,13 +251,13 @@ export function MedicationsPageClient({
       <ConfirmDialog
         open={deleteConfirm.open}
         onOpenChange={(open) => setDeleteConfirm((prev) => ({ ...prev, open }))}
-        title={`Delete ${deleteConfirm.ids.length === 1 ? "medication" : "medications"}?`}
+        title={deleteConfirm.ids.length === 1 ? t("medications.deleteTitle") : t("medications.deleteMultipleTitle")}
         description={
           deleteConfirm.ids.length === 1
-            ? "Are you sure you want to delete this medication? This action cannot be undone."
-            : `Are you sure you want to delete ${deleteConfirm.ids.length} medications? This action cannot be undone.`
+            ? t("medications.deleteDescription")
+            : t("medications.deleteMultipleDescription").replace("{count}", String(deleteConfirm.ids.length))
         }
-        confirmLabel="Delete"
+        confirmLabel={t("common.delete")}
         variant="destructive"
         onConfirm={performDelete}
         isLoading={isDeleting}

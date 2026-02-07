@@ -13,6 +13,42 @@ const DOCUMENT_MAX_LABEL = getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS);
 // =============================================================================
 
 export const recordTypeSchema = z.enum(['document', 'imaging', 'lab_result', 'vital_sign', 'medication']);
+
+// =============================================================================
+// Reusable Tag Schema
+// =============================================================================
+
+/**
+ * Tag validation schema with normalization.
+ * - Allows alphanumeric, spaces, hyphens, underscores
+ * - Trims whitespace
+ * - Converts to lowercase for consistency
+ * - Removes duplicates
+ * - Max 50 chars per tag, max 20 tags total
+ */
+const tagStringSchema = z
+  .string()
+  .min(1, 'Tag cannot be empty')
+  .max(50, 'Tag must be 50 characters or less')
+  .regex(
+    /^[\p{L}\p{N}\s\-_]+$/u,
+    'Tags can only contain letters, numbers, spaces, hyphens, and underscores'
+  )
+  .transform((tag) => tag.trim().toLowerCase());
+
+export const tagsSchema = z
+  .array(tagStringSchema)
+  .max(20, 'Maximum 20 tags allowed')
+  .transform((tags) => [...new Set(tags)]) // Remove duplicates
+  .optional()
+  .default([]);
+
+export const tagsUpdateSchema = z
+  .array(tagStringSchema)
+  .max(20, 'Maximum 20 tags allowed')
+  .transform((tags) => [...new Set(tags)]) // Remove duplicates
+  .optional();
+
 export const documentFormatSchema = z.enum([
   'pdf',
   'jpg',
@@ -65,11 +101,7 @@ export const documentInsertSchema = z.object({
   hospitalName: z.string().max(255).nullable().optional(),
   doctorName: z.string().max(255).nullable().optional(),
   notes: z.string().max(2000).optional().default(''),
-  tags: z
-    .array(z.string().min(1).max(50))
-    .max(20, 'Maximum 20 tags allowed')
-    .optional()
-    .default([]),
+  tags: tagsSchema,
 });
 
 /** Schema for updating a document */
@@ -87,10 +119,7 @@ export const documentUpdateSchema = z.object({
   hospitalName: z.string().max(255).nullable().optional(),
   doctorName: z.string().max(255).nullable().optional(),
   notes: z.string().max(2000).optional(),
-  tags: z
-    .array(z.string().min(1).max(50))
-    .max(20, 'Maximum 20 tags allowed')
-    .optional(),
+  tags: tagsUpdateSchema,
 });
 
 // =============================================================================

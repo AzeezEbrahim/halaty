@@ -40,7 +40,8 @@ const typeIcons: Record<string, React.ElementType> = {
   ai: IconSparkles,
 };
 
-const priorityColors: Record<string, string> = {
+// Reserved for priority-based styling
+const _priorityColors: Record<string, string> = {
   low: 'bg-muted',
   normal: 'bg-blue-500',
   high: 'bg-red-500',
@@ -101,21 +102,21 @@ function NotificationItem({
   return (
     <div
       className={cn(
-        'group flex items-start gap-3 p-3 hover:bg-muted/50 transition-colors',
-        isUnread && 'bg-primary/5'
+        "group flex items-start gap-3 p-3 hover:bg-muted/50 transition-colors",
+        isUnread && "bg-primary/5"
       )}
     >
       <div
         className={cn(
-          'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-          isUnread ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+          isUnread ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
         )}
       >
         <Icon className="h-4 w-4" />
       </div>
       <div className="flex-1 min-w-0">
         <Link href={href} onClick={handleClick} className="block">
-          <p className={cn('text-sm font-medium leading-tight', isUnread && 'text-foreground')}>
+          <p className={cn("text-sm font-medium leading-tight", isUnread && "text-foreground")}>
             {notification.title}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
@@ -235,7 +236,7 @@ export function NotificationCenter({ notifications, unreadCount }: NotificationC
         <Button variant="ghost" size="icon" className="relative">
           <IconBell className="h-5 w-5" />
           {localUnreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white">
+            <span className="absolute -top-0.5 -end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white">
               {localUnreadCount > 9 ? '9+' : localUnreadCount}
             </span>
           )}
@@ -255,9 +256,9 @@ export function NotificationCenter({ notifications, unreadCount }: NotificationC
                 disabled={isLoading}
               >
                 {isLoading ? (
-                  <IconLoader2 className="h-3 w-3 animate-spin mr-1" />
+                  <IconLoader2 className="h-3 w-3 animate-spin me-1" />
                 ) : (
-                  <IconCheck className="h-3 w-3 mr-1" />
+                  <IconCheck className="h-3 w-3 me-1" />
                 )}
                 Mark all read
               </Button>

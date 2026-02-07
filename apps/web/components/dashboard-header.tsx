@@ -4,11 +4,14 @@ import { Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { Separator } from '@workspace/ui/components/separator';
 import { SidebarTrigger } from '@workspace/ui/components/sidebar';
-import { Input } from '@workspace/ui/components/input';
+import { Button } from '@workspace/ui/components/button';
 import { ProfileSwitcher } from '@/components/profile-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { NotificationCenter } from '@/components/notification-center';
 import { NavigationProgress } from '@/components/navigation-progress';
+import { useSearch } from '@/components/providers/search-provider';
+import { useLocale } from '@/components/providers/locale-provider';
 import { IconSearch } from '@tabler/icons-react';
 import type { Profile } from '@/lib/queries/profile';
 import type { Notification } from '@/lib/queries/notifications';
@@ -29,6 +32,8 @@ export function DashboardHeader({
   unreadNotificationCount = 0,
 }: DashboardHeaderProps) {
   const router = useRouter();
+  const { openSearch } = useSearch();
+  const { t } = useLocale();
 
   // Show color indicator for family members (not self)
   const showProfileIndicator = activeProfile && activeProfile.relationship !== 'self';
@@ -49,27 +54,32 @@ export function DashboardHeader({
       } : undefined}
     >
       <div className="flex w-full items-center gap-4 px-4 lg:px-6">
-        <SidebarTrigger className="-ml-1" />
+        <SidebarTrigger className="-ms-1" />
         <Separator
           orientation="vertical"
           className="data-[orientation=vertical]:h-4"
         />
 
-        {/* Search Bar */}
-        <div className="relative flex-1 max-w-md">
-          <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search records, notes..."
-            className="pl-9 w-full"
-          />
-        </div>
+        {/* Search Trigger */}
+        <Button
+          variant="outline"
+          onClick={openSearch}
+          className="relative flex-1 max-w-md justify-start text-muted-foreground font-normal h-9"
+        >
+          <IconSearch className="h-4 w-4 me-2 flex-shrink-0" />
+          <span className="hidden sm:inline">{t('search.placeholder')}</span>
+          <span className="sm:hidden">{t('search.searchShort')}</span>
+          <kbd className="pointer-events-none ms-auto hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
+            <span className="text-xs">⌘</span>K
+          </kbd>
+        </Button>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <NotificationCenter
             notifications={notifications}
             unreadCount={unreadNotificationCount}
           />
+          <LanguageSwitcher />
           <ThemeToggle />
           <ProfileSwitcher
             profiles={profiles}

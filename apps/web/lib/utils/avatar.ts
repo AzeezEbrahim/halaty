@@ -1,8 +1,3 @@
-/**
- * Generate a DiceBear avatar URL using the Lorelei style
- * @param seed - A unique identifier (e.g., user id, email, or name) for consistent avatars
- * @returns The DiceBear avatar URL
- */
 export function getDiceBearAvatar(seed: string): string {
   // Encode the seed to handle special characters
   const encodedSeed = encodeURIComponent(seed);

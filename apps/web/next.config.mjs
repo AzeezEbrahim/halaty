@@ -25,50 +25,25 @@ const nextConfig = {
       },
     ],
   },
-  // Turbopack config (Next.js 16 default)
-  turbopack: {
-    resolveAlias: {
-      // Polyfill Node.js modules for browser
-      fs: { browser: "./node_modules/next/dist/compiled/empty" },
-      path: { browser: "path-browserify" },
-    },
-  },
-  // Webpack fallback for dev/older builds
-  webpack: (config, { isServer }) => {
-    // Required for Cornerstone3D WASM files
-    config.resolve.fallback = { ...config.resolve.fallback, fs: false };
-
-    // Handle WASM files for cornerstone codecs
-    // Use asset/resource to emit WASM files to the output directory
-    config.module.rules.push({
-      test: /\.wasm$/,
-      type: "asset/resource",
-      generator: {
-        filename: "static/wasm/[hash][ext]",
+  // Serve OHIF Viewer as a SPA under /ohif/
+  async rewrites() {
+    return [
+      {
+        source: "/ohif/:path*",
+        destination: "/ohif/index.html",
       },
-    });
-
-    // Enable WASM experimental features
-    config.experiments = {
-      ...config.experiments,
-      asyncWebAssembly: true,
-    };
-
-    // Don't externalize cornerstone codec packages on client
-    if (!isServer) {
-      // Ensure proper resolution of codec packages
-      config.resolve.alias = {
-        ...config.resolve.alias,
-      };
-
-      // Configure output for WASM files
-      config.output = {
-        ...config.output,
-        webassemblyModuleFilename: "static/wasm/[hash].wasm",
-      };
-    }
-
-    return config;
+    ];
+  },
+  // Prevent browser caching of OHIF config (so patches like the fetch interceptor always apply)
+  async headers() {
+    return [
+      {
+        source: "/ohif/app-config.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+    ];
   },
 }
 

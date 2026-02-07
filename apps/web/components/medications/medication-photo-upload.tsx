@@ -159,7 +159,7 @@ export function MedicationPhotoUpload({
                 type="button"
                 variant="destructive"
                 size="icon"
-                className="absolute top-2 right-2 h-8 w-8"
+                className="absolute top-2 end-2 h-8 w-8"
                 onClick={handleClearFile}
               >
                 <IconX className="h-4 w-4" />
@@ -219,12 +219,12 @@ export function MedicationPhotoUpload({
           >
             {isUploading ? (
               <>
-                <IconUpload className="mr-2 h-4 w-4 animate-pulse" />
+                <IconUpload className="me-2 h-4 w-4 animate-pulse" />
                 Uploading...
               </>
             ) : (
               <>
-                <IconCamera className="mr-2 h-4 w-4" />
+                <IconCamera className="me-2 h-4 w-4" />
                 Upload Photo
               </>
             )}

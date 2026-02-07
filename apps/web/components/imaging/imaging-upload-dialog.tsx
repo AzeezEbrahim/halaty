@@ -12,7 +12,6 @@ import {
   IconBodyScan,
   IconChevronLeft,
   IconRadar,
-  IconCheck,
   IconX,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -27,6 +26,7 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Progress } from "@workspace/ui/components/progress";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
@@ -68,6 +68,7 @@ import {
   IMAGING_MODALITY_LABELS,
 } from "@/lib/constants/imaging";
 import { IMAGING_MAX_SIZE_BYTES } from "@/lib/storage/constraints";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface ImagingUploadDialogProps {
   open: boolean;
@@ -114,6 +115,7 @@ export function ImagingUploadDialog({
   authUserId,
   initialFiles,
 }: ImagingUploadDialogProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const dropZoneRef = React.useRef<HTMLDivElement>(null);
@@ -154,6 +156,7 @@ export function ImagingUploadDialog({
     if (initialFiles && initialFiles.length > 0 && open && step === "select") {
       handleFilesSelected(initialFiles);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleFilesSelected is stable, only react to initialFiles changes
   }, [initialFiles, open, step]);
 
   // Prevent navigation during upload
@@ -182,7 +185,7 @@ export function ImagingUploadDialog({
     const potentialDicomFiles = selectedFiles.filter(f => isDicomFile(f) && f.size <= MAX_SIZE);
 
     if (potentialDicomFiles.length === 0) {
-      toast.error("No valid DICOM files found");
+      toast.error(t("imagingUpload.noDicomFiles"));
       return;
     }
 
@@ -196,7 +199,7 @@ export function ImagingUploadDialog({
       });
 
       if (studies.length === 0) {
-        toast.error("Could not parse any DICOM files. Make sure these are valid medical images.");
+        toast.error(t("imagingUpload.parseError"));
         setStep("select");
         setFiles([]);
         return;
@@ -226,7 +229,11 @@ export function ImagingUploadDialog({
       }
 
       if (duplicateCount > 0) {
-        toast.warning(`${duplicateCount} ${duplicateCount === 1 ? "scan already exists" : "scans already exist"} in your records`);
+        toast.warning(
+          duplicateCount === 1
+            ? t("imagingUpload.scansExist").replace("{count}", String(duplicateCount))
+            : t("imagingUpload.scansExistPlural").replace("{count}", String(duplicateCount))
+        );
       }
 
       setParsedScans(studies);
@@ -236,11 +243,11 @@ export function ImagingUploadDialog({
         setStep("review");
       } else {
         setStep("studies");
-        toast.success(`Found ${studies.length} scans`);
+        toast.success(t("imagingUpload.foundScans").replace("{count}", String(studies.length)));
       }
     } catch (error) {
       console.error("Error parsing DICOM files:", error);
-      toast.error("Failed to scan medical images");
+      toast.error(t("imagingUpload.scanFailed"));
       setStep("select");
       setFiles([]);
     }
@@ -354,7 +361,7 @@ export function ImagingUploadDialog({
 
   const handleProceedToUpload = () => {
     if (selectedScans.length === 0) {
-      toast.error("Please select at least one scan to upload");
+      toast.error(t("imagingUpload.selectAtLeast"));
       return;
     }
     setStep("review");
@@ -472,10 +479,32 @@ export function ImagingUploadDialog({
       if (scanDate) formData.set("studyDate", scanDate);
       if (bodyPart) formData.set("bodyPart", bodyPart);
 
-      const scanResult = await createImagingStudy(null, formData);
+      let scanResult = await createImagingStudy(null, formData);
 
-      if (!scanResult.success || !scanResult.data) {
-        console.error(`Failed to create scan: ${title}`, scanResult);
+      // If insert failed due to duplicate, auto-delete old and retry
+      if (!scanResult.success && scanResult.error?._form?.[0]?.includes('already exists')) {
+        const existingCheck = await checkDuplicateStudyAction(profileId, dicomStudy.studyInstanceUid);
+        if (existingCheck) {
+          const delResult = await deleteImagingStudy(existingCheck.id);
+          if (delResult.success) {
+            scanResult = await createImagingStudy(null, formData);
+          }
+        }
+      }
+
+      if (!scanResult.success) {
+        const err = scanResult.error;
+        const errorMsg = err?._form?.[0]
+          || Object.values(err || {}).flat().join(', ')
+          || 'Unknown error';
+        console.error(`Failed to create scan: ${title}`, errorMsg, scanResult);
+        toast.error(`${title}: ${errorMsg}`);
+        continue;
+      }
+
+      if (!scanResult.data) {
+        console.error(`Failed to create scan: ${title}`, 'No data returned', scanResult);
+        toast.error(`${title}: No data returned`);
         continue;
       }
 
@@ -492,6 +521,7 @@ export function ImagingUploadDialog({
             if (!filePath) return null;
             return {
               sopInstanceUid: fileInfo.metadata.sopInstanceUid || `${Date.now()}.${Math.random()}`,
+              sopClassUid: fileInfo.metadata.sopClassUid,
               instanceNumber: fileInfo.instanceNumber,
               filePath,
               width: fileInfo.metadata.columns,
@@ -513,23 +543,32 @@ export function ImagingUploadDialog({
     // Handle completion
     if (abortRef.current) {
       if (successCount > 0) {
-        toast.success(`Cancelled. ${successCount} ${successCount === 1 ? "scan" : "scans"} uploaded successfully.`);
+        const uploadMsg = successCount === 1
+          ? t("imagingUpload.uploadSuccess").replace("{count}", String(successCount))
+          : t("imagingUpload.uploadSuccessPlural").replace("{count}", String(successCount));
+        toast.success(uploadMsg);
       } else {
-        toast.info("Upload cancelled");
+        toast.info(t("imagingUpload.uploadCancelled"));
       }
     } else if (successCount > 0) {
-      let message = `Successfully uploaded ${successCount} ${successCount === 1 ? "scan" : "scans"}`;
+      let message = successCount === 1
+        ? t("imagingUpload.uploadSuccess").replace("{count}", String(successCount))
+        : t("imagingUpload.uploadSuccessPlural").replace("{count}", String(successCount));
       if (replacedCount > 0) {
-        message += ` (${replacedCount} replaced)`;
+        message += ` (${replacedCount} ${t("imagingUpload.replaced")})`;
       }
       if (skippedCount > 0) {
-        message += `, ${skippedCount} skipped as duplicate${skippedCount > 1 ? "s" : ""}`;
+        message += `, ${skippedCount} ${skippedCount > 1 ? t("imagingUpload.skippedPlural") : t("imagingUpload.skipped")}`;
       }
       toast.success(message);
     } else if (skippedCount > 0) {
-      toast.info(`All ${skippedCount} ${skippedCount === 1 ? "scan was" : "scans were"} skipped (already uploaded)`);
+      toast.info(
+        skippedCount === 1
+          ? t("imagingUpload.allSkipped").replace("{count}", String(skippedCount))
+          : t("imagingUpload.allSkippedPlural").replace("{count}", String(skippedCount))
+      );
     } else {
-      toast.error("Failed to upload scans");
+      toast.error(t("imagingUpload.uploadFailed"));
     }
 
     // Refresh the page and close dialog
@@ -581,14 +620,14 @@ export function ImagingUploadDialog({
               <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
                 <IconRadar className="h-5 w-5 text-primary" />
               </div>
-              Upload Medical Images
+              {t("imagingUpload.title")}
             </SheetTitle>
             <SheetDescription>
-              {step === "select" && "Drop DICOM files or folders"}
-              {step === "scanning" && "Scanning files..."}
-              {step === "studies" && `Found ${parsedScans.length} scans`}
-              {step === "review" && "Review scan details"}
-              {step === "uploading" && "Uploading..."}
+              {step === "select" && t("imagingUpload.dropFiles")}
+              {step === "scanning" && t("imagingUpload.scanning")}
+              {step === "studies" && t("imagingUpload.foundScans").replace("{count}", String(parsedScans.length))}
+              {step === "review" && t("imagingUpload.reviewDetails")}
+              {step === "uploading" && t("imagingUpload.uploading")}
             </SheetDescription>
           </SheetHeader>
 
@@ -622,13 +661,13 @@ export function ImagingUploadDialog({
                   isDragging ? "text-primary" : "text-muted-foreground"
                 )} />
                 <p className="mt-4 text-base font-medium">
-                  {isDragging ? "Drop files here" : "Drop folder or files"}
+                  {isDragging ? t("imagingUpload.dropHere") : t("imagingUpload.dropOrBrowse")}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  or click to browse
+                  {t("imagingUpload.clickToBrowse")}
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  DICOM files (.dcm) - supported modalities auto-detected
+                  {t("imagingUpload.dicomSupported")}
                 </p>
               </div>
             )}
@@ -640,9 +679,9 @@ export function ImagingUploadDialog({
                   <IconLoader2 className="h-10 w-10 text-primary animate-spin" />
                 </div>
                 <div className="text-center">
-                  <p className="font-medium">Scanning {files.length} files...</p>
+                  <p className="font-medium">{t("imagingUpload.scanningFiles").replace("{count}", String(files.length))}</p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Detecting DICOM metadata
+                    {t("imagingUpload.detectingMetadata")}
                   </p>
                 </div>
                 <Progress value={scanProgress} className="h-1" />
@@ -676,7 +715,7 @@ export function ImagingUploadDialog({
                             {scanInfo.title}
                             {scanInfo.isDuplicate && (
                               <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600">
-                                Duplicate
+                                {t("imagingUpload.duplicate")}
                               </span>
                             )}
                           </span>
@@ -688,11 +727,11 @@ export function ImagingUploadDialog({
                         <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <IconCalendar className="h-3 w-3" />
-                            {scanInfo.scanDate || "Unknown date"}
+                            {scanInfo.scanDate || t("imagingUpload.unknownDate")}
                           </span>
                           <span className="flex items-center gap-1">
                             <IconStethoscope className="h-3 w-3" />
-                            {modalities.join(", ") || "Unknown"}
+                            {modalities.join(", ") || t("imagingUpload.unknown")}
                           </span>
                           {scanInfo.bodyPart && (
                             <span className="flex items-center gap-1">
@@ -704,7 +743,7 @@ export function ImagingUploadDialog({
                         {scanInfo.isDuplicate && scanInfo.existingStudy && (
                           <div className="mt-2 p-2 rounded bg-muted/50 text-xs">
                             <p className="text-muted-foreground">
-                              Already uploaded as &quot;{scanInfo.existingStudy.title}&quot;
+                              {t("imagingUpload.alreadyUploaded").replace("{title}", scanInfo.existingStudy.title)}
                               {scanInfo.existingStudy.study_date && ` on ${new Date(scanInfo.existingStudy.study_date).toLocaleDateString()}`}
                             </p>
                             <div className="flex items-center gap-2 mt-1.5">
@@ -715,7 +754,7 @@ export function ImagingUploadDialog({
                                 className="h-3.5 w-3.5"
                               />
                               <label htmlFor={`replace-${index}`} className="text-xs cursor-pointer">
-                                Replace existing scan
+                                {t("imagingUpload.replaceExisting")}
                               </label>
                             </div>
                           </div>
@@ -737,8 +776,8 @@ export function ImagingUploadDialog({
                     onClick={() => setStep("studies")}
                     className="mb-2 self-start"
                   >
-                    <IconChevronLeft className="h-4 w-4 mr-1" />
-                    Back to scan list
+                    <IconChevronLeft className="h-4 w-4 me-1 rtl:rotate-180" />
+                    {t("imagingUpload.backToScanList")}
                   </Button>
                 )}
 
@@ -759,7 +798,7 @@ export function ImagingUploadDialog({
                             <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary text-xs">
                               {idx + 1}
                             </span>
-                            Scan {idx + 1} of {selectedScans.length}
+                            {t("imagingUpload.scanOf").replace("{current}", String(idx + 1)).replace("{total}", String(selectedScans.length))}
                           </div>
                         )}
 
@@ -767,7 +806,7 @@ export function ImagingUploadDialog({
                         <div className="flex items-center gap-4 text-xs text-muted-foreground bg-muted/50 rounded px-3 py-2">
                           <span className="flex items-center gap-1">
                             <IconPhoto className="h-3 w-3" />
-                            {scanInfo.dicomStudy.totalFiles} images
+                            {scanInfo.dicomStudy.totalFiles} {t("imagingUpload.images")}
                           </span>
                           <span className="flex items-center gap-1">
                             <IconStethoscope className="h-3 w-3" />
@@ -778,17 +817,17 @@ export function ImagingUploadDialog({
                         {/* Editable fields */}
                         <div className="space-y-3">
                           <div className="space-y-1">
-                            <Label className="text-xs">Title</Label>
+                            <Label className="text-xs">{t("imagingUpload.titleLabel")}</Label>
                             <Input
                               value={scanInfo.title}
                               onChange={(e) => updateScanInfo(originalIndex, "title", e.target.value)}
-                              placeholder="Scan title"
+                              placeholder={t("imagingUpload.titlePlaceholder")}
                             />
                           </div>
 
                           <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1">
-                              <Label className="text-xs">Modality</Label>
+                              <Label className="text-xs">{t("imagingUpload.modalityLabel")}</Label>
                               <Select
                                 value={scanInfo.modality}
                                 onValueChange={(v) => updateScanInfo(originalIndex, "modality", v)}
@@ -807,21 +846,21 @@ export function ImagingUploadDialog({
                             </div>
 
                             <div className="space-y-1">
-                              <Label className="text-xs">Date</Label>
-                              <Input
-                                type="date"
+                              <Label className="text-xs">{t("imagingUpload.dateLabel")}</Label>
+                              <DatePicker
                                 value={scanInfo.scanDate}
-                                onChange={(e) => updateScanInfo(originalIndex, "scanDate", e.target.value)}
-                                className="h-9"
+                                onChange={(value) => updateScanInfo(originalIndex, "scanDate", value)}
+                                placeholder={t("imagingEdit.selectDate")}
+                                className="h-9 w-full"
                               />
                             </div>
 
                             <div className="space-y-1">
-                              <Label className="text-xs">Body Part</Label>
+                              <Label className="text-xs">{t("imagingUpload.bodyPartLabel")}</Label>
                               <Input
                                 value={scanInfo.bodyPart}
                                 onChange={(e) => updateScanInfo(originalIndex, "bodyPart", e.target.value)}
-                                placeholder="e.g., Brain, Chest"
+                                placeholder={t("imagingUpload.bodyPartPlaceholder")}
                                 className="h-9"
                               />
                             </div>
@@ -847,8 +886,8 @@ export function ImagingUploadDialog({
                 <div className="text-center">
                   <p className="font-medium">
                     {isAborting
-                      ? "Cancelling upload..."
-                      : `Uploading scan ${uploadProgress.currentScan} of ${uploadProgress.totalScans}`}
+                      ? t("imagingUpload.cancellingUpload")
+                      : t("imagingUpload.uploadingScan").replace("{current}", String(uploadProgress.currentScan)).replace("{total}", String(uploadProgress.totalScans))}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
                     {uploadProgress.currentScanTitle}
@@ -857,12 +896,12 @@ export function ImagingUploadDialog({
                 <div className="space-y-2">
                   <Progress value={overallProgress} className="h-2" />
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{uploadProgress.uploadedFiles} / {uploadProgress.totalFiles} files</span>
+                    <span>{uploadProgress.uploadedFiles} / {uploadProgress.totalFiles} {t("imagingUpload.images")}</span>
                     <span>{overallProgress}%</span>
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground text-center">
-                  Please don&apos;t close this dialog or navigate away
+                  {t("imagingUpload.dontCloseDialog")}
                 </p>
               </div>
             )}
@@ -874,24 +913,24 @@ export function ImagingUploadDialog({
               <div className="flex gap-3 w-full items-center justify-between">
                 {step === "studies" && (
                   <span className="text-sm text-muted-foreground">
-                    {selectedScans.length} of {editableScans.length} selected
+                    {selectedScans.length} {t("imagingUpload.of")} {editableScans.length} {t("imagingUpload.selected")}
                   </span>
                 )}
-                <div className="flex gap-3 ml-auto">
+                <div className="flex gap-3 ms-auto">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={handleCancelUpload}
                     disabled={isAborting}
                   >
-                    Cancel
+                    {t("imagingUpload.cancel")}
                   </Button>
                   {step === "studies" && (
                     <Button
                       onClick={handleProceedToUpload}
                       disabled={selectedScans.length === 0}
                     >
-                      Continue
+                      {t("imagingUpload.continue")}
                     </Button>
                   )}
                   {step === "review" && (
@@ -899,8 +938,10 @@ export function ImagingUploadDialog({
                       onClick={handleUploadAll}
                       disabled={selectedScans.some((s) => !s.title.trim())}
                     >
-                      <IconUpload className="mr-2 h-4 w-4" />
-                      Upload {selectedScans.length} {selectedScans.length === 1 ? "Scan" : "Scans"}
+                      <IconUpload className="me-2 h-4 w-4" />
+                      {selectedScans.length === 1
+                        ? t("imagingUpload.uploadScans").replace("{count}", String(selectedScans.length))
+                        : t("imagingUpload.uploadScansPlural").replace("{count}", String(selectedScans.length))}
                     </Button>
                   )}
                 </div>
@@ -914,15 +955,15 @@ export function ImagingUploadDialog({
       <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel upload?</AlertDialogTitle>
+            <AlertDialogTitle>{t("imagingUpload.cancelUploadTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              An upload is in progress. Are you sure you want to cancel? Any scans that have already been uploaded will be kept.
+              {t("imagingUpload.cancelUploadDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Continue Upload</AlertDialogCancel>
+            <AlertDialogCancel>{t("imagingUpload.continueUpload")}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmCancelUpload} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Cancel Upload
+              {t("imagingUpload.cancelUpload")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

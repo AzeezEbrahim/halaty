@@ -3,24 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
+import { Card, CardContent } from "@workspace/ui/components/card";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
 import { Separator } from "@workspace/ui/components/separator";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table";
 import {
   Dialog,
   DialogContent,
@@ -38,10 +24,11 @@ import {
 } from "@tabler/icons-react";
 import { updateSubscriptionTier } from "@/lib/actions/subscription";
 import type { Subscription } from "@/lib/queries/subscription";
+import { TIER_PRICING, formatPrice, type SubscriptionTier } from "@/lib/constants/pricing";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface BillingPageClientProps {
   subscription: Subscription | null;
-  userId: string;
 }
 
 interface PlanDetail {
@@ -50,59 +37,42 @@ interface PlanDetail {
   price: string;
 }
 
-const DEFAULT_PLAN: PlanDetail = {
+// Build plan details from centralized pricing constants
+const PLAN_DETAILS: Record<string, PlanDetail> = Object.fromEntries(
+  (Object.entries(TIER_PRICING) as [SubscriptionTier, typeof TIER_PRICING.free][]).map(
+    ([tier, info]) => [
+      tier,
+      {
+        name: `${info.name} Plan`,
+        description: info.description,
+        price: formatPrice(info.pricing.monthly, "month"),
+      },
+    ]
+  )
+);
+
+const DEFAULT_PLAN: PlanDetail = PLAN_DETAILS.free ?? {
   name: "Free Plan",
   description: "Basic access with limited storage and AI credits",
   price: "Free",
 };
 
-const PLAN_DETAILS: Record<string, PlanDetail> = {
-  free: DEFAULT_PLAN,
-  basic: {
-    name: "Basic Plan",
-    description: "Enhanced storage, more AI credits, and case studies",
-    price: "49 SAR/month",
-  },
-  family: {
-    name: "Family Plan",
-    description: "Full access for the whole family with shared resources",
-    price: "99 SAR/month",
-  },
-};
+// TODO: Fetch real invoices from Polar API when integrated
+// Invoice type for when Polar is integrated
+// type Invoice = { id: string; date: Date; amount: string; status: "paid" | "pending" };
 
-// Mock invoices for demo
-const MOCK_INVOICES = [
-  {
-    id: "inv_001",
-    date: new Date("2026-01-07"),
-    amount: "99.00 SAR",
-    status: "paid" as const,
-  },
-  {
-    id: "inv_002",
-    date: new Date("2025-12-07"),
-    amount: "99.00 SAR",
-    status: "paid" as const,
-  },
-  {
-    id: "inv_003",
-    date: new Date("2025-11-07"),
-    amount: "99.00 SAR",
-    status: "paid" as const,
-  },
-];
-
-function formatDate(date: Date | string | null): string {
+function formatDate(date: Date | string | null, locale: string = "en"): string {
   if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 }
 
-export function BillingPageClient({ subscription, userId }: BillingPageClientProps) {
+export function BillingPageClient({ subscription }: BillingPageClientProps) {
+  const { t, locale } = useLocale();
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
 
@@ -110,19 +80,9 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
   const planDetails = PLAN_DETAILS[currentTier] ?? DEFAULT_PLAN;
   const renewalDate = subscription?.current_period_end;
 
-  // Mock payment method (would come from Polar in production)
-  const hasPaymentMethod = currentTier !== "free";
-  const mockPaymentMethod = hasPaymentMethod
-    ? { brand: "Visa", last4: "4242", expiryMonth: 12, expiryYear: 2027 }
-    : null;
-
-
   const handleUpdatePayment = () => {
-    toast.info("Payment update would redirect to Polar");
-  };
-
-  const handleViewInvoice = (invoiceId: string) => {
-    toast.info(`Invoice ${invoiceId} would download from Polar`);
+    // TODO: Redirect to Polar customer portal when integrated
+    toast.info(t("settings.billingPage.paymentRedirect"));
   };
 
   const handleCancelPlan = async () => {
@@ -132,13 +92,13 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
     try {
       const result = await updateSubscriptionTier("free");
       if (result.success) {
-        toast.success("Plan cancelled. You've been moved to the free plan.");
+        toast.success(t("settings.billingPage.cancelSuccess"));
         setCancelDialogOpen(false);
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to cancel plan");
+        toast.error(result.error?._form?.[0] ?? t("settings.billingPage.cancelFailed"));
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(t("errors.generic"));
     } finally {
       setIsUpdating(false);
     }
@@ -147,9 +107,9 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">Billing</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">{t("settings.billingPage.title")}</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your subscription and payment details
+          {t("settings.billingPage.subtitle")}
         </p>
       </div>
 
@@ -165,7 +125,7 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold">{planDetails.name}</h3>
                   {currentTier !== "free" && (
-                    <Badge variant="secondary">Active</Badge>
+                    <Badge variant="secondary">{t("settings.billingPage.active")}</Badge>
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground mt-0.5">
@@ -173,14 +133,14 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
                 </p>
                 {renewalDate && currentTier !== "free" && (
                   <p className="text-sm text-muted-foreground mt-1">
-                    Renews on {formatDate(renewalDate)}
+                    {t("settings.billingPage.renewsOn").replace("{date}", formatDate(renewalDate, locale))}
                   </p>
                 )}
               </div>
             </div>
             <Button variant="outline" asChild>
               <Link href="/dashboard/settings/billing/change-plan">
-                Adjust plan
+                {t("settings.billingPage.adjustPlan")}
               </Link>
             </Button>
           </div>
@@ -191,36 +151,28 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
 
       {/* Payment Method */}
       <div>
-        <h3 className="text-lg font-medium mb-3">Payment</h3>
+        <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.payment")}</h3>
         <Card>
           <CardContent className="pt-6">
-            {mockPaymentMethod ? (
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
-                    <IconCreditCard className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="font-medium">
-                      {mockPaymentMethod.brand} ending in {mockPaymentMethod.last4}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Expires {mockPaymentMethod.expiryMonth}/{mockPaymentMethod.expiryYear}
-                    </p>
-                  </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
+                  <IconCreditCard className="h-5 w-5" />
                 </div>
-                <Button variant="outline" size="sm" onClick={handleUpdatePayment}>
-                  Update
-                </Button>
+                <div>
+                  <p className="text-muted-foreground">
+                    {currentTier === "free"
+                      ? t("settings.billingPage.noPaymentRequired")
+                      : t("settings.billingPage.paymentManagedByPolar")}
+                  </p>
+                </div>
               </div>
-            ) : (
-              <div className="flex items-center justify-between">
-                <p className="text-muted-foreground">No payment method on file</p>
+              {currentTier !== "free" && (
                 <Button variant="outline" size="sm" onClick={handleUpdatePayment}>
-                  Add payment method
+                  {t("settings.billingPage.manage")}
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -229,50 +181,17 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
 
       {/* Invoices */}
       <div>
-        <h3 className="text-lg font-medium mb-3">Invoices</h3>
+        <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.invoices")}</h3>
         <Card>
           <CardContent className="pt-6">
-            {currentTier === "free" ? (
-              <p className="text-muted-foreground text-center py-4">
-                No invoices yet. Upgrade your plan to see billing history.
+            <div className="flex flex-col items-center justify-center py-6 text-center">
+              <IconFileInvoice className="h-10 w-10 text-muted-foreground/50 mb-3" />
+              <p className="text-muted-foreground">
+                {currentTier === "free"
+                  ? t("settings.billingPage.noInvoicesFree")
+                  : t("settings.billingPage.noInvoicesPending")}
               </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {MOCK_INVOICES.map((invoice) => (
-                    <TableRow key={invoice.id}>
-                      <TableCell>{formatDate(invoice.date)}</TableCell>
-                      <TableCell>{invoice.amount}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={invoice.status === "paid" ? "default" : "secondary"}
-                        >
-                          {invoice.status === "paid" ? "Paid" : "Pending"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleViewInvoice(invoice.id)}
-                        >
-                          <IconFileInvoice className="h-4 w-4 mr-1" />
-                          View
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -282,26 +201,25 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
         <>
           <Separator />
           <div>
-            <h3 className="text-lg font-medium mb-3">Cancellation</h3>
+            <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.cancellation")}</h3>
             <Card className="border-destructive/50">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-medium">Cancel subscription</p>
+                    <p className="font-medium">{t("settings.billingPage.cancelSubscription")}</p>
                     <p className="text-sm text-muted-foreground">
-                      Your plan will be downgraded to Free at the end of the billing period
+                      {t("settings.billingPage.cancelDescription")}
                     </p>
                   </div>
                   <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
                     <DialogTrigger asChild>
-                      <Button variant="destructive">Cancel plan</Button>
+                      <Button variant="destructive">{t("settings.billingPage.cancelPlan")}</Button>
                     </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
-                        <DialogTitle>Cancel your subscription?</DialogTitle>
+                        <DialogTitle>{t("settings.billingPage.cancelDialogTitle")}</DialogTitle>
                         <DialogDescription>
-                          You&apos;ll lose access to {planDetails.name} features at the end of
-                          your current billing period. You can always resubscribe later.
+                          {t("settings.billingPage.cancelDialogDescription").replace("{planName}", planDetails.name)}
                         </DialogDescription>
                       </DialogHeader>
                       <DialogFooter>
@@ -309,7 +227,7 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
                           variant="outline"
                           onClick={() => setCancelDialogOpen(false)}
                         >
-                          Keep plan
+                          {t("settings.billingPage.keepPlan")}
                         </Button>
                         <Button
                           variant="destructive"
@@ -317,9 +235,9 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
                           disabled={isUpdating}
                         >
                           {isUpdating && (
-                            <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
                           )}
-                          Yes, cancel plan
+                          {t("settings.billingPage.yesCancelPlan")}
                         </Button>
                       </DialogFooter>
                     </DialogContent>
@@ -330,10 +248,6 @@ export function BillingPageClient({ subscription, userId }: BillingPageClientPro
           </div>
         </>
       )}
-
-      <p className="text-xs text-muted-foreground text-center pt-4">
-        In production, billing would be managed through Polar.
-      </p>
     </div>
   );
 }

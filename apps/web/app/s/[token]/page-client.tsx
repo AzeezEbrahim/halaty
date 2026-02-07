@@ -1,0 +1,206 @@
+"use client";
+
+import * as React from "react";
+import { PasswordForm } from "@/components/shares/public/password-form";
+import { ShareExpired } from "@/components/shares/public/share-expired";
+import { ShareRevoked } from "@/components/shares/public/share-revoked";
+import { ShareNotFound } from "@/components/shares/public/share-not-found";
+import { MedicalReport } from "@/components/shares/public/medical-report";
+
+interface PublicShareData {
+  id: string;
+  requiresPassword: boolean;
+  shortCode: string;
+  caseStudy?: {
+    id: string;
+    title: string;
+    description: string | null;
+    patientDisplayName: string | null;
+    chiefComplaint: string | null;
+    historySummary: string | null;
+    createdAt: string;
+    profile: {
+      firstName: string | null;
+      lastName: string | null;
+      dateOfBirth: string | null;
+      gender: string | null;
+      bloodType: string | null;
+      allergies: string[] | null;
+      avatarUrl: string | null;
+    } | null;
+  };
+  items?: Array<{
+    id: string;
+    displayOrder: number;
+    contextNotes: string | null;
+    includeAiSummary: boolean;
+    includeExtractedData: boolean;
+    document: {
+      id: string;
+      title: string;
+      filePath: string | null;
+      fileFormat: string;
+      documentDate: string | null;
+      hospitalName: string | null;
+      doctorName: string | null;
+      thumbnailPath: string | null;
+    } | null;
+    imagingStudy: {
+      id: string;
+      title: string;
+      modality: string;
+      studyDate: string | null;
+      bodyPart: string | null;
+      folderPath: string;
+      aiSummary: string | null;
+    } | null;
+  }>;
+}
+
+type ShareStatus = "loading" | "not_found" | "expired" | "revoked" | "password_required" | "ready";
+
+interface PublicSharePageClientProps {
+  token: string;
+}
+
+export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
+  const [status, setStatus] = React.useState<ShareStatus>("loading");
+  const [shareData, setShareData] = React.useState<PublicShareData | null>(null);
+  const [passwordVerified, setPasswordVerified] = React.useState(false);
+
+  // Fetch share data
+  React.useEffect(() => {
+    async function fetchShare() {
+      try {
+        const response = await fetch(`/api/s/${token}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            setStatus("not_found");
+            return;
+          }
+          if (response.status === 410) {
+            if (data.status === "revoked") {
+              setStatus("revoked");
+            } else if (data.status === "expired") {
+              setStatus("expired");
+            }
+            return;
+          }
+          setStatus("not_found");
+          return;
+        }
+
+        setShareData(data);
+
+        if (data.requiresPassword && !passwordVerified) {
+          setStatus("password_required");
+        } else {
+          setStatus("ready");
+          // Log access
+          logAccess();
+        }
+      } catch (error) {
+        console.error("Error fetching share:", error);
+        setStatus("not_found");
+      }
+    }
+
+    fetchShare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, passwordVerified]);
+
+  // Log access (fire and forget)
+  async function logAccess() {
+    try {
+      await fetch(`/api/s/${token}/log-access`, {
+        method: "POST",
+      });
+    } catch (error) {
+      // Ignore logging errors
+      console.error("Error logging access:", error);
+    }
+  }
+
+  // Handle password verification
+  async function handlePasswordSubmit(password: string): Promise<boolean> {
+    try {
+      const response = await fetch(`/api/s/${token}/verify-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.valid) {
+        return false;
+      }
+
+      // Password verified, re-fetch full data
+      setPasswordVerified(true);
+
+      // Fetch full data now
+      const fullResponse = await fetch(`/api/s/${token}`, {
+        headers: {
+          "X-Password-Verified": "true",
+        },
+      });
+
+      if (fullResponse.ok) {
+        const fullData = await fullResponse.json();
+        setShareData(fullData);
+        setStatus("ready");
+        logAccess();
+      }
+
+      return true;
+    } catch (error) {
+      console.error("Error verifying password:", error);
+      return false;
+    }
+  }
+
+  // Render based on status
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+          <p className="text-muted-foreground">Loading medical report...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "not_found") {
+    return <ShareNotFound />;
+  }
+
+  if (status === "expired") {
+    return <ShareExpired />;
+  }
+
+  if (status === "revoked") {
+    return <ShareRevoked />;
+  }
+
+  if (status === "password_required") {
+    return <PasswordForm onSubmit={handlePasswordSubmit} />;
+  }
+
+  if (status === "ready" && shareData?.caseStudy) {
+    return (
+      <MedicalReport
+        caseStudy={shareData.caseStudy}
+        items={shareData.items ?? []}
+        shortCode={shareData.shortCode}
+      />
+    );
+  }
+
+  return <ShareNotFound />;
+}

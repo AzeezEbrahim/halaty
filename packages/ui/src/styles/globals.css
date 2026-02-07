@@ -41,6 +41,11 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --dir: ltr;
+}
+
+:root[dir="rtl"] {
+  --dir: rtl;
 }
 
 .dark {
@@ -79,6 +84,9 @@
 }
 
 @theme inline {
+  --font-family-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-family-mono: var(--font-mono), ui-monospace, monospace;
+  --font-family-arabic: var(--font-arabic), "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

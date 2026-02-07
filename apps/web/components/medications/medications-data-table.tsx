@@ -24,6 +24,7 @@ import {
   IconTrash,
   IconCheck,
   IconX,
+  IconDotsVertical,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -41,25 +42,27 @@ import { Switch } from "@workspace/ui/components/switch";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-  DropdownMenuLabel,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { toggleMedicationActive, deleteMedication } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface MedicationsDataTableProps {
   medications: Medication[];
   onEdit?: (medication: Medication) => void;
   onBulkDelete?: (ids: string[]) => void;
+  selectedIds?: string[];
+  onSelectionChange?: (ids: string[]) => void;
   className?: string;
 }
 
-function formatDate(dateString: string | null): string {
+function formatDate(dateString: string | null, locale: string = "en"): string {
   if (!dateString) return "-";
-  return new Date(dateString).toLocaleDateString("en-US", {
+  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -120,16 +123,16 @@ function SortableHeader({
     <Button
       variant="ghost"
       size="sm"
-      className="-ml-3 h-8 data-[state=open]:bg-accent"
+      className="-ms-3 h-8 data-[state=open]:bg-accent"
       onClick={() => column.toggleSorting(sorted === "asc")}
     >
       {children}
       {sorted === "asc" ? (
-        <IconArrowUp className="ml-2 h-4 w-4" />
+        <IconArrowUp className="ms-2 h-4 w-4" />
       ) : sorted === "desc" ? (
-        <IconArrowDown className="ml-2 h-4 w-4" />
+        <IconArrowDown className="ms-2 h-4 w-4" />
       ) : (
-        <IconArrowsUpDown className="ml-2 h-4 w-4 opacity-50" />
+        <IconArrowsUpDown className="ms-2 h-4 w-4 opacity-50" />
       )}
     </Button>
   );
@@ -142,10 +145,12 @@ function ActionCell({
   medication,
   onEdit,
   onDelete,
+  t,
 }: {
   medication: Medication;
   onEdit?: (medication: Medication) => void;
   onDelete?: (id: string) => void;
+  t: (key: string) => string;
 }) {
   const [isTogglingActive, setIsTogglingActive] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -157,13 +162,13 @@ function ActionCell({
       const result = await toggleMedicationActive(medication.id, !medication.is_active);
       if (result.success) {
         toast.success(
-          medication.is_active ? "Medication marked as inactive" : "Medication marked as active"
+          medication.is_active ? t("dataTable.toast.markedInactive") : t("dataTable.toast.markedActive")
         );
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to update medication status");
+        toast.error(result.error?._form?.[0] ?? t("dataTable.toast.updateFailed"));
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(t("dataTable.toast.error"));
     } finally {
       setIsTogglingActive(false);
     }
@@ -174,53 +179,55 @@ function ActionCell({
     try {
       const result = await deleteMedication(medication.id);
       if (result.success) {
-        toast.success("Medication deleted successfully");
+        toast.success(t("dataTable.toast.deleteSuccess"));
         onDelete?.(medication.id);
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to delete medication");
+        toast.error(result.error?._form?.[0] ?? t("dataTable.toast.deleteFailed"));
       }
     } catch {
-      toast.error("An error occurred while deleting");
+      toast.error(t("dataTable.toast.deleteError"));
     } finally {
       setIsDeleting(false);
     }
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-end gap-2">
       <Switch
         checked={medication.is_active}
         onCheckedChange={handleToggleActive}
         disabled={isTogglingActive}
-        aria-label={medication.is_active ? "Mark as inactive" : "Mark as active"}
+        aria-label={medication.is_active ? t("dataTable.actions.markInactive") : t("dataTable.actions.markActive")}
       />
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={() => onEdit?.(medication)}
-        title="Edit"
-      >
-        <IconPencil className="h-4 w-4" />
-        <span className="sr-only">Edit</span>
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-        onClick={() => setShowDeleteConfirm(true)}
-        title="Delete"
-      >
-        <IconTrash className="h-4 w-4" />
-        <span className="sr-only">Delete</span>
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-8 w-8">
+            <IconDotsVertical className="h-4 w-4" />
+            <span className="sr-only">{t("common.actions")}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => onEdit?.(medication)}>
+            <IconPencil className="me-2 h-4 w-4" />
+            {t("dataTable.actions.edit")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => setShowDeleteConfirm(true)}
+            className="text-destructive focus:text-destructive"
+          >
+            <IconTrash className="me-2 h-4 w-4" />
+            {t("dataTable.actions.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <ConfirmDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
-        title="Delete Medication"
-        description="Are you sure you want to delete this medication? This action cannot be undone."
-        confirmLabel="Delete"
+        title={t("dataTable.confirmDelete.title")}
+        description={t("dataTable.confirmDelete.description")}
+        confirmLabel={t("dataTable.actions.delete")}
         variant="destructive"
         onConfirm={handleDelete}
         isLoading={isDeleting}
@@ -232,9 +239,12 @@ function ActionCell({
 export function MedicationsDataTable({
   medications,
   onEdit,
-  onBulkDelete,
+  onBulkDelete: _onBulkDelete,
+  selectedIds = [],
+  onSelectionChange,
   className,
 }: MedicationsDataTableProps) {
+  const { t, locale } = useLocale();
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "name", desc: false },
   ]);
@@ -243,7 +253,24 @@ export function MedicationsDataTable({
     instructions: false,
     duration: false,
   });
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
+
+  // Controlled row selection
+  const rowSelection = React.useMemo(() => {
+    const selection: RowSelectionState = {};
+    for (const id of selectedIds) {
+      selection[id] = true;
+    }
+    return selection;
+  }, [selectedIds]);
+
+  const handleRowSelectionChange = React.useCallback(
+    (updaterOrValue: RowSelectionState | ((old: RowSelectionState) => RowSelectionState)) => {
+      const newSelection = typeof updaterOrValue === "function" ? updaterOrValue(rowSelection) : updaterOrValue;
+      const newSelectedIds = Object.keys(newSelection).filter((id) => newSelection[id]);
+      onSelectionChange?.(newSelectedIds);
+    },
+    [rowSelection, onSelectionChange]
+  );
 
   const columns = React.useMemo<ColumnDef<Medication>[]>(
     () => [
@@ -273,7 +300,7 @@ export function MedicationsDataTable({
       },
       {
         accessorKey: "name",
-        header: ({ column }) => <SortableHeader column={column}>Name</SortableHeader>,
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.name")}</SortableHeader>,
         cell: ({ row }) => {
           const med = row.original;
           return (
@@ -291,7 +318,7 @@ export function MedicationsDataTable({
       },
       {
         accessorKey: "dosage",
-        header: ({ column }) => <SortableHeader column={column}>Dosage</SortableHeader>,
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.dosage")}</SortableHeader>,
         cell: ({ row }) => (
           <span className="truncate max-w-[120px] block">
             {row.original.dosage || "-"}
@@ -300,7 +327,7 @@ export function MedicationsDataTable({
       },
       {
         accessorKey: "frequency",
-        header: ({ column }) => <SortableHeader column={column}>Frequency</SortableHeader>,
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.frequency")}</SortableHeader>,
         cell: ({ row }) => (
           <span className="truncate max-w-[150px] block">
             {row.original.frequency || "-"}
@@ -309,17 +336,17 @@ export function MedicationsDataTable({
       },
       {
         id: "duration",
-        header: "Duration",
+        header: t("dataTable.columns.duration"),
         cell: ({ row }) => {
           const med = row.original;
           if (!med.start_date) return "-";
           return (
             <span className="text-sm whitespace-nowrap">
-              {formatDate(med.start_date)}
+              {formatDate(med.start_date, locale)}
               {med.end_date ? (
-                <> → {formatDate(med.end_date)}</>
+                <> → {formatDate(med.end_date, locale)}</>
               ) : (
-                <span className="text-muted-foreground ml-1">(Ongoing)</span>
+                <span className="text-muted-foreground ms-1">({t("dataTable.status.ongoing")})</span>
               )}
             </span>
           );
@@ -327,18 +354,18 @@ export function MedicationsDataTable({
       },
       {
         accessorKey: "is_active",
-        header: "Status",
+        header: t("dataTable.columns.status"),
         cell: ({ row }) => (
           <Badge variant={row.original.is_active ? "default" : "secondary"}>
             {row.original.is_active ? (
               <>
-                <IconCheck className="mr-1 h-3 w-3" />
-                Active
+                <IconCheck className="me-1 h-3 w-3" />
+                {t("dataTable.status.active")}
               </>
             ) : (
               <>
-                <IconX className="mr-1 h-3 w-3" />
-                Inactive
+                <IconX className="me-1 h-3 w-3" />
+                {t("dataTable.status.inactive")}
               </>
             )}
           </Badge>
@@ -347,7 +374,7 @@ export function MedicationsDataTable({
       {
         id: "instructions",
         accessorKey: "instructions",
-        header: "Instructions",
+        header: t("dataTable.columns.instructions"),
         cell: ({ row }) => (
           <span className="truncate max-w-[200px] block text-sm text-muted-foreground">
             {row.original.instructions || "-"}
@@ -356,15 +383,17 @@ export function MedicationsDataTable({
       },
       {
         id: "actions",
+        header: () => <span className="text-end block">{t("common.actions")}</span>,
         cell: ({ row }) => (
           <ActionCell
             medication={row.original}
             onEdit={onEdit}
+            t={t}
           />
         ),
       },
     ],
-    [onEdit]
+    [onEdit, t, locale]
   );
 
   const table = useReactTable({
@@ -376,7 +405,7 @@ export function MedicationsDataTable({
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: handleRowSelectionChange,
     getRowId: (row) => row.id,
     state: {
       sorting,
@@ -386,82 +415,8 @@ export function MedicationsDataTable({
     },
   });
 
-  // Get selected medication IDs
-  const selectedRows = table.getFilteredSelectedRowModel().rows;
-  const selectedIds = selectedRows.map((row) => row.original.id);
-
-  const handleBulkDelete = () => {
-    if (selectedIds.length > 0 && onBulkDelete) {
-      onBulkDelete(selectedIds);
-      setRowSelection({});
-    }
-  };
-
   return (
     <div className={cn("space-y-2", className)}>
-      {/* Bulk actions + Column visibility dropdown */}
-      <div className="flex items-center justify-between">
-        {/* Bulk actions - left side */}
-        <div className={cn(
-          "flex items-center gap-2 transition-opacity",
-          selectedIds.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
-        )}>
-          <span className="text-sm text-muted-foreground">
-            {selectedIds.length} selected
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setRowSelection({})}
-          >
-            Clear
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={handleBulkDelete}
-          >
-            <IconTrash className="mr-2 h-4 w-4" />
-            Delete
-          </Button>
-        </div>
-
-        {/* Columns dropdown - right side */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              Columns
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {table
-              .getAllColumns()
-              .filter((column) => column.getCanHide())
-              .map((column) => {
-                const columnNames: Record<string, string> = {
-                  name: "Name",
-                  dosage: "Dosage",
-                  frequency: "Frequency",
-                  duration: "Duration",
-                  is_active: "Status",
-                  instructions: "Instructions",
-                };
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={column.id}
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                  >
-                    {columnNames[column.id] || column.id}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
       {/* Table */}
       <div className="rounded-md border">
         <Table>
@@ -496,7 +451,7 @@ export function MedicationsDataTable({
             ) : (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No medications found.
+                  {t("dataTable.empty.noMedications")}
                 </TableCell>
               </TableRow>
             )}

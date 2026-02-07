@@ -53,6 +53,8 @@ export {
 // Records schemas (documents, imaging, lab results, vital signs)
 export {
   recordTypeSchema,
+  tagsSchema,
+  tagsUpdateSchema,
   documentFormatSchema,
   imagingModalitySchema,
   processingStatusSchema,
@@ -112,3 +114,27 @@ export {
   type ActionError,
   type ActionResult,
 } from './auth.schema';
+
+// Case study & share schemas
+export {
+  shareStatusSchema,
+  sharedViaSchema,
+  caseStudyInsertSchema,
+  caseStudyUpdateSchema,
+  caseStudyItemInsertSchema,
+  caseStudyItemReorderSchema,
+  caseStudyItemUpdateSchema,
+  shareInsertSchema,
+  shareUpdateSchema,
+  shareVerifyPasswordSchema,
+  type ShareStatus,
+  type SharedVia,
+  type CaseStudyInsertInput,
+  type CaseStudyUpdateInput,
+  type CaseStudyItemInsertInput,
+  type CaseStudyItemReorderInput,
+  type CaseStudyItemUpdateInput,
+  type ShareInsertInput,
+  type ShareUpdateInput,
+  type ShareVerifyPasswordInput,
+} from './case-study.schema';
