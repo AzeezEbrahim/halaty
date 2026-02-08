@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { IconAlertTriangle, IconUser } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconUser,
+  IconNotes,
+  IconHeartbeat,
+  IconMail,
+  IconPhone,
+} from "@tabler/icons-react";
+import { Badge } from "@workspace/ui/components/badge";
+import { Separator } from "@workspace/ui/components/separator";
+import { getAvatarUrl } from "@/lib/utils/avatar";
 
 interface PatientProfile {
   firstName: string | null;
@@ -10,17 +20,35 @@ interface PatientProfile {
   gender: string | null;
   bloodType: string | null;
   allergies: string[] | null;
+  chronicConditions: string[] | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  importantNotes: string | null;
   avatarUrl: string | null;
+  email: string | null;
+  phone: string | null;
 }
 
 interface PatientInfoCardProps {
   profile: PatientProfile | null;
 }
 
-export function PatientInfoCard({
-  profile,
-}: PatientInfoCardProps) {
-  // Calculate age from DOB
+export function PatientInfoCard({ profile }: PatientInfoCardProps) {
+  if (!profile) {
+    return (
+      <div className="rounded-lg border bg-card">
+        <div className="p-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+              <IconUser className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <p className="text-muted-foreground text-sm">No patient profile linked to this report.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function calculateAge(dob: string): number {
     const birthDate = new Date(dob);
     const today = new Date();
@@ -32,7 +60,6 @@ export function PatientInfoCard({
     return age;
   }
 
-  // Format date
   function formatDate(dateString: string): string {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
@@ -41,111 +68,183 @@ export function PatientInfoCard({
     });
   }
 
-  // Get patient name from profile
   const patientName =
-    (profile
-      ? `${profile.firstName || ""} ${profile.lastName || ""}`.trim()
-      : null) ||
+    `${profile.firstName || ""} ${profile.lastName || ""}`.trim() ||
     "Unknown Patient";
 
-  // Parse allergies if present (allergies is stored as TEXT[] array)
-  const allergiesList = profile?.allergies
+  const allergiesList = profile.allergies
     ? (Array.isArray(profile.allergies)
         ? profile.allergies
         : String(profile.allergies).split(",").map((a) => a.trim())
       ).filter(Boolean)
     : [];
 
+  const chronicConditionsList = profile.chronicConditions
+    ? (Array.isArray(profile.chronicConditions)
+        ? profile.chronicConditions
+        : String(profile.chronicConditions).split(",").map((c) => c.trim())
+      ).filter(Boolean)
+    : [];
+
+  const placeholder = "—";
+
   return (
-    <section className="rounded-lg border bg-card">
-      <div className="p-6">
-        <h2 className="text-lg font-semibold mb-4">Patient Information</h2>
-
-        <div className="flex flex-col md:flex-row gap-6">
+    <div className="rounded-lg border bg-card overflow-hidden">
+      {/* Header with avatar and name */}
+      <div className="p-6 pb-4">
+        <div className="flex items-start gap-5">
           {/* Avatar */}
-          <div className="flex-shrink-0">
-            {profile?.avatarUrl ? (
-              <img
-                src={profile.avatarUrl}
-                alt={patientName}
-                className="w-24 h-24 rounded-lg object-cover"
-              />
-            ) : (
-              <div className="w-24 h-24 rounded-lg bg-muted flex items-center justify-center">
-                <IconUser className="w-12 h-12 text-muted-foreground" />
-              </div>
-            )}
-          </div>
+          <img
+            src={getAvatarUrl(profile.avatarUrl, patientName)}
+            alt={patientName}
+            className="w-20 h-20 rounded-full object-cover ring-2 ring-border shadow-sm shrink-0"
+          />
 
-          {/* Info Grid */}
-          <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-4">
-            {/* Name */}
-            <div className="col-span-2">
-              <p className="text-sm text-muted-foreground">Patient Name</p>
-              <p className="font-medium text-lg">{patientName}</p>
-            </div>
-
-            {/* Age */}
-            {profile?.dateOfBirth && (
-              <div>
-                <p className="text-sm text-muted-foreground">Age</p>
-                <p className="font-medium">{calculateAge(profile.dateOfBirth)} years</p>
-              </div>
-            )}
-
-            {/* Gender */}
-            {profile?.gender && (
-              <div>
-                <p className="text-sm text-muted-foreground">Gender</p>
-                <p className="font-medium capitalize">{profile.gender}</p>
-              </div>
-            )}
-
-            {/* Date of Birth */}
-            {profile?.dateOfBirth && (
-              <div>
-                <p className="text-sm text-muted-foreground">Date of Birth</p>
-                <p className="font-medium">{formatDate(profile.dateOfBirth)}</p>
-              </div>
-            )}
-
-            {/* Blood Type */}
-            {profile?.bloodType && (
-              <div>
-                <p className="text-sm text-muted-foreground">Blood Type</p>
-                <span className="inline-flex items-center px-2 py-1 rounded-md bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-medium text-sm">
-                  {profile.bloodType}
+          {/* Name + contact */}
+          <div className="flex-1 min-w-0 pt-1">
+            <h3 className="text-xl font-semibold tracking-tight">{patientName}</h3>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-sm text-muted-foreground">
+              {profile.email && (
+                <span className="flex items-center gap-1.5">
+                  <IconMail className="w-3.5 h-3.5" />
+                  {profile.email}
                 </span>
-              </div>
-            )}
+              )}
+              {profile.phone && (
+                <span className="flex items-center gap-1.5">
+                  <IconPhone className="w-3.5 h-3.5" />
+                  {profile.phone}
+                </span>
+              )}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Allergies Warning */}
-        {allergiesList.length > 0 && (
-          <div className="mt-4 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+      <Separator />
+
+      {/* Info grid — always show all fields */}
+      <div className="p-6 pt-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-6 gap-y-4">
+          <InfoField
+            label="Age"
+            value={profile.dateOfBirth ? `${calculateAge(profile.dateOfBirth)} years` : placeholder}
+          />
+          <InfoField
+            label="Gender"
+            value={profile.gender ? <span className="capitalize">{profile.gender}</span> : placeholder}
+          />
+          <InfoField
+            label="Date of Birth"
+            value={profile.dateOfBirth ? formatDate(profile.dateOfBirth) : placeholder}
+          />
+          <InfoField
+            label="Blood Type"
+            value={
+              profile.bloodType ? (
+                <Badge variant="destructive" className="font-semibold text-xs px-2 py-0.5">
+                  {profile.bloodType}
+                </Badge>
+              ) : (
+                placeholder
+              )
+            }
+          />
+          <InfoField
+            label="Height / Weight"
+            value={
+              profile.heightCm || profile.weightKg
+                ? `${profile.heightCm ? `${profile.heightCm} cm` : placeholder} / ${profile.weightKg ? `${profile.weightKg} kg` : placeholder}`
+                : placeholder
+            }
+          />
+        </div>
+      </div>
+
+      {/* Allergies */}
+      {allergiesList.length > 0 && (
+        <>
+          <Separator />
+          <div className="p-6 py-4">
             <div className="flex items-start gap-3">
-              <IconAlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-amber-800 dark:text-amber-300">
-                  Known Allergies
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
+              <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-amber-500/10">
+                <IconAlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium mb-2">Known Allergies</p>
+                <div className="flex flex-wrap gap-1.5">
                   {allergiesList.map((allergy, idx) => (
-                    <span
+                    <Badge
                       key={idx}
-                      className="inline-flex px-2 py-1 rounded-md bg-amber-100 dark:bg-amber-800/40 text-amber-800 dark:text-amber-200 text-sm font-medium"
+                      variant="outline"
+                      className="border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30"
                     >
                       {allergy}
-                    </span>
+                    </Badge>
                   ))}
                 </div>
               </div>
             </div>
           </div>
-        )}
+        </>
+      )}
 
-      </div>
-    </section>
+      {/* Chronic Conditions */}
+      {chronicConditionsList.length > 0 && (
+        <>
+          <Separator />
+          <div className="p-6 py-4">
+            <div className="flex items-start gap-3">
+              <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-blue-500/10">
+                <IconHeartbeat className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium mb-2">Chronic Conditions</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {chronicConditionsList.map((condition, idx) => (
+                    <Badge
+                      key={idx}
+                      variant="outline"
+                      className="border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/30"
+                    >
+                      {condition}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Important Notes */}
+      {profile.importantNotes && (
+        <>
+          <Separator />
+          <div className="p-6 py-4">
+            <div className="flex items-start gap-3">
+              <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-muted">
+                <IconNotes className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium mb-1">Important Notes</p>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                  {profile.importantNotes}
+                </p>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function InfoField({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
+      <p className="text-sm font-medium">{value}</p>
+    </div>
   );
 }

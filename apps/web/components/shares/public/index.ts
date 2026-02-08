@@ -6,4 +6,5 @@ export { MedicalReport } from "./medical-report";
 export { PatientInfoCard } from "./patient-info-card";
 export { MedicalImagingSection } from "./medical-imaging-section";
 export { DocumentsSection } from "./documents-section";
+export { AiExtractedDataSection } from "./ai-extracted-data-section";
 export { ReportFooter } from "./report-footer";

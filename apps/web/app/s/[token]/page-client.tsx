@@ -16,6 +16,8 @@ interface PublicShareData {
     title: string;
     description: string | null;
     createdAt: string;
+    voiceNoteUrl: string | null;
+    voiceNoteTitle: string | null;
     profile: {
       firstName: string | null;
       lastName: string | null;
@@ -23,7 +25,13 @@ interface PublicShareData {
       gender: string | null;
       bloodType: string | null;
       allergies: string[] | null;
+      chronicConditions: string[] | null;
+      heightCm: number | null;
+      weightKg: number | null;
+      importantNotes: string | null;
       avatarUrl: string | null;
+      email: string | null;
+      phone: string | null;
     } | null;
   };
   items?: Array<{
@@ -32,6 +40,7 @@ interface PublicShareData {
     contextNotes: string | null;
     includeAiSummary: boolean;
     includeExtractedData: boolean;
+    linkedImagingItemId: string | null;
     document: {
       id: string;
       title: string;
@@ -49,6 +58,7 @@ interface PublicShareData {
       studyDate: string | null;
       bodyPart: string | null;
       folderPath: string;
+      studyInstanceUid: string;
       aiSummary: string | null;
     } | null;
     medication: {
@@ -60,6 +70,9 @@ interface PublicShareData {
       isActive: boolean;
       instructions: string | null;
       prescribedBy: string | null;
+      photoUrl: string | null;
+      startDate: string | null;
+      endDate: string | null;
     } | null;
   }>;
 }
@@ -105,7 +118,6 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
           setStatus("password_required");
         } else {
           setStatus("ready");
-          // Log access
           logAccess();
         }
       } catch (error) {
@@ -116,7 +128,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
 
     fetchShare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, passwordVerified]);
+  }, [token]);
 
   // Log access (fire and forget)
   async function logAccess() {
@@ -125,7 +137,6 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
         method: "POST",
       });
     } catch (error) {
-      // Ignore logging errors
       console.error("Error logging access:", error);
     }
   }
@@ -147,15 +158,11 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
         return false;
       }
 
-      // Password verified, re-fetch full data
       setPasswordVerified(true);
 
-      // Fetch full data now
-      const fullResponse = await fetch(`/api/s/${token}`, {
-        headers: {
-          "X-Password-Verified": "true",
-        },
-      });
+      const fullResponse = await fetch(
+        `/api/s/${token}?password=${encodeURIComponent(password)}`
+      );
 
       if (fullResponse.ok) {
         const fullData = await fullResponse.json();
@@ -171,7 +178,6 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
     }
   }
 
-  // Render based on status
   if (status === "loading") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">

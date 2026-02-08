@@ -1,8 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { IconRadioactive, IconPhoto, IconInfoCircle } from "@tabler/icons-react";
+import { IconRadioactive, IconAlertCircle, IconMaximize } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
+import { Badge } from "@workspace/ui/components/badge";
+import { Button } from "@workspace/ui/components/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
+import { OhifIframeViewer } from "@/components/imaging/ohif-iframe-viewer";
+import { DocumentViewer } from "@/components/documents/document-viewer";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
 
 interface ImagingStudy {
   id: string;
@@ -11,16 +24,38 @@ interface ImagingStudy {
   studyDate: string | null;
   bodyPart: string | null;
   folderPath: string;
+  studyInstanceUid: string;
   aiSummary: string | null;
+  itemId: string;
   contextNotes: string | null;
   includeAiSummary: boolean;
 }
 
-interface MedicalImagingSectionProps {
-  studies: ImagingStudy[];
+interface LinkedDocument {
+  id: string;
+  title: string;
+  filePath: string | null;
+  fileFormat: string;
+  documentDate: string | null;
+  hospitalName: string | null;
+  doctorName: string | null;
+  thumbnailPath: string | null;
 }
 
-// Modality display names
+interface CaseStudyItem {
+  id: string;
+  document: LinkedDocument | null;
+  contextNotes: string | null;
+  linkedImagingItemId: string | null;
+}
+
+interface MedicalImagingSectionProps {
+  studies: ImagingStudy[];
+  linkedDocsByImagingItemId: Map<string, CaseStudyItem[]>;
+  allItems: CaseStudyItem[];
+  shareToken: string;
+}
+
 const MODALITY_LABELS: Record<string, string> = {
   CT: "CT Scan",
   MR: "MRI",
@@ -35,112 +70,263 @@ const MODALITY_LABELS: Record<string, string> = {
   OTHER: "Other",
 };
 
-export function MedicalImagingSection({ studies }: MedicalImagingSectionProps) {
-  const [selectedStudyId, setSelectedStudyId] = React.useState<string>(studies[0]?.id ?? "");
+function formatDate(dateString: string | null): string {
+  if (!dateString) return "-";
+  return new Date(dateString).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function getModalityLabel(modality: string): string {
+  return MODALITY_LABELS[modality] || modality;
+}
+
+export function MedicalImagingSection({
+  studies,
+  linkedDocsByImagingItemId,
+  shareToken,
+}: MedicalImagingSectionProps) {
+  const [selectedStudyId, setSelectedStudyId] = React.useState<string>(
+    studies[0]?.id ?? ""
+  );
+  const [selectedLinkedDocId, setSelectedLinkedDocId] = React.useState<string | null>(null);
+  const [isViewerFullscreen, setIsViewerFullscreen] = React.useState(false);
 
   const selectedStudy = studies.find((s) => s.id === selectedStudyId);
 
-  // Format date
-  function formatDate(dateString: string | null): string {
-    if (!dateString) return "Unknown date";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  }
+  // Get linked documents for the selected study
+  const linkedItems = selectedStudy
+    ? linkedDocsByImagingItemId.get(selectedStudy.itemId) || []
+    : [];
+  const linkedDocs = linkedItems
+    .filter((item) => item.document !== null)
+    .map((item) => item.document!);
 
-  // Get modality label
-  function getModalityLabel(modality: string): string {
-    return MODALITY_LABELS[modality] || modality;
-  }
+  const hasLinkedDocs = linkedDocs.length > 0;
+
+  // Auto-select first linked doc when study changes
+  React.useEffect(() => {
+    if (linkedDocs.length > 0) {
+      setSelectedLinkedDocId(linkedDocs[0]!.id);
+    } else {
+      setSelectedLinkedDocId(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedStudyId]);
+
+  const activeLinkedDoc = linkedDocs.find((d) => d.id === selectedLinkedDocId) || linkedDocs[0] || null;
+
+  // Build OHIF viewer URL for the selected study
+  const ohifSrc = selectedStudy
+    ? `/ohif/viewer?StudyInstanceUIDs=${encodeURIComponent(
+        selectedStudy.studyInstanceUid
+      )}&configUrl=${encodeURIComponent(
+        `/api/s/${shareToken}/dicomweb/config`
+      )}`
+    : "";
 
   return (
-    <section className="rounded-lg border bg-card">
-      <div className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <IconRadioactive className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Medical Imaging</h2>
-          </div>
-          <span className="text-sm text-muted-foreground">
-            {studies.length} {studies.length === 1 ? "study" : "studies"}
-          </span>
+    <section className="space-y-3">
+      {/* Section header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <IconRadioactive className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold">Medical Imaging</h2>
         </div>
+        <span className="text-sm text-muted-foreground">
+          {studies.length} {studies.length === 1 ? "study" : "studies"}
+        </span>
+      </div>
 
-        {/* Study List */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-          {studies.map((study) => (
-            <button
-              key={study.id}
-              onClick={() => setSelectedStudyId(study.id)}
-              className={cn(
-                "p-4 rounded-lg border text-start transition-colors",
-                selectedStudyId === study.id
-                  ? "border-primary bg-primary/5"
-                  : "border-border hover:border-muted-foreground/50"
-              )}
-            >
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                  <IconPhoto className="w-5 h-5 text-muted-foreground" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{study.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {getModalityLabel(study.modality)}
-                    {study.bodyPart && ` - ${study.bodyPart}`}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {formatDate(study.studyDate)}
-                  </p>
-                </div>
+      {/* Main content: Viewer + Linked Document side by side */}
+      {selectedStudy && (
+        <div className={cn(
+          "flex flex-col gap-4",
+          hasLinkedDocs ? "lg:flex-row" : ""
+        )}>
+          {/* Left: Medical Image Viewer */}
+          <div className={cn(
+            "rounded-lg border bg-card overflow-hidden",
+            hasLinkedDocs ? "lg:flex-[3] lg:min-w-0" : "w-full"
+          )}>
+            {/* Viewer header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-sm">Medical Image Viewer</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                  {getModalityLabel(selectedStudy.modality)}
+                </span>
               </div>
-            </button>
-          ))}
-        </div>
-
-        {/* Selected Study Details */}
-        {selectedStudy && (
-          <div className="space-y-4">
-            {/* Imaging access notice (no inline viewer in public shares) */}
-            <div className="p-4 rounded-lg border bg-muted/50 flex items-start gap-3">
-              <IconInfoCircle className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium">DICOM Imaging Data</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  This study contains {getModalityLabel(selectedStudy.modality)} imaging data
-                  {selectedStudy.bodyPart && ` of ${selectedStudy.bodyPart}`}.
-                  Contact the provider for full imaging access.
-                </p>
-              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setIsViewerFullscreen(true)}
+                title="Fullscreen"
+              >
+                <IconMaximize className="h-4 w-4" />
+              </Button>
             </div>
 
-            {/* Context Notes */}
-            {selectedStudy.contextNotes && (
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <p className="text-sm text-muted-foreground mb-1">Notes</p>
-                <p className="text-sm">{selectedStudy.contextNotes}</p>
-              </div>
-            )}
+            {/* Viewer disclaimer */}
+            <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800">
+              <IconAlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+              <p className="text-xs text-amber-800 dark:text-amber-300">
+                For reference only — not FDA-cleared or CE-marked for diagnosis. Download the DICOM files and use your trusted certified viewer for clinical decisions.
+              </p>
+            </div>
 
-            {/* AI Summary */}
-            {selectedStudy.includeAiSummary && selectedStudy.aiSummary && (
-              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                <p className="text-sm font-medium text-blue-800 dark:text-blue-300 mb-2">
-                  AI Analysis Summary
-                </p>
-                <p className="text-sm text-blue-900 dark:text-blue-100 whitespace-pre-wrap">
-                  {selectedStudy.aiSummary}
-                </p>
-                <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">
-                  AI-generated content should be verified by a healthcare professional.
-                </p>
-              </div>
-            )}
+            {/* OHIF Viewer iframe */}
+            <div className="bg-black" style={{ height: "600px" }}>
+              <OhifIframeViewer
+                src={ohifSrc}
+                studyTitle={selectedStudy.title}
+                hideMaximizeButton
+                fullscreen={isViewerFullscreen}
+                onFullscreenChange={setIsViewerFullscreen}
+              />
+            </div>
+
+            {/* Study info bar */}
+            <div className="px-4 py-2 border-t text-sm text-muted-foreground">
+              {selectedStudy.title}
+              {selectedStudy.bodyPart && ` \u2022 ${selectedStudy.bodyPart}`}
+              <span className="ms-3">{formatDate(selectedStudy.studyDate)}</span>
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Right: Linked Document (Report) */}
+          {hasLinkedDocs && activeLinkedDoc && (
+            <div className="rounded-lg border bg-card overflow-hidden lg:flex-[2] lg:min-w-0 flex flex-col">
+              {/* Document header with report label */}
+              <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/30">
+                <span className="font-medium text-sm">Report</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-muted font-medium uppercase">
+                  {activeLinkedDoc.fileFormat}
+                </span>
+              </div>
+
+              {/* Interactive document viewer — no download button */}
+              <div className="flex-1 min-h-0" style={{ height: "600px" }}>
+                <DocumentViewer
+                  signedUrl={activeLinkedDoc.filePath}
+                  fileName={`${activeLinkedDoc.title}.${activeLinkedDoc.fileFormat}`}
+                  fileFormat={activeLinkedDoc.fileFormat}
+                  className="h-full border-0 rounded-none"
+                  hideDownload
+                />
+              </div>
+
+              {/* Document info bar */}
+              <div className="px-4 py-2 border-t text-sm text-muted-foreground">
+                {activeLinkedDoc.title}
+                {activeLinkedDoc.documentDate && (
+                  <span className="ms-3">{formatDate(activeLinkedDoc.documentDate)}</span>
+                )}
+              </div>
+
+              {/* Multiple linked docs: tab selector */}
+              {linkedDocs.length > 1 && (
+                <div className="flex gap-1 px-4 py-2 border-t overflow-x-auto">
+                  {linkedDocs.map((doc) => (
+                    <button
+                      key={doc.id}
+                      onClick={() => setSelectedLinkedDocId(doc.id)}
+                      className={cn(
+                        "flex-shrink-0 px-3 py-1 rounded text-xs font-medium transition-colors",
+                        (selectedLinkedDocId ?? linkedDocs[0]?.id) === doc.id
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover:bg-muted"
+                      )}
+                    >
+                      {doc.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Studies table below the viewer — matching ImagingDataTable style */}
+      {studies.length > 1 && (
+        <div className="rounded-md border max-h-80 overflow-y-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Modality</TableHead>
+                <TableHead>Study Date</TableHead>
+                <TableHead>Body Part</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {studies.map((study) => {
+                const isSelected = selectedStudyId === study.id;
+                return (
+                  <TableRow
+                    key={study.id}
+                    className={cn(
+                      "cursor-pointer transition-colors",
+                      isSelected && "bg-primary/10"
+                    )}
+                    onClick={() => setSelectedStudyId(study.id)}
+                  >
+                    <TableCell>
+                      <div className="flex items-center gap-3 min-w-[200px]">
+                        <FileTypeIcon type="imaging" size="md" />
+                        <span className="font-medium truncate max-w-[300px]">
+                          {study.title}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-xs">
+                        {getModalityLabel(study.modality)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{formatDate(study.studyDate)}</TableCell>
+                    <TableCell>
+                      <span className="truncate max-w-[150px] block">
+                        {study.bodyPart || "-"}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Context notes & AI summary below the panels */}
+      {selectedStudy && (
+        <div className="space-y-3">
+          {selectedStudy.contextNotes && (
+            <div className="p-3 bg-muted/50 rounded-lg border">
+              <p className="text-sm text-muted-foreground mb-1">Notes</p>
+              <p className="text-sm">{selectedStudy.contextNotes}</p>
+            </div>
+          )}
+
+          {selectedStudy.includeAiSummary && selectedStudy.aiSummary && (
+            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+              <p className="text-sm font-medium text-blue-800 dark:text-blue-300 mb-1">
+                AI Analysis Summary
+              </p>
+              <p className="text-sm text-blue-900 dark:text-blue-100 whitespace-pre-wrap">
+                {selectedStudy.aiSummary}
+              </p>
+              <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">
+                AI-generated content should be verified by a healthcare professional.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -37,6 +37,15 @@ export async function GET(
           title,
           description,
           created_at,
+          voice_note_id,
+          profile_visibility,
+          voice_note:voice_notes(
+            id,
+            title,
+            file_path,
+            duration_seconds,
+            mime_type
+          ),
           profile:profiles(
             first_name,
             last_name,
@@ -44,7 +53,12 @@ export async function GET(
             gender,
             blood_type,
             allergies,
-            avatar_url
+            chronic_conditions,
+            height_cm,
+            weight_kg,
+            important_notes,
+            avatar_url,
+            user:users!profiles_user_id_fkey(email, phone)
           )
         )
       `)
@@ -68,6 +82,15 @@ export async function GET(
             title,
             description,
             created_at,
+            voice_note_id,
+            profile_visibility,
+            voice_note:voice_notes(
+              id,
+              title,
+              file_path,
+              duration_seconds,
+              mime_type
+            ),
             profile:profiles(
               first_name,
               last_name,
@@ -75,7 +98,12 @@ export async function GET(
               gender,
               blood_type,
               allergies,
-              avatar_url
+              chronic_conditions,
+              height_cm,
+              weight_kg,
+              important_notes,
+              avatar_url,
+              user:users!profiles_user_id_fkey(email, phone)
             )
           )
         `)
@@ -148,6 +176,7 @@ export async function GET(
         context_notes,
         include_ai_summary,
         include_extracted_data,
+        linked_imaging_item_id,
         document:documents(
           id,
           title,
@@ -166,6 +195,7 @@ export async function GET(
           study_date,
           body_part,
           folder_path,
+          study_instance_uid,
           ai_summary
         ),
         medication:medications(
@@ -176,7 +206,10 @@ export async function GET(
           frequency,
           is_active,
           instructions,
-          prescribed_by
+          prescribed_by,
+          photo_path,
+          start_date,
+          end_date
         )
       `)
       .eq("case_study_id", share.case_study.id)
@@ -195,6 +228,7 @@ export async function GET(
           context_notes: string;
           include_ai_summary: boolean;
           include_extracted_data: boolean;
+          linked_imaging_item_id: string | null;
           document: {
             id: string;
             title: string;
@@ -213,6 +247,7 @@ export async function GET(
             study_date: string | null;
             body_part: string | null;
             folder_path: string;
+            study_instance_uid: string;
             ai_summary: string | null;
           } | null;
           medication: {
@@ -224,10 +259,14 @@ export async function GET(
             is_active: boolean;
             instructions: string | null;
             prescribed_by: string | null;
+            photo_path: string | null;
+            start_date: string | null;
+            end_date: string | null;
           } | null;
         }) => {
           let documentSignedUrl: string | null = null;
           let thumbnailSignedUrl: string | null = null;
+          let medicationPhotoUrl: string | null = null;
 
           if (item.document) {
             // Generate signed URL for document (valid for 1 hour)
@@ -245,12 +284,20 @@ export async function GET(
             }
           }
 
+          if (item.medication?.photo_path) {
+            const { data: medPhotoData } = await supabase.storage
+              .from("medications")
+              .createSignedUrl(item.medication.photo_path, 3600);
+            medicationPhotoUrl = medPhotoData?.signedUrl || null;
+          }
+
           return {
             id: item.id,
             displayOrder: item.display_order,
             contextNotes: item.context_notes,
             includeAiSummary: item.include_ai_summary,
             includeExtractedData: item.include_extracted_data,
+            linkedImagingItemId: item.linked_imaging_item_id,
             document: item.document
               ? {
                   id: item.document.id,
@@ -272,6 +319,7 @@ export async function GET(
                   studyDate: item.imaging_study.study_date,
                   bodyPart: item.imaging_study.body_part,
                   folderPath: item.imaging_study.folder_path,
+                  studyInstanceUid: item.imaging_study.study_instance_uid,
                   aiSummary: item.include_ai_summary ? item.imaging_study.ai_summary : null,
                 }
               : null,
@@ -285,12 +333,56 @@ export async function GET(
                   isActive: item.medication.is_active,
                   instructions: item.medication.instructions,
                   prescribedBy: item.medication.prescribed_by,
+                  photoUrl: medicationPhotoUrl,
+                  startDate: item.medication.start_date,
+                  endDate: item.medication.end_date,
                 }
               : null,
           };
         }
       )
     );
+
+    // Generate signed URL for voice note if present
+    let voiceNoteUrl: string | null = null;
+    let voiceNoteTitle: string | null = null;
+    if (share.case_study.voice_note?.file_path) {
+      const { data: vnUrlData } = await supabase.storage
+        .from("voice-notes")
+        .createSignedUrl(share.case_study.voice_note.file_path, 3600);
+      voiceNoteUrl = vnUrlData?.signedUrl || null;
+      voiceNoteTitle = share.case_study.voice_note.title || null;
+    }
+
+    // Generate signed URL for avatar if present
+    let avatarSignedUrl: string | null = null;
+    if (share.case_study.profile?.avatar_url) {
+      const { data: avatarUrlData } = await supabase.storage
+        .from("avatars")
+        .createSignedUrl(share.case_study.profile.avatar_url, 3600);
+      avatarSignedUrl = avatarUrlData?.signedUrl || null;
+    }
+
+    // Apply profile visibility filtering
+    const vis = share.case_study.profile_visibility || {};
+    const rawProfile = share.case_study.profile;
+    const filteredProfile = rawProfile
+      ? {
+          firstName: vis.showName !== false ? rawProfile.first_name : null,
+          lastName: vis.showName !== false ? rawProfile.last_name : null,
+          dateOfBirth: vis.showDateOfBirth !== false ? rawProfile.date_of_birth : null,
+          gender: vis.showGender !== false ? rawProfile.gender : null,
+          bloodType: vis.showBloodType !== false ? rawProfile.blood_type : null,
+          allergies: vis.showAllergies !== false ? rawProfile.allergies : null,
+          chronicConditions: vis.showChronicConditions !== false ? rawProfile.chronic_conditions : null,
+          heightCm: vis.showMeasurements !== false ? rawProfile.height_cm : null,
+          weightKg: vis.showMeasurements !== false ? rawProfile.weight_kg : null,
+          importantNotes: vis.showImportantNotes !== false ? rawProfile.important_notes : null,
+          avatarUrl: vis.showProfileImage !== false ? avatarSignedUrl : null,
+          email: vis.showContactInfo !== false ? (rawProfile.user?.email ?? null) : null,
+          phone: vis.showContactInfo !== false ? (rawProfile.user?.phone ?? null) : null,
+        }
+      : null;
 
     return NextResponse.json({
       id: share.id,
@@ -301,17 +393,9 @@ export async function GET(
         title: share.case_study.title,
         description: share.case_study.description,
         createdAt: share.case_study.created_at,
-        profile: share.case_study.profile
-          ? {
-              firstName: share.case_study.profile.first_name,
-              lastName: share.case_study.profile.last_name,
-              dateOfBirth: share.case_study.profile.date_of_birth,
-              gender: share.case_study.profile.gender,
-              bloodType: share.case_study.profile.blood_type,
-              allergies: share.case_study.profile.allergies,
-              avatarUrl: share.case_study.profile.avatar_url,
-            }
-          : null,
+        voiceNoteUrl,
+        voiceNoteTitle,
+        profile: filteredProfile,
       },
       items: processedItems,
     });
