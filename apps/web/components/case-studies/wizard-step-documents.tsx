@@ -1,14 +1,16 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { IconFileDescription, IconSearch } from "@tabler/icons-react";
+import { IconLink, IconSearch } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { SelectableRecordCard } from "./selectable-record-card";
 import { useLocale } from "@/components/providers/locale-provider";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
 
 interface Document {
   id: string;
@@ -19,10 +21,19 @@ interface Document {
   file_format: string;
 }
 
+interface ImagingStudyOption {
+  id: string;
+  title: string;
+  modality: string;
+}
+
 interface WizardStepDocumentsProps {
   documents: Document[];
   selectedIds: Set<string>;
   onToggle: (id: string) => void;
+  selectedImagingStudies: ImagingStudyOption[];
+  documentImagingLinks: Record<string, string>;
+  onLinkChange: (docId: string, imagingId: string | null) => void;
 }
 
 function formatDate(dateString: string | null, locale: string = "en"): string {
@@ -30,7 +41,7 @@ function formatDate(dateString: string | null, locale: string = "en"): string {
   return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-export function WizardStepDocuments({ documents, selectedIds, onToggle }: WizardStepDocumentsProps) {
+export function WizardStepDocuments({ documents, selectedIds, onToggle, selectedImagingStudies, documentImagingLinks, onLinkChange }: WizardStepDocumentsProps) {
   const { t, locale } = useLocale();
   const [search, setSearch] = React.useState("");
 
@@ -68,19 +79,47 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle }: Wizard
             </div>
           ) : (
             <div className="space-y-2 pe-3">
-              {filtered.map(doc => (
-                <SelectableRecordCard
-                  key={doc.id}
-                  isSelected={selectedIds.has(doc.id)}
-                  onToggle={() => onToggle(doc.id)}
-                  onPreview={() => window.open(`/dashboard/documents/${doc.id}`, "_blank")}
-                  icon={<IconFileDescription className="h-4 w-4" />}
-                  title={doc.title}
-                  subtitle={doc.hospital_name || doc.doctor_name || ""}
-                  badge={doc.file_format?.toUpperCase()}
-                  date={formatDate(doc.document_date, locale)}
-                />
-              ))}
+              {filtered.map(doc => {
+                const isSelected = selectedIds.has(doc.id);
+                const showLinkSelect = isSelected && selectedImagingStudies.length > 0;
+                return (
+                  <div key={doc.id}>
+                    <SelectableRecordCard
+                      isSelected={isSelected}
+                      onToggle={() => onToggle(doc.id)}
+                      onPreview={() => window.open(`/dashboard/documents/${doc.id}`, "_blank")}
+                      icon={<FileTypeIcon type="document" format={doc.file_format} size="xs" />}
+                      title={doc.title}
+                      subtitle={doc.hospital_name || doc.doctor_name || ""}
+                      badge={doc.file_format?.toUpperCase()}
+                      date={formatDate(doc.document_date, locale)}
+                    />
+                    {showLinkSelect && (
+                      <div className="flex items-center gap-2 ms-12 mt-1 mb-1">
+                        <IconLink className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <Select
+                          value={documentImagingLinks[doc.id] ?? "none"}
+                          onValueChange={(value) => onLinkChange(doc.id, value === "none" ? null : value)}
+                        >
+                          <SelectTrigger className="h-7 text-xs w-auto min-w-[180px] max-w-[280px]">
+                            <SelectValue placeholder={t("caseStudies.wizard.linkToImaging") || "Link to imaging..."} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">
+                              {t("common.none") || "None"}
+                            </SelectItem>
+                            {selectedImagingStudies.map((study) => (
+                              <SelectItem key={study.id} value={study.id}>
+                                {study.title} ({study.modality})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </ScrollArea>

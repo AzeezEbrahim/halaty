@@ -208,6 +208,9 @@ export async function createCaseStudyFromWizard(params: {
   imagingStudyIds: string[];
   documentIds: string[];
   medicationIds: string[];
+  documentImagingLinks?: Record<string, string>;
+  voiceNoteId?: string | null;
+  profileVisibility?: Record<string, boolean>;
 }): Promise<CaseStudyActionResult> {
   const supabase = await createServerClient();
 
@@ -246,6 +249,9 @@ await (supabase as any)
     imagingStudyIds: params.imagingStudyIds,
     documentIds: params.documentIds,
     medicationIds: params.medicationIds,
+    documentImagingLinks: params.documentImagingLinks,
+    voiceNoteId: params.voiceNoteId,
+    profileVisibility: params.profileVisibility,
   });
 
   if (!parsed.success) {
@@ -288,7 +294,7 @@ await (supabase as any)
   }
 
   // Validate all referenced IDs belong to the given profile
-  const { imagingStudyIds, documentIds, medicationIds } = parsed.data;
+  const { imagingStudyIds, documentIds, medicationIds, documentImagingLinks } = parsed.data;
 
   if (imagingStudyIds.length > 0) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -344,6 +350,8 @@ await (supabase as any)
       created_by_user_id: internalUserId,
       title: parsed.data.title,
       description: parsed.data.notes,
+      voice_note_id: parsed.data.voiceNoteId || null,
+      profile_visibility: parsed.data.profileVisibility || undefined,
     })
     .select('id')
     .single();
@@ -356,55 +364,80 @@ await (supabase as any)
     };
   }
 
-  // Bulk insert items: imaging first, then documents, then medications
+  // Phase 1: Insert imaging items, get back their IDs
   let displayOrder = 1;
-  const itemsToInsert: Array<{
-    case_study_id: string;
-    imaging_study_id: string | null;
-    document_id: string | null;
-    medication_id: string | null;
-    display_order: number;
-  }> = [];
+  const imagingStudyIdToCaseItemId: Record<string, string> = {};
 
-  for (const id of imagingStudyIds) {
-    itemsToInsert.push({
+  if (imagingStudyIds.length > 0) {
+    const imagingItems = imagingStudyIds.map((id) => ({
       case_study_id: caseStudy.id,
       imaging_study_id: id,
       document_id: null,
       medication_id: null,
       display_order: displayOrder++,
-    });
+    }));
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: insertedImaging, error: imagingError } = await (supabase as any)
+      .from('case_study_items')
+      .insert(imagingItems)
+      .select('id, imaging_study_id');
+
+    if (imagingError) {
+      console.error('Error adding imaging items:', imagingError);
+    } else if (insertedImaging) {
+      for (const item of insertedImaging) {
+        if (item.imaging_study_id) {
+          imagingStudyIdToCaseItemId[item.imaging_study_id] = item.id;
+        }
+      }
+    }
   }
 
-  for (const id of documentIds) {
-    itemsToInsert.push({
-      case_study_id: caseStudy.id,
-      imaging_study_id: null,
-      document_id: id,
-      medication_id: null,
-      display_order: displayOrder++,
+  // Phase 2: Insert document items with linked_imaging_item_id resolved
+  if (documentIds.length > 0) {
+    const documentItems = documentIds.map((id) => {
+      const linkedImagingStudyId = documentImagingLinks[id];
+      const linkedItemId = linkedImagingStudyId
+        ? imagingStudyIdToCaseItemId[linkedImagingStudyId] ?? null
+        : null;
+      return {
+        case_study_id: caseStudy.id,
+        imaging_study_id: null,
+        document_id: id,
+        medication_id: null,
+        display_order: displayOrder++,
+        linked_imaging_item_id: linkedItemId,
+      };
     });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: docError } = await (supabase as any)
+      .from('case_study_items')
+      .insert(documentItems);
+
+    if (docError) {
+      console.error('Error adding document items:', docError);
+    }
   }
 
-  for (const id of medicationIds) {
-    itemsToInsert.push({
+  // Phase 3: Insert medication items
+  if (medicationIds.length > 0) {
+    const medicationItems = medicationIds.map((id) => ({
       case_study_id: caseStudy.id,
       imaging_study_id: null,
       document_id: null,
       medication_id: id,
       display_order: displayOrder++,
-    });
-  }
+    }));
 
-  if (itemsToInsert.length > 0) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: itemsError } = await (supabase as any)
+    const { error: medError } = await (supabase as any)
       .from('case_study_items')
-      .insert(itemsToInsert);
+      .insert(medicationItems);
 
-    if (itemsError) {
-      console.error('Error adding wizard items:', itemsError);
-      // Don't fail - the case study was created successfully
+    if (medError) {
+      console.error('Error adding medication items:', medError);
     }
   }
 
@@ -425,6 +458,9 @@ export async function updateCaseStudyFromWizard(
     imagingStudyIds: string[];
     documentIds: string[];
     medicationIds: string[];
+    documentImagingLinks?: Record<string, string>;
+    voiceNoteId?: string | null;
+    profileVisibility?: Record<string, boolean>;
   }
 ): Promise<CaseStudyActionResult> {
   const supabase = await createServerClient();
@@ -464,6 +500,9 @@ await (supabase as any)
     imagingStudyIds: params.imagingStudyIds,
     documentIds: params.documentIds,
     medicationIds: params.medicationIds,
+    documentImagingLinks: params.documentImagingLinks,
+    voiceNoteId: params.voiceNoteId,
+    profileVisibility: params.profileVisibility,
   });
 
   if (!parsed.success) {
@@ -509,7 +548,7 @@ await (supabase as any)
   }
 
   // Validate all referenced IDs belong to the given profile
-  const { imagingStudyIds, documentIds, medicationIds } = parsed.data;
+  const { imagingStudyIds, documentIds, medicationIds, documentImagingLinks } = parsed.data;
 
   if (imagingStudyIds.length > 0) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -563,6 +602,8 @@ await (supabase as any)
     .update({
       title: parsed.data.title,
       description: parsed.data.notes,
+      voice_note_id: parsed.data.voiceNoteId || null,
+      profile_visibility: parsed.data.profileVisibility || undefined,
     })
     .eq('id', caseStudyId)
     .eq('created_by_user_id', internalUserId);
@@ -590,55 +631,80 @@ await (supabase as any)
     };
   }
 
-  // Re-insert the new selections: imaging first, then documents, then medications
+  // Phase 1: Insert imaging items, get back their IDs
   let displayOrder = 1;
-  const itemsToInsert: Array<{
-    case_study_id: string;
-    imaging_study_id: string | null;
-    document_id: string | null;
-    medication_id: string | null;
-    display_order: number;
-  }> = [];
+  const imagingStudyIdToCaseItemId: Record<string, string> = {};
 
-  for (const id of imagingStudyIds) {
-    itemsToInsert.push({
+  if (imagingStudyIds.length > 0) {
+    const imagingItems = imagingStudyIds.map((id) => ({
       case_study_id: caseStudyId,
       imaging_study_id: id,
       document_id: null,
       medication_id: null,
       display_order: displayOrder++,
-    });
+    }));
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: insertedImaging, error: imagingError } = await (supabase as any)
+      .from('case_study_items')
+      .insert(imagingItems)
+      .select('id, imaging_study_id');
+
+    if (imagingError) {
+      console.error('Error adding imaging items:', imagingError);
+    } else if (insertedImaging) {
+      for (const item of insertedImaging) {
+        if (item.imaging_study_id) {
+          imagingStudyIdToCaseItemId[item.imaging_study_id] = item.id;
+        }
+      }
+    }
   }
 
-  for (const id of documentIds) {
-    itemsToInsert.push({
-      case_study_id: caseStudyId,
-      imaging_study_id: null,
-      document_id: id,
-      medication_id: null,
-      display_order: displayOrder++,
+  // Phase 2: Insert document items with linked_imaging_item_id resolved
+  if (documentIds.length > 0) {
+    const documentItems = documentIds.map((id) => {
+      const linkedImagingStudyId = documentImagingLinks[id];
+      const linkedItemId = linkedImagingStudyId
+        ? imagingStudyIdToCaseItemId[linkedImagingStudyId] ?? null
+        : null;
+      return {
+        case_study_id: caseStudyId,
+        imaging_study_id: null,
+        document_id: id,
+        medication_id: null,
+        display_order: displayOrder++,
+        linked_imaging_item_id: linkedItemId,
+      };
     });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: docError } = await (supabase as any)
+      .from('case_study_items')
+      .insert(documentItems);
+
+    if (docError) {
+      console.error('Error adding document items:', docError);
+    }
   }
 
-  for (const id of medicationIds) {
-    itemsToInsert.push({
+  // Phase 3: Insert medication items
+  if (medicationIds.length > 0) {
+    const medicationItems = medicationIds.map((id) => ({
       case_study_id: caseStudyId,
       imaging_study_id: null,
       document_id: null,
       medication_id: id,
       display_order: displayOrder++,
-    });
-  }
+    }));
 
-  if (itemsToInsert.length > 0) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: itemsError } = await (supabase as any)
+    const { error: medError } = await (supabase as any)
       .from('case_study_items')
-      .insert(itemsToInsert);
+      .insert(medicationItems);
 
-    if (itemsError) {
-      console.error('Error adding wizard items:', itemsError);
-      // Don't fail - the case study was updated successfully
+    if (medError) {
+      console.error('Error adding medication items:', medError);
     }
   }
 

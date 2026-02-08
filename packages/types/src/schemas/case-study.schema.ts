@@ -69,6 +69,20 @@ export const caseStudyItemUpdateSchema = z.object({
 // Wizard Schema
 // =============================================================================
 
+/** Profile visibility schema */
+export const profileVisibilitySchema = z.object({
+  showProfileImage: z.boolean().default(true),
+  showName: z.boolean().default(true),
+  showContactInfo: z.boolean().default(true),
+  showDateOfBirth: z.boolean().default(true),
+  showGender: z.boolean().default(true),
+  showBloodType: z.boolean().default(true),
+  showAllergies: z.boolean().default(true),
+  showChronicConditions: z.boolean().default(true),
+  showMeasurements: z.boolean().default(true),
+  showImportantNotes: z.boolean().default(true),
+});
+
 /** Schema for the case study wizard payload */
 export const caseStudyWizardSchema = z.object({
   imagingStudyIds: z.array(z.string().uuid()),
@@ -76,6 +90,9 @@ export const caseStudyWizardSchema = z.object({
   medicationIds: z.array(z.string().uuid()),
   title: z.string().min(1, 'Title is required').max(255),
   notes: z.string().max(5000).optional().default(''),
+  documentImagingLinks: z.record(z.string().uuid(), z.string().uuid()).optional().default({}),
+  voiceNoteId: z.string().uuid().nullable().optional(),
+  profileVisibility: profileVisibilitySchema.optional(),
 });
 
 // =============================================================================
@@ -140,6 +157,7 @@ export type CaseStudyUpdateInput = z.infer<typeof caseStudyUpdateSchema>;
 export type CaseStudyItemInsertInput = z.infer<typeof caseStudyItemInsertSchema>;
 export type CaseStudyItemReorderInput = z.infer<typeof caseStudyItemReorderSchema>;
 export type CaseStudyItemUpdateInput = z.infer<typeof caseStudyItemUpdateSchema>;
+export type ProfileVisibility = z.infer<typeof profileVisibilitySchema>;
 export type CaseStudyWizardInput = z.infer<typeof caseStudyWizardSchema>;
 export type ShareInsertInput = z.infer<typeof shareInsertSchema>;
 export type ShareUpdateInput = z.infer<typeof shareUpdateSchema>;

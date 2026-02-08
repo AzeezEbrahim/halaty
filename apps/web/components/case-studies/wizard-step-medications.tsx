@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { IconPill, IconSearch } from "@tabler/icons-react";
+import { IconSearch } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { SelectableRecordCard } from "./selectable-record-card";
 import { useLocale } from "@/components/providers/locale-provider";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
 
 interface Medication {
   id: string;
@@ -79,7 +80,7 @@ export function WizardStepMedications({ medications, selectedIds, onToggle }: Wi
                   key={med.id}
                   isSelected={selectedIds.has(med.id)}
                   onToggle={() => onToggle(med.id)}
-                  icon={<IconPill className="h-4 w-4" />}
+                  icon={<FileTypeIcon type="medication" size="xs" />}
                   title={med.name}
                   subtitle={[formatDosage(med), formatFrequency(med.frequency)].filter(Boolean).join(" - ")}
                   badge={med.is_active ? "Active" : "Inactive"}

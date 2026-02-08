@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { IconPhoto, IconFileDescription, IconPill } from "@tabler/icons-react";
+import { IconPhoto, IconFileDescription, IconPill, IconMicrophone, IconCheck } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
@@ -16,12 +16,14 @@ interface WizardStepDetailsProps {
   imagingCount: number;
   documentCount: number;
   medicationCount: number;
+  hasVoiceNote?: boolean;
   titleError?: string;
 }
 
 export function WizardStepDetails({
   title, onTitleChange, notes, onNotesChange,
-  imagingCount, documentCount, medicationCount, titleError,
+  imagingCount, documentCount, medicationCount, hasVoiceNote,
+  titleError,
 }: WizardStepDetailsProps) {
   const { t } = useLocale();
 
@@ -48,6 +50,12 @@ export function WizardStepDetails({
               <IconPill className="h-3 w-3" />
               {t("caseStudies.wizard.summaryMedications").replace("{count}", String(medicationCount))}
             </Badge>
+            {hasVoiceNote && (
+              <Badge variant="secondary" className="gap-1">
+                <IconMicrophone className="h-3 w-3" />
+                <IconCheck className="h-3 w-3" />
+              </Badge>
+            )}
           </div>
         </div>
 

@@ -4,6 +4,8 @@ import {
   IconPhoto,
   IconFileDescription,
   IconPill,
+  IconMicrophone,
+  IconUserCheck,
   IconNotes,
   IconArrowRight,
   IconCheck,
@@ -12,7 +14,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { useLocale } from "@/components/providers/locale-provider";
 
 interface WizardStepperProps {
-  currentStep: number; // 0-3
+  currentStep: number;
   steps: { icon: React.ElementType; labelKey: string }[];
 }
 
@@ -20,6 +22,8 @@ export const WIZARD_STEPS = [
   { icon: IconPhoto, labelKey: "wizard.stepImaging" },
   { icon: IconFileDescription, labelKey: "wizard.stepDocuments" },
   { icon: IconPill, labelKey: "wizard.stepMedications" },
+  { icon: IconMicrophone, labelKey: "wizard.stepVoiceNotes" },
+  { icon: IconUserCheck, labelKey: "wizard.stepPersonalInfo" },
   { icon: IconNotes, labelKey: "wizard.stepDetails" },
 ];
 
@@ -58,7 +62,7 @@ export function WizardStepper({ currentStep, steps }: WizardStepperProps) {
                 </span>
               )}
               <StepIcon className="h-4 w-4" />
-              <span>{t("caseStudies." + step.labelKey)}</span>
+              <span className="hidden sm:inline">{t("caseStudies." + step.labelKey)}</span>
             </div>
             {index < steps.length - 1 && (
               <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />

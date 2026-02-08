@@ -15,9 +15,10 @@ interface SelectableRecordCardProps {
   badgeVariant?: "default" | "secondary" | "outline";
   date?: string | null;
   onPreview?: () => void;
+  previewIcon?: React.ReactNode;
 }
 
-export function SelectableRecordCard({ isSelected, onToggle, icon, title, subtitle, badge, badgeVariant = "secondary", date, onPreview }: SelectableRecordCardProps) {
+export function SelectableRecordCard({ isSelected, onToggle, icon, title, subtitle, badge, badgeVariant = "secondary", date, onPreview, previewIcon }: SelectableRecordCardProps) {
   return (
     <div
       className={cn(
@@ -31,7 +32,7 @@ export function SelectableRecordCard({ isSelected, onToggle, icon, title, subtit
         onCheckedChange={() => onToggle()}
         onClick={(e) => e.stopPropagation()}
       />
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <div className="shrink-0">
         {icon}
       </div>
       <div className="flex-1 min-w-0">
@@ -49,7 +50,7 @@ export function SelectableRecordCard({ isSelected, onToggle, icon, title, subtit
             onPreview();
           }}
         >
-          <IconEye className="h-4 w-4 text-muted-foreground" />
+          {previewIcon ?? <IconEye className="h-4 w-4 text-muted-foreground" />}
         </button>
       )}
       {isSelected && <IconCheck className="h-4 w-4 text-primary shrink-0" />}

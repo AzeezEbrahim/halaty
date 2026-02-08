@@ -37,11 +37,20 @@ interface Medication {
   is_active: boolean;
 }
 
+interface VoiceNoteItem {
+  id: string;
+  title: string;
+  duration_seconds: number | null;
+  file_path: string;
+  created_at: string;
+}
+
 interface CaseStudyNewPageClientProps {
   profileId: string;
   documents: Document[];
   imagingStudies: ImagingStudy[];
   medications: Medication[];
+  voiceNotes: VoiceNoteItem[];
   limitCheck: { allowed: boolean; current: number; max: number };
 }
 
@@ -50,6 +59,7 @@ export function CaseStudyNewPageClient({
   documents,
   imagingStudies,
   medications,
+  voiceNotes,
   limitCheck,
 }: CaseStudyNewPageClientProps) {
   const { t } = useLocale();
@@ -62,7 +72,10 @@ export function CaseStudyNewPageClient({
     imagingStudyIds: string[];
     documentIds: string[];
     medicationIds: string[];
-  }) => {
+    documentImagingLinks: Record<string, string>;
+    voiceNoteId?: string | null;
+    profileVisibility?: Record<string, boolean>;
+  }): Promise<void> => {
     setIsSubmitting(true);
     try {
       const result = await createCaseStudyFromWizard({
@@ -148,6 +161,7 @@ export function CaseStudyNewPageClient({
         imagingStudies={imagingStudies}
         documents={documents}
         medications={medications}
+        voiceNotes={voiceNotes}
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
         mode="create"

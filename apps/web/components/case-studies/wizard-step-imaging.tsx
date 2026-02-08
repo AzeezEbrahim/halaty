@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { IconPhoto, IconSearch } from "@tabler/icons-react";
+import { IconSearch } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@work
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { SelectableRecordCard } from "./selectable-record-card";
 import { useLocale } from "@/components/providers/locale-provider";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
 
 interface ImagingStudy {
   id: string;
@@ -73,7 +74,7 @@ export function WizardStepImaging({ imagingStudies, selectedIds, onToggle }: Wiz
                   isSelected={selectedIds.has(study.id)}
                   onToggle={() => onToggle(study.id)}
                   onPreview={() => window.open(`/dashboard/imaging/${study.id}`, "_blank")}
-                  icon={<IconPhoto className="h-4 w-4" />}
+                  icon={<FileTypeIcon type="imaging" size="xs" />}
                   title={study.title}
                   subtitle={`${study.modality}${study.body_part ? ` - ${study.body_part}` : ""}`}
                   badge={study.modality}

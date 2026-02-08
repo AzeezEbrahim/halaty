@@ -13,6 +13,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 interface ImagingStudy { id: string; title: string; modality: string; study_date: string | null; body_part: string | null; }
 interface Document { id: string; title: string; document_date: string | null; hospital_name: string | null; doctor_name: string | null; file_format: string; }
 interface Medication { id: string; name: string; dosage_amount: number | null; dosage_unit: string | null; frequency: string | null; is_active: boolean; }
+interface VoiceNoteItem { id: string; title: string; duration_seconds: number | null; file_path: string; created_at: string; }
 
 interface CaseStudyEditPageClientProps {
   caseStudyId: string;
@@ -20,12 +21,27 @@ interface CaseStudyEditPageClientProps {
   documents: Document[];
   imagingStudies: ImagingStudy[];
   medications: Medication[];
+  voiceNotes: VoiceNoteItem[];
   initialData: {
     title: string;
     notes: string;
     selectedImagingIds: string[];
     selectedDocumentIds: string[];
     selectedMedicationIds: string[];
+    documentImagingLinks?: Record<string, string>;
+    selectedVoiceNoteId?: string | null;
+    profileVisibility?: {
+      showProfileImage: boolean;
+      showName: boolean;
+      showContactInfo: boolean;
+      showDateOfBirth: boolean;
+      showGender: boolean;
+      showBloodType: boolean;
+      showAllergies: boolean;
+      showChronicConditions: boolean;
+      showMeasurements: boolean;
+      showImportantNotes: boolean;
+    };
   };
 }
 
@@ -35,6 +51,7 @@ export function CaseStudyEditPageClient({
   documents,
   imagingStudies,
   medications,
+  voiceNotes,
   initialData,
 }: CaseStudyEditPageClientProps) {
   const { t } = useLocale();
@@ -47,7 +64,10 @@ export function CaseStudyEditPageClient({
     imagingStudyIds: string[];
     documentIds: string[];
     medicationIds: string[];
-  }) => {
+    documentImagingLinks: Record<string, string>;
+    voiceNoteId?: string | null;
+    profileVisibility?: Record<string, boolean>;
+  }): Promise<void> => {
     setIsSubmitting(true);
     try {
       const result = await updateCaseStudyFromWizard(caseStudyId, {
@@ -94,6 +114,7 @@ export function CaseStudyEditPageClient({
         imagingStudies={imagingStudies}
         documents={documents}
         medications={medications}
+        voiceNotes={voiceNotes}
         initialData={initialData}
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}

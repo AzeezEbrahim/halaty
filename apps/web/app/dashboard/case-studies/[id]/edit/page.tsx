@@ -4,6 +4,7 @@ import { getCaseStudyWithItems } from "@/lib/queries/case-studies";
 import { getDocuments } from "@/lib/queries/documents";
 import { getImagingStudies } from "@/lib/queries/imaging";
 import { getMedications } from "@/lib/queries/medications";
+import { getVoiceNotes } from "@/lib/queries/voice-notes";
 import { CaseStudyEditPageClient } from "./page-client";
 
 interface CaseStudyEditPageProps {
@@ -31,10 +32,11 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
   }
 
   // Fetch all data for the case study's profile
-  const [documents, imagingStudies, medications] = await Promise.all([
+  const [documents, imagingStudies, medications, voiceNotes] = await Promise.all([
     getDocuments(caseStudy.profile_id),
     getImagingStudies(caseStudy.profile_id),
     getMedications(caseStudy.profile_id),
+    getVoiceNotes(caseStudy.profile_id),
   ]);
 
   // Derive initial data from existing items
@@ -48,6 +50,19 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
     .filter((item) => item.medication_id)
     .map((item) => item.medication_id as string);
 
+  // Build documentImagingLinks from existing linked items
+  const documentImagingLinks: Record<string, string> = {};
+  for (const item of caseStudy.items) {
+    if (item.document_id && item.linked_imaging_item_id) {
+      const linkedImaging = caseStudy.items.find(
+        (i) => i.id === item.linked_imaging_item_id
+      );
+      if (linkedImaging?.imaging_study_id) {
+        documentImagingLinks[item.document_id] = linkedImaging.imaging_study_id;
+      }
+    }
+  }
+
   return (
     <CaseStudyEditPageClient
       caseStudyId={caseStudy.id}
@@ -55,12 +70,27 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
       documents={documents}
       imagingStudies={imagingStudies}
       medications={medications}
+      voiceNotes={voiceNotes}
       initialData={{
         title: caseStudy.title,
         notes: caseStudy.description || "",
         selectedImagingIds,
         selectedDocumentIds,
         selectedMedicationIds,
+        documentImagingLinks,
+        selectedVoiceNoteId: caseStudy.voice_note_id ?? null,
+        profileVisibility: (caseStudy.profile_visibility as Record<string, boolean> | null) as {
+          showProfileImage: boolean;
+          showName: boolean;
+          showContactInfo: boolean;
+          showDateOfBirth: boolean;
+          showGender: boolean;
+          showBloodType: boolean;
+          showAllergies: boolean;
+          showChronicConditions: boolean;
+          showMeasurements: boolean;
+          showImportantNotes: boolean;
+        } | undefined ?? undefined,
       }}
     />
   );
