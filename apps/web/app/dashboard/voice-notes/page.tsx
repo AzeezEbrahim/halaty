@@ -1,0 +1,27 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/queries/user";
+import { getVoiceNotes } from "@/lib/queries/voice-notes";
+import { VoiceNotesPageClient } from "./page-client";
+
+export default async function VoiceNotesPage() {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser) {
+    redirect("/signup");
+  }
+
+  const activeProfile = currentUser.activeProfile;
+
+  if (!activeProfile) {
+    redirect("/dashboard?setup=profile");
+  }
+
+  const voiceNotes = await getVoiceNotes(activeProfile.id);
+
+  return (
+    <VoiceNotesPageClient
+      voiceNotes={voiceNotes}
+      profileId={activeProfile.id}
+    />
+  );
+}

@@ -19,6 +19,8 @@ export const STORAGE_BUCKETS = {
   MEDICATIONS: 'medications',
   /** Thumbnail previews - max 1MB per file */
   THUMBNAILS: 'thumbnails',
+  /** Voice note recordings - max 25MB per file */
+  VOICE_NOTES: 'voice-notes',
 } as const;
 
 export type StorageBucket = (typeof STORAGE_BUCKETS)[keyof typeof STORAGE_BUCKETS];
@@ -33,6 +35,7 @@ export const BUCKET_SIZE_LIMITS = {
   [STORAGE_BUCKETS.IMAGING]: 100 * 1024 * 1024, // 100MB
   [STORAGE_BUCKETS.MEDICATIONS]: 10 * 1024 * 1024, // 10MB
   [STORAGE_BUCKETS.THUMBNAILS]: 1 * 1024 * 1024, // 1MB
+  [STORAGE_BUCKETS.VOICE_NOTES]: 25 * 1024 * 1024, // 25MB
 } as const;
 
 // =============================================================================
@@ -60,6 +63,15 @@ export const BUCKET_ALLOWED_TYPES = {
   ],
   [STORAGE_BUCKETS.MEDICATIONS]: ['image/jpeg', 'image/png', 'image/webp'],
   [STORAGE_BUCKETS.THUMBNAILS]: ['image/jpeg', 'image/png', 'image/webp'],
+  [STORAGE_BUCKETS.VOICE_NOTES]: [
+    'audio/webm',
+    'audio/mp4',
+    'audio/mpeg',
+    'audio/ogg',
+    'audio/wav',
+    'audio/x-m4a',
+    'audio/aac',
+  ],
 } as const;
 
 // =============================================================================
@@ -152,6 +164,22 @@ export function getMedicationPath(
 }
 
 /**
+ * Generate voice note path.
+ * Pattern: {authId}/{profileId}/voice-notes/{voiceNoteId}.{ext}
+ *
+ * @param authId - The Supabase auth.uid() (external_auth_id)
+ */
+export function getVoiceNotePath(
+  authId: string,
+  profileId: string,
+  voiceNoteId: string,
+  extension: string = 'webm'
+): string {
+  const ext = sanitizeExtension(STORAGE_BUCKETS.VOICE_NOTES, extension);
+  return `${authId}/${profileId}/voice-notes/${voiceNoteId}.${ext}`;
+}
+
+/**
  * Generate thumbnail path.
  * Pattern: {authId}/{profileId}/thumbnails/{recordType}/{recordId}.{ext}
  *
@@ -178,6 +206,7 @@ export const BUCKET_ALLOWED_EXTENSIONS = {
   [STORAGE_BUCKETS.IMAGING]: ['dcm', 'dicom', 'jpg', 'jpeg', 'png'],
   [STORAGE_BUCKETS.MEDICATIONS]: ['jpg', 'jpeg', 'png', 'webp'],
   [STORAGE_BUCKETS.THUMBNAILS]: ['jpg', 'jpeg', 'png', 'webp'],
+  [STORAGE_BUCKETS.VOICE_NOTES]: ['webm', 'mp4', 'm4a', 'mp3', 'ogg', 'wav', 'aac'],
 } as const;
 
 // =============================================================================

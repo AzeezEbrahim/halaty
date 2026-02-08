@@ -5,17 +5,19 @@ import {
   IconCamera,
   IconPill,
   IconUsers,
-  IconActivity,
+  IconMicrophone,
 } from "@tabler/icons-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { getCurrentUser } from "@/lib/queries/user";
 import { getDocuments } from "@/lib/queries/documents";
 import { getImagingStudies } from "@/lib/queries/imaging";
 import { getLabResults } from "@/lib/queries/health-data";
+import { getVoiceNotes } from "@/lib/queries/voice-notes";
 import { QuickActionCard } from "@/components/dashboard/quick-action-card";
 import { RecentDocumentsList } from "@/components/dashboard/recent-documents-list";
 import { RecentImagingList } from "@/components/dashboard/recent-imaging-list";
 import { RecentLabResultsList } from "@/components/dashboard/recent-lab-results-list";
+import { RecentVoiceNotesList } from "@/components/dashboard/recent-voice-notes-list";
 import { getTranslations } from "@/lib/i18n/server";
 
 export default async function DashboardPage() {
@@ -39,16 +41,19 @@ export default async function DashboardPage() {
   let recentDocuments: Awaited<ReturnType<typeof getDocuments>> = [];
   let recentImaging: Awaited<ReturnType<typeof getImagingStudies>> = [];
   let recentLabResults: Awaited<ReturnType<typeof getLabResults>> = [];
+  let recentVoiceNotes: Awaited<ReturnType<typeof getVoiceNotes>> = [];
 
   if (activeProfile) {
-    const [docs, imaging, labs] = await Promise.all([
+    const [docs, imaging, labs, voiceNotes] = await Promise.all([
       getDocuments(activeProfile.id, { limit: 5 }),
       getImagingStudies(activeProfile.id, { limit: 5 }),
       getLabResults({ profileId: activeProfile.id, limit: 5 }),
+      getVoiceNotes(activeProfile.id, { limit: 5 }),
     ]);
     recentDocuments = docs;
     recentImaging = imaging;
     recentLabResults = labs;
+    recentVoiceNotes = voiceNotes;
   }
 
   return (
@@ -96,7 +101,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Recent Activity */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         {/* Recent Documents */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -130,6 +135,24 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <RecentImagingList studies={recentImaging} />
+          </CardContent>
+        </Card>
+
+        {/* Recent Voice Notes */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-medium">{t("dashboard.recentVoiceNotes")}</CardTitle>
+            {recentVoiceNotes.length > 0 && (
+              <Link
+                href="/dashboard/voice-notes"
+                className="text-sm text-primary hover:underline"
+              >
+                {t("dashboard.viewAll")}
+              </Link>
+            )}
+          </CardHeader>
+          <CardContent>
+            <RecentVoiceNotesList voiceNotes={recentVoiceNotes} />
           </CardContent>
         </Card>
 

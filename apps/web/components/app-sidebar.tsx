@@ -9,6 +9,7 @@ import {
   IconHelp,
   IconInnerShadowTop,
   IconMessageChatbot,
+  IconMicrophone,
   IconPill,
   IconPresentation,
   IconShare,
@@ -55,6 +56,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
     { title: t('nav.documents'), url: '/dashboard/documents', icon: IconFolder },
     { title: t('nav.imaging'), url: '/dashboard/imaging', icon: IconCamera },
     { title: t('nav.medications'), url: '/dashboard/medications', icon: IconPill },
+    { title: t('nav.voiceNotes'), url: '/dashboard/voice-notes', icon: IconMicrophone },
   ];
 
   const navMiddle = [
