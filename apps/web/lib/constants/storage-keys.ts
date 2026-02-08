@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
   FAMILY_VIEW_MODE: `${PREFIX}:family:view-mode`,
   CASE_STUDIES_VIEW_MODE: `${PREFIX}:case-studies:view-mode`,
   SHARES_VIEW_MODE: `${PREFIX}:shares:view-mode`,
+  VOICE_NOTES_VIEW_MODE: `${PREFIX}:voice-notes:view-mode`,
 
   // Column settings for data tables
   DOCUMENTS_COLUMN_SETTINGS: `${PREFIX}:documents:column-settings`,

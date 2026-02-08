@@ -4,7 +4,6 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  IconRadar,
   IconCalendar,
   IconDotsVertical,
   IconEye,
@@ -27,6 +26,7 @@ import { IMAGING_MODALITY_LABELS } from "@/lib/constants/imaging";
 import type { ImagingGridViewSettings } from "@/components/imaging/imaging-list";
 import { useLocale } from "@/components/providers/locale-provider";
 import { RecordCard } from "@/components/shared/record-card";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
 
 interface ImagingCardProps {
   study: ImagingStudy;
@@ -59,7 +59,7 @@ function ImagingThumbnail({ studyId, size = "sm" }: { studyId: string; size?: "s
         "flex shrink-0 items-center justify-center bg-muted",
         size === "lg" ? "w-full h-32" : "w-10 h-10 rounded-lg"
       )}>
-        <IconRadar className="h-5 w-5 text-muted-foreground" />
+        <FileTypeIcon type="imaging" size={size === "lg" ? "lg" : "md"} />
       </div>
     );
   }
@@ -71,7 +71,7 @@ function ImagingThumbnail({ studyId, size = "sm" }: { studyId: string; size?: "s
     )}>
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted">
-          <IconRadar className="h-5 w-5 text-muted-foreground animate-pulse" />
+          <FileTypeIcon type="imaging" size={size === "lg" ? "lg" : "md"} className="animate-pulse" />
         </div>
       )}
       <Image

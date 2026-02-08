@@ -1,11 +1,7 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import {
-  IconFile,
-  IconFileTypePdf,
-  IconPhoto,
   IconCalendar,
   IconBuilding,
   IconStethoscope,
@@ -31,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import type { Document } from "@/lib/queries/documents";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
 
 interface DocumentCardProps {
   document: Document;
@@ -38,12 +35,6 @@ interface DocumentCardProps {
   onDelete?: (id: string) => void;
   className?: string;
 }
-
-const formatIcons: Record<string, React.ElementType> = {
-  pdf: IconFileTypePdf,
-  jpg: IconPhoto,
-  png: IconPhoto,
-};
 
 function formatFileSize(bytes: number | null): string {
   if (!bytes) return "";
@@ -67,8 +58,6 @@ export function DocumentCard({
   onDelete,
   className,
 }: DocumentCardProps) {
-  const FormatIcon = formatIcons[document.file_format] ?? IconFile;
-
   if (viewMode === "list") {
     return (
       <div
@@ -77,9 +66,7 @@ export function DocumentCard({
           className
         )}
       >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <FormatIcon className="h-5 w-5" />
-        </div>
+        <FileTypeIcon type="document" format={document.file_format} size="md" />
 
         <div className="flex-1 min-w-0">
           <Link
@@ -164,9 +151,7 @@ export function DocumentCard({
     <Card className={cn("group relative overflow-hidden", className)}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <FormatIcon className="h-5 w-5" />
-          </div>
+          <FileTypeIcon type="document" format={document.file_format} size="md" />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

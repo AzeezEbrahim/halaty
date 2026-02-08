@@ -45,6 +45,7 @@ export function BreadcrumbNav() {
       documents: 'nav.documents',
       imaging: 'nav.imaging',
       medications: 'nav.medications',
+      'voice-notes': 'nav.voiceNotes',
       shares: 'nav.shares',
       family: 'nav.family',
       settings: 'nav.settings',
@@ -59,6 +60,7 @@ export function BreadcrumbNav() {
       'new': 'breadcrumb.new',
       'edit': 'breadcrumb.edit',
       'usage': 'breadcrumb.usage',
+      'viewer': 'breadcrumb.viewer',
     };
 
     // If it's a UUID and no dynamic label is set, don't show it
@@ -120,7 +122,7 @@ export function BreadcrumbNav() {
       if (!item) continue;
 
       // If we're on documents or imaging, add "My Records" parent
-      if (item.segment === 'documents' || item.segment === 'imaging' || item.segment === 'medications') {
+      if (item.segment === 'documents' || item.segment === 'imaging' || item.segment === 'medications' || item.segment === 'voice-notes') {
         const myRecordsLabel = t('breadcrumb.myRecords');
         // Only add "My Records" if not already added
         if (!crumbs.some(c => c.displayName === myRecordsLabel)) {

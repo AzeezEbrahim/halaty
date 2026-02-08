@@ -22,10 +22,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { updateProfile } from "@/lib/actions/profile";
+import { updateProfile, uploadAvatar } from "@/lib/actions/profile";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { Tables } from "@workspace/supabase/types";
 import { BLOOD_TYPE_OPTIONS, GENDER_OPTIONS } from "@/lib/constants/profile";
+import { AvatarUploadNew } from "@/components/family/avatar-upload-new";
+import { AvatarPicker } from "@/components/family/avatar-picker";
 
 type Profile = Tables<"profiles">;
 
@@ -41,20 +43,35 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
 
   const [state, formAction, isPending] = useActionState(updateProfileWithId, null);
   const [dateOfBirth, setDateOfBirth] = React.useState(profile.date_of_birth ?? "");
+  const [selectedAvatarUrl, setSelectedAvatarUrl] = React.useState<string | null>(null);
+  const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
 
   // Update date when profile changes
   React.useEffect(() => {
     setDateOfBirth(profile.date_of_birth ?? "");
   }, [profile.date_of_birth]);
 
-  // Show toast on state change
+  // Track which state we've already processed
+  const processedStateRef = React.useRef<typeof state>(null);
+
+  // Handle form submission result
   React.useEffect(() => {
-    if (state?.success) {
-      toast.success(t("profileForm.updateSuccess"));
-    } else if (state && !state.success && state.error?._form) {
-      toast.error(state.error._form[0]);
+    if (state && state !== processedStateRef.current) {
+      processedStateRef.current = state;
+      if (state.success) {
+        // Upload avatar if we have a pending blob
+        if (pendingAvatarBlob) {
+          const formData = new FormData();
+          formData.append("avatar", pendingAvatarBlob, "avatar.jpg");
+          uploadAvatar(profile.id, formData).catch(console.error);
+          setPendingAvatarBlob(null);
+        }
+        toast.success(t("profileForm.updateSuccess"));
+      } else if (!state.success && state.error?._form) {
+        toast.error(state.error._form[0]);
+      }
     }
-  }, [state, t]);
+  }, [state, t, pendingAvatarBlob, profile.id]);
 
   // Get translated gender options
   const getGenderLabel = (value: string) => {
@@ -73,6 +90,25 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Avatar Section */}
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AvatarUploadNew
+                onImageSelect={(blob) => setPendingAvatarBlob(blob)}
+                currentAvatarUrl={profile.avatar_url}
+                profileId={profile.id}
+                size="lg"
+              />
+            </div>
+            <AvatarPicker
+              value={selectedAvatarUrl}
+              profileId={profile.id}
+              name={profile.first_name ?? ""}
+              onChange={setSelectedAvatarUrl}
+              editMode
+            />
+          </div>
+
           {/* Row 1: Name */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">

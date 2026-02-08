@@ -63,6 +63,8 @@ export interface CaseStudyWizardData {
   medicationIds: string[];
   title: string;
   notes: string;
+  documentImagingLinks?: Record<string, string>;
+  voiceNoteId?: string | null;
 }
 
 // =============================================================================

@@ -44,6 +44,8 @@ const PhoneInput: React.ForwardRefExoticComponent<PhoneInputProps> =
             countrySelectComponent={CountrySelect}
             inputComponent={InputComponent}
             smartCaret={false}
+            international
+            countryCallingCodeEditable={false}
             value={value || undefined}
             onChange={(value) => onChange?.(value || ("" as RPNInput.Value))}
             {...props}

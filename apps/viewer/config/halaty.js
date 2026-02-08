@@ -116,37 +116,43 @@ window.config = {
  * Patch the investigational-use popup.
  *
  * 1. "OHIF Viewer is …" → "Viewer is …"
- * 2. Remove "Learn more about OHIF viewer" link
+ * 2. Strip "OHIF " from "Learn more about OHIF Viewer" span
  */
 (function () {
-  var patched = false;
+  var titlePatched = false;
+  var linkPatched = false;
   var observer = new MutationObserver(function () {
-    if (patched) return;
+    if (titlePatched && linkPatched) return;
     // Find the title: "OHIF Viewer is <span>for investigational use only</span>"
-    var spans = document.querySelectorAll('div.text-white');
-    for (var i = 0; i < spans.length; i++) {
-      var el = spans[i];
-      if (el.textContent && el.textContent.indexOf('OHIF Viewer') !== -1) {
-        // Replace text node "OHIF Viewer is " → "Viewer is "
-        for (var j = 0; j < el.childNodes.length; j++) {
-          var node = el.childNodes[j];
-          if (node.nodeType === 3 && node.textContent.indexOf('OHIF') !== -1) {
-            node.textContent = node.textContent.replace('OHIF Viewer', 'Viewer');
+    if (!titlePatched) {
+      var divs = document.querySelectorAll('div.text-white');
+      for (var i = 0; i < divs.length; i++) {
+        var el = divs[i];
+        if (el.textContent && el.textContent.indexOf('OHIF Viewer') !== -1) {
+          for (var j = 0; j < el.childNodes.length; j++) {
+            var node = el.childNodes[j];
+            if (node.nodeType === 3 && node.textContent.indexOf('OHIF') !== -1) {
+              node.textContent = node.textContent.replace('OHIF Viewer', 'Viewer');
+            }
           }
+          titlePatched = true;
+          break;
         }
-        patched = true;
-        break;
       }
     }
-    // Remove "Learn more" link
-    if (patched) {
-      var links = document.querySelectorAll('a');
-      for (var k = 0; k < links.length; k++) {
-        if (links[k].textContent && links[k].textContent.indexOf('Learn more') !== -1 &&
-            links[k].textContent.indexOf('OHIF') !== -1) {
-          links[k].remove();
+    // Strip "OHIF " from "Learn more" span
+    if (!linkPatched) {
+      var spans = document.querySelectorAll('span');
+      for (var k = 0; k < spans.length; k++) {
+        if (spans[k].textContent && spans[k].textContent.indexOf('Learn more') !== -1 &&
+            spans[k].textContent.indexOf('OHIF') !== -1) {
+          spans[k].textContent = spans[k].textContent.replace('OHIF ', '');
+          linkPatched = true;
+          break;
         }
       }
+    }
+    if (titlePatched && linkPatched) {
       observer.disconnect();
     }
   });

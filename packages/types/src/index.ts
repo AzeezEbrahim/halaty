@@ -117,6 +117,13 @@ export type {
 } from './medication.js';
 export { MEDICATION_FREQUENCIES, DOSAGE_UNITS } from './medication.js';
 
+// Voice note types
+export type {
+  VoiceNote,
+  VoiceNoteInsert,
+  VoiceNoteUpdate,
+} from './voice-note.js';
+
 // Subscription and billing types
 export type {
   Subscription,

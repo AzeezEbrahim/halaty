@@ -1,5 +1,17 @@
 import { z } from 'zod';
 
+// Must match DOSAGE_UNITS and MEDICATION_FREQUENCIES in medication.ts and DB constraints
+const VALID_DOSAGE_UNITS = [
+  'mg', 'g', 'mcg', 'ml', 'IU',
+  'tablet', 'capsule', 'drop', 'puff', 'patch', 'unit',
+] as const;
+
+const VALID_FREQUENCIES = [
+  'once_daily', 'twice_daily', 'three_times_daily', 'four_times_daily',
+  'every_4_hours', 'every_6_hours', 'every_8_hours', 'every_12_hours',
+  'once_weekly', 'as_needed',
+] as const;
+
 // =============================================================================
 // Medication Schemas
 // =============================================================================
@@ -11,8 +23,9 @@ export const medicationInsertSchema = z.object({
     .string()
     .min(1, 'Medication name is required')
     .max(255, 'Medication name must be 255 characters or less'),
-  dosage: z.string().max(100).nullable().optional(),
-  frequency: z.string().max(100).nullable().optional(),
+  dosageAmount: z.coerce.number().positive().nullable().optional(),
+  dosageUnit: z.enum(VALID_DOSAGE_UNITS).nullable().optional(),
+  frequency: z.enum(VALID_FREQUENCIES).nullable().optional(),
   instructions: z.string().max(1000).optional().default(''),
   startDate: z
     .string()
@@ -37,8 +50,9 @@ export const medicationUpdateSchema = z.object({
     .min(1, 'Medication name is required')
     .max(255, 'Medication name must be 255 characters or less')
     .optional(),
-  dosage: z.string().max(100).nullable().optional(),
-  frequency: z.string().max(100).nullable().optional(),
+  dosageAmount: z.coerce.number().positive().nullable().optional(),
+  dosageUnit: z.enum(VALID_DOSAGE_UNITS).nullable().optional(),
+  frequency: z.enum(VALID_FREQUENCIES).nullable().optional(),
   instructions: z.string().max(1000).optional(),
   startDate: z
     .string()

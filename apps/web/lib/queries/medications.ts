@@ -40,7 +40,7 @@ export async function getMedications(
 
   if (filters?.search) {
     query = query.or(
-      `name.ilike.%${filters.search}%,dosage.ilike.%${filters.search}%,prescribed_by.ilike.%${filters.search}%`
+      `name.ilike.%${filters.search}%,prescribed_by.ilike.%${filters.search}%`
     );
   }
 

@@ -46,10 +46,12 @@ export async function createMedication(
   }
 
   // Parse form data
+  const rawDosageAmount = formData.get('dosageAmount');
   const rawData = {
     profileId: formData.get('profileId'),
     name: formData.get('name'),
-    dosage: formData.get('dosage') || null,
+    dosageAmount: rawDosageAmount ? Number(rawDosageAmount) : null,
+    dosageUnit: formData.get('dosageUnit') || null,
     frequency: formData.get('frequency') || null,
     instructions: formData.get('instructions') || '',
     prescribedBy: formData.get('prescribedBy') || null,
@@ -98,7 +100,8 @@ export async function createMedication(
     .insert({
       profile_id: result.data.profileId,
       name: result.data.name,
-      dosage: result.data.dosage ?? null,
+      dosage_amount: result.data.dosageAmount ?? null,
+      dosage_unit: result.data.dosageUnit ?? null,
       frequency: result.data.frequency ?? null,
       instructions: result.data.instructions,
       prescribed_by: result.data.prescribedBy ?? null,
@@ -153,8 +156,11 @@ export async function updateMedication(
   const name = formData.get('name');
   if (name) rawData.name = name;
 
-  const dosage = formData.get('dosage');
-  if (dosage !== null) rawData.dosage = dosage || null;
+  const dosageAmount = formData.get('dosageAmount');
+  if (dosageAmount !== null) rawData.dosageAmount = dosageAmount ? Number(dosageAmount) : null;
+
+  const dosageUnit = formData.get('dosageUnit');
+  if (dosageUnit !== null) rawData.dosageUnit = dosageUnit || null;
 
   const frequency = formData.get('frequency');
   if (frequency !== null) rawData.frequency = frequency || null;
@@ -199,7 +205,8 @@ export async function updateMedication(
   // Build update object with snake_case keys
   const updateData: Record<string, unknown> = {};
   if (result.data.name !== undefined) updateData.name = result.data.name;
-  if (result.data.dosage !== undefined) updateData.dosage = result.data.dosage;
+  if (result.data.dosageAmount !== undefined) updateData.dosage_amount = result.data.dosageAmount;
+  if (result.data.dosageUnit !== undefined) updateData.dosage_unit = result.data.dosageUnit;
   if (result.data.frequency !== undefined) updateData.frequency = result.data.frequency;
   if (result.data.instructions !== undefined) updateData.instructions = result.data.instructions;
   if (result.data.prescribedBy !== undefined) updateData.prescribed_by = result.data.prescribedBy;

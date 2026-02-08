@@ -2,7 +2,7 @@
 const nextConfig = {
   transpilePackages: ["@workspace/ui"],
   // External packages for server-side (not bundled by webpack/turbopack)
-  serverExternalPackages: ["tesseract.js", "pdf-parse"],
+  serverExternalPackages: ["tesseract.js", "pdf-parse", "archiver"],
   images: {
     remotePatterns: [
       {

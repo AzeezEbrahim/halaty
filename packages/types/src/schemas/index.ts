@@ -125,6 +125,7 @@ export {
   caseStudyItemReorderSchema,
   caseStudyItemUpdateSchema,
   caseStudyWizardSchema,
+  profileVisibilitySchema,
   shareInsertSchema,
   shareUpdateSchema,
   shareVerifyPasswordSchema,
@@ -136,7 +137,14 @@ export {
   type CaseStudyItemReorderInput,
   type CaseStudyItemUpdateInput,
   type CaseStudyWizardInput,
+  type ProfileVisibility,
   type ShareInsertInput,
   type ShareUpdateInput,
   type ShareVerifyPasswordInput,
 } from './case-study.schema';
+
+// Voice note schemas
+export {
+  voiceNoteTitleSchema,
+  type VoiceNoteTitleInput,
+} from './voice-note.schema';

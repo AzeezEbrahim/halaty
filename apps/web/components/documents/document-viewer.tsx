@@ -9,6 +9,8 @@ import {
   IconZoomIn,
   IconZoomOut,
   IconZoomReset,
+  IconMaximize,
+  IconX,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
@@ -19,6 +21,8 @@ interface DocumentViewerProps {
   fileName: string;
   fileFormat: string;
   className?: string;
+  hideDownload?: boolean;
+  showFullscreen?: boolean;
 }
 
 function ZoomControls() {
@@ -62,10 +66,27 @@ export function DocumentViewer({
   fileName,
   fileFormat,
   className,
+  hideDownload,
+  showFullscreen = false,
 }: DocumentViewerProps) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [hasError, setHasError] = React.useState(false);
+  const [isFullscreen, setIsFullscreen] = React.useState(false);
   const imgRef = React.useRef<HTMLImageElement>(null);
+
+  // ESC key to exit fullscreen
+  React.useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    document.addEventListener("keydown", handleKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.body.style.overflow = "";
+    };
+  }, [isFullscreen]);
 
   const handleLoad = () => {
     setIsLoading(false);
@@ -139,7 +160,29 @@ export function DocumentViewer({
   }
 
   return (
-    <div className={cn("relative rounded-lg border overflow-hidden flex flex-col h-full", className)}>
+    <div
+      className={cn(
+        "relative overflow-hidden flex flex-col",
+        showFullscreen && isFullscreen
+          ? "fixed inset-0 z-50 bg-background rounded-none border-none"
+          : "rounded-lg border",
+        className
+      )}
+    >
+      {/* Fullscreen close button */}
+      {showFullscreen && isFullscreen && (
+        <div className="absolute top-3 end-3 z-30">
+          <Button
+            variant="secondary"
+            size="icon"
+            className="h-9 w-9 rounded-full shadow-lg"
+            onClick={() => setIsFullscreen(false)}
+          >
+            <IconX className="h-5 w-5" />
+          </Button>
+        </div>
+      )}
+
       {/* Loading overlay */}
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
@@ -151,35 +194,29 @@ export function DocumentViewer({
       )}
 
       {isPdf ? (
-        <>
-          {/* PDF Toolbar */}
-          <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2">
-            <p className="text-sm font-medium truncate">{fileName}</p>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" asChild>
-                <a href={signedUrl} download={fileName}>
-                  <IconDownload className="me-2 h-4 w-4" />
-                  Download
-                </a>
-              </Button>
-              <Button variant="outline" size="sm" asChild>
-                <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                  <IconExternalLink className="me-2 h-4 w-4" />
-                  Open
-                </a>
+        <div className="flex-1 relative min-h-0">
+          {/* Maximize button */}
+          {showFullscreen && !isFullscreen && (
+            <div className="absolute top-2 end-2 z-20">
+              <Button
+                variant="secondary"
+                size="icon"
+                className="h-8 w-8 rounded-full shadow-md opacity-70 hover:opacity-100 transition-opacity"
+                onClick={() => setIsFullscreen(true)}
+                title="Fullscreen"
+              >
+                <IconMaximize className="h-4 w-4" />
               </Button>
             </div>
-          </div>
-          <div className="flex-1 relative min-h-0 bg-neutral-900">
-            <iframe
-              src={`${signedUrl}#toolbar=0&navpanes=0`}
-              title={fileName}
-              className="absolute inset-0 h-full w-full"
-              onLoad={handleLoad}
-              onError={handleError}
-            />
-          </div>
-        </>
+          )}
+          <iframe
+            src={`${signedUrl}#view=FitH`}
+            title={fileName}
+            className="absolute inset-0 h-full w-full"
+            onLoad={handleLoad}
+            onError={handleError}
+          />
+        </div>
       ) : (
         <TransformWrapper
           initialScale={1}
@@ -194,12 +231,25 @@ export function DocumentViewer({
             <p className="text-sm font-medium truncate">{fileName}</p>
             <div className="flex items-center gap-2">
               <ZoomControls />
-              <Button variant="outline" size="sm" asChild>
-                <a href={signedUrl} download={fileName}>
-                  <IconDownload className="me-2 h-4 w-4" />
-                  Download
-                </a>
-              </Button>
+              {showFullscreen && !isFullscreen && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setIsFullscreen(true)}
+                  title="Fullscreen"
+                >
+                  <IconMaximize className="h-4 w-4" />
+                </Button>
+              )}
+              {!hideDownload && (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={signedUrl} download={fileName}>
+                    <IconDownload className="me-2 h-4 w-4" />
+                    Download
+                  </a>
+                </Button>
+              )}
               <Button variant="outline" size="sm" asChild>
                 <a href={signedUrl} target="_blank" rel="noopener noreferrer">
                   <IconExternalLink className="me-2 h-4 w-4" />

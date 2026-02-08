@@ -162,40 +162,37 @@ export type Database = {
       }
       case_studies: {
         Row: {
-          chief_complaint: string | null
           created_at: string
           created_by_user_id: string
           description: string
-          history_summary: string | null
           id: string
-          patient_display_name: string
           profile_id: string
+          profile_visibility: Json
           title: string
           updated_at: string
+          voice_note_id: string | null
         }
         Insert: {
-          chief_complaint?: string | null
           created_at?: string
           created_by_user_id: string
           description?: string
-          history_summary?: string | null
           id?: string
-          patient_display_name: string
           profile_id: string
+          profile_visibility?: Json
           title: string
           updated_at?: string
+          voice_note_id?: string | null
         }
         Update: {
-          chief_complaint?: string | null
           created_at?: string
           created_by_user_id?: string
           description?: string
-          history_summary?: string | null
           id?: string
-          patient_display_name?: string
           profile_id?: string
+          profile_visibility?: Json
           title?: string
           updated_at?: string
+          voice_note_id?: string | null
         }
         Relationships: [
           {
@@ -212,6 +209,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "case_studies_voice_note_id_fkey"
+            columns: ["voice_note_id"]
+            isOneToOne: false
+            referencedRelation: "voice_notes"
+            referencedColumns: ["id"]
+          },
         ]
       }
       case_study_items: {
@@ -225,6 +229,8 @@ export type Database = {
           imaging_study_id: string | null
           include_ai_summary: boolean
           include_extracted_data: boolean
+          linked_imaging_item_id: string | null
+          medication_id: string | null
         }
         Insert: {
           case_study_id: string
@@ -236,6 +242,8 @@ export type Database = {
           imaging_study_id?: string | null
           include_ai_summary?: boolean
           include_extracted_data?: boolean
+          linked_imaging_item_id?: string | null
+          medication_id?: string | null
         }
         Update: {
           case_study_id?: string
@@ -247,6 +255,8 @@ export type Database = {
           imaging_study_id?: string | null
           include_ai_summary?: boolean
           include_extracted_data?: boolean
+          linked_imaging_item_id?: string | null
+          medication_id?: string | null
         }
         Relationships: [
           {
@@ -268,6 +278,20 @@ export type Database = {
             columns: ["imaging_study_id"]
             isOneToOne: false
             referencedRelation: "imaging_studies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "case_study_items_linked_imaging_item_id_fkey"
+            columns: ["linked_imaging_item_id"]
+            isOneToOne: false
+            referencedRelation: "case_study_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "case_study_items_medication_id_fkey"
+            columns: ["medication_id"]
+            isOneToOne: false
+            referencedRelation: "medications"
             referencedColumns: ["id"]
           },
         ]
@@ -603,7 +627,8 @@ export type Database = {
       medications: {
         Row: {
           created_at: string
-          dosage: string | null
+          dosage_amount: number | null
+          dosage_unit: string | null
           end_date: string | null
           frequency: string | null
           id: string
@@ -621,7 +646,8 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          dosage?: string | null
+          dosage_amount?: number | null
+          dosage_unit?: string | null
           end_date?: string | null
           frequency?: string | null
           id?: string
@@ -639,7 +665,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          dosage?: string | null
+          dosage_amount?: number | null
+          dosage_unit?: string | null
           end_date?: string | null
           frequency?: string | null
           id?: string
@@ -1163,6 +1190,60 @@ export type Database = {
           },
           {
             foreignKeyName: "vital_signs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_notes: {
+        Row: {
+          created_at: string
+          created_by_user_id: string
+          duration_seconds: number | null
+          file_path: string
+          file_size_bytes: number | null
+          id: string
+          mime_type: string | null
+          profile_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_user_id: string
+          duration_seconds?: number | null
+          file_path: string
+          file_size_bytes?: number | null
+          id?: string
+          mime_type?: string | null
+          profile_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by_user_id?: string
+          duration_seconds?: number | null
+          file_path?: string
+          file_size_bytes?: number | null
+          id?: string
+          mime_type?: string | null
+          profile_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_notes_created_by_user_id_fkey"
+            columns: ["created_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_notes_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"

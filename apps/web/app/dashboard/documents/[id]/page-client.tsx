@@ -171,21 +171,20 @@ export function DocumentDetailClient({
 
   return (
     <div className="space-y-4">
-      {/* Edit Button */}
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full"
-        onClick={() => setIsEditDialogOpen(true)}
-      >
-        <IconPencil className="me-2 h-4 w-4" />
-        {t("common.edit")}
-      </Button>
-
       {/* Document Details Section - Asset Metadata Style */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">{t("documentDetail.details")}</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">{t("documentDetail.details")}</CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditDialogOpen(true)}
+            >
+              <IconPencil className="me-2 h-4 w-4" />
+              {t("common.edit")}
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           {/* Metadata List */}

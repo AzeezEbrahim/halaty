@@ -33,7 +33,8 @@ export interface MedicationWithStatus extends Medication {
 export interface MedicationSummary {
   id: string;
   name: string;
-  dosage: string | null;
+  dosageAmount: number | null;
+  dosageUnit: string | null;
   frequency: string | null;
   isActive: boolean;
   photoPath: string | null;
@@ -47,21 +48,25 @@ export interface MedicationsGrouped {
   inactive: Medication[];
 }
 
-/** Common medication frequencies */
+/** Valid dosage units matching DB constraint */
+export const DOSAGE_UNITS = [
+  'mg', 'g', 'mcg', 'ml', 'IU',
+  'tablet', 'capsule', 'drop', 'puff', 'patch', 'unit',
+] as const;
+export type DosageUnit = (typeof DOSAGE_UNITS)[number];
+
+/** Common medication frequencies matching DB constraint */
 export const MEDICATION_FREQUENCIES = [
-  'Once daily',
-  'Twice daily',
-  'Three times daily',
-  'Four times daily',
-  'Every 4 hours',
-  'Every 6 hours',
-  'Every 8 hours',
-  'Every 12 hours',
-  'Once weekly',
-  'As needed',
-  'Before meals',
-  'After meals',
-  'At bedtime',
+  'once_daily',
+  'twice_daily',
+  'three_times_daily',
+  'four_times_daily',
+  'every_4_hours',
+  'every_6_hours',
+  'every_8_hours',
+  'every_12_hours',
+  'once_weekly',
+  'as_needed',
 ] as const;
 export type MedicationFrequency = (typeof MEDICATION_FREQUENCIES)[number];
 
