@@ -154,6 +154,75 @@ input[type="password"]::-webkit-textfield-decoration-container {
   pointer-events: none;
 }
 
+/* Print styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 1.5cm;
+  }
+
+  /* Force light theme when printing — override dark mode */
+  :root,
+  :root.dark,
+  .dark {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --destructive-foreground: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    color-scheme: light;
+  }
+
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-page-break {
+    break-before: page;
+  }
+
+  .print-no-break {
+    break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  /* Fit tables horizontally — compact text, no overflow */
+  table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 11px;
+  }
+
+  table th,
+  table td {
+    padding: 4px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 /* Remove autofill background color */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

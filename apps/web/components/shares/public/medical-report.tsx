@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import {
-  IconDownload,
   IconFileText,
   IconMicrophone,
   IconPill,
@@ -25,7 +24,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogTrigger,
+  DialogTitle,
 } from "@workspace/ui/components/dialog";
 import {
   Tooltip,
@@ -33,11 +32,14 @@ import {
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
 import { FileTypeIcon } from "@/components/shared/file-type-icon";
+import { VoiceNoteCard } from "./voice-note-card";
 import { PatientInfoCard } from "./patient-info-card";
 import { MedicalImagingSection } from "./medical-imaging-section";
 import { DocumentsSection } from "./documents-section";
 import { AiExtractedDataSection } from "./ai-extracted-data-section";
 import { ReportFooter } from "./report-footer";
+import { ShareZipDownloadButton } from "./share-zip-download-button";
+import { PrintQRHeader } from "./print-qr-header";
 
 interface CaseStudy {
   id: string;
@@ -109,6 +111,7 @@ interface MedicalReportProps {
   caseStudy: CaseStudy;
   items: CaseStudyItem[];
   shortCode: string;
+  sharePassword?: string | null;
 }
 
 function formatDate(dateString: string | null): string {
@@ -160,7 +163,7 @@ function SectionHeader({
 /** Full-bleed dashed divider with centered icon + section title — spans edge to edge */
 function SectionDivider({ icon: Icon, title }: { icon: React.ElementType; title: string }) {
   return (
-    <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 py-4">
+    <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 py-4 print:hidden">
       {/* Left dashed line */}
       <div
         className="flex-1 h-px"
@@ -198,7 +201,12 @@ interface SectionEntry {
   tinted: boolean;
 }
 
-export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProps) {
+export function MedicalReport({
+  caseStudy,
+  items,
+  shortCode,
+  sharePassword,
+}: MedicalReportProps) {
   // Separate items by type
   const imagingItems = items.filter((item) => item.imagingStudy !== null);
   const imagingStudies = imagingItems.map((item) => ({
@@ -241,13 +249,12 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
   const medications = items
     .filter((item) => item.medication !== null)
     .map((item) => item.medication!);
+  const [selectedMedication, setSelectedMedication] = React.useState<
+    (typeof medications)[number] | null
+  >(null);
 
   function handlePrint() {
     window.print();
-  }
-
-  function handleDownloadZip() {
-    window.open(`/api/s/${shortCode}/download-zip`, "_blank");
   }
 
   // Track which sections exist so we can place dividers between them
@@ -287,28 +294,36 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
             count={1}
             countLabel="recording"
           />
-          <div className="rounded-lg border bg-card overflow-hidden">
-            <div className="bg-primary/5 border-b px-5 py-3">
-              <p className="text-sm text-muted-foreground">
-                The patient has recorded a voice note to explain their condition and symptoms in their own words. Please listen to this recording for additional context.
-              </p>
-            </div>
-            <div className="p-5 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                  <IconMicrophone className="h-5 w-5 text-primary" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-sm">
-                    {caseStudy.voiceNoteTitle || "Voice Note"}
-                  </p>
-                </div>
-              </div>
-              <audio
-                controls
-                src={caseStudy.voiceNoteUrl}
-                className="w-full"
-              />
+          {/* Interactive player — screen only */}
+          <div className="print:hidden">
+            <VoiceNoteCard
+              src={caseStudy.voiceNoteUrl!}
+              title={caseStudy.voiceNoteTitle || "Voice Note"}
+            />
+          </div>
+          {/* Print-only table */}
+          <div className="hidden print:block">
+            <div className="rounded-lg border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Recording</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Access</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell className="font-medium">
+                      {caseStudy.voiceNoteTitle || "Voice Note"}
+                    </TableCell>
+                    <TableCell>Patient Recording</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      Scan QR code on page 1 to listen online
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </section>
@@ -331,98 +346,173 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
             count={medications.length}
             countLabel={medications.length === 1 ? "medication" : "medications"}
           />
-          <div className="rounded-lg border bg-card">
-            <div className="rounded-md border-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Medication</TableHead>
-                    <TableHead>Dosage</TableHead>
-                    <TableHead>Frequency</TableHead>
-                    <TableHead>Start Date</TableHead>
-                    <TableHead>End Date</TableHead>
-                    <TableHead>Notes</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {medications.map((med) => (
-                    <TableRow key={med.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3 min-w-[180px]">
-                          {med.photoUrl ? (
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <button className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-muted cursor-pointer ring-offset-background transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-                                  <img
-                                    src={med.photoUrl}
-                                    alt={med.name}
-                                    className="h-full w-full object-cover"
-                                  />
-                                </button>
-                              </DialogTrigger>
-                              <DialogContent showCloseButton={false} className="max-w-lg p-0 overflow-hidden gap-0">
-                                <div className="flex items-center justify-between px-4 py-3 border-b">
-                                  <span className="text-sm font-medium truncate">{med.name}</span>
-                                  <DialogClose asChild>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 -me-1">
-                                      <IconX className="h-4 w-4" />
-                                      <span className="sr-only">Close</span>
-                                    </Button>
-                                  </DialogClose>
-                                </div>
-                                <img
-                                  src={med.photoUrl}
-                                  alt={med.name}
-                                  className="w-full h-auto"
-                                />
-                              </DialogContent>
-                            </Dialog>
-                          ) : (
-                            <FileTypeIcon type="medication" size="md" />
-                          )}
-                          <span className="font-medium truncate max-w-[200px]">
-                            {med.name}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {med.dosageAmount && med.dosageUnit
-                          ? `${med.dosageAmount} ${med.dosageUnit}`
-                          : "\u2014"}
-                      </TableCell>
-                      <TableCell>{med.frequency ? (FREQUENCY_LABELS[med.frequency] || med.frequency) : "\u2014"}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {formatDate(med.startDate)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {med.endDate ? formatDate(med.endDate) : (
-                          med.startDate ? (
-                            <span className="text-muted-foreground">Ongoing</span>
-                          ) : "\u2014"
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {med.instructions ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="truncate max-w-[200px] block text-sm text-muted-foreground cursor-default">
-                                {med.instructions}
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs whitespace-pre-wrap">
-                              {med.instructions}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <span className="text-muted-foreground">{"\u2014"}</span>
-                        )}
-                      </TableCell>
+          <Dialog
+            open={Boolean(selectedMedication)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setSelectedMedication(null);
+              }
+            }}
+          >
+            <div className="rounded-lg border bg-card">
+              <div className="rounded-md border-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Medication</TableHead>
+                      <TableHead>Dosage</TableHead>
+                      <TableHead>Frequency</TableHead>
+                      <TableHead>Start Date</TableHead>
+                      <TableHead>End Date</TableHead>
+                      <TableHead>Notes</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {medications.map((med) => {
+                      const canPreview = Boolean(med.photoUrl);
+
+                      return (
+                        <TableRow
+                          key={med.id}
+                          className={canPreview ? "group cursor-pointer" : undefined}
+                          onClick={
+                            canPreview
+                              ? () => {
+                                  setSelectedMedication(med);
+                                }
+                              : undefined
+                          }
+                          onKeyDown={
+                            canPreview
+                              ? (event) => {
+                                  if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    setSelectedMedication(med);
+                                  }
+                                }
+                              : undefined
+                          }
+                          role={canPreview ? "button" : undefined}
+                          tabIndex={canPreview ? 0 : -1}
+                          aria-label={canPreview ? `Preview ${med.name}` : undefined}
+                        >
+                          <TableCell>
+                            <div className="flex items-center gap-3 min-w-[180px] print:min-w-0">
+                              <div className="print:hidden shrink-0">
+                                {med.photoUrl ? (
+                                  <div className="relative h-10 w-10 overflow-hidden rounded-lg bg-muted ring-offset-background transition-opacity group-hover:opacity-90">
+                                    <img
+                                      src={med.photoUrl}
+                                      alt={med.name}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  </div>
+                                ) : (
+                                  <FileTypeIcon type="medication" size="md" />
+                                )}
+                              </div>
+                              <span className="font-medium truncate max-w-[200px] print:max-w-none">
+                                {med.name}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {med.dosageAmount && med.dosageUnit
+                              ? `${med.dosageAmount} ${med.dosageUnit}`
+                              : "\u2014"}
+                          </TableCell>
+                          <TableCell>
+                            {med.frequency
+                              ? (FREQUENCY_LABELS[med.frequency] || med.frequency)
+                              : "\u2014"}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {formatDate(med.startDate)}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {med.endDate ? formatDate(med.endDate) : (
+                              med.startDate ? (
+                                <span className="text-muted-foreground">Ongoing</span>
+                              ) : "\u2014"
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {med.instructions ? (
+                              <>
+                                <span className="print:hidden">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <span className="truncate max-w-[200px] block text-sm text-muted-foreground cursor-default">
+                                        {med.instructions}
+                                      </span>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top" className="max-w-xs whitespace-pre-wrap">
+                                      {med.instructions}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </span>
+                                <span className="hidden print:block text-muted-foreground">
+                                  {med.instructions}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-muted-foreground">{"\u2014"}</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
-          </div>
+
+            {selectedMedication?.photoUrl && (
+              <DialogContent showCloseButton={false} className="max-w-lg p-0 overflow-hidden gap-0">
+                <div className="flex items-center justify-between px-4 py-3 border-b">
+                  <DialogTitle className="text-sm font-medium truncate">
+                    {selectedMedication.name}
+                  </DialogTitle>
+                  <DialogClose asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 -me-1">
+                      <IconX className="h-4 w-4" />
+                      <span className="sr-only">Close</span>
+                    </Button>
+                  </DialogClose>
+                </div>
+                <img
+                  src={selectedMedication.photoUrl}
+                  alt={selectedMedication.name}
+                  className="w-full h-auto"
+                />
+              </DialogContent>
+            )}
+          </Dialog>
+
+          {/* Print: medication photos grid */}
+          {medications.some((m) => m.photoUrl) && (
+            <div className="hidden print:grid grid-cols-2 gap-4 mt-4">
+              {medications
+                .filter((m) => m.photoUrl)
+                .map((med) => (
+                  <div key={med.id} className="print-no-break border rounded-lg overflow-hidden">
+                    <img
+                      src={med.photoUrl!}
+                      alt={med.name}
+                      className="w-full h-auto max-h-[300px] object-contain bg-white"
+                    />
+                    <div className="px-3 py-2 border-t text-xs">
+                      <p className="font-medium">{med.name}</p>
+                      {med.dosageAmount && med.dosageUnit && (
+                        <p className="text-muted-foreground">
+                          {med.dosageAmount} {med.dosageUnit}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
         </section>
       ),
     });
@@ -436,13 +526,51 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
       title: "Medical Imaging",
       tinted: false,
       content: (
-        <section className="print:hidden space-y-3">
-          <MedicalImagingSection
-            studies={imagingStudies}
-            linkedDocsByImagingItemId={linkedDocsByImagingItemId}
-            allItems={items}
-            shareToken={shortCode}
-          />
+        <section className="space-y-3">
+          {/* Interactive viewer — screen only */}
+          <div className="print:hidden">
+            <MedicalImagingSection
+              studies={imagingStudies}
+              linkedDocsByImagingItemId={linkedDocsByImagingItemId}
+              allItems={items}
+              shareToken={shortCode}
+            />
+          </div>
+          {/* Print-only table */}
+          <div className="hidden print:block">
+            <SectionHeader
+              icon={IconRadioactive}
+              title="Medical Imaging"
+              count={imagingStudies.length}
+              countLabel={imagingStudies.length === 1 ? "study" : "studies"}
+            />
+            <div className="rounded-lg border bg-card mt-3">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Study</TableHead>
+                    <TableHead>Modality</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Body Part</TableHead>
+                    <TableHead>Access</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {imagingStudies.map((study) => (
+                    <TableRow key={study.id}>
+                      <TableCell className="font-medium">{study.title}</TableCell>
+                      <TableCell>{study.modality}</TableCell>
+                      <TableCell className="whitespace-nowrap">{formatDate(study.studyDate)}</TableCell>
+                      <TableCell>{study.bodyPart || "\u2014"}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        Scan QR code on page 1 to view
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
         </section>
       ),
     });
@@ -463,20 +591,78 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
             count={allDocuments.length}
             countLabel={allDocuments.length === 1 ? "document" : "documents"}
           />
-          <DocumentsSection documents={allDocuments} />
+          {/* Interactive viewer — screen only */}
+          <div className="print:hidden">
+            <DocumentsSection documents={allDocuments} />
+          </div>
+          {/* Print: render each document inline with its content */}
+          <div className="hidden print:block space-y-6">
+            {allDocuments.map((doc, docIdx) => {
+              const isImage = /^(jpe?g|png|gif|webp|bmp|tiff?)$/i.test(doc.fileFormat);
+              const isPdf = /^pdf$/i.test(doc.fileFormat);
+              const previewSrc = isImage
+                ? doc.filePath
+                : isPdf && doc.thumbnailPath
+                  ? doc.thumbnailPath
+                  : null;
+
+              return (
+                <div
+                  key={doc.id}
+                  className={`print-no-break${docIdx > 0 ? " print-page-break" : ""}`}
+                >
+                  {/* Document header */}
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-semibold">{doc.title}</h3>
+                    <span className="text-xs text-muted-foreground uppercase">{doc.fileFormat}</span>
+                  </div>
+
+                  {/* Metadata row */}
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground mb-3">
+                    {doc.documentDate && <span>Date: {formatDate(doc.documentDate)}</span>}
+                    {doc.hospitalName && <span>Hospital: {doc.hospitalName}</span>}
+                    {doc.doctorName && <span>Doctor: {doc.doctorName}</span>}
+                    {doc.linkedStudyTitle && <span>Linked to: {doc.linkedStudyTitle}</span>}
+                  </div>
+
+                  {/* Document content */}
+                  {previewSrc ? (
+                    <div className="border rounded-lg overflow-hidden">
+                      <img
+                        src={previewSrc}
+                        alt={doc.title}
+                        className="w-full h-auto max-h-[700px] object-contain bg-white"
+                      />
+                      {isPdf && (
+                        <p className="text-[10px] text-muted-foreground text-center py-1 border-t">
+                          PDF preview (first page) — scan QR code for full document
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="border rounded-lg p-4 text-center text-xs text-muted-foreground">
+                      {doc.fileFormat.toUpperCase()} file — scan QR code on page 1 to view online
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </section>
       ),
     });
   }
 
-  // 6. AI Extracted Data
+  // 6. AI Extracted Data (screen only — placeholder/coming soon)
   sections.push({
     key: "ai",
     icon: IconSparkles,
     title: "AI Analysis",
     tinted: false,
     content: (
-      <AiExtractedDataSection />
+      <div className="print:hidden">
+        <AiExtractedDataSection />
+      </div>
     ),
   });
 
@@ -499,30 +685,27 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
               <IconPrinter className="h-4 w-4 me-2" />
               Print
             </Button>
-            <Button size="sm" onClick={handleDownloadZip}>
-              <IconDownload className="h-4 w-4 me-2" />
-              Download ZIP
-            </Button>
+            <ShareZipDownloadButton
+              shareToken={shortCode}
+              filename={`${caseStudy.title || "medical-report"}.zip`}
+              password={sharePassword}
+              label="Download ZIP"
+              size="sm"
+            />
           </div>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="print:py-0 print:max-w-none">
-        {/* Report Title */}
-        <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4">
+        {/* Print-only QR header (hidden on screen) */}
+        <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <PrintQRHeader title={caseStudy.title} />
+        </div>
+
+        {/* Report Title — screen only (print shows it inside QR header) */}
+        <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4 print:hidden">
           <h1 className="text-2xl font-bold">{caseStudy.title}</h1>
-          {caseStudy.description && (
-            <div className="flex gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <IconFileText className="h-4 w-4 text-primary" />
-              </div>
-              <div className="space-y-1 min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground">Additional Notes</p>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap max-h-32 overflow-y-auto">{caseStudy.description}</p>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Sections with icon dividers and alternating backgrounds */}
@@ -533,8 +716,8 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
               <SectionDivider icon={section.icon} title={section.title} />
             )}
 
-            {/* Section content */}
-            <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            {/* Section content — page break before each section after patient info */}
+            <div className={`max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-8 py-6${idx > 0 ? " print-page-break" : ""}`}>
               {section.content}
             </div>
           </React.Fragment>
@@ -544,6 +727,23 @@ export function MedicalReport({ caseStudy, items, shortCode }: MedicalReportProp
         <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-8 pb-8">
           <ReportFooter shortCode={shortCode} />
         </div>
+
+        {/* Additional notes (always last section) */}
+        {caseStudy.description && (
+          <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+            <div className="flex gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                <IconFileText className="h-4 w-4 text-primary" />
+              </div>
+              <div className="space-y-1 min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">Additional Notes</p>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                  {caseStudy.description}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

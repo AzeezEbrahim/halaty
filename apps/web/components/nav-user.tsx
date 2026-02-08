@@ -35,6 +35,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@workspace/ui/components/sidebar';
+import posthog from 'posthog-js';
 import { signOut } from '@/lib/actions/auth';
 import { useLocale } from '@/components/providers/locale-provider';
 import { locales, localeNames } from '@/lib/i18n/config';
@@ -66,6 +67,7 @@ export function NavUser({
   };
 
   const handleSignOut = async () => {
+    posthog.reset();
     await signOut();
   };
 

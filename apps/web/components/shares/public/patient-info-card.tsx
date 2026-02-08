@@ -33,6 +33,11 @@ interface PatientInfoCardProps {
   profile: PatientProfile | null;
 }
 
+function toTelHref(phone: string): string {
+  const normalized = phone.replace(/[^\d+]/g, "");
+  return `tel:${normalized}`;
+}
+
 export function PatientInfoCard({ profile }: PatientInfoCardProps) {
   if (!profile) {
     return (
@@ -111,10 +116,13 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
                 </span>
               )}
               {profile.phone && (
-                <span className="flex items-center gap-1.5">
+                <a
+                  href={toTelHref(profile.phone)}
+                  className="flex items-center gap-1.5 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                >
                   <IconPhone className="w-3.5 h-3.5" />
                   {profile.phone}
-                </span>
+                </a>
               )}
             </div>
           </div>

@@ -233,59 +233,68 @@ export function CaseStudyWizard({
 
   return (
     <div className="space-y-6">
-      <WizardStepper currentStep={currentStep} steps={WIZARD_STEPS} />
+      <WizardStepper
+        currentStep={currentStep}
+        steps={WIZARD_STEPS}
+        onStepClick={setCurrentStep}
+      />
 
-      <div className="max-w-3xl mx-auto w-full">
-        {currentStep === 0 && (
-          <WizardStepImaging
-            imagingStudies={imagingStudies}
-            selectedIds={selectedImaging}
-            onToggle={toggleImaging}
-          />
-        )}
-        {currentStep === 1 && (
-          <WizardStepDocuments
-            documents={documents}
-            selectedIds={selectedDocuments}
-            onToggle={toggleDocuments}
-            selectedImagingStudies={selectedImagingStudyObjects}
-            documentImagingLinks={documentImagingLinks}
-            onLinkChange={handleDocImagingLinkChange}
-          />
-        )}
-        {currentStep === 2 && (
-          <WizardStepMedications
-            medications={medications}
-            selectedIds={selectedMedications}
-            onToggle={toggleMedications}
-          />
-        )}
-        {currentStep === 3 && (
-          <WizardStepVoiceNotes
-            voiceNotes={localVoiceNotes}
-            selectedId={selectedVoiceNoteId}
-            onSelect={setSelectedVoiceNoteId}
-            onVoiceNoteCreated={handleVoiceNoteCreated}
-            profileId={profileId}
-          />
-        )}
-        {currentStep === 4 && (
-          <WizardStepProfileVisibility
-            visibility={profileVisibility}
-            onVisibilityChange={setProfileVisibility}
-          />
-        )}
-        {currentStep === 5 && (
-          <WizardStepDetails
-            title={title}
-            onTitleChange={setTitle}
-            notes={notes}
-            onNotesChange={setNotes}
-            imagingCount={selectedImaging.size}
-            documentCount={selectedDocuments.size}
-            medicationCount={selectedMedications.size}
-            hasVoiceNote={!!selectedVoiceNoteId}
-          />
+      <div className="max-w-3xl mx-auto w-full flex flex-col">
+        {currentStep < LAST_STEP ? (
+          <div className="h-[540px] overflow-y-auto">
+            {currentStep === 0 && (
+              <WizardStepImaging
+                imagingStudies={imagingStudies}
+                selectedIds={selectedImaging}
+                onToggle={toggleImaging}
+              />
+            )}
+            {currentStep === 1 && (
+              <WizardStepDocuments
+                documents={documents}
+                selectedIds={selectedDocuments}
+                onToggle={toggleDocuments}
+                selectedImagingStudies={selectedImagingStudyObjects}
+                documentImagingLinks={documentImagingLinks}
+                onLinkChange={handleDocImagingLinkChange}
+              />
+            )}
+            {currentStep === 2 && (
+              <WizardStepMedications
+                medications={medications}
+                selectedIds={selectedMedications}
+                onToggle={toggleMedications}
+              />
+            )}
+            {currentStep === 3 && (
+              <WizardStepVoiceNotes
+                voiceNotes={localVoiceNotes}
+                selectedId={selectedVoiceNoteId}
+                onSelect={setSelectedVoiceNoteId}
+                onVoiceNoteCreated={handleVoiceNoteCreated}
+                profileId={profileId}
+              />
+            )}
+            {currentStep === 4 && (
+              <WizardStepProfileVisibility
+                visibility={profileVisibility}
+                onVisibilityChange={setProfileVisibility}
+              />
+            )}
+          </div>
+        ) : (
+          <div>
+            <WizardStepDetails
+              title={title}
+              onTitleChange={setTitle}
+              notes={notes}
+              onNotesChange={setNotes}
+              imagingCount={selectedImaging.size}
+              documentCount={selectedDocuments.size}
+              medicationCount={selectedMedications.size}
+              hasVoiceNote={!!selectedVoiceNoteId}
+            />
+          </div>
         )}
 
         {/* Navigation */}

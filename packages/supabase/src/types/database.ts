@@ -922,6 +922,59 @@ export type Database = {
           },
         ]
       }
+      share_export_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          error: string | null
+          expires_at: string
+          file_path: string | null
+          file_size_bytes: number | null
+          filename: string | null
+          id: string
+          progress_percent: number
+          share_id: string
+          started_at: string | null
+          status: Database["public"]["Enums"]["processing_status"]
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          expires_at?: string
+          file_path?: string | null
+          file_size_bytes?: number | null
+          filename?: string | null
+          id?: string
+          progress_percent?: number
+          share_id: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["processing_status"]
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          expires_at?: string
+          file_path?: string | null
+          file_size_bytes?: number | null
+          filename?: string | null
+          id?: string
+          progress_percent?: number
+          share_id?: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["processing_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_export_jobs_share_id_fkey"
+            columns: ["share_id"]
+            isOneToOne: false
+            referencedRelation: "shares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shares: {
         Row: {
           case_study_id: string

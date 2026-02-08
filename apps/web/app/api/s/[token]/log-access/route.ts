@@ -26,7 +26,7 @@ export async function POST(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any, prefer-const
     let { data: share, error: shareError } = await (supabase as any)
       .from("shares")
-      .select("id, view_count")
+      .select("id")
       .eq("share_token", token)
       .single();
 
@@ -35,7 +35,7 @@ export async function POST(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: shareByCode, error: codeError } = await (supabase as any)
         .from("shares")
-        .select("id, view_count")
+        .select("id")
         .ilike("short_code", token)
         .single();
 
@@ -45,20 +45,13 @@ export async function POST(
       share = shareByCode;
     }
 
-    // Log access
+    // Log access (security audit trail)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any).from("share_access_logs").insert({
       share_id: share.id,
       ip_address: ipAddress,
       user_agent: userAgent,
     });
-
-    // Increment view count
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any)
-      .from("shares")
-      .update({ view_count: (share.view_count || 0) + 1 })
-      .eq("id", share.id);
 
     return NextResponse.json({ success: true });
   } catch (error) {

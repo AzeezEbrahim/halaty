@@ -1,6 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
-import { getShareWithAnalytics, getShareAccessLogs } from "@/lib/queries/shares";
+import { getShare, getShareAccessLogs } from "@/lib/queries/shares";
 import { ShareDetailPageClient } from "./page-client";
 
 interface ShareDetailPageProps {
@@ -18,7 +18,7 @@ export default async function ShareDetailPage({ params, searchParams }: ShareDet
   const { id } = await params;
   const { page } = await searchParams;
 
-  const share = await getShareWithAnalytics(id);
+  const share = await getShare(id);
 
   if (!share) {
     notFound();

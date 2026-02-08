@@ -61,21 +61,21 @@ export function WizardStepMedications({ medications, selectedIds, onToggle }: Wi
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Alert>
-          <AlertDescription>{t("caseStudies.wizard.allActivePreselected")}</AlertDescription>
-        </Alert>
         <div className="relative">
           <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder={t("caseStudies.wizard.searchPlaceholder")} value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9" />
         </div>
-        <ScrollArea className="h-[350px] -me-3">
-          {filtered.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground pe-3">
-              <p>{t("caseStudies.wizard.noMedications")}</p>
-            </div>
-          ) : (
-            <div className="space-y-2 pe-3">
-              {filtered.map(med => (
+        <ScrollArea type="always" className="h-[350px] -me-3">
+          <div className="space-y-2 pe-3">
+            <Alert>
+              <AlertDescription>{t("caseStudies.wizard.allActivePreselected")}</AlertDescription>
+            </Alert>
+            {filtered.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <p>{t("caseStudies.wizard.noMedications")}</p>
+              </div>
+            ) : (
+              filtered.map(med => (
                 <SelectableRecordCard
                   key={med.id}
                   isSelected={selectedIds.has(med.id)}
@@ -86,9 +86,9 @@ export function WizardStepMedications({ medications, selectedIds, onToggle }: Wi
                   badge={med.is_active ? "Active" : "Inactive"}
                   badgeVariant={med.is_active ? "default" : "secondary"}
                 />
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </ScrollArea>
       </CardContent>
     </Card>

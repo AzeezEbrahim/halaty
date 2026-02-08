@@ -7,7 +7,6 @@ import {
   IconPlus,
   IconShare,
   IconLink,
-  IconEye,
   IconClock,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -31,6 +30,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ListToolbar } from "@/components/list-toolbar";
 import { SharesList } from "@/components/shares/shares-list";
 import { revokeShare, deleteShare } from "@/lib/actions/shares";
+import { trackEvent } from "@/lib/analytics";
 import type { ShareWithCaseStudy, ShareStats } from "@/lib/queries/shares";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
 import { SHARE_STATUS_TABS } from "@/lib/constants/shares";
@@ -45,7 +45,6 @@ export interface ShareGridViewSettings {
   showCaseStudy: boolean;
   showStatus: boolean;
   showExpiration: boolean;
-  showViews: boolean;
   showCreatedDate: boolean;
 }
 
@@ -53,7 +52,6 @@ export const defaultGridViewSettings: ShareGridViewSettings = {
   showCaseStudy: true,
   showStatus: true,
   showExpiration: true,
-  showViews: true,
   showCreatedDate: true,
 };
 
@@ -254,6 +252,7 @@ export function SharesPageClient({
       const result = await revokeShare(revokeConfirmId);
       if (result.success) {
         toast.success(t("shares.revokeSuccess"));
+        trackEvent("share_revoked", { share_id: revokeConfirmId });
         router.refresh();
       } else {
         toast.error(result.error?._form?.[0] ?? t("shares.revokeFailed"));
@@ -277,6 +276,7 @@ export function SharesPageClient({
       const result = await deleteShare(deleteConfirmId);
       if (result.success) {
         toast.success(t("shares.deleteSuccess"));
+        trackEvent("share_deleted", { share_id: deleteConfirmId });
         router.refresh();
       } else {
         toast.error(result.error?._form?.[0] ?? t("shares.deleteFailed"));
@@ -292,6 +292,7 @@ export function SharesPageClient({
     const link = `${window.location.origin}/s/${shortCode}`;
     navigator.clipboard.writeText(link);
     toast.success(t("shares.linkCopied"));
+    trackEvent("share_link_copied");
   };
 
   // Suppress unused variable warning - authUserId may be used in future
@@ -316,7 +317,7 @@ export function SharesPageClient({
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -348,17 +349,6 @@ export function SharesPageClient({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.expired}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("shares.stats.totalViews")}
-            </CardTitle>
-            <IconEye className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalViews}</div>
           </CardContent>
         </Card>
       </div>

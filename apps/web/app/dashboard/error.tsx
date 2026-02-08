@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import posthog from 'posthog-js';
 import { IconAlertTriangle, IconRefresh, IconHome } from '@tabler/icons-react';
 import { Button } from '@workspace/ui/components/button';
 
@@ -13,8 +14,8 @@ export default function DashboardError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log the error to an error reporting service
     console.error('Dashboard error:', error);
+    posthog.captureException(error);
   }, [error]);
 
   return (

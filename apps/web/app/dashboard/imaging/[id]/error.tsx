@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import posthog from 'posthog-js';
 import { IconAlertTriangle, IconRefresh, IconArrowLeft } from '@tabler/icons-react';
 import { Button } from '@workspace/ui/components/button';
 
@@ -14,6 +15,7 @@ export default function ImagingError({
 }) {
   useEffect(() => {
     console.error('Imaging study error:', error);
+    posthog.captureException(error);
   }, [error]);
 
   return (

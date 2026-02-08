@@ -13,6 +13,7 @@ import {
 import enMessages from "@/messages/en.json";
 import arMessages from "@/messages/ar.json";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
+import { trackEvent } from "@/lib/analytics";
 
 type Messages = typeof enMessages;
 
@@ -70,11 +71,12 @@ export function LocaleProvider({
   }, [initialLocale]);
 
   // Update document attributes when locale changes
+  // Skip if data-force-ltr is set (shared/public pages are always English LTR)
   React.useEffect(() => {
+    if (document.documentElement.hasAttribute("data-force-ltr")) return;
     const dir = getLocaleDirection(locale);
     document.documentElement.lang = locale;
     document.documentElement.dir = dir;
-    // Note: Tailwind's rtl: variants use [dir="rtl"] selector, no class needed
   }, [locale]);
 
   const setLocale = React.useCallback((newLocale: Locale) => {
@@ -83,6 +85,7 @@ export function LocaleProvider({
       localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
       // Also set cookie for server-side access (expires in 1 year)
       document.cookie = `${LOCALE_STORAGE_KEY}=${newLocale};path=/;max-age=31536000;SameSite=Lax`;
+      trackEvent("language_changed", { locale: newLocale, direction: getLocaleDirection(newLocale) });
     }
   }, []);
 

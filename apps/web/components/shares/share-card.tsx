@@ -198,13 +198,6 @@ export function ShareCard({
 
       {/* Metadata */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        {settings.showViews && (
-          <span className="flex items-center gap-1">
-            <IconEye className="h-3 w-3" />
-            {share.view_count} views
-          </span>
-        )}
-
         {settings.showExpiration && (
           <span className="flex items-center gap-1">
             <IconClock className="h-3 w-3" />

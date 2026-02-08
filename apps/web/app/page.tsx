@@ -33,189 +33,118 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconFlask,
+  IconMicrophone,
+  IconPlayerPlayFilled,
+  IconPlayerPauseFilled,
 } from "@tabler/icons-react"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLocale } from "@/components/providers/locale-provider"
+import { AudioScrubber } from "@/components/shared/waveform"
 
 // ============================================================================
-// ZERO GRAVITY EFFECT - Floating elements with barriers and collision
+// CARD STARS - Floating medical card elements as ambient background
 // ============================================================================
 
+const CARD_STARS = [
+  // Top-left zone
+  { icon: IconFileTypePdf, label: "PDF", x: 5, y: 8, size: "md" as const, opacity: 0.5, duration: 22, delay: 0 },
+  { icon: IconHeartbeat, label: "ECG", x: 12, y: 28, size: "sm" as const, opacity: 0.35, duration: 26, delay: 2 },
+  { icon: IconFlask, label: "Lab", x: 3, y: 55, size: "lg" as const, opacity: 0.45, duration: 19, delay: 4 },
+  { icon: IconMicrophone, label: "Voice", x: 18, y: 72, size: "sm" as const, opacity: 0.3, duration: 24, delay: 1 },
+  { icon: IconReportMedical, label: "Report", x: 8, y: 85, size: "md" as const, opacity: 0.4, duration: 21, delay: 3 },
+  // Top-right zone
+  { icon: IconRadioactive, label: "X-Ray", x: 85, y: 6, size: "lg" as const, opacity: 0.5, duration: 20, delay: 1 },
+  { icon: IconPhoto, label: "Scan", x: 92, y: 30, size: "sm" as const, opacity: 0.35, duration: 27, delay: 3 },
+  { icon: IconHeart, label: "Heart", x: 78, y: 18, size: "md" as const, opacity: 0.4, duration: 23, delay: 5 },
+  { icon: IconFileText, label: "Doc", x: 95, y: 55, size: "sm" as const, opacity: 0.3, duration: 25, delay: 2 },
+  { icon: IconHeartbeat, label: "Pulse", x: 88, y: 75, size: "md" as const, opacity: 0.45, duration: 18, delay: 0 },
+  // Far left edge
+  { icon: IconPhoto, label: "CT", x: 1, y: 38, size: "sm" as const, opacity: 0.3, duration: 28, delay: 6 },
+  { icon: IconReportMedical, label: "MRI", x: 15, y: 48, size: "lg" as const, opacity: 0.5, duration: 17, delay: 2 },
+  // Far right edge
+  { icon: IconFlask, label: "Test", x: 97, y: 42, size: "md" as const, opacity: 0.4, duration: 22, delay: 4 },
+  { icon: IconMicrophone, label: "Memo", x: 82, y: 88, size: "sm" as const, opacity: 0.35, duration: 26, delay: 1 },
+  // Bottom-left zone
+  { icon: IconRadioactive, label: "DICOM", x: 10, y: 92, size: "sm" as const, opacity: 0.3, duration: 24, delay: 5 },
+  { icon: IconHeart, label: "Vitals", x: 22, y: 6, size: "sm" as const, opacity: 0.35, duration: 29, delay: 3 },
+  // Bottom-right zone
+  { icon: IconFileTypePdf, label: "Rx", x: 90, y: 90, size: "lg" as const, opacity: 0.45, duration: 20, delay: 2 },
+  { icon: IconFlask, label: "Blood", x: 75, y: 5, size: "sm" as const, opacity: 0.3, duration: 25, delay: 4 },
+  // Extra scatter
+  { icon: IconReportMedical, label: "Note", x: 25, y: 90, size: "md" as const, opacity: 0.4, duration: 21, delay: 0 },
+  { icon: IconPhoto, label: "Ultra", x: 72, y: 92, size: "sm" as const, opacity: 0.35, duration: 23, delay: 6 },
+  { icon: IconHeartbeat, label: "EKG", x: 2, y: 15, size: "md" as const, opacity: 0.45, duration: 19, delay: 1 },
+  { icon: IconRadioactive, label: "PET", x: 96, y: 15, size: "sm" as const, opacity: 0.3, duration: 27, delay: 3 },
+  { icon: IconFileText, label: "Lab", x: 20, y: 58, size: "sm" as const, opacity: 0.3, duration: 24, delay: 5 },
+  { icon: IconMicrophone, label: "Audio", x: 80, y: 55, size: "md" as const, opacity: 0.4, duration: 22, delay: 2 },
+] as const
 
-function FloatingIcon({
-  icon: Icon,
-  label,
-  anchorX,
-  anchorY,
-  size,
-  delay,
-  index,
-  mousePos,
-  allPositions,
-}: {
-  icon: React.ElementType
-  label: string
-  anchorX: number
-  anchorY: number
-  size: number
-  delay: number
-  index: number
-  mousePos: { x: number; y: number }
-  allPositions: React.MutableRefObject<{ x: number; y: number }[]>
-}) {
-  const [pos, setPos] = useState({ x: anchorX, y: anchorY })
-  const velRef = useRef({ vx: 0, vy: 0 })
+const CARD_SIZES = {
+  sm: { width: 48, iconSize: 16, textSize: "text-[8px]", padding: "p-2", gap: "gap-0.5" },
+  md: { width: 60, iconSize: 20, textSize: "text-[9px]", padding: "p-2.5", gap: "gap-1" },
+  lg: { width: 72, iconSize: 24, textSize: "text-[10px]", padding: "p-3", gap: "gap-1" },
+} as const
 
-  useEffect(() => {
-    let animationFrame: number
-
-    const animate = () => {
-      let { vx, vy } = velRef.current
-      let { x, y } = pos
-
-      // Spring force back to anchor
-      const anchorDx = anchorX - x
-      const anchorDy = anchorY - y
-      vx += anchorDx * 0.015
-      vy += anchorDy * 0.015
-
-      // Mouse repulsion
-      const mouseDx = mousePos.x - x
-      const mouseDy = mousePos.y - y
-      const mouseDist = Math.sqrt(mouseDx * mouseDx + mouseDy * mouseDy)
-
-      if (mouseDist < 180 && mouseDist > 0) {
-        const force = (180 - mouseDist) / 180 * 2.5
-        vx -= (mouseDx / mouseDist) * force
-        vy -= (mouseDy / mouseDist) * force
-      }
-
-      // Collision with other elements
-      allPositions.current.forEach((other, j) => {
-        if (index === j) return
-        const dx = other.x - x
-        const dy = other.y - y
-        const dist = Math.sqrt(dx * dx + dy * dy)
-
-        if (dist < 110 && dist > 0) {
-          const pushForce = (110 - dist) * 0.08
-          vx -= (dx / dist) * pushForce
-          vy -= (dy / dist) * pushForce
-        }
-      })
-
-      // Subtle drift
-      vx += (Math.random() - 0.5) * 0.015
-      vy += (Math.random() - 0.5) * 0.015
-
-      // Damping
-      vx *= 0.94
-      vy *= 0.94
-
-      // Update
-      x += vx
-      y += vy
-
-      velRef.current = { vx, vy }
-      setPos({ x, y })
-      allPositions.current[index] = { x, y }
-
-      animationFrame = requestAnimationFrame(animate)
-    }
-
-    animationFrame = requestAnimationFrame(animate)
-    return () => cancelAnimationFrame(animationFrame)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Animation loop reads pos through ref, not state
-  }, [mousePos.x, mousePos.y, anchorX, anchorY, index, allPositions])
-
+function CardStars() {
   return (
-    <motion.div
-      className="absolute start-1/2 top-1/2"
-      initial={{ opacity: 0, scale: 0 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{
-        opacity: { delay: 0.5 + delay, duration: 0.5 },
-        scale: { delay: 0.5 + delay, duration: 0.5 },
-      }}
-      style={{
-        x: pos.x,
-        y: pos.y,
-        translateX: "-50%",
-        translateY: "-50%",
-      }}
-    >
-      <motion.div
-        animate={{ rotate: [0, 3, -3, 0] }}
-        transition={{ duration: 6 + index, repeat: Infinity, ease: "easeInOut" }}
-        className="flex flex-col items-center gap-1.5 p-4 rounded-2xl bg-card/80 backdrop-blur-sm border border-border shadow-xl"
-      >
-        <Icon className="text-foreground/50" style={{ width: size * 0.55, height: size * 0.55 }} strokeWidth={1.5} />
-        <span className="text-[10px] text-muted-foreground font-medium">{label}</span>
-      </motion.div>
-    </motion.div>
-  )
-}
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {CARD_STARS.map((card, i) => {
+        const sizeConfig = CARD_SIZES[card.size]
+        const Icon = card.icon
+        const floatY = 10 + (i % 3) * 5 // 10-20px drift
 
-function GravityEffect() {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
-  const allPositionsRef = useRef<{ x: number; y: number }[]>([])
-
-  // Fixed anchor positions in a ring around center
-  const anchors = [
-    { x: -450, y: -160 },  // top-left
-    { x: 450, y: -160 },   // top-right
-    { x: -470, y: 160 },   // bottom-left
-    { x: 470, y: 160 },    // bottom-right
-    { x: -490, y: 0 },     // left
-    { x: 490, y: 0 },      // right
-  ]
-
-  const elementsConfig = [
-    { icon: IconFileTypePdf, label: "PDF", size: 52, delay: 0 },
-    { icon: IconRadioactive, label: "X-Ray", size: 56, delay: 0.1 },
-    { icon: IconHeartbeat, label: "ECG", size: 48, delay: 0.2 },
-    { icon: IconReportMedical, label: "MRI", size: 50, delay: 0.3 },
-    { icon: IconPhoto, label: "Scan", size: 44, delay: 0.4 },
-    { icon: IconFlask, label: "Lab", size: 46, delay: 0.5 },
-  ]
-
-  // Initialize positions ref
-  if (allPositionsRef.current.length === 0) {
-    allPositionsRef.current = anchors.map(a => ({ x: a.x, y: a.y }))
-  }
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!containerRef.current) return
-      const rect = containerRef.current.getBoundingClientRect()
-      setMousePos({
-        x: e.clientX - rect.left - rect.width / 2,
-        y: e.clientY - rect.top - rect.height / 2,
-      })
-    }
-
-    window.addEventListener("mousemove", handleMouseMove)
-    return () => window.removeEventListener("mousemove", handleMouseMove)
-  }, [])
-
-  return (
-    <div ref={containerRef} className="absolute inset-0 overflow-hidden pointer-events-none">
-      {elementsConfig.map((el, i) => (
-        <FloatingIcon
-          key={el.label}
-          icon={el.icon}
-          label={el.label}
-          anchorX={anchors[i]?.x ?? 0}
-          anchorY={anchors[i]?.y ?? 0}
-          size={el.size}
-          delay={el.delay}
-          index={i}
-          mousePos={mousePos}
-          allPositions={allPositionsRef}
-        />
-      ))}
+        return (
+          <motion.div
+            key={`${card.label}-${i}`}
+            className="absolute hidden sm:block"
+            style={{
+              left: `${card.x}%`,
+              top: `${card.y}%`,
+              willChange: "transform",
+            }}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{
+              opacity: card.opacity,
+              scale: 1,
+              y: [0, -floatY, 0, floatY * 0.6, 0],
+              rotate: [0, 3, 0, -3, 0],
+            }}
+            transition={{
+              opacity: { delay: 0.3 + card.delay * 0.15, duration: 0.8 },
+              scale: { delay: 0.3 + card.delay * 0.15, duration: 0.8 },
+              y: {
+                delay: card.delay,
+                duration: card.duration,
+                repeat: Infinity,
+                repeatType: "mirror",
+                ease: "easeInOut",
+              },
+              rotate: {
+                delay: card.delay + 1,
+                duration: card.duration * 1.2,
+                repeat: Infinity,
+                repeatType: "mirror",
+                ease: "easeInOut",
+              },
+            }}
+          >
+            <div
+              className={`flex flex-col items-center ${sizeConfig.gap} ${sizeConfig.padding} rounded-2xl bg-card/80 backdrop-blur-sm border border-border shadow-xl`}
+              style={{ width: sizeConfig.width }}
+            >
+              <Icon
+                className="text-foreground/50"
+                style={{ width: sizeConfig.iconSize, height: sizeConfig.iconSize }}
+                strokeWidth={1.5}
+              />
+              <span className={`${sizeConfig.textSize} text-muted-foreground font-medium leading-none`}>
+                {card.label}
+              </span>
+            </div>
+          </motion.div>
+        )
+      })}
     </div>
   )
 }
@@ -443,6 +372,174 @@ function DocumentViewer({ isInView, t }: { isInView: boolean; t: (key: string) =
 }
 
 // ============================================================================
+// VOICE NOTE PLAYER - Audio recording from patient
+// ============================================================================
+
+const SPEED_OPTIONS = [0.5, 1, 1.5, 2] as const
+
+// Fake waveform shaped like real speech: silence → talking → pause → talking → fade
+// prettier-ignore
+const VOICE_WAVEFORM = [
+  // ~silence, mic picks up (0-7)
+  0.03, 0.04, 0.05, 0.04, 0.06, 0.05, 0.07, 0.06,
+  // clears throat / starts speaking (8-15)
+  0.12, 0.18, 0.30, 0.45, 0.52, 0.48, 0.55, 0.60,
+  // first sentence, animated (16-31)
+  0.65, 0.72, 0.58, 0.70, 0.80, 0.75, 0.68, 0.82,
+  0.78, 0.65, 0.72, 0.85, 0.90, 0.78, 0.70, 0.62,
+  // brief breath pause (32-35)
+  0.20, 0.12, 0.10, 0.15,
+  // second sentence, louder/emotional (36-51)
+  0.40, 0.55, 0.70, 0.82, 0.88, 0.92, 0.85, 0.95,
+  0.90, 0.88, 0.78, 0.85, 0.80, 0.72, 0.68, 0.60,
+  // thinking pause (52-55)
+  0.15, 0.08, 0.10, 0.12,
+  // third sentence, calmer (56-71)
+  0.35, 0.48, 0.55, 0.62, 0.58, 0.65, 0.60, 0.55,
+  0.52, 0.58, 0.62, 0.55, 0.50, 0.48, 0.42, 0.38,
+  // short pause (72-74)
+  0.10, 0.08, 0.12,
+  // wrapping up (75-87)
+  0.30, 0.42, 0.50, 0.55, 0.60, 0.52, 0.48, 0.55,
+  0.50, 0.45, 0.40, 0.35, 0.30,
+  // trailing off / goodbye (88-99)
+  0.22, 0.18, 0.15, 0.12, 0.10, 0.08,
+  0.06, 0.05, 0.04, 0.03, 0.03, 0.02,
+]
+
+function VoiceNotePlayer({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
+  const [isPlaying, setIsPlaying] = useState(true)
+  const [progress, setProgress] = useState(0)
+  const [speed, setSpeed] = useState(1)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const speedRef = useRef(speed)
+  const totalDuration = 47
+
+  speedRef.current = speed
+
+  const startPlayback = () => {
+    if (intervalRef.current) clearInterval(intervalRef.current)
+    intervalRef.current = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= totalDuration) {
+          if (intervalRef.current) clearInterval(intervalRef.current)
+          setIsPlaying(false)
+          return 0
+        }
+        return prev + 0.015 * speedRef.current
+      })
+    }, 50)
+  }
+
+  const togglePlay = () => {
+    if (isPlaying) {
+      if (intervalRef.current) clearInterval(intervalRef.current)
+      setIsPlaying(false)
+    } else {
+      setIsPlaying(true)
+      startPlayback()
+    }
+  }
+
+  const [showSpeedPicker, setShowSpeedPicker] = useState(false)
+
+  const pickSpeed = (s: number) => {
+    setSpeed(s)
+    setShowSpeedPicker(false)
+    if (isPlaying) startPlayback()
+  }
+
+  // Auto-play when visible
+  useEffect(() => {
+    if (isInView && isPlaying) {
+      startPlayback()
+    }
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInView])
+
+  const formatTime = (s: number) => `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`
+
+  return (
+    <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={isInView ? { opacity: 1, y: 0 } : {}}
+        transition={{ delay: 0.35 }}
+        className="p-4 space-y-3"
+      >
+        <div className="flex items-center gap-3">
+          <button
+            onClick={togglePlay}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:scale-105 active:scale-95"
+          >
+            {isPlaying ? (
+              <IconPlayerPauseFilled className="size-4" />
+            ) : (
+              <IconPlayerPlayFilled className="size-4" />
+            )}
+          </button>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">{t("landing.sharedProfile.voiceNoteTitle")}</p>
+            <p className="text-xs text-muted-foreground">Jan 20, 2026 &bull; 0:47</p>
+          </div>
+          <div className="shrink-0">
+            {showSpeedPicker ? (
+              <div className="flex items-center gap-0.5 rounded-full border border-border bg-muted/50 p-0.5">
+                {SPEED_OPTIONS.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => pickSpeed(s)}
+                    className={`rounded-full px-2 py-0.5 text-xs tabular-nums font-medium transition-all ${
+                      s === speed
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {s}x
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowSpeedPicker(true)}
+                className="rounded-md border border-border px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {speed}x
+              </button>
+            )}
+          </div>
+          <div className="text-xs tabular-nums text-muted-foreground shrink-0">
+            {formatTime(progress)} / 0:47
+          </div>
+        </div>
+
+        <AudioScrubber
+          data={VOICE_WAVEFORM}
+          currentTime={progress}
+          duration={totalDuration}
+          onSeek={(time) => {
+            setProgress(time)
+            if (!isPlaying) {
+              setIsPlaying(true)
+              startPlayback()
+            }
+          }}
+          height={40}
+          barWidth={3}
+          barGap={2}
+          barRadius={2}
+          barColor="hsl(var(--muted-foreground))"
+          showHandle={isPlaying || progress > 0}
+        />
+      </motion.div>
+    </div>
+  )
+}
+
+// ============================================================================
 // LAB RESULTS - Latest lab results display
 // ============================================================================
 
@@ -581,11 +678,26 @@ function SharedProfilePreview({ t }: { t: (key: string) => string }) {
                 </div>
               </motion.div>
 
-              {/* === SECTION 2: Medical Imaging Viewer === */}
+              {/* === SECTION 2: Voice Notes === */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={isInView ? { opacity: 1, y: 0 } : {}}
                 transition={{ delay: 0.3 }}
+                className="space-y-3"
+              >
+                <div className="flex items-center gap-2">
+                  <IconMicrophone className="size-4 text-muted-foreground" />
+                  <h4 className="text-sm font-semibold">{t("landing.sharedProfile.voiceNotes")}</h4>
+                  <span className="text-xs text-muted-foreground ms-auto">1 {t("landing.sharedProfile.recording")}</span>
+                </div>
+                <VoiceNotePlayer isInView={isInView} t={t} />
+              </motion.div>
+
+              {/* === SECTION 3: Medical Imaging Viewer === */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={isInView ? { opacity: 1, y: 0 } : {}}
+                transition={{ delay: 0.4 }}
                 className="space-y-3"
               >
                 <div className="flex items-center gap-2">
@@ -596,11 +708,11 @@ function SharedProfilePreview({ t }: { t: (key: string) => string }) {
                 <DicomViewer isInView={isInView} t={t} />
               </motion.div>
 
-              {/* === SECTION 3: Documents & Reports === */}
+              {/* === SECTION 4: Documents & Reports === */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.4 }}
+                transition={{ delay: 0.5 }}
                 className="space-y-3"
               >
                 <div className="flex items-center gap-2">
@@ -611,11 +723,11 @@ function SharedProfilePreview({ t }: { t: (key: string) => string }) {
                 <DocumentViewer isInView={isInView} t={t} />
               </motion.div>
 
-              {/* === SECTION 4: Lab Results === */}
+              {/* === SECTION 5: Lab Results === */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.5 }}
+                transition={{ delay: 0.6 }}
               >
                 <LabResults isInView={isInView} t={t} />
               </motion.div>
@@ -966,8 +1078,8 @@ export default function LandingPage() {
 
       {/* Hero Section with Gravity Effect */}
       <section className="relative min-h-[80vh] flex flex-col items-center justify-center px-6 pt-24 pb-16 overflow-hidden">
-        {/* Gravity floating elements */}
-        <GravityEffect />
+        {/* Floating card stars background */}
+        <CardStars />
 
         {/* Hero content */}
         <div className="relative z-10 max-w-4xl mx-auto text-center">
@@ -1013,15 +1125,6 @@ export default function LandingPage() {
               </Link>
             </Button>
           </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
-            className="mt-6 text-sm text-muted-foreground"
-          >
-            {t("landing.hero.freeForever")}
-          </motion.p>
         </div>
       </section>
 

@@ -62,11 +62,11 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { revokeShare, deleteShare, regenerateShareLink } from "@/lib/actions/shares";
 import { useLocale } from "@/components/providers/locale-provider";
-import type { ShareWithAnalytics, AccessLogEntry } from "@/lib/queries/shares";
+import type { ShareWithCaseStudy, AccessLogEntry } from "@/lib/queries/shares";
 import { getExpirationLabel, getShareStatusVariant } from "@/lib/constants/shares";
 
 interface ShareDetailPageClientProps {
-  share: ShareWithAnalytics;
+  share: ShareWithCaseStudy;
   accessLogs: { logs: AccessLogEntry[]; total: number };
   currentPage: number;
 }
@@ -91,7 +91,7 @@ function formatDateTime(dateString: string | null, locale: string = "en"): strin
   });
 }
 
-function getShareStatus(share: ShareWithAnalytics): "active" | "expired" | "revoked" {
+function getShareStatus(share: ShareWithCaseStudy): "active" | "expired" | "revoked" {
   if (share.status === "revoked") return "revoked";
   if (share.expires_at && new Date(share.expires_at) < new Date()) return "expired";
   return "active";
@@ -408,33 +408,6 @@ export function ShareDetailPageClient({
                   )}
                   {t("shareDetail.regenerate")}
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>{t("shareDetail.analytics")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div className="p-4 rounded-lg border">
-                  <p className="text-sm text-muted-foreground">{t("shareDetail.totalViews")}</p>
-                  <p className="text-2xl font-bold">{share.view_count}</p>
-                </div>
-                <div className="p-4 rounded-lg border">
-                  <p className="text-sm text-muted-foreground">{t("shareDetail.uniqueVisitors")}</p>
-                  <p className="text-2xl font-bold">{share.unique_visitors}</p>
-                </div>
-                <div className="p-4 rounded-lg border">
-                  <p className="text-sm text-muted-foreground">{t("shareDetail.last7Days")}</p>
-                  <p className="text-2xl font-bold">{share.views_last_7_days}</p>
-                </div>
-                <div className="p-4 rounded-lg border">
-                  <p className="text-sm text-muted-foreground">{t("shareDetail.last30Days")}</p>
-                  <p className="text-2xl font-bold">{share.views_last_30_days}</p>
-                </div>
               </div>
             </CardContent>
           </Card>

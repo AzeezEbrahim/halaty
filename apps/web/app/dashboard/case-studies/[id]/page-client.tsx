@@ -44,7 +44,6 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { deleteCaseStudy, duplicateCaseStudy } from "@/lib/actions/case-studies";
-import { revokeShare } from "@/lib/actions/shares";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { CaseStudyWithDetails } from "@/lib/queries/case-studies";
 import type { ProfileVisibility } from "@workspace/types/schemas";
@@ -116,7 +115,6 @@ export function CaseStudyDetailPageClient({
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [isDuplicating, setIsDuplicating] = React.useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false);
-  const [revokingShareId, setRevokingShareId] = React.useState<string | null>(null);
 
   // Suppress unused variable warning - authUserId may be used in future
   void authUserId;
@@ -152,23 +150,6 @@ export function CaseStudyDetailPageClient({
       toast.error(t("errors.generic"));
     } finally {
       setIsDuplicating(false);
-    }
-  };
-
-  const handleRevokeShare = async (shareId: string) => {
-    setRevokingShareId(shareId);
-    try {
-      const result = await revokeShare(shareId);
-      if (result.success) {
-        toast.success(t("shares.revokeSuccess"));
-        router.refresh();
-      } else {
-        toast.error(result.error?._form?.[0] ?? t("shares.revokeFailed"));
-      }
-    } catch {
-      toast.error(t("errors.generic"));
-    } finally {
-      setRevokingShareId(null);
     }
   };
 
@@ -331,48 +312,43 @@ export function CaseStudyDetailPageClient({
                         {imagingItems.map((item) => {
                           const linkedDocs = linkedDocsMap.get(item.id) ?? [];
                           return (
-                            <div key={item.id}>
-                              <div className="flex items-center gap-3 p-3 rounded-lg border">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                  <IconPhoto className="h-4 w-4" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium truncate">
-                                    {item.imaging_study?.title || t("caseStudyDetail.unknown")}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {item.imaging_study?.modality} - {formatDate(item.imaging_study?.study_date ?? null, locale)}
-                                  </p>
-                                </div>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                                  <Link href={`/dashboard/imaging/${item.imaging_study?.id}`}>
-                                    <IconEye className="h-4 w-4" />
-                                    <span className="sr-only">{t("common.view")}</span>
-                                  </Link>
-                                </Button>
+                            <div
+                              key={item.id}
+                              className="flex items-center gap-3 p-3 rounded-lg border"
+                            >
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <IconPhoto className="h-4 w-4" />
                               </div>
-                              {linkedDocs.length > 0 && (
-                                <div className="ms-6 mt-1 space-y-1">
-                                  {linkedDocs.map((docItem) => (
-                                    <div
-                                      key={docItem.id}
-                                      className="flex items-center gap-2 p-2 ps-3 rounded-md border border-dashed text-sm text-muted-foreground"
-                                    >
-                                      <IconLink className="h-3.5 w-3.5 shrink-0" />
-                                      <IconFileDescription className="h-3.5 w-3.5 shrink-0" />
-                                      <span className="truncate flex-1">
-                                        {docItem.document?.title || t("caseStudyDetail.unknown")}
-                                      </span>
-                                      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" asChild>
-                                        <Link href={`/dashboard/documents/${docItem.document?.id}`}>
-                                          <IconEye className="h-3.5 w-3.5" />
-                                          <span className="sr-only">{t("common.view")}</span>
-                                        </Link>
-                                      </Button>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">
+                                  {item.imaging_study?.title || t("caseStudyDetail.unknown")}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {item.imaging_study?.modality} - {formatDate(item.imaging_study?.study_date ?? null, locale)}
+                                </p>
+                                {linkedDocs.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                    {linkedDocs.map((docItem) => (
+                                      <Link
+                                        key={docItem.id}
+                                        href={`/dashboard/documents/${docItem.document?.id}`}
+                                        className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                                      >
+                                        <IconFileDescription className="h-3 w-3 shrink-0" />
+                                        <span className="truncate max-w-[120px]">
+                                          {docItem.document?.title || t("caseStudyDetail.unknown")}
+                                        </span>
+                                      </Link>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" asChild>
+                                <Link href={`/dashboard/imaging/${item.imaging_study?.id}`}>
+                                  <IconEye className="h-4 w-4" />
+                                  <span className="sr-only">{t("common.view")}</span>
+                                </Link>
+                              </Button>
                             </div>
                           );
                         })}
@@ -556,91 +532,80 @@ export function CaseStudyDetailPageClient({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {caseStudy.shares.length === 0 ? (
-                <div className="text-center py-6 text-muted-foreground">
-                  <p className="text-sm">{t("caseStudyDetail.noSharesYet")}</p>
-                  <p className="text-xs mt-1">
-                    {t("caseStudyDetail.shareWithProviders")}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {caseStudy.shares.map((share) => {
-                    const statusInfo = getShareStatusInfo(share, t);
-                    const StatusIcon = statusInfo.icon;
-                    const isRevokable = share.status === "active";
+              {(() => {
+                const visibleShares = caseStudy.shares.filter((s) => s.status !== "revoked");
+                if (visibleShares.length === 0) {
+                  return (
+                    <div className="text-center py-6 text-muted-foreground">
+                      <p className="text-sm">{t("caseStudyDetail.noSharesYet")}</p>
+                      <p className="text-xs mt-1">
+                        {t("caseStudyDetail.shareWithProviders")}
+                      </p>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="space-y-3 max-h-[340px] overflow-y-auto">
+                    {visibleShares.map((share) => {
+                      const statusInfo = getShareStatusInfo(share, t);
+                      const StatusIcon = statusInfo.icon;
 
-                    return (
-                      <div
-                        key={share.id}
-                        className="p-3 rounded-lg border space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <Badge variant={statusInfo.variant} className="text-xs">
-                            <StatusIcon className="h-3 w-3 me-1" />
-                            {statusInfo.label}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {formatDate(share.created_at, locale)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>{t("caseStudyDetail.views")}: {share.view_count}</span>
-                          {share.expires_at && (
-                            <>
-                              <span>•</span>
-                              <span>{t("caseStudyDetail.expires")}: {formatDate(share.expires_at, locale)}</span>
-                            </>
-                          )}
-                        </div>
-                        {share.short_code && (
-                          <div className="flex items-center gap-1 pt-1">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 text-xs"
-                              onClick={() => handleCopyLink(share.short_code!)}
-                            >
-                              <IconCopy className="h-3 w-3 me-1" />
-                              {t("caseStudyDetail.copyLink")}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 text-xs"
-                              asChild
-                            >
-                              <Link
-                                href={`/s/${share.short_code}`}
-                                target="_blank"
-                              >
-                                <IconExternalLink className="h-3 w-3 me-1" />
-                                {t("caseStudyDetail.open")}
-                              </Link>
-                            </Button>
-                            {isRevokable && (
+                      return (
+                        <div
+                          key={share.id}
+                          className="p-3 rounded-lg border space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge variant={statusInfo.variant} className="text-xs">
+                              <StatusIcon className="h-3 w-3 me-1" />
+                              {statusInfo.label}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDate(share.created_at, locale)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span>{t("caseStudyDetail.views")}: {share.view_count}</span>
+                            {share.expires_at && (
+                              <>
+                                <span>•</span>
+                                <span>{t("caseStudyDetail.expires")}: {formatDate(share.expires_at, locale)}</span>
+                              </>
+                            )}
+                          </div>
+                          {share.short_code && (
+                            <div className="flex items-center gap-1 pt-1">
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-7 text-xs text-destructive hover:text-destructive"
-                                onClick={() => handleRevokeShare(share.id)}
-                                disabled={revokingShareId === share.id}
+                                className="h-7 text-xs"
+                                onClick={() => handleCopyLink(share.short_code!)}
                               >
-                                {revokingShareId === share.id ? (
-                                  <IconLoader2 className="h-3 w-3 me-1 animate-spin" />
-                                ) : (
-                                  <IconLinkOff className="h-3 w-3 me-1" />
-                                )}
-                                {t("shares.revoke")}
+                                <IconCopy className="h-3 w-3 me-1" />
+                                {t("caseStudyDetail.copyLink")}
                               </Button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 text-xs"
+                                asChild
+                              >
+                                <Link
+                                  href={`/s/${share.short_code}`}
+                                  target="_blank"
+                                >
+                                  <IconExternalLink className="h-3 w-3 me-1" />
+                                  {t("caseStudyDetail.open")}
+                                </Link>
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
         </div>

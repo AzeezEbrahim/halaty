@@ -4,6 +4,7 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { BreadcrumbNav } from "@/components/breadcrumb-nav";
 import { BreadcrumbProvider } from "@/components/breadcrumb-context";
 import { DashboardProviders } from "@/components/providers/dashboard-providers";
+import { PostHogIdentify } from "@/components/providers/posthog-provider";
 import {
   SidebarInset,
   SidebarProvider,
@@ -53,6 +54,11 @@ export default async function DashboardLayout({
   return (
     <BreadcrumbProvider>
       <DashboardProviders>
+        <PostHogIdentify
+          userId={user.id}
+          email={user.email}
+          tier={subscription?.tier ?? "free"}
+        />
         <SidebarProvider
           style={
             {

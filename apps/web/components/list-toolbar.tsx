@@ -63,6 +63,9 @@ export interface ListToolbarProps {
   onClearSelection?: () => void;
   onBulkDelete?: () => void;
 
+  // Extra content rendered below the toolbar row (e.g. mini-player)
+  children?: React.ReactNode;
+
   className?: string;
 }
 
@@ -83,6 +86,7 @@ export function ListToolbar({
   selectedCount = 0,
   onClearSelection,
   onBulkDelete,
+  children,
   className,
 }: ListToolbarProps) {
   const { t } = useLocale();
@@ -139,12 +143,8 @@ export function ListToolbar({
   };
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
-        className
-      )}
-    >
+    <div className={cn("space-y-3", className)}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       {/* Left side: Search and filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-1">
         {/* Search */}
@@ -268,6 +268,8 @@ export function ListToolbar({
           <ViewToggle view={viewMode} onViewChange={onViewModeChange} />
         )}
       </div>
+      </div>
+      {children}
     </div>
   );
 }

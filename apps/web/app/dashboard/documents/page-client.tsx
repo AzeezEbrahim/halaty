@@ -14,6 +14,7 @@ import { DocumentsList } from "@/components/documents/documents-list";
 import { DocumentUploadDialog } from "@/components/documents/document-upload-dialog";
 import { useLocale } from "@/components/providers/locale-provider";
 import { deleteDocument, bulkDeleteDocuments } from "@/lib/actions/documents";
+import { trackEvent } from "@/lib/analytics";
 import type { Document } from "@/lib/queries/documents";
 import { DOCUMENT_FORMAT_OPTIONS } from "@/lib/constants/documents";
 import {
@@ -328,6 +329,7 @@ export function DocumentsPageClient({
       const result = await deleteDocument(deleteConfirmId);
       if (result.success) {
         toast.success(t("documents.deleteSuccess"));
+        trackEvent("document_deleted", { count: 1 });
       } else {
         toast.error(result.error?._form?.[0] ?? t("documents.deleteFailed"));
       }
@@ -350,6 +352,7 @@ export function DocumentsPageClient({
       if (result.success) {
         const count = result.data?.deleted ?? bulkDeleteConfirmIds.length;
         toast.success(t("documents.deleteMultipleSuccess").replace("{count}", String(count)));
+        trackEvent("document_deleted", { count });
         setSelectedIds(new Set()); // Clear selection after delete
       } else {
         toast.error(result.error?._form?.[0] ?? t("documents.deleteFailed"));

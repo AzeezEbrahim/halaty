@@ -403,7 +403,10 @@
     "unsupported": "Audio recording is not supported in your browser. Please use the upload option.",
     "tooLarge": "File is too large. Maximum size is 25MB.",
     "invalidFormat": "Invalid audio format. Supported formats: WebM, MP4, M4A, MP3, OGG, WAV, AAC.",
-    "recording": "Recording...",
+    "recording": "Voice Recorder",
+    "play": "Play",
+    "pause": "Pause",
+    "dragDropUpload": "Drag & drop an audio file, or click to browse",
     "saveTitle": "Save Title",
     "untitled": "Untitled Voice Note",
     "deleteSuccess": "Voice note deleted",
@@ -415,7 +418,9 @@
     "deleteTitle": "Delete Voice Note",
     "bulkDeleteSuccess": "Deleted {count} voice notes",
     "bulkDeletePartial": "Some voice notes could not be deleted",
-    "bulkDeleteConfirm": "Are you sure you want to delete {count} voice notes? This action cannot be undone."
+    "bulkDeleteConfirm": "Are you sure you want to delete {count} voice notes? This action cannot be undone.",
+    "startRecording": "Start Recording",
+    "readyToPlay": "Ready to Play"
   },
   "family": {
     "title": "Family Profiles",
@@ -534,8 +539,7 @@
     "stats": {
       "totalShares": "Total Shares",
       "active": "Active",
-      "expired": "Expired",
-      "totalViews": "Total Views"
+      "expired": "Expired"
     },
     "filter": {
       "status": "Status",
@@ -859,11 +863,6 @@
     "shareLink": "Share Link",
     "open": "Open",
     "regenerate": "Regenerate",
-    "analytics": "Analytics",
-    "totalViews": "Total Views",
-    "uniqueVisitors": "Unique Visitors",
-    "last7Days": "Last 7 Days",
-    "last30Days": "Last 30 Days",
     "accessLog": "Access Log",
     "totalEntries": "{count} total entries",
     "accessLogDesc": "Recent access attempts for this share",
@@ -1303,6 +1302,9 @@
     "sharedProfile": {
       "downloadReport": "Download Report",
       "share": "Share",
+      "voiceNotes": "Voice Notes",
+      "recording": "recording",
+      "voiceNoteTitle": "Patient Voice Note",
       "medicalImaging": "Medical Imaging",
       "studiesAvailable": "studies available",
       "documentsReports": "Documents & Reports",

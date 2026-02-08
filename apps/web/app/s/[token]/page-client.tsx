@@ -6,6 +6,7 @@ import { ShareExpired } from "@/components/shares/public/share-expired";
 import { ShareRevoked } from "@/components/shares/public/share-revoked";
 import { ShareNotFound } from "@/components/shares/public/share-not-found";
 import { MedicalReport } from "@/components/shares/public/medical-report";
+import { trackEvent } from "@/lib/analytics";
 
 interface PublicShareData {
   id: string;
@@ -87,6 +88,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
   const [status, setStatus] = React.useState<ShareStatus>("loading");
   const [shareData, setShareData] = React.useState<PublicShareData | null>(null);
   const [passwordVerified, setPasswordVerified] = React.useState(false);
+  const [sharePassword, setSharePassword] = React.useState<string | null>(null);
 
   // Fetch share data
   React.useEffect(() => {
@@ -113,12 +115,16 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
         }
 
         setShareData(data);
+        if (!data.requiresPassword) {
+          setSharePassword(null);
+        }
 
         if (data.requiresPassword && !passwordVerified) {
           setStatus("password_required");
         } else {
           setStatus("ready");
           logAccess();
+          trackEvent("share_viewed", { has_password: data.requiresPassword });
         }
       } catch (error) {
         console.error("Error fetching share:", error);
@@ -159,6 +165,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
       }
 
       setPasswordVerified(true);
+      setSharePassword(password);
 
       const fullResponse = await fetch(
         `/api/s/${token}?password=${encodeURIComponent(password)}`
@@ -169,6 +176,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
         setShareData(fullData);
         setStatus("ready");
         logAccess();
+        trackEvent("share_viewed", { has_password: true });
       }
 
       return true;
@@ -211,6 +219,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
         caseStudy={shareData.caseStudy}
         items={shareData.items ?? []}
         shortCode={shareData.shortCode}
+        sharePassword={sharePassword}
       />
     );
   }

@@ -19,13 +19,6 @@ export interface ShareWithCaseStudy extends Share {
   case_study: CaseStudy;
 }
 
-export interface ShareWithAnalytics extends Share {
-  case_study: CaseStudy;
-  unique_visitors: number;
-  views_last_7_days: number;
-  views_last_30_days: number;
-}
-
 // Type alias for share access log entries (can be extended with computed fields if needed)
 export type AccessLogEntry = ShareAccessLog;
 
@@ -202,115 +195,6 @@ await (supabase as any)
   }
 
   return data as ShareWithCaseStudy | null;
-}
-
-/**
- * Get a share with analytics data.
- */
-export async function getShareWithAnalytics(
-  shareId: string
-): Promise<ShareWithAnalytics | null> {
-  const supabase = await createServerClient();
-
-  // Get current user using safe auth helper
-  const authUser = await getSafeAuthUser();
-
-  if (!authUser) {
-    return null;
-  }
-
-  // Get internal user ID from auth user ID
-  const { data: internalUser, error: userError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
-await (supabase as any)
-    .from('users')
-    .select('id')
-    .eq('external_auth_id', authUser.id)
-    .single();
-
-  if (userError || !internalUser) {
-    console.error('Error fetching internal user ID:', userError);
-    return null;
-  }
-
-  const internalUserId = internalUser.id;
-
-  // Get share with case study
-  const { data: share, error: shareError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
-await (supabase as any)
-    .from('shares')
-    .select(`
-      id,
-      case_study_id,
-      share_token,
-      short_code,
-      status,
-      requires_password,
-      expires_at,
-      shared_via,
-      view_count,
-      created_at,
-      updated_at,
-      case_study:case_studies(*)
-    `)
-    .eq('id', shareId)
-    .single();
-
-  if (shareError || !share) {
-    console.error('Error fetching share:', shareError);
-    return null;
-  }
-
-  // Verify user owns the case study
-  if (share.case_study?.created_by_user_id !== internalUserId) {
-    return null;
-  }
-
-  // Get access logs for analytics
-  const { data: logs, error: logsError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
-await (supabase as any)
-    .from('share_access_logs')
-    .select('accessed_at, ip_address')
-    .eq('share_id', shareId);
-
-  if (logsError) {
-    console.error('Error fetching access logs:', logsError);
-    return {
-      ...share,
-      unique_visitors: 0,
-      views_last_7_days: 0,
-      views_last_30_days: 0,
-    };
-  }
-
-  // Calculate analytics
-  const now = new Date();
-  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-  const uniqueIps = new Set<string>();
-  let viewsLast7Days = 0;
-  let viewsLast30Days = 0;
-
-  for (const log of logs || []) {
-    if (log.ip_address) {
-      uniqueIps.add(String(log.ip_address));
-    }
-
-    const accessDate = new Date(log.accessed_at);
-    if (accessDate >= sevenDaysAgo) {
-      viewsLast7Days++;
-    }
-    if (accessDate >= thirtyDaysAgo) {
-      viewsLast30Days++;
-    }
-  }
-
-  return {
-    ...share,
-    unique_visitors: uniqueIps.size,
-    views_last_7_days: viewsLast7Days,
-    views_last_30_days: viewsLast30Days,
-  };
 }
 
 /**
@@ -553,7 +437,6 @@ export interface ShareStats {
   active: number;
   expired: number;
   revoked: number;
-  totalViews: number;
 }
 
 export async function getShareStats(): Promise<ShareStats> {
@@ -563,7 +446,7 @@ export async function getShareStats(): Promise<ShareStats> {
   const authUser = await getSafeAuthUser();
 
   if (!authUser) {
-    return { total: 0, active: 0, expired: 0, revoked: 0, totalViews: 0 };
+    return { total: 0, active: 0, expired: 0, revoked: 0 };
   }
 
   // Get internal user ID from auth user ID
@@ -576,7 +459,7 @@ await (supabase as any)
 
   if (userError || !internalUser) {
     console.error('Error fetching internal user ID:', userError);
-    return { total: 0, active: 0, expired: 0, revoked: 0, totalViews: 0 };
+    return { total: 0, active: 0, expired: 0, revoked: 0 };
   }
 
   const internalUserId = internalUser.id;
@@ -589,7 +472,7 @@ await (supabase as any)
     .eq('created_by_user_id', internalUserId);
 
   if (csError || !caseStudies || caseStudies.length === 0) {
-    return { total: 0, active: 0, expired: 0, revoked: 0, totalViews: 0 };
+    return { total: 0, active: 0, expired: 0, revoked: 0 };
   }
 
   const caseStudyIds = caseStudies.map((cs: { id: string }) => cs.id);
@@ -598,23 +481,20 @@ await (supabase as any)
   const { data: shares, error } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('shares')
-    .select('id, status, expires_at, view_count')
+    .select('id, status, expires_at')
     .in('case_study_id', caseStudyIds);
 
   if (error || !shares) {
     console.error('Error fetching share stats:', error);
-    return { total: 0, active: 0, expired: 0, revoked: 0, totalViews: 0 };
+    return { total: 0, active: 0, expired: 0, revoked: 0 };
   }
 
   const now = new Date();
   let active = 0;
   let expired = 0;
   let revoked = 0;
-  let totalViews = 0;
 
   for (const share of shares) {
-    totalViews += share.view_count;
-
     if (share.status === 'revoked') {
       revoked++;
     } else if (
@@ -633,6 +513,5 @@ await (supabase as any)
     active,
     expired,
     revoked,
-    totalViews,
   };
 }

@@ -10,8 +10,11 @@ import {
   IconEdit,
   IconTrash,
   IconDownload,
+  IconLoader2,
+  IconCircleCheckFilled,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
+import { useFileDownload } from "@/components/shared/download-button";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -105,6 +108,10 @@ export function ImagingCard({
 }: ImagingCardProps) {
   const { t } = useLocale();
   const modalityLabel = IMAGING_MODALITY_LABELS[study.modality] ?? study.modality;
+  const dl = useFileDownload({
+    url: `/api/imaging/${study.id}/download`,
+    filename: `${study.title || "imaging-study"}.zip`,
+  });
 
   // Default settings if not provided
   const showModality = settings?.showModality ?? true;
@@ -127,17 +134,17 @@ export function ImagingCard({
         </Link>
       </DropdownMenuItem>
       <DropdownMenuItem
-        onClick={() => {
-          const a = document.createElement("a");
-          a.href = `/api/imaging/${study.id}/download`;
-          a.download = `${study.title || "imaging-study"}.zip`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-        }}
+        onClick={dl.download}
+        disabled={dl.status === "downloading"}
       >
-        <IconDownload className="me-2 h-4 w-4" />
-        {t("dataTable.actions.download")}
+        {dl.status === "idle" && <IconDownload className="me-2 h-4 w-4" />}
+        {dl.status === "downloading" && <IconLoader2 className="me-2 h-4 w-4 animate-spin" />}
+        {dl.status === "downloaded" && <IconCircleCheckFilled className="me-2 h-4 w-4 text-green-500" />}
+        {dl.status === "downloading"
+          ? `${dl.progress}%`
+          : dl.status === "downloaded"
+            ? "Done"
+            : t("dataTable.actions.download")}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem

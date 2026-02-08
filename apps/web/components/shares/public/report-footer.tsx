@@ -14,7 +14,7 @@ export function ReportFooter({ shortCode }: ReportFooterProps) {
   });
 
   return (
-    <footer className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-sm text-muted-foreground border-t pt-6 mt-8 print:mt-4">
+    <footer className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-sm text-muted-foreground border-t pt-6 mt-8 print:mt-4 print-no-break">
       <div className="space-y-1">
         <p>
           <span className="text-foreground font-medium">Report ID:</span> {shortCode}

@@ -23,6 +23,7 @@ interface DocumentViewerProps {
   className?: string;
   hideDownload?: boolean;
   showFullscreen?: boolean;
+  imageDisplayMode?: "interactive" | "fit";
 }
 
 function ZoomControls() {
@@ -68,11 +69,19 @@ export function DocumentViewer({
   className,
   hideDownload,
   showFullscreen = false,
+  imageDisplayMode = "interactive",
 }: DocumentViewerProps) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [hasError, setHasError] = React.useState(false);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const imgRef = React.useRef<HTMLImageElement>(null);
+  const isPdf = fileFormat.toLowerCase() === "pdf";
+
+  // Reset transient viewer state when source changes.
+  React.useEffect(() => {
+    setHasError(false);
+    setIsLoading(true);
+  }, [signedUrl, fileFormat]);
 
   // ESC key to exit fullscreen
   React.useEffect(() => {
@@ -97,15 +106,14 @@ export function DocumentViewer({
     setHasError(true);
   };
 
-  // Check if image is already loaded (cached) on mount
+  // Check if image is already loaded (cached) on source change
   React.useEffect(() => {
+    if (isPdf) return;
     const img = imgRef.current;
     if (img && img.complete && img.naturalHeight !== 0) {
       setIsLoading(false);
     }
-  }, [signedUrl]);
-
-  const isPdf = fileFormat.toLowerCase() === "pdf";
+  }, [signedUrl, isPdf]);
 
   if (!signedUrl) {
     return (
@@ -217,6 +225,44 @@ export function DocumentViewer({
             onError={handleError}
           />
         </div>
+      ) : imageDisplayMode === "fit" ? (
+        <div className="flex-1 relative min-h-0 bg-black">
+          {/* Maximize button */}
+          {showFullscreen && !isFullscreen && (
+            <div className="absolute top-2 end-2 z-20">
+              <Button
+                variant="secondary"
+                size="icon"
+                className="h-8 w-8 rounded-full shadow-md opacity-70 hover:opacity-100 transition-opacity"
+                onClick={() => setIsFullscreen(true)}
+                title="Fullscreen"
+              >
+                <IconMaximize className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+
+          {!hideDownload && (
+            <div className="absolute bottom-3 end-3 z-20">
+              <Button variant="secondary" size="sm" asChild>
+                <a href={signedUrl} download={fileName}>
+                  <IconDownload className="me-2 h-4 w-4" />
+                  Download
+                </a>
+              </Button>
+            </div>
+          )}
+
+          <img
+            ref={imgRef}
+            src={signedUrl}
+            alt={fileName}
+            className="absolute inset-0 m-auto rounded shadow-lg max-w-full max-h-full object-contain"
+            onLoad={handleLoad}
+            onError={handleError}
+            draggable={false}
+          />
+        </div>
       ) : (
         <TransformWrapper
           initialScale={1}
@@ -225,6 +271,7 @@ export function DocumentViewer({
           centerOnInit
           wheel={{ step: 0.1 }}
           doubleClick={{ mode: "reset" }}
+          wrapperClass="flex h-full min-h-0 flex-col"
         >
           {/* Image Toolbar */}
           <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2">
@@ -263,7 +310,6 @@ export function DocumentViewer({
             contentClass="!h-full !w-full"
             wrapperStyle={{
               width: "100%",
-              height: "100%",
               background: "rgb(23 23 23)",
             }}
             contentStyle={{

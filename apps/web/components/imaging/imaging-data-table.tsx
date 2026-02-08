@@ -23,9 +23,9 @@ import {
   IconEye,
   IconEdit,
   IconTrash,
-  IconDownload,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
+import { DownloadIconButton } from "@/components/shared/download-button";
 import {
   Table,
   TableBody,
@@ -317,22 +317,10 @@ export function ImagingDataTable({
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => {
-                      const a = document.createElement("a");
-                      a.href = `/api/imaging/${study.id}/download`;
-                      a.download = `${study.title || "imaging-study"}.zip`;
-                      document.body.appendChild(a);
-                      a.click();
-                      document.body.removeChild(a);
-                    }}
-                  >
-                    <IconDownload className="h-4 w-4" />
-                    <span className="sr-only">{t("dataTable.actions.download")}</span>
-                  </Button>
+                  <DownloadIconButton
+                    url={`/api/imaging/${study.id}/download`}
+                    filename={`${study.title || "imaging-study"}.zip`}
+                  />
                 </TooltipTrigger>
                 <TooltipContent side="top"><p>{t("dataTable.actions.download")}</p></TooltipContent>
               </Tooltip>

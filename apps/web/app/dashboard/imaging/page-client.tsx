@@ -12,6 +12,7 @@ import { ImagingList } from "@/components/imaging/imaging-list";
 import { ImagingUploadDialog } from "@/components/imaging/imaging-upload-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { deleteImagingStudy } from "@/lib/actions/imaging";
+import { trackEvent } from "@/lib/analytics";
 import type { ImagingStudy } from "@/lib/queries/imaging";
 import { IMAGING_MAX_SIZE_BYTES } from "@/lib/storage/constraints";
 import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
@@ -337,6 +338,7 @@ export function ImagingPageClient({
             ? t("imaging.deleteMultipleSuccess").replace("{count}", String(successCount))
             : t("imaging.deleteSuccess")
         );
+        trackEvent("imaging_deleted", { count: successCount });
         setSelectedIds(new Set()); // Clear selection after delete
         router.refresh();
       }

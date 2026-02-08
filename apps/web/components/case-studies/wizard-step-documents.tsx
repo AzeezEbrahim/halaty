@@ -67,7 +67,7 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle, selected
           <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder={t("caseStudies.wizard.searchPlaceholder")} value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9" />
         </div>
-        <ScrollArea className="h-[350px] -me-3">
+        <ScrollArea type="always" className="h-[350px] -me-3">
           {filtered.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground pe-3">
               <p>{t("caseStudies.wizard.noDocuments")}</p>

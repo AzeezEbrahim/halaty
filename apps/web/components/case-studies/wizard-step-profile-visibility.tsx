@@ -15,6 +15,7 @@ import {
 import { Switch } from "@workspace/ui/components/switch";
 import { Label } from "@workspace/ui/components/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
+import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { ProfileVisibility } from "@workspace/types/schemas";
 
@@ -82,38 +83,40 @@ export function WizardStepProfileVisibility({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="space-y-1">
-          {VISIBILITY_FIELDS.map((field) => {
-            const FieldIcon = field.icon;
-            const isEnabled = visibility[field.key];
-            return (
-              <div
-                key={field.key}
-                className="flex items-center justify-between rounded-lg px-3 py-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                onClick={() => handleToggle(field.key)}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted">
-                    <FieldIcon className="h-4 w-4 text-muted-foreground" />
+        <ScrollArea type="always" className="h-[406px] -me-3">
+          <div className="space-y-1 pe-3">
+            {VISIBILITY_FIELDS.map((field) => {
+              const FieldIcon = field.icon;
+              const isEnabled = visibility[field.key];
+              return (
+                <div
+                  key={field.key}
+                  className="flex items-center justify-between rounded-lg px-3 py-3 hover:bg-muted/50 transition-colors cursor-pointer"
+                  onClick={() => handleToggle(field.key)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted">
+                      <FieldIcon className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <Label className="cursor-pointer text-sm font-medium">
+                      {t(field.labelKey)}
+                    </Label>
                   </div>
-                  <Label className="cursor-pointer text-sm font-medium">
-                    {t(field.labelKey)}
-                  </Label>
+                  <Switch
+                    checked={isEnabled}
+                    onCheckedChange={() => handleToggle(field.key)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
                 </div>
-                <Switch
-                  checked={isEnabled}
-                  onCheckedChange={() => handleToggle(field.key)}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>
-            );
-          })}
-        </div>
-        {noneEnabled && (
-          <p className="text-sm text-amber-600 dark:text-amber-400 mt-4 px-3">
-            {t("caseStudies.wizard.noFieldsWarning")}
-          </p>
-        )}
+              );
+            })}
+          </div>
+          {noneEnabled && (
+            <p className="text-sm text-amber-600 dark:text-amber-400 mt-4 px-3">
+              {t("caseStudies.wizard.noFieldsWarning")}
+            </p>
+          )}
+        </ScrollArea>
       </CardContent>
     </Card>
   );

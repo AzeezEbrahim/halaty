@@ -11,6 +11,7 @@ import {
 } from '@workspace/ui/components/input-otp';
 import { Logo } from '@workspace/ui/components/logo';
 import { FloatingPaths } from '@workspace/ui/components/floating-paths';
+import posthog from 'posthog-js';
 import { verify2FASignIn, resend2FACode } from '@/lib/actions/two-factor';
 import { signOut } from '@/lib/actions/auth';
 import { Loader2Icon, LogOutIcon } from 'lucide-react';
@@ -168,12 +169,19 @@ export function TwoFactorPageClient({ maskedEmail }: TwoFactorPageClientProps) {
           </form>
 
           <div className="text-center">
-            <form action={signOut}>
-              <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-                <LogOutIcon className="size-4" />
-                {t('twoFactorPage.signOut')}
-              </Button>
-            </form>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={async () => {
+                posthog.reset();
+                await signOut();
+              }}
+            >
+              <LogOutIcon className="size-4" />
+              {t('twoFactorPage.signOut')}
+            </Button>
           </div>
         </div>
       </div>

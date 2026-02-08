@@ -403,7 +403,10 @@
     "unsupported": "التسجيل الصوتي غير مدعوم في متصفحك. يرجى استخدام خيار الرفع.",
     "tooLarge": "الملف كبير جداً. الحد الأقصى للحجم هو 25 ميغابايت.",
     "invalidFormat": "صيغة صوتية غير صالحة. الصيغ المدعومة: WebM، MP4، M4A، MP3، OGG، WAV، AAC.",
-    "recording": "جاري التسجيل...",
+    "recording": "المسجّل الصوتي",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "dragDropUpload": "اسحب وأفلت ملف صوتي، أو انقر للتصفح",
     "saveTitle": "حفظ العنوان",
     "untitled": "ملاحظة صوتية بدون عنوان",
     "deleteSuccess": "تم حذف الملاحظة الصوتية",
@@ -415,7 +418,9 @@
     "deleteTitle": "حذف الملاحظة الصوتية",
     "bulkDeleteSuccess": "تم حذف {count} ملاحظات صوتية",
     "bulkDeletePartial": "تعذر حذف بعض الملاحظات الصوتية",
-    "bulkDeleteConfirm": "هل أنت متأكد من حذف {count} ملاحظات صوتية؟ لا يمكن التراجع عن هذا الإجراء."
+    "bulkDeleteConfirm": "هل أنت متأكد من حذف {count} ملاحظات صوتية؟ لا يمكن التراجع عن هذا الإجراء.",
+    "startRecording": "ابدأ التسجيل",
+    "readyToPlay": "جاهز للتشغيل"
   },
   "family": {
     "title": "ملفات العائلة",
@@ -534,8 +539,7 @@
     "stats": {
       "totalShares": "إجمالي المشاركات",
       "active": "نشط",
-      "expired": "منتهي",
-      "totalViews": "إجمالي المشاهدات"
+      "expired": "منتهي"
     },
     "filter": {
       "status": "الحالة",
@@ -859,11 +863,6 @@
     "shareLink": "رابط المشاركة",
     "open": "فتح",
     "regenerate": "إعادة الإنشاء",
-    "analytics": "التحليلات",
-    "totalViews": "إجمالي المشاهدات",
-    "uniqueVisitors": "الزوار الفريدون",
-    "last7Days": "آخر 7 أيام",
-    "last30Days": "آخر 30 يوم",
     "accessLog": "سجل الوصول",
     "totalEntries": "{count} إدخالات",
     "accessLogDesc": "محاولات الوصول الأخيرة لهذه المشاركة",
@@ -1303,6 +1302,9 @@
     "sharedProfile": {
       "downloadReport": "تحميل التقرير",
       "share": "مشاركة",
+      "voiceNotes": "الملاحظات الصوتية",
+      "recording": "تسجيل",
+      "voiceNoteTitle": "ملاحظة صوتية من المريض",
       "medicalImaging": "الصور الطبية",
       "studiesAvailable": "دراسات متاحة",
       "documentsReports": "المستندات والتقارير",

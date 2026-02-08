@@ -647,27 +647,13 @@ await (supabase as any)
     share = shareByCode;
   }
 
-  // Log access
+  // Log access (security audit trail)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any).from('share_access_logs').insert({
     share_id: share.id,
     ip_address: ipAddress || null,
     user_agent: userAgent || null,
   });
-
-  // Increment view count atomically using rpc or fetch-then-update
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: currentShare } = await (supabase as any)
-    .from('shares')
-    .select('view_count')
-    .eq('id', share.id)
-    .single();
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (supabase as any)
-    .from('shares')
-    .update({ view_count: (currentShare?.view_count ?? 0) + 1 })
-    .eq('id', share.id);
 
   return { success: true };
 }

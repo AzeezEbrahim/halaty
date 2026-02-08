@@ -169,10 +169,6 @@ export function SharesList({
                       /s/{share.short_code}
                     </button>
                   )}
-                  <span className="flex items-center gap-1 text-xs">
-                    <IconEye className="h-3 w-3" />
-                    {share.view_count} {t("sharesList.views")}
-                  </span>
                 </div>
               </div>
             </div>

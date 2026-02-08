@@ -4,16 +4,11 @@ import * as React from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
   IconPlus,
-  IconMicrophone,
-  IconPlayerPlay,
-  IconPlayerPause,
-  IconX,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
-import { Slider } from "@workspace/ui/components/slider";
 import {
   Dialog,
   DialogContent,
@@ -21,11 +16,17 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@workspace/ui/components/dialog";
+import {
+  AudioPlayerProvider,
+  useAudioPlayer,
+} from "@/components/shared/audio-player";
 import { ListToolbar } from "@/components/list-toolbar";
 import { VoiceNotesList } from "@/components/voice-notes/voice-notes-list";
+import { AudioMiniPlayer } from "@/components/shared/audio-mini-player";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { VoiceRecorder } from "@/components/shared/voice-recorder";
+import { VoiceRecorder, type VoiceRecorderHandle } from "@/components/shared/voice-recorder";
 import { createVoiceNote, updateVoiceNoteTitle, deleteVoiceNote } from "@/lib/actions/voice-notes";
+import { trackEvent } from "@/lib/analytics";
 import type { VoiceNote } from "@/lib/queries/voice-notes";
 import type { ViewMode } from "@/components/view-toggle";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
@@ -56,12 +57,6 @@ function saveViewMode(mode: ViewMode) {
   }
 }
 
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
 interface VoiceNotesPageClientProps {
   voiceNotes: VoiceNote[];
   profileId: string;
@@ -71,10 +66,22 @@ export function VoiceNotesPageClient({
   voiceNotes,
   profileId,
 }: VoiceNotesPageClientProps) {
+  return (
+    <AudioPlayerProvider>
+      <VoiceNotesPageInner voiceNotes={voiceNotes} profileId={profileId} />
+    </AudioPlayerProvider>
+  );
+}
+
+function VoiceNotesPageInner({
+  voiceNotes,
+  profileId,
+}: VoiceNotesPageClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t } = useLocale();
+  const player = useAudioPlayer();
 
   // View mode state
   const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
@@ -87,6 +94,7 @@ export function VoiceNotesPageClient({
   const hasActiveFilters = Boolean(search);
 
   // Record dialog state
+  const voiceRecorderRef = React.useRef<VoiceRecorderHandle>(null);
   const [recordDialogOpen, setRecordDialogOpen] = React.useState(false);
   const [recordTitle, setRecordTitle] = React.useState("");
   const [recordBlob, setRecordBlob] = React.useState<Blob | null>(null);
@@ -108,13 +116,8 @@ export function VoiceNotesPageClient({
   }>({ open: false, ids: [] });
   const [isDeleting, setIsDeleting] = React.useState(false);
 
-  // Audio playback state
-  const [playingId, setPlayingId] = React.useState<string | null>(null);
+  // Audio URL cache
   const [audioUrls, setAudioUrls] = React.useState<Record<string, string>>({});
-  const [audioCurrentTime, setAudioCurrentTime] = React.useState(0);
-  const [audioDuration, setAudioDuration] = React.useState(0);
-  const [isSeeking, setIsSeeking] = React.useState(false);
-  const audioRef = React.useRef<HTMLAudioElement | null>(null);
 
   // Load view mode from localStorage on mount
   React.useEffect(() => {
@@ -130,11 +133,11 @@ export function VoiceNotesPageClient({
     );
   }, [voiceNotes, search]);
 
-  // Get the playing note's title for the mini-player
+  // Get the playing note's title for the mini-player using AudioPlayer context
   const playingNote = React.useMemo(() => {
-    if (!playingId) return null;
-    return voiceNotes.find((n) => n.id === playingId) ?? null;
-  }, [playingId, voiceNotes]);
+    if (!player.activeItem) return null;
+    return voiceNotes.find((n) => n.id === player.activeItem?.id) ?? null;
+  }, [player.activeItem, voiceNotes]);
 
   // Update URL with filters
   const updateFilters = React.useCallback(
@@ -178,30 +181,20 @@ export function VoiceNotesPageClient({
     }
   }, [selectedIds]);
 
-  // ── Audio playback ──
+  // ── Audio playback via AudioPlayerProvider ──
 
   const stopAudio = React.useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.ontimeupdate = null;
-      audioRef.current.onended = null;
-      audioRef.current.onloadedmetadata = null;
-      audioRef.current = null;
-    }
-    setPlayingId(null);
-    setAudioCurrentTime(0);
-    setAudioDuration(0);
-  }, []);
+    player.pause();
+    player.setActiveItem(null);
+  }, [player]);
 
   const handlePlay = React.useCallback(async (noteId: string, filePath: string) => {
     // Toggle pause/resume if same note
-    if (playingId === noteId) {
-      if (audioRef.current) {
-        if (audioRef.current.paused) {
-          audioRef.current.play();
-        } else {
-          audioRef.current.pause();
-        }
+    if (player.activeItem?.id === noteId) {
+      if (player.isPlaying) {
+        player.pause();
+      } else {
+        player.play();
       }
       return;
     }
@@ -220,30 +213,8 @@ export function VoiceNotesPageClient({
       }
     }
 
-    // Stop current audio
-    stopAudio();
-
-    const audio = new Audio(url);
-    audioRef.current = audio;
-    audio.onloadedmetadata = () => setAudioDuration(audio.duration);
-    audio.ontimeupdate = () => {
-      if (!isSeeking) {
-        setAudioCurrentTime(audio.currentTime);
-      }
-    };
-    audio.onended = () => stopAudio();
-    audio.play();
-    setPlayingId(noteId);
-  }, [playingId, audioUrls, stopAudio, isSeeking]);
-
-  const handleSeek = React.useCallback((values: number[]) => {
-    const value = values[0];
-    if (audioRef.current && value !== undefined) {
-      audioRef.current.currentTime = value;
-      setAudioCurrentTime(value);
-    }
-    setIsSeeking(false);
-  }, []);
+    player.play({ id: noteId, src: url });
+  }, [player, audioUrls]);
 
   // ── CRUD handlers ──
 
@@ -288,6 +259,7 @@ export function VoiceNotesPageClient({
       const result = await createVoiceNote(formData);
       if (result.success) {
         toast.success(t("voiceNotes.createSuccess"));
+        trackEvent("voice_note_created", { duration_seconds: recordDuration });
         setRecordDialogOpen(false);
         setRecordTitle("");
         setRecordBlob(null);
@@ -335,6 +307,7 @@ export function VoiceNotesPageClient({
             ? t("voiceNotes.deleteSuccess")
             : t("voiceNotes.bulkDeleteSuccess").replace("{count}", String(successCount))
         );
+        trackEvent("voice_note_deleted", { count: successCount });
         setSelectedIds(new Set());
         router.refresh();
       }
@@ -376,83 +349,11 @@ export function VoiceNotesPageClient({
         onBulkDelete={handleToolbarBulkDelete}
       />
 
-      {/* Audio Mini-Player */}
-      {playingNote && (
-        <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
-          {/* Play/Pause */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0 text-primary"
-            onClick={() => {
-              if (audioRef.current) {
-                if (audioRef.current.paused) {
-                  audioRef.current.play();
-                  // Force re-render to update icon
-                  setAudioCurrentTime(audioRef.current.currentTime);
-                } else {
-                  audioRef.current.pause();
-                  setAudioCurrentTime(audioRef.current.currentTime);
-                }
-              }
-            }}
-          >
-            {audioRef.current?.paused ? (
-              <IconPlayerPlay className="h-4 w-4" />
-            ) : (
-              <IconPlayerPause className="h-4 w-4" />
-            )}
-          </Button>
-
-          {/* Note title */}
-          <div className="flex items-center gap-2 min-w-0 shrink-0">
-            <IconMicrophone className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="text-sm font-medium truncate max-w-[150px]">
-              {playingNote.title}
-            </span>
-          </div>
-
-          {/* Time elapsed */}
-          <span className="text-xs font-mono text-muted-foreground shrink-0 w-10 text-end">
-            {formatTime(audioCurrentTime)}
-          </span>
-
-          {/* Progress bar */}
-          <Slider
-            value={[audioCurrentTime]}
-            min={0}
-            max={audioDuration || 1}
-            step={0.1}
-            onValueChange={(values) => {
-              setIsSeeking(true);
-              setAudioCurrentTime(values[0] ?? 0);
-            }}
-            onValueCommit={handleSeek}
-            className="flex-1"
-          />
-
-          {/* Time remaining */}
-          <span className="text-xs font-mono text-muted-foreground shrink-0 w-10">
-            -{formatTime(Math.max(0, audioDuration - audioCurrentTime))}
-          </span>
-
-          {/* Stop */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={stopAudio}
-          >
-            <IconX className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
-
       {/* Voice Notes List */}
       <VoiceNotesList
         voiceNotes={filteredVoiceNotes}
         viewMode={viewMode ?? "list"}
-        playingId={playingId}
+        playingId={player.activeItem && player.isPlaying ? String(player.activeItem.id) : null}
         onPlay={handlePlay}
         onRename={handleRename}
         onDelete={handleDeleteSingle}
@@ -462,13 +363,14 @@ export function VoiceNotesPageClient({
       />
 
       {/* Record/Upload Dialog */}
+      {recordDialogOpen && (
       <Dialog
-        open={recordDialogOpen}
+        open
         onOpenChange={(open) => {
-          setRecordDialogOpen(open);
           if (!open) {
             setRecordTitle("");
             setRecordBlob(null);
+            setRecordDialogOpen(false);
           }
         }}
       >
@@ -491,6 +393,7 @@ export function VoiceNotesPageClient({
             <div className="space-y-2">
               <Label>{t("voiceNotes.recording")}</Label>
               <VoiceRecorder
+                ref={voiceRecorderRef}
                 onRecordingComplete={handleRecordingComplete}
                 onRecordingRemoved={handleRecordingRemoved}
               />
@@ -509,6 +412,7 @@ export function VoiceNotesPageClient({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      )}
 
       {/* Rename Dialog */}
       <Dialog
@@ -559,6 +463,14 @@ export function VoiceNotesPageClient({
         onConfirm={performDelete}
         isLoading={isDeleting}
       />
+
+      {/* Floating mini-player */}
+      {playingNote && (
+        <AudioMiniPlayer
+          title={playingNote.title}
+          onClose={stopAudio}
+        />
+      )}
     </div>
   );
 }

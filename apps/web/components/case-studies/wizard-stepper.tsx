@@ -16,6 +16,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 interface WizardStepperProps {
   currentStep: number;
   steps: { icon: React.ElementType; labelKey: string }[];
+  onStepClick?: (step: number) => void;
 }
 
 export const WIZARD_STEPS = [
@@ -27,7 +28,7 @@ export const WIZARD_STEPS = [
   { icon: IconNotes, labelKey: "wizard.stepDetails" },
 ];
 
-export function WizardStepper({ currentStep, steps }: WizardStepperProps) {
+export function WizardStepper({ currentStep, steps, onStepClick }: WizardStepperProps) {
   const { t } = useLocale();
 
   return (
@@ -36,16 +37,22 @@ export function WizardStepper({ currentStep, steps }: WizardStepperProps) {
         const isActive = index === currentStep;
         const isCompleted = index < currentStep;
         const isFuture = index > currentStep;
+        const isClickable = onStepClick && !isActive;
         const StepIcon = step.icon;
 
         return (
           <div key={index} className="flex items-center gap-2">
-            <div
+            <button
+              type="button"
+              disabled={!isClickable}
+              onClick={() => isClickable && onStepClick(index)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
+                "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors",
                 isActive && "bg-primary text-primary-foreground",
                 isCompleted && "bg-muted",
-                isFuture && "bg-muted text-muted-foreground"
+                isFuture && "bg-muted text-muted-foreground",
+                isClickable && "cursor-pointer hover:opacity-80",
+                !isClickable && isActive && "cursor-default"
               )}
             >
               {isCompleted ? (
@@ -63,7 +70,7 @@ export function WizardStepper({ currentStep, steps }: WizardStepperProps) {
               )}
               <StepIcon className="h-4 w-4" />
               <span className="hidden sm:inline">{t("caseStudies." + step.labelKey)}</span>
-            </div>
+            </button>
             {index < steps.length - 1 && (
               <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
             )}

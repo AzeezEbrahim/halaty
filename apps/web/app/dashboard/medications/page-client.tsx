@@ -10,6 +10,7 @@ import { MedicationsList } from "@/components/medications/medications-list";
 import { MedicationDialog } from "@/components/medications/medication-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { deleteMedication } from "@/lib/actions/medications";
+import { trackEvent } from "@/lib/analytics";
 import { MEDICATION_STATUS_OPTIONS } from "@/lib/constants/medications";
 import type { Medication } from "@/lib/queries/medications";
 import type { ViewMode } from "@/components/view-toggle";
@@ -185,6 +186,7 @@ export function MedicationsPageClient({
 
       if (successCount > 0) {
         toast.success(t("medications.deleteSuccess").replace("{count}", String(successCount)));
+        trackEvent("medication_deleted", { count: successCount });
         setSelectedIds(new Set());
         router.refresh();
       }

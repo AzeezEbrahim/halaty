@@ -181,8 +181,10 @@ export function MedicalImagingSection({
             {/* OHIF Viewer iframe */}
             <div className="bg-black" style={{ height: "600px" }}>
               <OhifIframeViewer
+                key={selectedStudy.studyInstanceUid}
                 src={ohifSrc}
                 studyTitle={selectedStudy.title}
+                studyInstanceUid={selectedStudy.studyInstanceUid}
                 hideMaximizeButton
                 fullscreen={isViewerFullscreen}
                 onFullscreenChange={setIsViewerFullscreen}
@@ -211,9 +213,11 @@ export function MedicalImagingSection({
               {/* Interactive document viewer — no download button */}
               <div className="flex-1 min-h-0" style={{ height: "600px" }}>
                 <DocumentViewer
+                  key={`${activeLinkedDoc.id}-${activeLinkedDoc.fileFormat}`}
                   signedUrl={activeLinkedDoc.filePath}
                   fileName={`${activeLinkedDoc.title}.${activeLinkedDoc.fileFormat}`}
                   fileFormat={activeLinkedDoc.fileFormat}
+                  imageDisplayMode="fit"
                   className="h-full border-0 rounded-none"
                   hideDownload
                 />
@@ -253,52 +257,54 @@ export function MedicalImagingSection({
 
       {/* Studies table below the viewer — matching ImagingDataTable style */}
       {studies.length > 1 && (
-        <div className="rounded-md border max-h-80 overflow-y-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead>Modality</TableHead>
-                <TableHead>Study Date</TableHead>
-                <TableHead>Body Part</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {studies.map((study) => {
-                const isSelected = selectedStudyId === study.id;
-                return (
-                  <TableRow
-                    key={study.id}
-                    className={cn(
-                      "cursor-pointer transition-colors",
-                      isSelected && "bg-primary/10"
-                    )}
-                    onClick={() => setSelectedStudyId(study.id)}
-                  >
-                    <TableCell>
-                      <div className="flex items-center gap-3 min-w-[200px]">
-                        <FileTypeIcon type="imaging" size="md" />
-                        <span className="font-medium truncate max-w-[300px]">
-                          {study.title}
+        <div className="rounded-lg border bg-card">
+          <div className="rounded-md border-0 max-h-80 overflow-y-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Modality</TableHead>
+                  <TableHead>Study Date</TableHead>
+                  <TableHead>Body Part</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {studies.map((study) => {
+                  const isSelected = selectedStudyId === study.id;
+                  return (
+                    <TableRow
+                      key={study.id}
+                      className={cn(
+                        "cursor-pointer transition-colors",
+                        isSelected && "bg-primary/10"
+                      )}
+                      onClick={() => setSelectedStudyId(study.id)}
+                    >
+                      <TableCell>
+                        <div className="flex items-center gap-3 min-w-[200px]">
+                          <FileTypeIcon type="imaging" size="md" />
+                          <span className="font-medium truncate max-w-[300px]">
+                            {study.title}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="text-xs">
+                          {getModalityLabel(study.modality)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{formatDate(study.studyDate)}</TableCell>
+                      <TableCell>
+                        <span className="truncate max-w-[150px] block">
+                          {study.bodyPart || "-"}
                         </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="text-xs">
-                        {getModalityLabel(study.modality)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{formatDate(study.studyDate)}</TableCell>
-                    <TableCell>
-                      <span className="truncate max-w-[150px] block">
-                        {study.bodyPart || "-"}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       )}
 

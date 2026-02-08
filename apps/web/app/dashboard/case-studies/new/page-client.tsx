@@ -9,6 +9,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
 import { CaseStudyWizard } from "@/components/case-studies/case-study-wizard";
 import { createCaseStudyFromWizard } from "@/lib/actions/case-studies";
+import { trackEvent } from "@/lib/analytics";
 import { useLocale } from "@/components/providers/locale-provider";
 
 interface ImagingStudy {
@@ -84,6 +85,13 @@ export function CaseStudyNewPageClient({
       });
       if (result.success) {
         toast.success(t("caseStudies.wizard.createSuccess"));
+        trackEvent("case_study_created", {
+          case_study_id: result.data?.caseStudyId,
+          document_count: data.documentIds.length,
+          imaging_count: data.imagingStudyIds.length,
+          medication_count: data.medicationIds.length,
+          has_voice_note: !!data.voiceNoteId,
+        });
         router.push(`/dashboard/case-studies/${result.data?.caseStudyId}`);
       } else {
         toast.error(result.error?._form?.[0] ?? t("caseStudyNew.createFailed"));

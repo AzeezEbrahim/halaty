@@ -19,6 +19,8 @@ import {
   IconCalendar,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
+import confetti from "canvas-confetti";
+import { useTheme } from "next-themes";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -33,6 +35,7 @@ import {
 } from "@workspace/ui/components/card";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
 import { createShare } from "@/lib/actions/shares";
+import { trackEvent } from "@/lib/analytics";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
 import { SHARE_EXPIRATION_OPTIONS, getExpirationDate } from "@/lib/constants/shares";
@@ -60,6 +63,7 @@ export function ShareCreatePageClient({
   limitCheck,
 }: ShareCreatePageClientProps) {
   const { t, locale } = useLocale();
+  const { resolvedTheme } = useTheme();
 
   // Wizard state
   const [step, setStep] = React.useState<WizardStep>(
@@ -93,6 +97,20 @@ export function ShareCreatePageClient({
       setShareResult(state.data);
       setStep("ready");
       toast.success(t("shareNew.createSuccess"));
+      trackEvent("share_created", { access_type: accessType, expiration, case_study_id: selectedCaseStudyId });
+
+      // Fire confetti side cannons
+      const end = Date.now() + 3 * 1000;
+      const colors = resolvedTheme === "dark"
+        ? ["#ffffff", "#e0e0e0", "#c0c0c0"]
+        : ["#1a1a1a", "#333333", "#4d4d4d"];
+      const frame = () => {
+        if (Date.now() > end) return;
+        confetti({ particleCount: 2, angle: 60, spread: 55, startVelocity: 60, origin: { x: 0, y: 0.5 }, colors });
+        confetti({ particleCount: 2, angle: 120, spread: 55, startVelocity: 60, origin: { x: 1, y: 0.5 }, colors });
+        requestAnimationFrame(frame);
+      };
+      frame();
     } else if (state && !state.success && state.error?._form) {
       toast.error(state.error._form[0]);
     }
@@ -503,7 +521,7 @@ export function ShareCreatePageClient({
         <div className="max-w-3xl mx-auto w-full space-y-6">
           <Card>
             <CardHeader className="text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <IconCheck className="h-8 w-8" />
               </div>
               <CardTitle>{t("shareNew.step3.title")}</CardTitle>
