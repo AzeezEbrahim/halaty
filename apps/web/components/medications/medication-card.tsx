@@ -3,7 +3,6 @@
 import * as React from "react";
 import { toast } from "sonner";
 import {
-  IconPill,
   IconDotsVertical,
   IconPencil,
   IconTrash,
@@ -25,6 +24,7 @@ import type { Medication } from "@/lib/queries/medications";
 import { toggleMedicationActive, deleteMedication } from "@/lib/actions/medications";
 import { useLocale } from "@/components/providers/locale-provider";
 import { RecordCard } from "@/components/shared/record-card";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
 
 interface MedicationCardProps {
   medication: Medication;
@@ -149,7 +149,7 @@ export function MedicationCard({
         )}
       >
         {/* Icon/Photo */}
-        <div className="shrink-0 flex items-center justify-center h-10 w-10 rounded-lg bg-muted overflow-hidden">
+        <div className="shrink-0 overflow-hidden">
           {medication.photo_path ? (
             <img
               src={`/api/medications/${medication.id}/photo`}
@@ -157,7 +157,7 @@ export function MedicationCard({
               className="h-10 w-10 rounded-lg object-cover"
             />
           ) : (
-            <IconPill className="h-5 w-5 text-muted-foreground" />
+            <FileTypeIcon type="medication" size="md" />
           )}
         </div>
 
@@ -225,37 +225,45 @@ export function MedicationCard({
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
-                <IconPill className="h-7 w-7 text-muted-foreground/60" />
-              </div>
+              <FileTypeIcon type="medication" size="lg" />
             </div>
           )
         }
-        thumbnailOverlay={
-          <div className="absolute bottom-2 end-2">
-            <div className="flex items-center gap-1.5 bg-background/80 backdrop-blur-sm rounded-full px-2 py-1 shadow-sm">
-              <span className="text-[10px] font-medium text-muted-foreground">
-                {medication.is_active ? t("dataTable.status.active") : t("dataTable.status.inactive")}
-              </span>
-              <Switch
-                checked={medication.is_active}
-                onCheckedChange={handleToggleActive}
-                disabled={isTogglingActive}
-                aria-label={medication.is_active ? "Mark as inactive" : "Mark as active"}
-                className="scale-75 origin-center"
-              />
-            </div>
-          </div>
-        }
       >
-        <h3 className="font-semibold text-sm truncate" dir="auto">{medication.name}</h3>
+        {/* Row 1: Name + active toggle */}
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-semibold text-sm truncate" dir="auto">{medication.name}</h3>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="text-[10px] font-medium text-muted-foreground">
+              {medication.is_active ? t("dataTable.status.active") : t("dataTable.status.inactive")}
+            </span>
+            <Switch
+              checked={medication.is_active}
+              onCheckedChange={handleToggleActive}
+              disabled={isTogglingActive}
+              aria-label={medication.is_active ? "Mark as inactive" : "Mark as active"}
+              className="scale-75 origin-center"
+            />
+          </div>
+        </div>
+        {/* Row 2: Dosage & frequency badges */}
         {(dosage || freq) && (
-          <p className="text-xs text-muted-foreground truncate mt-0.5">
-            {[dosage, freq].filter(Boolean).join(" · ")}
-          </p>
+          <div className="flex items-center gap-1.5 mt-1.5">
+            {dosage && (
+              <Badge variant="secondary" className="text-xs px-2 py-0.5 font-normal">
+                {dosage}
+              </Badge>
+            )}
+            {freq && (
+              <Badge variant="outline" className="text-xs px-2 py-0.5 font-normal">
+                {freq}
+              </Badge>
+            )}
+          </div>
         )}
+        {/* Row 3: Date range */}
         {dateRange && (
-          <p className="text-[11px] text-muted-foreground/60 truncate mt-0.5">
+          <p className="text-xs text-muted-foreground/70 truncate mt-1.5">
             {dateRange}
           </p>
         )}

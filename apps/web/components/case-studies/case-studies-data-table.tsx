@@ -7,12 +7,14 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   useReactTable,
   type ColumnDef,
   type SortingState,
   type ColumnFiltersState,
   type VisibilityState,
   type RowSelectionState,
+  type PaginationState,
 } from "@tanstack/react-table";
 import {
   IconFolder,
@@ -27,7 +29,6 @@ import {
   IconLink,
   IconLinkOff,
   IconLoader2,
-  IconDotsVertical,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -42,14 +43,13 @@ import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
 import { useLocale } from "@/components/providers/locale-provider";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 interface CaseStudiesDataTableProps {
   caseStudies: CaseStudyWithShareInfo[];
@@ -148,6 +148,10 @@ export function CaseStudiesDataTable({
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
     description: true,
     shares_count: false,
+  });
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
   });
 
   // Convert selectedIds array to RowSelectionState
@@ -258,59 +262,78 @@ export function CaseStudiesDataTable({
       },
       {
         id: "actions",
-        header: () => <span className="text-end block">{t("common.actions")}</span>,
+        header: () => <span className="text-center block">{t("common.actions")}</span>,
         cell: ({ row }) => {
           const caseStudy = row.original;
           const isCurrentlyDuplicating = isDuplicating === caseStudy.id;
           return (
-            <div className="flex justify-end">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <IconDotsVertical className="h-4 w-4" />
-                    <span className="sr-only">{t("common.actions")}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
+            <div className="flex items-center justify-center gap-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                     <Link href={`/dashboard/case-studies/${caseStudy.id}`}>
-                      <IconEye className="me-2 h-4 w-4" />
-                      {t("dataTable.actions.view")}
+                      <IconEye className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.view")}</span>
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.view")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                     <Link href={`/dashboard/case-studies/${caseStudy.id}/edit`}>
-                      <IconPencil className="me-2 h-4 w-4" />
-                      {t("dataTable.actions.edit")}
+                      <IconPencil className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.edit")}</span>
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.edit")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                     <Link href={`/dashboard/shares/new?caseStudyId=${caseStudy.id}`}>
-                      <IconShare className="me-2 h-4 w-4" />
-                      {t("dataTable.actions.share")}
+                      <IconShare className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.share")}</span>
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.share")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
                     onClick={() => onDuplicate?.(caseStudy.id)}
                     disabled={isCurrentlyDuplicating}
                   >
                     {isCurrentlyDuplicating ? (
-                      <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+                      <IconLoader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <IconCopy className="me-2 h-4 w-4" />
+                      <IconCopy className="h-4 w-4" />
                     )}
-                    {t("dataTable.actions.duplicate")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
+                    <span className="sr-only">{t("dataTable.actions.duplicate")}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.duplicate")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     onClick={() => onDelete?.(caseStudy.id)}
-                    className="text-destructive focus:text-destructive"
                   >
-                    <IconTrash className="me-2 h-4 w-4" />
-                    {t("dataTable.actions.delete")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <IconTrash className="h-4 w-4" />
+                    <span className="sr-only">{t("dataTable.actions.delete")}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.delete")}</p></TooltipContent>
+              </Tooltip>
             </div>
           );
         },
@@ -325,15 +348,18 @@ export function CaseStudiesDataTable({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange: setPagination,
     onRowSelectionChange: handleRowSelectionChange,
     getRowId: (row) => row.id,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
+      pagination,
       rowSelection,
     },
   });
@@ -377,6 +403,7 @@ export function CaseStudiesDataTable({
           </TableBody>
         </Table>
       </div>
+      <TablePagination table={table} />
     </div>
   );
 }

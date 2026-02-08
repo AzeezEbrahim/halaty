@@ -7,22 +7,22 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   useReactTable,
   type ColumnDef,
   type SortingState,
   type ColumnFiltersState,
   type VisibilityState,
   type RowSelectionState,
+  type PaginationState,
 } from "@tanstack/react-table";
 import { toast } from "sonner";
 import {
-  IconPill,
   IconArrowUp,
   IconArrowDown,
   IconArrowsUpDown,
   IconPencil,
   IconTrash,
-  IconDotsVertical,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -37,16 +37,16 @@ import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Switch } from "@workspace/ui/components/switch";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { toggleMedicationActive, deleteMedication } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
 import { useLocale } from "@/components/providers/locale-provider";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 interface MedicationsDataTableProps {
   medications: Medication[];
@@ -69,23 +69,19 @@ function formatDate(dateString: string | null, locale: string = "en"): string {
 /**
  * Thumbnail component that loads medication photo from API
  */
-function MedicationThumbnail({ medication }: { medication: Medication }) {
+const MedicationThumbnail = React.memo(function MedicationThumbnail({ medication }: { medication: Medication }) {
   const [hasError, setHasError] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
 
   if (!medication.photo_path || hasError) {
-    return (
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-        <IconPill className="h-5 w-5 text-muted-foreground" />
-      </div>
-    );
+    return <FileTypeIcon type="medication" size="md" />;
   }
 
   return (
     <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-muted">
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <IconPill className="h-5 w-5 text-muted-foreground animate-pulse" />
+          <FileTypeIcon type="medication" size="md" className="animate-pulse" />
         </div>
       )}
       <Image
@@ -106,7 +102,7 @@ function MedicationThumbnail({ medication }: { medication: Medication }) {
       />
     </div>
   );
-}
+});
 
 function SortableHeader({
   column,
@@ -215,29 +211,35 @@ function ActionCell({
   };
 
   return (
-    <div className="flex items-center justify-end gap-2">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8">
-            <IconDotsVertical className="h-4 w-4" />
-            <span className="sr-only">{t("common.actions")}</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => onEdit?.(medication)}>
-            <IconPencil className="me-2 h-4 w-4" />
-            {t("dataTable.actions.edit")}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => setShowDeleteConfirm(true)}
-            className="text-destructive focus:text-destructive"
+    <div className="flex items-center justify-center gap-1">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => onEdit?.(medication)}
           >
-            <IconTrash className="me-2 h-4 w-4" />
-            {t("dataTable.actions.delete")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <IconPencil className="h-4 w-4" />
+            <span className="sr-only">{t("dataTable.actions.edit")}</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top"><p>{t("dataTable.actions.edit")}</p></TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            onClick={() => setShowDeleteConfirm(true)}
+          >
+            <IconTrash className="h-4 w-4" />
+            <span className="sr-only">{t("dataTable.actions.delete")}</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top"><p>{t("dataTable.actions.delete")}</p></TooltipContent>
+      </Tooltip>
 
       <ConfirmDialog
         open={showDeleteConfirm}
@@ -266,9 +268,10 @@ export function MedicationsDataTable({
     { id: "name", desc: false },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
-    instructions: false,
-    duration: false,
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
   });
 
   // Controlled row selection
@@ -334,37 +337,57 @@ export function MedicationsDataTable({
         },
       },
       {
-        accessorKey: "dosage",
+        accessorKey: "dosage_amount",
         header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.dosage")}</SortableHeader>,
-        cell: ({ row }) => (
-          <span className="truncate max-w-[120px] block">
-            {row.original.dosage || "-"}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const med = row.original;
+          if (!med.dosage_amount) return "-";
+          const unitLabel = med.dosage_unit ? t(`medicationDialog.dosageUnits.${med.dosage_unit}`) : "";
+          return (
+            <span className="truncate max-w-[120px] block">
+              {med.dosage_amount} {unitLabel}
+            </span>
+          );
+        },
       },
       {
         accessorKey: "frequency",
         header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.frequency")}</SortableHeader>,
+        cell: ({ row }) => {
+          const freq = row.original.frequency;
+          if (!freq) return "-";
+          return (
+            <span className="truncate max-w-[150px] block">
+              {t(`medicationDialog.frequencies.${freq}`)}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: "start_date",
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.startDate")}</SortableHeader>,
         cell: ({ row }) => (
-          <span className="truncate max-w-[150px] block">
-            {row.original.frequency || "-"}
+          <span className="text-sm whitespace-nowrap">
+            {formatDate(row.original.start_date, locale)}
           </span>
         ),
       },
       {
-        id: "duration",
-        header: t("dataTable.columns.duration"),
+        accessorKey: "end_date",
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.endDate")}</SortableHeader>,
         cell: ({ row }) => {
           const med = row.original;
-          if (!med.start_date) return "-";
+          if (!med.start_date && !med.end_date) return "-";
+          if (!med.end_date) {
+            return (
+              <span className="text-sm text-muted-foreground whitespace-nowrap">
+                {t("dataTable.status.ongoing")}
+              </span>
+            );
+          }
           return (
             <span className="text-sm whitespace-nowrap">
-              {formatDate(med.start_date, locale)}
-              {med.end_date ? (
-                <> → {formatDate(med.end_date, locale)}</>
-              ) : (
-                <span className="text-muted-foreground ms-1">({t("dataTable.status.ongoing")})</span>
-              )}
+              {formatDate(med.end_date, locale)}
             </span>
           );
         },
@@ -380,15 +403,26 @@ export function MedicationsDataTable({
         id: "instructions",
         accessorKey: "instructions",
         header: t("dataTable.columns.instructions"),
-        cell: ({ row }) => (
-          <span className="truncate max-w-[200px] block text-sm text-muted-foreground">
-            {row.original.instructions || "-"}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const instructions = row.original.instructions;
+          if (!instructions) return <span className="text-muted-foreground">-</span>;
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="truncate max-w-[200px] block text-sm text-muted-foreground cursor-default">
+                  {instructions}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-xs whitespace-pre-wrap">
+                {instructions}
+              </TooltipContent>
+            </Tooltip>
+          );
+        },
       },
       {
         id: "actions",
-        header: () => <span className="text-end block">{t("common.actions")}</span>,
+        header: () => <span className="text-center block">{t("common.actions")}</span>,
         cell: ({ row }) => (
           <ActionCell
             medication={row.original}
@@ -407,15 +441,18 @@ export function MedicationsDataTable({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange: setPagination,
     onRowSelectionChange: handleRowSelectionChange,
     getRowId: (row) => row.id,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
+      pagination,
       rowSelection,
     },
   });
@@ -463,6 +500,7 @@ export function MedicationsDataTable({
           </TableBody>
         </Table>
       </div>
+      <TablePagination table={table} />
     </div>
   );
 }

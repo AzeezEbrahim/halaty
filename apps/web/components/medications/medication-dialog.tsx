@@ -19,7 +19,15 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@workspace/ui/components/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
 import { cn } from "@workspace/ui/lib/utils";
+import { DOSAGE_UNITS, MEDICATION_FREQUENCIES } from "@workspace/types/medication";
 import { createMedication, updateMedication, uploadMedicationPhoto } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -53,6 +61,8 @@ export function MedicationDialog({
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [startDate, setStartDate] = React.useState<string>("");
   const [endDate, setEndDate] = React.useState<string>("");
+  const [dosageUnit, setDosageUnit] = React.useState<string>("");
+  const [frequency, setFrequency] = React.useState<string>("");
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Format date string for input (YYYY-MM-DD)
@@ -70,6 +80,8 @@ export function MedicationDialog({
       setPreviewUrl(null);
       setStartDate(formatDateForInput(medication?.start_date ?? null));
       setEndDate(formatDateForInput(medication?.end_date ?? null));
+      setDosageUnit(medication?.dosage_unit ?? "");
+      setFrequency(medication?.frequency ?? "");
     }
   }, [open, medication]);
 
@@ -257,26 +269,51 @@ export function MedicationDialog({
               )}
             </div>
 
-            {/* Dosage and Frequency */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="dosage">{t("medicationDialog.dosageLabel")}</Label>
+            {/* Dosage: amount + unit */}
+            <div className="space-y-2">
+              <Label>{t("medicationDialog.dosageLabel")}</Label>
+              <div className="grid gap-2 grid-cols-2">
                 <Input
-                  id="dosage"
-                  name="dosage"
-                  defaultValue={medication?.dosage ?? ""}
-                  placeholder={t("medicationDialog.dosagePlaceholder")}
+                  id="dosageAmount"
+                  name="dosageAmount"
+                  type="number"
+                  step="any"
+                  min="0"
+                  defaultValue={medication?.dosage_amount ?? ""}
+                  placeholder={t("medicationDialog.dosageAmountPlaceholder")}
                 />
+                <Select value={dosageUnit} onValueChange={setDosageUnit}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("medicationDialog.dosageUnitPlaceholder")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DOSAGE_UNITS.map((unit) => (
+                      <SelectItem key={unit} value={unit}>
+                        {t(`medicationDialog.dosageUnits.${unit}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <input type="hidden" name="dosageUnit" value={dosageUnit} />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="frequency">{t("medicationDialog.frequencyLabel")}</Label>
-                <Input
-                  id="frequency"
-                  name="frequency"
-                  defaultValue={medication?.frequency ?? ""}
-                  placeholder={t("medicationDialog.frequencyPlaceholder")}
-                />
-              </div>
+            </div>
+
+            {/* Frequency */}
+            <div className="space-y-2">
+              <Label>{t("medicationDialog.frequencyLabel")}</Label>
+              <Select value={frequency} onValueChange={setFrequency}>
+                <SelectTrigger>
+                  <SelectValue placeholder={t("medicationDialog.frequencyPlaceholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {MEDICATION_FREQUENCIES.map((freq) => (
+                    <SelectItem key={freq} value={freq}>
+                      {t(`medicationDialog.frequencies.${freq}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <input type="hidden" name="frequency" value={frequency} />
             </div>
 
             {/* Instructions */}

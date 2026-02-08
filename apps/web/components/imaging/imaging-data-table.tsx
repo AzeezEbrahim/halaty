@@ -7,15 +7,16 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   useReactTable,
   type ColumnDef,
   type SortingState,
   type ColumnFiltersState,
   type RowSelectionState,
+  type PaginationState,
 } from "@tanstack/react-table";
 import Image from "next/image";
 import {
-  IconRadar,
   IconArrowUp,
   IconArrowDown,
   IconArrowsUpDown,
@@ -23,7 +24,6 @@ import {
   IconEdit,
   IconTrash,
   IconDownload,
-  IconDotsVertical,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -38,15 +38,15 @@ import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
 import type { ImagingStudy } from "@/lib/queries/imaging";
 import { IMAGING_MODALITY_LABELS } from "@/lib/constants/imaging";
 import { useLocale } from "@/components/providers/locale-provider";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 interface ImagingDataTableProps {
   studies: ImagingStudy[];
@@ -78,23 +78,19 @@ function formatDate(dateString: string | null, locale: string = "en"): string {
 /**
  * Thumbnail component that loads DICOM preview from API
  */
-function ImagingThumbnail({ studyId }: { studyId: string }) {
+const ImagingThumbnail = React.memo(function ImagingThumbnail({ studyId }: { studyId: string }) {
   const [hasError, setHasError] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
 
   if (hasError) {
-    return (
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-muted">
-        <IconRadar className="h-5 w-5 text-muted-foreground" />
-      </div>
-    );
+    return <FileTypeIcon type="imaging" size="md" />;
   }
 
   return (
     <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-black">
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted">
-          <IconRadar className="h-5 w-5 text-muted-foreground animate-pulse" />
+          <FileTypeIcon type="imaging" size="md" className="animate-pulse" />
         </div>
       )}
       <Image
@@ -115,7 +111,7 @@ function ImagingThumbnail({ studyId }: { studyId: string }) {
       />
     </div>
   );
-}
+});
 
 function SortableHeader({
   column,
@@ -157,6 +153,10 @@ export function ImagingDataTable({
     { id: "study_date", desc: true },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  });
 
   // Convert selectedIds array to RowSelectionState object
   const rowSelectionFromProps = React.useMemo(() => {
@@ -288,32 +288,39 @@ export function ImagingDataTable({
       },
       {
         id: "actions",
-        header: () => <span className="text-end block">{t("common.actions")}</span>,
+        header: () => <span className="text-center block">{t("common.actions")}</span>,
         cell: ({ row }) => {
           const study = row.original;
           return (
-            <div className="flex justify-end">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <IconDotsVertical className="h-4 w-4" />
-                    <span className="sr-only">{t("common.actions")}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
+            <div className="flex items-center justify-center gap-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                     <Link href={`/dashboard/imaging/${study.id}`}>
-                      <IconEye className="me-2 h-4 w-4" />
-                      {t("dataTable.actions.view")}
+                      <IconEye className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.view")}</span>
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.view")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                     <Link href={`/dashboard/imaging/${study.id}?edit=true`}>
-                      <IconEdit className="me-2 h-4 w-4" />
-                      {t("dataTable.actions.edit")}
+                      <IconEdit className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.edit")}</span>
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.edit")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
                     onClick={() => {
                       const a = document.createElement("a");
                       a.href = `/api/imaging/${study.id}/download`;
@@ -323,19 +330,26 @@ export function ImagingDataTable({
                       document.body.removeChild(a);
                     }}
                   >
-                    <IconDownload className="me-2 h-4 w-4" />
-                    {t("dataTable.actions.download")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
+                    <IconDownload className="h-4 w-4" />
+                    <span className="sr-only">{t("dataTable.actions.download")}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.download")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     onClick={() => onDelete?.(study.id)}
-                    className="text-destructive focus:text-destructive"
                   >
-                    <IconTrash className="me-2 h-4 w-4" />
-                    {t("dataTable.actions.delete")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <IconTrash className="h-4 w-4" />
+                    <span className="sr-only">{t("dataTable.actions.delete")}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.delete")}</p></TooltipContent>
+              </Tooltip>
             </div>
           );
         },
@@ -350,13 +364,16 @@ export function ImagingDataTable({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
+    onPaginationChange: setPagination,
     onRowSelectionChange: handleRowSelectionChange,
     getRowId: (row) => row.id,
     state: {
       sorting,
       columnFilters,
+      pagination,
       rowSelection,
     },
   });
@@ -400,6 +417,7 @@ export function ImagingDataTable({
           </TableBody>
         </Table>
       </div>
+      <TablePagination table={table} />
     </div>
   );
 }

@@ -7,24 +7,22 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   useReactTable,
   type ColumnDef,
   type SortingState,
   type ColumnFiltersState,
   type VisibilityState,
   type RowSelectionState,
+  type PaginationState,
 } from "@tanstack/react-table";
 import {
-  IconFile,
-  IconFileTypePdf,
-  IconPhoto,
   IconArrowUp,
   IconArrowDown,
   IconArrowsUpDown,
   IconEye,
   IconPencil,
   IconTrash,
-  IconDotsVertical,
   IconCircleDashed,
   IconLoader2,
   IconCircleCheck,
@@ -43,13 +41,6 @@ import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -57,6 +48,8 @@ import {
 } from "@workspace/ui/components/tooltip";
 import type { Document } from "@/lib/queries/documents";
 import { useLocale } from "@/components/providers/locale-provider";
+import { FileTypeIcon } from "@/components/shared/file-type-icon";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 interface DocumentsDataTableProps {
   documents: Document[];
@@ -66,19 +59,6 @@ interface DocumentsDataTableProps {
   onSelectionChange?: (ids: string[]) => void;
   className?: string;
 }
-
-const formatIcons: Record<string, React.ElementType> = {
-  pdf: IconFileTypePdf,
-  jpg: IconPhoto,
-  png: IconPhoto,
-  jpeg: IconPhoto,
-  webp: IconPhoto,
-  heic: IconPhoto,
-  heif: IconPhoto,
-  tiff: IconPhoto,
-  gif: IconPhoto,
-  bmp: IconPhoto,
-};
 
 function formatFileSize(bytes: number | null): string {
   if (!bytes) return "-";
@@ -140,6 +120,10 @@ export function DocumentsDataTable({
     tags: false,
     file_size: false,
     ai_status: true,
+  });
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
   });
 
   // Convert selectedIds array to RowSelectionState object
@@ -204,12 +188,9 @@ export function DocumentsDataTable({
         header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.title")}</SortableHeader>,
         cell: ({ row }) => {
           const doc = row.original;
-          const FormatIcon = formatIcons[doc.file_format] ?? IconFile;
           return (
             <div className="flex items-center gap-3 min-w-[200px]">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary/10 text-primary">
-                <FormatIcon className="h-4 w-4" />
-              </div>
+              <FileTypeIcon type="document" format={doc.file_format} size="md" />
               <Link
                 href={`/dashboard/documents/${doc.id}`}
                 className="font-medium hover:underline truncate max-w-[300px]"
@@ -360,41 +341,47 @@ export function DocumentsDataTable({
       },
       {
         id: "actions",
-        header: () => <span className="text-end block">{t("common.actions")}</span>,
+        header: () => <span className="text-center block">{t("common.actions")}</span>,
         cell: ({ row }) => {
           const doc = row.original;
           return (
-            <div className="flex justify-end">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <IconDotsVertical className="h-4 w-4" />
-                    <span className="sr-only">{t("common.actions")}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
+            <div className="flex items-center justify-center gap-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                     <Link href={`/dashboard/documents/${doc.id}`}>
-                      <IconEye className="me-2 h-4 w-4" />
-                      {t("dataTable.actions.view")}
+                      <IconEye className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.view")}</span>
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.view")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                     <Link href={`/dashboard/documents/${doc.id}?edit=true`}>
-                      <IconPencil className="me-2 h-4 w-4" />
-                      {t("dataTable.actions.edit")}
+                      <IconPencil className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.edit")}</span>
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.edit")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     onClick={() => onDelete?.(doc.id)}
-                    className="text-destructive focus:text-destructive"
                   >
-                    <IconTrash className="me-2 h-4 w-4" />
-                    {t("dataTable.actions.delete")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <IconTrash className="h-4 w-4" />
+                    <span className="sr-only">{t("dataTable.actions.delete")}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.delete")}</p></TooltipContent>
+              </Tooltip>
             </div>
           );
         },
@@ -409,15 +396,18 @@ export function DocumentsDataTable({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange: setPagination,
     onRowSelectionChange: handleRowSelectionChange,
     getRowId: (row) => row.id,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
+      pagination,
       rowSelection,
     },
   });
@@ -461,6 +451,7 @@ export function DocumentsDataTable({
           </TableBody>
         </Table>
       </div>
+      <TablePagination table={table} />
     </div>
   );
 }
