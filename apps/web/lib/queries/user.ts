@@ -96,14 +96,15 @@ export async function getSafeAuthUser() {
 export async function getInternalUserId(externalAuthId: string): Promise<string | null> {
   const supabase = await createServerClient();
 
-  const { data, error } = await supabase
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
     .from('users')
     .select('id')
     .eq('external_auth_id', externalAuthId)
     .single();
 
   if (error || !data) return null;
-  return data.id;
+  return (data as { id: string }).id;
 }
 
 /**

@@ -11,6 +11,7 @@ import { DatePicker } from "@workspace/ui/components/date-picker";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ListToolbar } from "@/components/list-toolbar";
 import { DocumentsList } from "@/components/documents/documents-list";
+import { DocumentPreviewPanel } from "@/components/documents/document-preview-panel";
 import { DocumentUploadDialog } from "@/components/documents/document-upload-dialog";
 import { useLocale } from "@/components/providers/locale-provider";
 import { deleteDocument, bulkDeleteDocuments } from "@/lib/actions/documents";
@@ -110,6 +111,9 @@ export function DocumentsPageClient({
 
   // Selection state for bulk actions
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+
+  // Preview panel state (desktop only)
+  const [selectedDocument, setSelectedDocument] = React.useState<Document | null>(null);
 
   // Clear selection when view mode changes
   React.useEffect(() => {
@@ -246,6 +250,26 @@ export function DocumentsPageClient({
       handleBulkDelete(Array.from(selectedIds));
     }
   }, [selectedIds]);
+
+  // Handle document selection (preview on desktop, navigate on mobile)
+  const handleDocumentSelect = React.useCallback(
+    (doc: Document) => {
+      const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+      if (isDesktop) {
+        setSelectedDocument((prev) => (prev?.id === doc.id ? null : doc));
+      } else {
+        router.push(`/dashboard/documents/${doc.id}`);
+      }
+    },
+    [router]
+  );
+
+  // Clear preview when selected document is deleted
+  React.useEffect(() => {
+    if (selectedDocument && !documents.find((d) => d.id === selectedDocument.id)) {
+      setSelectedDocument(null);
+    }
+  }, [documents, selectedDocument]);
 
   // Memoize primary filter to prevent unnecessary re-renders
   const primaryFilterConfig = React.useMemo(() => ({
@@ -456,17 +480,39 @@ export function DocumentsPageClient({
         onBulkDelete={handleBulkDeleteAction}
       />
 
-      {/* Documents List */}
-      <DocumentsList
-        documents={documents}
-        viewMode={viewMode ?? "list"}
-        gridSettings={columnSettings}
-        onDelete={handleDelete}
-        onBulkDelete={handleBulkDelete}
-        onUpload={() => setShowUploadDialog(true)}
-        selectedIds={selectedIds}
-        onSelectionChange={setSelectedIds}
-      />
+      {/* Documents List + Preview Split */}
+      <div
+        className={
+          selectedDocument
+            ? "grid grid-cols-1 lg:grid-cols-[1fr_480px] gap-0 lg:gap-0 min-h-0 flex-1"
+            : "flex-1 min-h-0"
+        }
+      >
+        <div className="min-w-0">
+          <DocumentsList
+            documents={documents}
+            viewMode={viewMode ?? "list"}
+            gridSettings={columnSettings}
+            onDelete={handleDelete}
+            onBulkDelete={handleBulkDelete}
+            onUpload={() => setShowUploadDialog(true)}
+            onSelect={handleDocumentSelect}
+            activeId={selectedDocument?.id}
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+          />
+        </div>
+
+        {/* Preview Panel (desktop only) */}
+        {selectedDocument && (
+          <div className="hidden lg:block h-[calc(100vh-220px)] sticky top-4 rounded-md border overflow-hidden">
+            <DocumentPreviewPanel
+              document={selectedDocument}
+              onClose={() => setSelectedDocument(null)}
+            />
+          </div>
+        )}
+      </div>
 
       {/* Upload Dialog */}
       <DocumentUploadDialog

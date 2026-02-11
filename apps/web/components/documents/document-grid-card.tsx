@@ -47,6 +47,7 @@ interface DocumentGridCardProps {
   isSelected?: boolean;
   onSelect?: (checked: boolean) => void;
   onDelete?: (id: string) => void;
+  onClick?: (doc: Document) => void;
   className?: string;
 }
 
@@ -65,6 +66,7 @@ export function DocumentGridCard({
   isSelected = false,
   onSelect,
   onDelete,
+  onClick,
   className,
 }: DocumentGridCardProps) {
   const { t } = useLocale();
@@ -104,6 +106,8 @@ export function DocumentGridCard({
     </DropdownMenuContent>
   );
 
+  const handleClick = onClick ? () => onClick(document) : undefined;
+
   // When thumbnails are shown, use the thumbnail layout
   if (settings.showThumbnail) {
     return (
@@ -113,6 +117,7 @@ export function DocumentGridCard({
         selectLabel={`Select ${document.title}`}
         className={className}
         menuContent={menuContent}
+        onClick={handleClick}
         thumbnail={
           <Link href={`/dashboard/documents/${document.id}`} className="block h-full">
             {/* Fallback icon — always rendered as background layer */}
@@ -217,6 +222,7 @@ export function DocumentGridCard({
       selectLabel={`Select ${document.title}`}
       className={className}
       menuContent={menuContent}
+      onClick={handleClick}
       headerIcon={
         <FileTypeIcon type="document" format={document.file_format} size="xs" />
       }

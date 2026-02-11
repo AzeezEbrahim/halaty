@@ -231,6 +231,8 @@
     "deleteSuccess": "Document deleted successfully",
     "deleteMultipleSuccess": "{count} documents deleted successfully",
     "deleteFailed": "Failed to delete document",
+    "preview": "Preview",
+    "openFullView": "Open full view",
     "filter": {
       "all": "All",
       "recent": "Recent",

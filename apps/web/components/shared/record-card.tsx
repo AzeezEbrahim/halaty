@@ -22,6 +22,7 @@ interface RecordCardProps {
   headerIcon?: React.ReactNode;
   children: React.ReactNode;
   dimmed?: boolean;
+  onClick?: () => void;
   className?: string;
 }
 
@@ -36,6 +37,7 @@ export function RecordCard({
   headerIcon,
   children,
   dimmed,
+  onClick,
   className,
 }: RecordCardProps) {
   const hasThumbnail = !!thumbnail;
@@ -73,6 +75,14 @@ export function RecordCard({
     />
   ) : null;
 
+  const handleCardClick = onClick
+    ? (e: React.MouseEvent) => {
+        const target = e.target as HTMLElement;
+        if (target.closest("a, button, input, [role=checkbox]")) return;
+        onClick();
+      }
+    : undefined;
+
   // ── Thumbnail layout (medication, document, imaging) ──
   if (hasThumbnail) {
     return (
@@ -81,8 +91,10 @@ export function RecordCard({
           "group relative overflow-hidden transition-all hover:shadow-md",
           dimmed && "opacity-60",
           isSelected && "ring-2 ring-primary",
+          onClick && "cursor-pointer",
           className
         )}
+        onClick={handleCardClick}
       >
         {/* Thumbnail area */}
         <div
@@ -116,8 +128,10 @@ export function RecordCard({
         "group relative overflow-hidden transition-all hover:shadow-md",
         dimmed && "opacity-60",
         isSelected && "ring-2 ring-primary",
+        onClick && "cursor-pointer",
         className
       )}
+      onClick={handleCardClick}
     >
       {/* Selection checkbox */}
       {checkbox && (

@@ -16,6 +16,8 @@ interface DocumentsListProps {
   onDelete?: (id: string) => void;
   onBulkDelete?: (ids: string[]) => void;
   onUpload?: () => void;
+  onSelect?: (doc: Document) => void;
+  activeId?: string;
   selectedIds?: Set<string>;
   onSelectionChange?: (ids: Set<string>) => void;
   className?: string;
@@ -28,6 +30,8 @@ export function DocumentsList({
   onDelete,
   onBulkDelete,
   onUpload,
+  onSelect,
+  activeId,
   selectedIds: controlledSelectedIds,
   onSelectionChange,
   className,
@@ -88,6 +92,8 @@ export function DocumentsList({
               isSelected={selectedIds.has(doc.id)}
               onSelect={(checked) => handleSelectItem(doc.id, checked)}
               onDelete={onDelete}
+              onClick={onSelect}
+              className={activeId === doc.id ? "ring-2 ring-primary" : undefined}
             />
           ))}
         </div>
@@ -96,6 +102,8 @@ export function DocumentsList({
           documents={documents}
           onDelete={onDelete}
           onBulkDelete={onBulkDelete}
+          onRowClick={onSelect}
+          activeId={activeId}
           selectedIds={Array.from(selectedIds)}
           onSelectionChange={(ids) => setSelectedIds(new Set(ids))}
         />

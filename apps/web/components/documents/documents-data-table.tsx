@@ -55,6 +55,8 @@ interface DocumentsDataTableProps {
   documents: Document[];
   onDelete?: (id: string) => void;
   onBulkDelete?: (ids: string[]) => void;
+  onRowClick?: (doc: Document) => void;
+  activeId?: string;
   selectedIds?: string[];
   onSelectionChange?: (ids: string[]) => void;
   className?: string;
@@ -107,6 +109,8 @@ export function DocumentsDataTable({
   documents,
   onDelete,
   onBulkDelete: _onBulkDelete,
+  onRowClick,
+  activeId,
   selectedIds,
   onSelectionChange,
   className,
@@ -433,7 +437,20 @@ export function DocumentsDataTable({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  data-active={activeId === row.original.id || undefined}
+                  className={cn(
+                    onRowClick && "cursor-pointer",
+                    activeId === row.original.id && "bg-muted/50"
+                  )}
+                  onClick={(e) => {
+                    const target = e.target as HTMLElement;
+                    if (target.closest("a, button, input, [role=checkbox]")) return;
+                    onRowClick?.(row.original);
+                  }}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

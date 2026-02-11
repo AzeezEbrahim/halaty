@@ -231,6 +231,8 @@
     "deleteSuccess": "تم حذف المستند بنجاح",
     "deleteMultipleSuccess": "تم حذف {count} مستندات بنجاح",
     "deleteFailed": "فشل في حذف المستند",
+    "preview": "معاينة",
+    "openFullView": "فتح العرض الكامل",
     "filter": {
       "all": "الكل",
       "recent": "الأخيرة",

@@ -3,7 +3,6 @@
 import {
   type ComponentProps,
   createContext,
-  type HTMLProps,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -396,12 +395,12 @@ export const AudioPlayerProgress = ({
 
 export const AudioPlayerTime = ({
   className,
-  ...otherProps
-}: HTMLProps<HTMLSpanElement>) => {
+}: {
+  className?: string;
+}) => {
   const time = useAudioPlayerTime();
   return (
     <span
-      {...otherProps}
       className={cn("text-muted-foreground text-sm tabular-nums", className)}
     >
       {formatTime(time)}
@@ -413,12 +412,12 @@ export const AudioPlayerTime = ({
 
 export const AudioPlayerDuration = ({
   className,
-  ...otherProps
-}: HTMLProps<HTMLSpanElement>) => {
+}: {
+  className?: string;
+}) => {
   const player = useAudioPlayer();
   return (
     <span
-      {...otherProps}
       className={cn("text-muted-foreground text-sm tabular-nums", className)}
     >
       {player.duration !== null &&

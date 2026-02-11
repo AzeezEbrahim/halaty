@@ -1,12 +1,12 @@
 "use client";
 
 import {
+  type ComponentProps,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type HTMLAttributes,
 } from "react";
 import { cn } from "@workspace/ui/lib/utils";
 
@@ -98,7 +98,7 @@ function resolveColor(
 
 // ── Base Waveform ──
 
-export type WaveformProps = HTMLAttributes<HTMLDivElement> & {
+export type WaveformProps = ComponentProps<"div"> & {
   data?: number[];
   barWidth?: number;
   barHeight?: number;
@@ -123,7 +123,6 @@ export const Waveform = ({
   height = 128,
   onBarClick,
   className,
-  ...props
 }: WaveformProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -232,7 +231,6 @@ export const Waveform = ({
       className={cn("relative w-full overflow-hidden", className)}
       ref={containerRef}
       style={{ height: heightStyle }}
-      {...props}
     >
       <canvas
         ref={canvasRef}
@@ -265,7 +263,6 @@ export const AudioScrubber = ({
   barColor,
   height = 128,
   className,
-  ...props
 }: AudioScrubberProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const [localProgress, setLocalProgress] = useState(0);
@@ -337,7 +334,6 @@ export const AudioScrubber = ({
       onMouseDown={handleMouseDown}
       ref={containerRef}
       style={{ height: heightStyle }}
-      {...props}
     >
       <Waveform
         data={waveformData}
@@ -390,7 +386,6 @@ export const ScrollingWaveform = ({
   height = 128,
   data,
   className,
-  ...props
 }: ScrollingWaveformProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -562,7 +557,6 @@ export const ScrollingWaveform = ({
       className={cn("relative w-full overflow-hidden", className)}
       ref={containerRef}
       style={{ height: heightStyle }}
-      {...props}
     >
       <canvas ref={canvasRef} className="absolute inset-0" />
     </div>

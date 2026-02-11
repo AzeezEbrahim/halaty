@@ -14,6 +14,7 @@ import { processDocumentWithOCR } from './process-document';
 import { isAIAvailable } from '@/lib/ai';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
+import { getDocumentSignedUrl } from '@/lib/queries/documents';
 
 type DocumentActionResult = ActionResult<{ documentId: string }>;
 
@@ -664,4 +665,14 @@ export async function deleteDocument(documentId: string): Promise<ActionResult<v
   await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/documents');
   return { success: true };
+}
+
+/**
+ * Get a signed URL for a document file.
+ * Client-callable server action wrapping the query function.
+ */
+export async function getDocumentSignedUrlAction(
+  filePath: string
+): Promise<string | null> {
+  return getDocumentSignedUrl(filePath);
 }
