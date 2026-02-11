@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, Suspense } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { motion, useScroll, useSpring, useInView, useTransform, useMotionValueEvent } from "framer-motion"
+import { motion, AnimatePresence, useScroll, useSpring, useInView, useTransform, useMotionValueEvent } from "framer-motion"
 import { Button } from "@workspace/ui/components/button"
 import { createBrowserClient } from "@workspace/supabase/client"
 import {
@@ -277,6 +277,21 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
 
   return (
     <section ref={sectionRef} className="bg-muted/30">
+      {/* Beam animation keyframes */}
+      <style>{`
+        @keyframes beam-flow {
+          from { background-position-x: 0; }
+          to { background-position-x: 200px; }
+        }
+        @keyframes beam-breathe {
+          0%, 100% { opacity: 0.6; transform: translateY(-50%) scaleY(1); }
+          50% { opacity: 1; transform: translateY(-50%) scaleY(1.15); }
+        }
+        @keyframes beam-twinkle {
+          0%, 100% { opacity: 0.25; }
+          50% { opacity: 0.7; }
+        }
+      `}</style>
       {/* Header */}
       <motion.div
         ref={headerRef}
@@ -294,106 +309,29 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
       </motion.div>
 
       {/* Two-column layout */}
-      <div className="max-w-7xl mx-auto px-6 pb-24">
-        <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-10">
+      <div className="max-w-7xl mx-auto px-6 pb-8 lg:pb-24 overflow-visible">
+        <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-10 overflow-visible">
 
-          {/* ── Left: Timeline ── */}
-          <div className="relative pt-[120px]">
-            {/* Background line */}
-            <div className="absolute start-4 md:start-6 top-[120px] bottom-0 w-[2px] bg-border" />
-            {/* Fill line */}
-            <motion.div
-              className="absolute start-4 md:start-6 top-[120px] bottom-0 w-[2px] bg-foreground origin-top"
-              style={{ scaleY: lineScaleY, willChange: "transform" }}
-            />
-
-            <div className="space-y-12 lg:space-y-[40vh]">
-              {PRODUCT_TOUR_STEPS.map((step, i) => {
-                const Icon = step.icon
-                // Timeline scroll state (line fill, completed checks)
-                const isActive = scrollStep === i
-                const isCompleted = scrollStep > i
-                return (
-                  <div key={step.key} className="relative flex items-start gap-4 md:gap-6 cursor-default">
-                    {/* Flashlight beam from page edge */}
-                    <div
-                      className={`absolute top-1/2 -translate-y-1/2 h-28 pointer-events-none transition-all duration-[1200ms] ease-in-out ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.06] to-foreground/20 blur-2xl rounded-full ${
-                        isActive ? "opacity-100" : "opacity-0"
-                      }`}
-                      style={{ insetInlineStart: "-50vw", width: "calc(50vw + 3rem)" }}
-                    />
-
-                    {/* Circle */}
-                    <div
-                      className={`relative z-10 flex size-8 md:size-12 shrink-0 items-center justify-center rounded-full transition-all duration-500 ${
-                        isActive
-                          ? "bg-foreground shadow-[0_0_30px_-4px_hsl(var(--foreground)/0.4)]"
-                          : isCompleted
-                          ? "bg-foreground"
-                          : "bg-card border border-border"
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <IconCheck className="size-4 md:size-5 text-background" />
-                      ) : (
-                        <Icon
-                          className={`size-4 md:size-5 transition-colors duration-500 ${
-                            isActive ? "text-background" : "text-muted-foreground"
-                          }`}
-                        />
-                      )}
-                    </div>
-
-                    {/* Mobile: card with description / Desktop: plain text */}
-                    <div
-                      className={`flex-1 rounded-2xl border bg-card p-4 transition-all duration-500 lg:border-transparent lg:bg-transparent lg:p-0 lg:shadow-none ${
-                        isActive
-                          ? "opacity-100 border-foreground/20 shadow-md lg:border-transparent"
-                          : isCompleted
-                          ? "opacity-60 border-border"
-                          : "opacity-40 border-border"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 mb-1">
-                        <Icon
-                          className={`size-4 lg:hidden transition-colors duration-500 ${
-                            isActive ? "text-foreground" : "text-muted-foreground"
-                          }`}
-                        />
-                        <h3 className="text-base font-semibold">
-                          {t(`landing.productTour.${step.key}.title`)}
-                        </h3>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {t(`landing.productTour.${step.key}.description`)}
-                      </p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* ── Right: Sticky Preview (desktop only) ── */}
-          <div className="hidden lg:block">
-            <div className="sticky top-24 relative">
+          {/* ── Preview (top on mobile sticky, right on desktop sticky) ── */}
+          <div className="sticky top-[24vh] z-10 pb-1 lg:pb-0 lg:order-2 lg:static lg:top-auto">
+            <div className="lg:sticky lg:top-24 relative">
               <div
                 ref={previewScrollRef}
-                className="h-[calc(100vh-8rem)] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+                className="h-[45vh] lg:h-[calc(100vh-8rem)] mx-auto w-[80vw] lg:w-auto lg:max-w-none overflow-hidden rounded-xl lg:rounded-2xl border border-border bg-card shadow-2xl"
               >
                 {/* Browser Chrome */}
                 <div
                   ref={(el) => { spotlightRefs.current[6] = el }}
-                  className={`sticky top-0 z-10 flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/80 backdrop-blur-sm transition-all duration-500 cursor-default ${
+                  className={`sticky top-0 z-10 flex items-center gap-1.5 lg:gap-2 px-2.5 py-2 lg:px-4 lg:py-3 border-b border-border bg-muted/80 backdrop-blur-sm transition-all duration-500 cursor-default ${
                     scrollStep === 6 ? "bg-foreground/10 ring-1 ring-foreground/20" : ""
                   }`}
                 >
-                  <div className="flex items-center gap-1.5">
-                    <div className="size-3 rounded-full bg-[#FF5F57]" />
-                    <div className="size-3 rounded-full bg-[#FEBC2E]" />
-                    <div className="size-3 rounded-full bg-[#28C840]" />
+                  <div className="flex items-center gap-1 lg:gap-1.5">
+                    <div className="size-2 lg:size-3 rounded-full bg-[#FF5F57]" />
+                    <div className="size-2 lg:size-3 rounded-full bg-[#FEBC2E]" />
+                    <div className="size-2 lg:size-3 rounded-full bg-[#28C840]" />
                   </div>
-                  <div className="flex-1 mx-4">
+                  <div className="flex-1 mx-2 lg:mx-4">
                     <div
                       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border max-w-md mx-auto transition-all duration-500 ${
                         scrollStep === 6
@@ -401,9 +339,9 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           : "border-border"
                       }`}
                     >
-                      <IconExternalLink className="size-3.5 text-muted-foreground" />
-                      <span className="text-xs text-muted-foreground font-mono">hlty.co/share/abdulaziz-381</span>
-                      <div className="ms-auto flex items-center gap-1">
+                      <IconExternalLink className="size-3 lg:size-3.5 text-muted-foreground shrink-0" />
+                      <span className="text-[9px] lg:text-xs text-muted-foreground font-mono truncate">hlty.co/share/abdulaziz-381</span>
+                      <div className="hidden lg:flex ms-auto items-center gap-1 shrink-0">
                         <div className="size-1.5 rounded-full bg-green-500" />
                         <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Secure</span>
                       </div>
@@ -412,7 +350,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                 </div>
 
                 {/* Preview Content */}
-                <div className="p-5 space-y-4">
+                <div className="p-3 lg:p-5 space-y-3 lg:space-y-4">
 
                   {/* S0: Personal Info */}
                   <div
@@ -598,7 +536,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <IconPill className="size-3.5 text-muted-foreground" />
-                      <h4 className="text-xs font-semibold">Medications</h4>
+                      <h4 className="text-xs font-semibold">{t("medications.title")}</h4>
                       <span className="text-[10px] text-muted-foreground ms-auto">3 medications</span>
                     </div>
                     <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -682,15 +620,179 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                 </div>
               </div>
 
-              {/* Floating badge */}
+              {/* Floating badge - desktop only */}
               <div
-                className={`absolute -bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl transition-all duration-500 ${
+                className={`hidden lg:flex absolute -bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl transition-all duration-500 whitespace-nowrap ${
                   scrollStep === 6 ? "ring-2 ring-foreground/40 scale-110 shadow-[0_0_40px_-5px_hsl(var(--foreground)/0.3)]" : ""
                 }`}
               >
                 <IconWorld className="size-4" />
                 <span>{t("landing.sharedProfile.doctorsWorldwide")}</span>
               </div>
+
+              {/* Mobile: progress dots + step info */}
+              <div className="lg:hidden">
+                <div className="flex justify-center gap-1.5 mt-3">
+                  {PRODUCT_TOUR_STEPS.map((_, di) => (
+                    <div
+                      key={di}
+                      className={`size-1.5 rounded-full transition-colors duration-300 ${
+                        di === scrollStep ? "bg-foreground" : di < scrollStep ? "bg-foreground/40" : "bg-border"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={scrollStep}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -16 }}
+                    transition={{ duration: 0.3 }}
+                    className="mt-3 px-2"
+                  >
+                    {(() => {
+                      const step = PRODUCT_TOUR_STEPS[scrollStep]
+                      if (!step) return null
+                      const StepIcon = step.icon
+                      return (
+                        <div className="flex items-start gap-3">
+                          <div className="size-9 rounded-full bg-foreground flex items-center justify-center shrink-0">
+                            <StepIcon className="size-4 text-background" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-sm font-semibold">{t(`landing.productTour.${step.key}.title`)}</h3>
+                            <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">{t(`landing.productTour.${step.key}.description`)}</p>
+                          </div>
+                        </div>
+                      )
+                    })()}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Timeline (invisible scroll spacers on mobile, left column on desktop) ── */}
+          <div className="lg:order-1 relative lg:pt-[120px] overflow-visible">
+            {/* Background line - desktop only */}
+            <div className="hidden lg:block absolute start-6 top-[120px] bottom-0 w-[2px] bg-border" />
+            {/* Fill line - desktop only */}
+            <motion.div
+              className="hidden lg:block absolute start-6 top-[120px] bottom-0 w-[2px] bg-foreground origin-top"
+              style={{ scaleY: lineScaleY, willChange: "transform" }}
+            />
+
+            <div className="lg:space-y-[40vh]">
+              {PRODUCT_TOUR_STEPS.map((step, i) => {
+                const Icon = step.icon
+                const isActive = scrollStep === i
+                const isCompleted = scrollStep > i
+                return (
+                  <div key={step.key} className="relative h-[70vh] lg:h-auto">
+                    {/* Desktop: full step layout with spotlight, circle, text */}
+                    <div className="hidden lg:flex items-start gap-6 cursor-default">
+                      {/* Animated light beam with particles */}
+                      <div
+                        className={`absolute pointer-events-none transition-all duration-[1200ms] ease-in-out ${
+                          isActive ? "opacity-100" : "opacity-0"
+                        }`}
+                        style={{
+                          insetInlineStart: "-50vw",
+                          width: "calc(50vw + 200%)",
+                          top: "-60px",
+                          height: "calc(100% + 120px)",
+                          maskImage: "radial-gradient(ellipse 70% 55% at 65% 50%, black 25%, transparent 70%)",
+                          WebkitMaskImage: "radial-gradient(ellipse 70% 55% at 65% 50%, black 25%, transparent 70%)",
+                        }}
+                      >
+                        {/* Soft outer glow - breathing */}
+                        <div
+                          className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-full ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.03] to-foreground/[0.12]"
+                          style={{
+                            filter: "blur(40px)",
+                            animation: isActive ? "beam-breathe 4s ease-in-out infinite" : "none",
+                          }}
+                        />
+                        {/* Inner bright core */}
+                        <div
+                          className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-16 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.02] to-foreground/[0.08]"
+                          style={{ filter: "blur(20px)" }}
+                        />
+                        {/* Flowing star dust particles */}
+                        <div
+                          className="absolute inset-0 overflow-hidden"
+                          style={{
+                            opacity: 0.4,
+                            backgroundImage: "radial-gradient(1.5px 1.5px at 12% 22%, var(--foreground), transparent), radial-gradient(1px 1px at 28% 68%, var(--foreground), transparent), radial-gradient(2px 2px at 45% 35%, var(--foreground), transparent), radial-gradient(1px 1px at 58% 78%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 72% 18%, var(--foreground), transparent), radial-gradient(1px 1px at 85% 58%, var(--foreground), transparent), radial-gradient(2px 2px at 8% 52%, var(--foreground), transparent), radial-gradient(1px 1px at 38% 42%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 65% 88%, var(--foreground), transparent), radial-gradient(1px 1px at 92% 32%, var(--foreground), transparent), radial-gradient(2px 2px at 18% 75%, var(--foreground), transparent), radial-gradient(1px 1px at 78% 48%, var(--foreground), transparent)",
+                            backgroundSize: "200px 100%",
+                            animation: isActive ? "beam-flow 3s linear infinite" : "none",
+                          }}
+                        />
+                        {/* Second particle layer - slower, offset */}
+                        <div
+                          className="absolute inset-0 overflow-hidden"
+                          style={{
+                            opacity: 0.25,
+                            backgroundImage: "radial-gradient(2px 2px at 5% 30%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 22% 82%, var(--foreground), transparent), radial-gradient(1px 1px at 42% 15%, var(--foreground), transparent), radial-gradient(2px 2px at 68% 62%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 88% 42%, var(--foreground), transparent), radial-gradient(1px 1px at 52% 55%, var(--foreground), transparent)",
+                            backgroundSize: "160px 100%",
+                            animation: isActive ? "beam-flow 5s linear infinite" : "none",
+                          }}
+                        />
+                        {/* Noise grain texture */}
+                        {isActive && (
+                          <svg className="absolute inset-0 w-full h-full mix-blend-soft-light" style={{ opacity: 0.2 }} aria-hidden="true">
+                            <filter id={`grain-${i}`}>
+                              <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="4" seed={i * 7 + 3} />
+                              <feColorMatrix type="saturate" values="0" />
+                            </filter>
+                            <rect width="100%" height="100%" filter={`url(#grain-${i})`} />
+                          </svg>
+                        )}
+                      </div>
+
+                      {/* Circle */}
+                      <div
+                        className={`relative z-10 flex size-12 shrink-0 items-center justify-center rounded-full transition-all duration-500 ${
+                          isActive
+                            ? "bg-foreground shadow-[0_0_30px_-4px_hsl(var(--foreground)/0.4)]"
+                            : isCompleted
+                            ? "bg-foreground"
+                            : "bg-card border border-border"
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <IconCheck className="size-5 text-background" />
+                        ) : (
+                          <Icon
+                            className={`size-5 transition-colors duration-500 ${
+                              isActive ? "text-background" : "text-muted-foreground"
+                            }`}
+                          />
+                        )}
+                      </div>
+
+                      {/* Text block */}
+                      <div
+                        className={`flex-1 transition-all duration-500 ${
+                          isActive
+                            ? "opacity-100"
+                            : isCompleted
+                            ? "opacity-60"
+                            : "opacity-40"
+                        }`}
+                      >
+                        <h3 className="text-base font-semibold mb-1">
+                          {t(`landing.productTour.${step.key}.title`)}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          {t(`landing.productTour.${step.key}.description`)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
 
