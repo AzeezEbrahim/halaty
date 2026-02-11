@@ -258,9 +258,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
     const el = spotlightRefs.current[step]
     const container = previewScrollRef.current
     if (!el || !container) return
-    if (step === 6) {
-      container.scrollTo({ top: 0, behavior: "smooth" })
-    } else {
+    {
       const chromeHeight = 48
       const containerRect = container.getBoundingClientRect()
       const elRect = el.getBoundingClientRect()
