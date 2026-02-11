@@ -11,6 +11,7 @@ import { CheckCircleIcon, StarIcon, Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { type FREQUENCY, FrequencyToggle } from "@workspace/ui/components/frequency-toggle";
+import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 
 export type PricingLabels = {
 	popular: string;
@@ -58,7 +59,7 @@ const defaultLabels: PricingLabels = {
 	percentOff: "% off",
 	free: "Free",
 	perMonth: "/month",
-	usdApprox: "≈ ${amount} USD",
+	usdApprox: "≈ ${amount}",
 	billedYearly: "Billed {amount} {currency}/year",
 	monthly: "Monthly",
 	yearly: "Yearly",
@@ -211,7 +212,7 @@ export function PricingCard({
 				<h3 className="mt-6 mb-1 flex items-end gap-1">
 					<span className="font-extrabold text-3xl">
 						{plan.price.monthly > 0
-							? `${frequency === "yearly" ? Math.round(plan.price.yearly / 12) : plan.price.monthly} ${currency}`
+							? (<span className="inline-flex items-baseline gap-1">{frequency === "yearly" ? Math.round(plan.price.yearly / 12) : plan.price.monthly}<SaudiRiyalIcon className="inline h-[0.7em] w-[0.7em] translate-y-[-0.05em]" strokeWidth={2.5} /></span>)
 							: l.free}
 					</span>
 					<span className="text-muted-foreground">
@@ -224,8 +225,9 @@ export function PricingCard({
 					</p>
 				)}
 				{frequency === "yearly" && plan.price.monthly > 0 && (
-					<p className="text-xs text-muted-foreground">
-						{l.billedYearly.replace("{amount}", String(plan.price.yearly)).replace("{currency}", currency)}
+					<p className="text-xs text-muted-foreground inline-flex items-center gap-0.5 flex-wrap">
+						{l.billedYearly.replace("{amount}", String(plan.price.yearly)).replace("{currency}", "").trim()}
+						<SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
 					</p>
 				)}
 			</div>

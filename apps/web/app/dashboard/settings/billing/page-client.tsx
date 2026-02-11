@@ -27,6 +27,7 @@ import { getPortalUrl, cancelSubscription, uncancelSubscription, getOrders, getO
 import type { OrderItem } from "@/lib/actions/polar";
 import type { Subscription } from "@/lib/queries/subscription";
 import { TIER_PRICING, formatPrice, type SubscriptionTier } from "@/lib/constants/pricing";
+import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 import { useLocale } from "@/components/providers/locale-provider";
 
 interface BillingPageClientProps {
@@ -287,8 +288,13 @@ export function BillingPageClient({ subscription }: BillingPageClientProps) {
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-end text-sm">
-                        <p className="font-medium">
-                          {(order.amount / 100).toFixed(2)} {order.currency.toUpperCase()}
+                        <p className="font-medium inline-flex items-center gap-1">
+                          {(order.amount / 100).toFixed(2)}
+                          {order.currency.toUpperCase() === "SAR" ? (
+                            <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
+                          ) : (
+                            <span>{order.currency.toUpperCase()}</span>
+                          )}
                         </p>
                         <Badge variant={order.status === "paid" ? "secondary" : "outline"} className="text-xs">
                           {formatOrderStatus(order.status)}

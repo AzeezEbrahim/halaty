@@ -297,7 +297,7 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
             <p className="text-xs text-muted-foreground">No new notifications</p>
           </div>
         ) : (
-          <ScrollArea className="flex-1 min-h-0">
+          <ScrollArea className="flex-1 min-h-0 overflow-hidden">
             <div className="divide-y">
               {displayNotifications.map((notification) => (
                 <NotificationItem

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Button } from "@workspace/ui/components/button";
 import { PricingSection, type Plan, type PricingLabels } from "@workspace/ui/components/pricing-section";
 import { IconHeart } from "@tabler/icons-react";
+import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 import { TIER_PRICING } from "@/lib/constants/pricing";
 import { useLocale } from "@/components/providers/locale-provider";
 import { SiteFooter } from "@/components/site-footer";
@@ -28,18 +29,22 @@ export default function PricingPage() {
     yearly: t("pricing.labels.yearly"),
   };
 
+  const f = "pricing.plans.features";
+
   const plans: Plan[] = [
     {
       name: t("pricing.tierNames.free"),
       info: t("pricing.tierDescriptions.free"),
       price: TIER_PRICING.free.pricing,
       features: [
-        { text: `1 ${t("pricing.plans.features.profile")}` },
-        { text: `10 ${t("pricing.plans.features.records")}`, tooltip: t("pricing.plans.features.recordsTooltip").replace("{count}", "10") },
-        { text: `100MB ${t("pricing.plans.features.storage")}` },
-        { text: `1 ${t("pricing.plans.features.caseStudy")} (2 ${t("pricing.plans.features.caseStudyRecords")})`, tooltip: t("pricing.plans.features.caseStudyTooltip").replace("{count}", "2") },
-        { text: `5 ${t("pricing.plans.features.aiCredits")}`, tooltip: t("pricing.plans.features.aiCreditsTooltip") },
-        { text: `1 ${t("pricing.plans.features.share")}`, tooltip: t("pricing.plans.features.shareTooltip") },
+        { text: `2 GB ${t(`${f}.storage`)}` },
+        { text: `50 ${t(`${f}.documents`)}` },
+        { text: `1 ${t(`${f}.dicomStudy`)}`, tooltip: t(`${f}.dicomTooltip`) },
+        { text: `20 ${t(`${f}.ocrPages`)}`, tooltip: t(`${f}.ocrTooltip`) },
+        { text: `5 ${t(`${f}.voiceMinutes`)}`, tooltip: t(`${f}.voiceTooltip`) },
+        { text: `10 ${t(`${f}.aiQuestions`)}`, tooltip: t(`${f}.aiCreditsTooltip`) },
+        { text: t(`${f}.caseStudyFreeDesc`).replace("{count}", "5"), tooltip: t(`${f}.caseStudyTooltip`).replace("{count}", "5") },
+        { text: `1 ${t(`${f}.profile`)} ${t(`${f}.selfOnly`)}` },
       ],
       btn: {
         text: t("pricing.plans.getStarted"),
@@ -51,12 +56,15 @@ export default function PricingPage() {
       info: t("pricing.tierDescriptions.basic"),
       price: TIER_PRICING.basic.pricing,
       features: [
-        { text: `1 ${t("pricing.plans.features.profile")}` },
-        { text: `100 ${t("pricing.plans.features.records")}`, tooltip: t("pricing.plans.features.recordsTooltip").replace("{count}", "100") },
-        { text: `10GB ${t("pricing.plans.features.storage")}` },
-        { text: `10 ${t("pricing.plans.features.caseStudies")}`, tooltip: t("pricing.plans.features.caseStudyTooltip").replace("{count}", "10") },
-        { text: `50 ${t("pricing.plans.features.aiCredits")}`, tooltip: t("pricing.plans.features.aiCreditsTooltip") },
-        { text: t("pricing.plans.features.shareVia"), tooltip: t("pricing.plans.features.shareViaTooltip") },
+        { text: `50 GB ${t(`${f}.storage`)}` },
+        { text: t(`${f}.unlimitedDocuments`) },
+        { text: t(`${f}.unlimitedDicom`), tooltip: t(`${f}.dicomTooltip`) },
+        { text: `500 ${t(`${f}.ocrPages`)}`, tooltip: t(`${f}.ocrTooltip`) },
+        { text: `120 ${t(`${f}.voiceMinutes`)}`, tooltip: t(`${f}.voiceTooltip`) },
+        { text: t(`${f}.unlimitedAiFairUse`), tooltip: t(`${f}.aiCreditsTooltip`) },
+        { text: t(`${f}.unlimitedCaseStudies`) },
+        { text: t(`${f}.unlimitedSharing`) },
+        { text: `1 ${t(`${f}.profile`)}` },
       ],
       highlighted: TIER_PRICING.basic.highlighted,
       btn: {
@@ -69,12 +77,13 @@ export default function PricingPage() {
       info: t("pricing.tierDescriptions.family"),
       price: TIER_PRICING.family.pricing,
       features: [
-        { text: t("pricing.plans.features.allBasicFeatures") },
-        { text: t("pricing.plans.features.familyMembers").replace("{count}", "6"), tooltip: t("pricing.plans.features.familyMembersTooltip").replace("{count}", "5") },
-        { text: `50GB ${t("pricing.plans.features.storage")}` },
-        { text: `200 ${t("pricing.plans.features.aiCredits")}`, tooltip: t("pricing.plans.features.aiCreditsTooltip") },
-        { text: t("pricing.plans.features.multiDashboards"), tooltip: t("pricing.plans.features.multiDashboardsTooltip") },
-        { text: t("pricing.plans.features.extendedShare"), tooltip: t("pricing.plans.features.extendedShareTooltip") },
+        { text: t(`${f}.allBasicFeatures`) },
+        { text: `200 GB ${t(`${f}.storage`)}` },
+        { text: `2,000 ${t(`${f}.ocrPages`)}`, tooltip: t(`${f}.ocrTooltip`) },
+        { text: `600 ${t(`${f}.voiceMinutes`)}`, tooltip: t(`${f}.voiceTooltip`) },
+        { text: t(`${f}.unlimitedAiPriority`), tooltip: t(`${f}.aiCreditsTooltip`) },
+        { text: t(`${f}.familyProfiles`).replace("{count}", "5") },
+        { text: t(`${f}.emergencySharing`), tooltip: t(`${f}.emergencySharingTooltip`) },
       ],
       btn: {
         text: t("pricing.plans.getStarted"),
@@ -142,8 +151,9 @@ export default function PricingPage() {
 
       {/* Currency Note */}
       <div className="text-center pb-8">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground inline-flex items-center justify-center gap-1 w-full">
           {t("pricing.footer.currencyNote")}
+          <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
         </p>
       </div>
 
