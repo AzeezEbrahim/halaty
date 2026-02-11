@@ -13,6 +13,7 @@ import type { ActionResult } from '@workspace/types/schemas';
 import { checkShareLimit } from '../queries/shares';
 import bcrypt from 'bcryptjs';
 import { getSafeAuthUser } from '@/lib/queries/user';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 type ShareActionResult = ActionResult<{ shareId: string; shareToken: string; shortCode: string }>;
 
@@ -547,6 +548,15 @@ export async function verifySharePassword(
   shareToken: string,
   password: string
 ): Promise<ActionResult<{ valid: boolean }>> {
+  // Rate limit: 5 attempts per token per 5 minutes
+  const { allowed, retryAfterSec } = checkRateLimit(`share-pw:${shareToken}`, { max: 5, windowSec: 300 });
+  if (!allowed) {
+    return {
+      success: false,
+      error: { _form: [`Too many attempts. Try again in ${retryAfterSec} seconds.`] },
+    };
+  }
+
   const supabase = await createAdminClient();
 
   // Get share by token or short code
@@ -612,12 +622,16 @@ await (supabase as any)
 /**
  * Log share access (public - no auth required).
  * Uses admin client to bypass RLS.
+ * Reads IP and User-Agent from request headers server-side for integrity.
  */
 export async function logShareAccess(
   shareToken: string,
-  ipAddress?: string,
-  userAgent?: string
 ): Promise<ActionResult<void>> {
+  const { headers } = await import('next/headers');
+  const headerStore = await headers();
+  const ipAddress = headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+  const userAgent = headerStore.get('user-agent') ?? null;
+
   const supabase = await createAdminClient();
 
   // Get share by token or short code
@@ -651,8 +665,8 @@ await (supabase as any)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any).from('share_access_logs').insert({
     share_id: share.id,
-    ip_address: ipAddress || null,
-    user_agent: userAgent || null,
+    ip_address: ipAddress,
+    user_agent: userAgent,
   });
 
   return { success: true };

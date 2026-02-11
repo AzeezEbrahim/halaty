@@ -56,6 +56,7 @@ import {
   type DuplicateStudyInfo
 } from "@/lib/actions/imaging";
 import { uploadFile } from "@/lib/utils/file-upload";
+import { checkUploadLimits } from "@/lib/actions/check-limits";
 import {
   parseDicomFiles,
   formatDicomDate,
@@ -369,6 +370,25 @@ export function ImagingUploadDialog({
 
   const handleUploadAll = async () => {
     if (selectedScans.length === 0) return;
+
+    // Pre-flight limit check: count new scans (excluding skipped duplicates)
+    const newScans = selectedScans.filter((s) => !s.isDuplicate || s.replaceExisting);
+    const newRecordCount = newScans.filter((s) => !s.isDuplicate).length;
+    const estimatedFileCount = newScans.reduce((sum, scan) => sum + scan.dicomStudy.totalFiles, 0);
+    // Estimate ~500KB per DICOM file for storage check
+    const estimatedBytes = estimatedFileCount * 512000;
+
+    if (newRecordCount > 0 || estimatedBytes > 0) {
+      const limitCheck = await checkUploadLimits({
+        fileSizeBytes: estimatedBytes,
+        recordCount: newRecordCount,
+      });
+
+      if (!limitCheck.canUpload) {
+        toast.error(limitCheck.reason ?? t("imagingUpload.uploadFailed"));
+        return;
+      }
+    }
 
     setStep("uploading");
     abortRef.current = false;

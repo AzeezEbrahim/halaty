@@ -13,8 +13,195 @@ import type { ActionResult } from '@workspace/types/schemas';
 import { processDocumentWithOCR } from './process-document';
 import { isAIAvailable } from '@/lib/ai';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
+import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
 
 type DocumentActionResult = ActionResult<{ documentId: string }>;
+
+/**
+ * Info about an existing document that matches a file being uploaded.
+ */
+export interface DuplicateDocumentInfo {
+  id: string;
+  title: string;
+  file_name: string;
+  created_at: string;
+}
+
+/**
+ * Check if documents with the given file names already exist for a profile.
+ * Returns a map of file_name -> existing document info.
+ */
+export async function checkDuplicateDocuments(
+  profileId: string,
+  fileNames: string[]
+): Promise<Record<string, DuplicateDocumentInfo>> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('documents')
+    .select('id, title, file_name, created_at')
+    .eq('profile_id', profileId)
+    .in('file_name', fileNames);
+
+  if (error || !data) return {};
+
+  const result: Record<string, DuplicateDocumentInfo> = {};
+  for (const doc of data as DuplicateDocumentInfo[]) {
+    result[doc.file_name] = doc;
+  }
+  return result;
+}
+
+/**
+ * Batch-create document records after files are uploaded.
+ * Each entry in `files` creates a separate document row.
+ * Shared metadata (date, hospital, doctor, tags, notes) is applied to all.
+ */
+export interface BatchFileEntry {
+  title: string;
+  filePath: string;
+  fileName: string;
+  fileSizeBytes: number;
+  fileFormat: string;
+}
+
+export async function createDocuments(input: {
+  profileId: string;
+  files: BatchFileEntry[];
+  documentDate?: string | null;
+  hospitalName?: string | null;
+  doctorName?: string | null;
+  notes?: string;
+  tags?: string[];
+}): Promise<ActionResult<{ documentIds: string[] }>> {
+  const supabase = await createServerClient();
+
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to create documents'] },
+    };
+  }
+
+  if (!input.files.length || input.files.length > 10) {
+    return {
+      success: false,
+      error: { _form: ['You can upload between 1 and 10 files at a time'] },
+    };
+  }
+
+  // Check record limit
+  const recordCheck = await checkRecordLimit(authUser.id);
+  if (recordCheck.current + input.files.length > recordCheck.max) {
+    return {
+      success: false,
+      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
+    };
+  }
+
+  // Check storage limit
+  const totalBytes = input.files.reduce((sum, f) => sum + f.fileSizeBytes, 0);
+  const storageCheck = await checkStorageLimit(authUser.id, totalBytes);
+  if (!storageCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: ['Storage limit reached. Upgrade your plan for more storage.'] },
+    };
+  }
+
+  // Validate each file entry
+  for (const file of input.files) {
+    const result = documentInsertSchema.safeParse({
+      profileId: input.profileId,
+      title: file.title,
+      filePath: file.filePath,
+      fileName: file.fileName,
+      fileSizeBytes: file.fileSizeBytes,
+      fileFormat: file.fileFormat,
+      documentDate: input.documentDate || null,
+      hospitalName: input.hospitalName || null,
+      doctorName: input.doctorName || null,
+      notes: input.notes || '',
+      tags: input.tags || [],
+    });
+
+    if (!result.success) {
+      const errors = result.error.flatten();
+      return {
+        success: false,
+        error: { _form: errors.formErrors.length > 0 ? errors.formErrors : [`Validation failed for "${file.fileName}"`] },
+      };
+    }
+
+    // Validate file path
+    if (!file.filePath.startsWith(`${authUser.id}/${input.profileId}/`)) {
+      return { success: false, error: { _form: ['Invalid file path'] } };
+    }
+    if (file.filePath.includes('..') || file.filePath.includes('//')) {
+      return { success: false, error: { _form: ['Invalid file path'] } };
+    }
+  }
+
+  // Verify profile belongs to user
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profile, error: profileError } = await (supabase as any)
+    .from('profiles')
+    .select('user_id')
+    .eq('id', input.profileId)
+    .single();
+
+  if (profileError || !profile) {
+    return { success: false, error: { _form: ['Profile not found'] } };
+  }
+
+  const aiAvailable = isAIAvailable();
+  const processingStatus = aiAvailable ? 'pending' : 'completed';
+
+  const rows = input.files.map((file) => ({
+    profile_id: input.profileId,
+    title: file.title,
+    file_path: file.filePath,
+    file_name: file.fileName,
+    file_size_bytes: file.fileSizeBytes,
+    file_format: file.fileFormat,
+    document_date: input.documentDate ?? null,
+    hospital_name: input.hospitalName ?? null,
+    doctor_name: input.doctorName ?? null,
+    notes: input.notes || '',
+    tags: input.tags || [],
+    processing_status: processingStatus,
+  }));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: documents, error: createError } = await (supabase as any)
+    .from('documents')
+    .insert(rows)
+    .select('id');
+
+  if (createError || !documents?.length) {
+    console.error('Error creating documents:', createError);
+    return {
+      success: false,
+      error: { _form: ['Failed to create documents. Please try again.'] },
+    };
+  }
+
+  // Trigger OCR for each document in the background
+  if (aiAvailable) {
+    for (const doc of documents) {
+      processDocumentWithOCR(doc.id).catch(() => {/* background job — errors handled internally */});
+    }
+  }
+
+  await updateStorageUsageForCurrentUser(supabase);
+  revalidatePath('/dashboard/documents');
+  return { success: true, data: { documentIds: documents.map((d: { id: string }) => d.id) } };
+}
 
 /**
  * Create a new document record after file upload.
@@ -35,6 +222,15 @@ export async function createDocument(
     return {
       success: false,
       error: { _form: ['You must be logged in to create a document'] },
+    };
+  }
+
+  // Check record limit
+  const recordCheck = await checkRecordLimit(authUser.id);
+  if (!recordCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
     };
   }
 
@@ -145,14 +341,7 @@ export async function createDocument(
 
   // Trigger OCR processing in the background (don't await)
   if (aiAvailable) {
-    console.log('[AI] Starting OCR processing for document:', document.id);
-    processDocumentWithOCR(document.id)
-      .then((result) => {
-        console.log('[AI] OCR processing completed:', result.success ? 'success' : result.error);
-      })
-      .catch((error) => {
-        console.error('[AI] Background OCR processing failed:', error);
-      });
+    processDocumentWithOCR(document.id).catch(() => {/* background job — errors handled internally */});
   }
 
   await updateStorageUsageForCurrentUser(supabase);
@@ -233,7 +422,22 @@ export async function updateDocument(
   if (result.data.notes !== undefined) updateData.notes = result.data.notes;
   if (result.data.tags !== undefined) updateData.tags = result.data.tags;
 
-  // Update document
+  // Verify user owns this document via RLS (SELECT will fail if not owned)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existingDoc, error: fetchError } = await (supabase as any)
+    .from('documents')
+    .select('id')
+    .eq('id', documentId)
+    .single();
+
+  if (fetchError || !existingDoc) {
+    return {
+      success: false,
+      error: { _form: ['Document not found or access denied'] },
+    };
+  }
+
+  // Update document (RLS ensures only owned profiles' documents can be updated)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: updateError } = await (supabase as any)
     .from('documents')

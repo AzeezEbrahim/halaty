@@ -88,6 +88,25 @@ export async function getSafeAuthUser() {
 }
 
 /**
+ * Get the internal user ID from an external auth ID.
+ *
+ * This is the most common lookup in the codebase (~47 occurrences).
+ * Returns null if the user is not found.
+ */
+export async function getInternalUserId(externalAuthId: string): Promise<string | null> {
+  const supabase = await createServerClient();
+
+  const { data, error } = await supabase
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', externalAuthId)
+    .single();
+
+  if (error || !data) return null;
+  return data.id;
+}
+
+/**
  * Check if the user can add more profiles based on their subscription limit.
  */
 export async function checkProfileLimit(userId: string): Promise<boolean> {

@@ -67,7 +67,7 @@ export function useFileDownload({
         setProgress(Math.round((received / total) * 100));
       }
 
-      const blob = new Blob(chunks);
+      const blob = new Blob(chunks as BlobPart[]);
       triggerDownload(blob, filename);
       setProgress(100);
       setStatus("downloaded");

@@ -34,10 +34,30 @@ const nextConfig = {
       },
     ];
   },
-  // Prevent browser caching of OHIF config (so patches like the fetch interceptor always apply)
   async headers() {
+    const securityHeaders = [
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+      { key: "X-DNS-Prefetch-Control", value: "on" },
+    ];
+
+    // Add HSTS only in production
+    if (process.env.NODE_ENV === "production") {
+      securityHeaders.push({
+        key: "Strict-Transport-Security",
+        value: "max-age=31536000; includeSubDomains",
+      });
+    }
+
     return [
       {
+        source: "/(.*)",
+        headers: securityHeaders,
+      },
+      {
+        // OHIF config: no caching so patches always apply
         source: "/ohif/app-config.js",
         headers: [
           { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },

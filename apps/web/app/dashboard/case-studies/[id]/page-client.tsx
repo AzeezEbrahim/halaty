@@ -564,15 +564,11 @@ export function CaseStudyDetailPageClient({
                               {formatDate(share.created_at, locale)}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <span>{t("caseStudyDetail.views")}: {share.view_count}</span>
-                            {share.expires_at && (
-                              <>
-                                <span>•</span>
-                                <span>{t("caseStudyDetail.expires")}: {formatDate(share.expires_at, locale)}</span>
-                              </>
-                            )}
-                          </div>
+                          {share.expires_at && (
+                            <div className="text-xs text-muted-foreground">
+                              <span>{t("caseStudyDetail.expires")}: {formatDate(share.expires_at, locale)}</span>
+                            </div>
+                          )}
                           {share.short_code && (
                             <div className="flex items-center gap-1 pt-1">
                               <Button

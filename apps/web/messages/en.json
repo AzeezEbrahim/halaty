@@ -666,6 +666,18 @@
       "invoices": "Invoices",
       "noInvoicesFree": "No invoices yet. Upgrade your plan to see billing history.",
       "noInvoicesPending": "Invoices will be available once Polar integration is complete.",
+      "invoicesInPortal": "View and download invoices in the billing portal",
+      "viewInvoices": "View invoices",
+      "orderDate": "Date",
+      "orderAmount": "Amount",
+      "orderStatus": "Status",
+      "downloadInvoice": "Download invoice",
+      "noInvoices": "No invoices yet",
+      "loadingOrders": "Loading orders...",
+      "orderPaid": "Paid",
+      "orderPending": "Pending",
+      "orderRefunded": "Refunded",
+      "loadOrdersFailed": "Failed to load order history",
       "cancellation": "Cancellation",
       "cancelSubscription": "Cancel subscription",
       "cancelDescription": "Your plan will be downgraded to Free at the end of the billing period",
@@ -674,13 +686,26 @@
       "cancelDialogDescription": "You'll lose access to {planName} features at the end of your current billing period. You can always resubscribe later.",
       "keepPlan": "Keep plan",
       "yesCancelPlan": "Yes, cancel plan",
-      "cancelSuccess": "Plan cancelled. You've been moved to the free plan.",
+      "cancelSuccess": "Your subscription will cancel at the end of the billing period",
       "cancelFailed": "Failed to cancel plan",
-      "paymentRedirect": "Payment management will redirect to Polar"
+      "paymentRedirect": "Payment management will redirect to Polar",
+      "cancelled": "Cancelled",
+      "endsOn": "Plan ends on {date}",
+      "subscription": "Subscription",
+      "resumeTitle": "Resume your plan",
+      "resumeDescription": "Your plan is set to cancel on {date}. Resume to keep your current features.",
+      "resumePlan": "Resume plan",
+      "resumeSuccess": "Your subscription has been resumed",
+      "resumeFailed": "Failed to resume subscription"
+    },
+    "checkoutSuccess": {
+      "processing": "Processing your payment...",
+      "activated": "Your plan has been activated!",
+      "goToBilling": "Go to Billing"
     },
     "usagePage": {
       "title": "Usage",
-      "subtitle": "Monitor your AI credits and storage usage",
+      "subtitle": "Monitor your plan usage across all categories",
       "aiCredits": "AI Credits",
       "aiCreditsDesc": "Used for document analysis, summaries, and AI-powered features",
       "used": "used",
@@ -688,7 +713,39 @@
       "resetsOn": "Resets on {date}",
       "storage": "Storage",
       "storageDesc": "Space used by your documents, imaging, and other files",
-      "of": "of"
+      "of": "of",
+      "records": "Records",
+      "recordsDesc": "Documents, imaging studies, voice notes, and medications",
+      "caseStudies": "Case Studies",
+      "caseStudiesDesc": "Medical case study reports you have created",
+      "shares": "Shares",
+      "sharesDesc": "Active shared links for your case studies",
+      "profiles": "Profiles",
+      "profilesDesc": "Family member profiles under your account",
+      "storageBreakdown": "Storage Breakdown",
+      "documentsStorage": "Documents",
+      "imagingStorage": "Imaging",
+      "medicationsStorage": "Medications",
+      "otherStorage": "Other",
+      "files": "files",
+      "studies": "studies",
+      "aiActivity": "AI Activity",
+      "documentsProcessed": "Documents Processed",
+      "documentsProcessedDesc": "Total documents analyzed by AI",
+      "pagesScanned": "Pages Scanned",
+      "pagesScannedDesc": "Total pages processed via OCR",
+      "creditsUsedPeriod": "Credits Used This Period",
+      "pages": "pages",
+      "documents": "documents",
+      "shareActivity": "Share Activity",
+      "totalShareViews": "Total Share Views",
+      "totalShareViewsDesc": "Views across all your shared links",
+      "views": "views",
+      "comingSoon": "Coming Soon",
+      "voiceMinutes": "Voice Minutes Transcribed",
+      "voiceMinutesDesc": "Minutes of voice notes converted to text",
+      "assistantQueries": "Health AI Assistant",
+      "assistantQueriesDesc": "AI-powered health questions and answers"
     },
     "changePlan": {
       "switchBilling": "Switch to {cycle} billing",
@@ -703,13 +760,17 @@
       "sarPrice": "{price} SAR",
       "save": "Save {percent}%",
       "current": "Current",
+      "cancelling": "Cancelling",
       "free": "Free",
       "plan": "plan",
       "orderDetails": "Order details",
       "new": "New",
-      "downgradeInfo": "Your plan will be downgraded to {planName} on {date}.",
+      "downgradeInfo": "Your current plan will continue until {date}. After that, you can subscribe to {planName}.",
+      "yearlyToMonthlyInfo": "Your yearly plan will continue until {date}. You can then subscribe to the monthly plan.",
+      "yearlyToMonthlySuccess": "Your yearly plan will continue until {date}. You can subscribe to monthly after that.",
       "billingSwitch": "Your billing will switch to {cycle} on {date}.",
       "upgradeInfo": "You'll be charged {price} SAR and upgraded to {planName} immediately.",
+      "upgradeNowInfo": "Your plan will be upgraded to {planName} immediately. The price difference will be prorated.",
       "confirmPlan": "Confirm {planName} plan",
       "termsAgreement": "You agree that Halaty will charge your card in the amount above now and on a recurring {cycle} basis until you cancel in accordance with our",
       "terms": "terms",
@@ -719,7 +780,11 @@
       "changeFailed": "Failed to change plan",
       "nextBillingCycle": "your next billing cycle",
       "forIndividuals": "For individuals",
-      "forFamily": "For the whole family"
+      "forFamily": "For the whole family",
+      "resumePlanTitle": "Resume your plan",
+      "resumePlanButton": "Resume plan",
+      "resumeInfo": "Your cancellation will be undone and your plan will continue to renew on {date}.",
+      "resumeSuccess": "Your subscription has been resumed!"
     }
   },
   "healthData": {
@@ -960,14 +1025,22 @@
     "limitReachedDesc": "You have reached your case study limit ({current}/{max}). Upgrade your plan to create more."
   },
   "documentUpload": {
-    "title": "Upload Document",
+    "title": "Upload Documents",
     "description": "PDF or images up to {limit}.",
+    "maxFilesHint": "Up to {max} files at once.",
     "dropToSelect": "Click to select a file",
+    "dropToSelectMultiple": "Click to select files",
+    "addMoreFiles": "Add more files",
     "supportedFormats": "PDF, JPG, PNG, WebP, HEIC, TIFF",
     "uploading": "Uploading... {percent}%",
     "uploadComplete": "Upload complete",
     "uploadFailed": "Upload failed",
     "retry": "Retry",
+    "filesLabel": "Files",
+    "clearAll": "Clear all",
+    "maxFilesReached": "Maximum {max} files allowed",
+    "filesLimited": "Only {max} files allowed. {selected} selected, extras were skipped.",
+    "sharedMetadataHint": "These details will apply to all files.",
     "titleLabel": "Title",
     "titlePlaceholder": "e.g., Blood Test Results",
     "dateLabel": "Date",
@@ -984,8 +1057,16 @@
     "saving": "Saving...",
     "uploadingBtn": "Uploading...",
     "saveDocument": "Save Document",
+    "saveDocuments": "Save {count} Documents",
     "uploadSuccess": "Document uploaded successfully",
-    "invalidFile": "Invalid file"
+    "uploadSuccessMultiple": "{count} documents uploaded successfully",
+    "invalidFile": "Invalid file",
+    "duplicate": "Duplicate",
+    "duplicatesFound": "{count} file(s) already uploaded",
+    "alreadyUploaded": "Already uploaded as \"{title}\"",
+    "replaceExisting": "Replace existing document",
+    "replaced": "replaced",
+    "skipped": "skipped"
   },
   "imagingUpload": {
     "title": "Upload Medical Images",
@@ -1310,6 +1391,38 @@
       "documentsReports": "Documents & Reports",
       "files": "files",
       "doctorsWorldwide": "Doctors worldwide can view this"
+    },
+    "productTour": {
+      "title": "How it works",
+      "subtitle": "Your health journey in 7 steps",
+      "step1": {
+        "title": "Build your profile",
+        "description": "Set up your personal info, medical history, and vital measurements — your health identity in one place."
+      },
+      "step2": {
+        "title": "Speak out",
+        "description": "Record voice notes for your doctor. Express symptoms, concerns, and feelings in your own words — they'll hear it all."
+      },
+      "step3": {
+        "title": "Upload your imaging",
+        "description": "Done carrying CDs and struggling with incompatible software. Upload X-rays, MRIs, CT scans — view and share them instantly."
+      },
+      "step4": {
+        "title": "Add your documents",
+        "description": "Lab results, prescriptions, discharge summaries — every paper that matters to your doctor, digitized and organized."
+      },
+      "step5": {
+        "title": "Track your medications",
+        "description": "Keep a complete record of what you take — dosages, schedules, and instructions. Never miss a detail at your next visit."
+      },
+      "step6": {
+        "title": "Leave the rest to AI",
+        "description": "Smart extraction from reports, automatic organization, and intelligent insights. We handle the complexity so you don't have to."
+      },
+      "step7": {
+        "title": "Share with any doctor",
+        "description": "Bundle everything into a case study. One link or QR code — any doctor, anywhere in the world, sees your full picture."
+      }
     },
     "bento": {
       "title": "Everything you need",

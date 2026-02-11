@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useActionState } from 'react';
+import Link from 'next/link';
 import { Button } from '@workspace/ui/components/button';
 import {
   Field,
@@ -49,7 +50,7 @@ export function ResetPasswordClient() {
                 </p>
               </div>
               <Button asChild className="w-full">
-                <a href="/signup">Continue to sign in</a>
+                <Link href="/signup">Continue to sign in</Link>
               </Button>
             </div>
           ) : (

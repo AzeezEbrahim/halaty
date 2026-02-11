@@ -19,10 +19,12 @@ import {
 import {
   IconCrown,
   IconCreditCard,
+  IconDownload,
   IconFileInvoice,
   IconLoader2,
 } from "@tabler/icons-react";
-import { updateSubscriptionTier } from "@/lib/actions/subscription";
+import { getPortalUrl, cancelSubscription, uncancelSubscription, getOrders, getOrderInvoice } from "@/lib/actions/polar";
+import type { OrderItem } from "@/lib/actions/polar";
 import type { Subscription } from "@/lib/queries/subscription";
 import { TIER_PRICING, formatPrice, type SubscriptionTier } from "@/lib/constants/pricing";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -57,10 +59,6 @@ const DEFAULT_PLAN: PlanDetail = PLAN_DETAILS.free ?? {
   price: "Free",
 };
 
-// TODO: Fetch real invoices from Polar API when integrated
-// Invoice type for when Polar is integrated
-// type Invoice = { id: string; date: Date; amount: string; status: "paid" | "pending" };
-
 function formatDate(date: Date | string | null, locale: string = "en"): string {
   if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
@@ -74,15 +72,34 @@ function formatDate(date: Date | string | null, locale: string = "en"): string {
 export function BillingPageClient({ subscription }: BillingPageClientProps) {
   const { t, locale } = useLocale();
   const [isUpdating, setIsUpdating] = React.useState(false);
+  const [isResuming, setIsResuming] = React.useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
+  const [orders, setOrders] = React.useState<OrderItem[]>([]);
+  const [ordersLoading, setOrdersLoading] = React.useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = React.useState<string | null>(null);
 
   const currentTier = subscription?.tier ?? "free";
+  const isCancelled = subscription?.status === "cancelled";
   const planDetails = PLAN_DETAILS[currentTier] ?? DEFAULT_PLAN;
   const renewalDate = subscription?.current_period_end;
 
-  const handleUpdatePayment = () => {
-    // TODO: Redirect to Polar customer portal when integrated
-    toast.info(t("settings.billingPage.paymentRedirect"));
+  // Fetch orders on mount for paid users
+  React.useEffect(() => {
+    if (currentTier === "free") return;
+    setOrdersLoading(true);
+    getOrders()
+      .then(({ orders: fetchedOrders }) => setOrders(fetchedOrders))
+      .catch(() => {
+        toast.error(t("settings.billingPage.loadOrdersFailed"));
+      })
+      .finally(() => setOrdersLoading(false));
+  }, [currentTier]);
+
+  const handleUpdatePayment = async () => {
+    const { url } = await getPortalUrl();
+    if (url) {
+      window.location.href = url;
+    }
   };
 
   const handleCancelPlan = async () => {
@@ -90,17 +107,59 @@ export function BillingPageClient({ subscription }: BillingPageClientProps) {
 
     setIsUpdating(true);
     try {
-      const result = await updateSubscriptionTier("free");
-      if (result.success) {
+      const { success, error } = await cancelSubscription();
+      if (success) {
         toast.success(t("settings.billingPage.cancelSuccess"));
         setCancelDialogOpen(false);
-      } else {
-        toast.error(result.error?._form?.[0] ?? t("settings.billingPage.cancelFailed"));
+        return;
       }
+      toast.error(error ?? t("settings.billingPage.cancelFailed"));
     } catch {
       toast.error(t("errors.generic"));
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleResumePlan = async () => {
+    setIsResuming(true);
+    try {
+      const { success, error } = await uncancelSubscription();
+      if (success) {
+        toast.success(t("settings.billingPage.resumeSuccess"));
+        return;
+      }
+      toast.error(error ?? t("errors.generic"));
+    } catch {
+      toast.error(t("errors.generic"));
+    } finally {
+      setIsResuming(false);
+    }
+  };
+
+  const handleDownloadInvoice = async (orderId: string) => {
+    setDownloadingInvoice(orderId);
+    try {
+      const { url, error } = await getOrderInvoice(orderId);
+      if (url) {
+        window.open(url, "_blank");
+      } else {
+        toast.error(error ?? t("errors.generic"));
+      }
+    } catch {
+      toast.error(t("errors.generic"));
+    } finally {
+      setDownloadingInvoice(null);
+    }
+  };
+
+  const formatOrderStatus = (status: string) => {
+    switch (status) {
+      case "paid": return t("settings.billingPage.orderPaid");
+      case "pending": return t("settings.billingPage.orderPending");
+      case "refunded":
+      case "partially_refunded": return t("settings.billingPage.orderRefunded");
+      default: return status;
     }
   };
 
@@ -125,7 +184,9 @@ export function BillingPageClient({ subscription }: BillingPageClientProps) {
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold">{planDetails.name}</h3>
                   {currentTier !== "free" && (
-                    <Badge variant="secondary">{t("settings.billingPage.active")}</Badge>
+                    <Badge variant={isCancelled ? "outline" : "secondary"}>
+                      {isCancelled ? t("settings.billingPage.cancelled") : t("settings.billingPage.active")}
+                    </Badge>
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground mt-0.5">
@@ -133,7 +194,9 @@ export function BillingPageClient({ subscription }: BillingPageClientProps) {
                 </p>
                 {renewalDate && currentTier !== "free" && (
                   <p className="text-sm text-muted-foreground mt-1">
-                    {t("settings.billingPage.renewsOn").replace("{date}", formatDate(renewalDate, locale))}
+                    {isCancelled
+                      ? t("settings.billingPage.endsOn").replace("{date}", formatDate(renewalDate, locale))
+                      : t("settings.billingPage.renewsOn").replace("{date}", formatDate(renewalDate, locale))}
                   </p>
                 )}
               </div>
@@ -184,20 +247,108 @@ export function BillingPageClient({ subscription }: BillingPageClientProps) {
         <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.invoices")}</h3>
         <Card>
           <CardContent className="pt-6">
-            <div className="flex flex-col items-center justify-center py-6 text-center">
-              <IconFileInvoice className="h-10 w-10 text-muted-foreground/50 mb-3" />
-              <p className="text-muted-foreground">
-                {currentTier === "free"
-                  ? t("settings.billingPage.noInvoicesFree")
-                  : t("settings.billingPage.noInvoicesPending")}
-              </p>
-            </div>
+            {currentTier === "free" ? (
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
+                  <IconFileInvoice className="h-5 w-5" />
+                </div>
+                <p className="text-muted-foreground">
+                  {t("settings.billingPage.noInvoicesFree")}
+                </p>
+              </div>
+            ) : ordersLoading ? (
+              <div className="flex items-center gap-3 text-muted-foreground">
+                <IconLoader2 className="h-4 w-4 animate-spin" />
+                <p className="text-sm">{t("settings.billingPage.loadingOrders")}</p>
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
+                  <IconFileInvoice className="h-5 w-5" />
+                </div>
+                <p className="text-muted-foreground">
+                  {t("settings.billingPage.noInvoices")}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {orders.map((order) => (
+                  <div
+                    key={order.id}
+                    className="flex items-center justify-between py-2 border-b last:border-0"
+                  >
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="text-sm">
+                        <p className="font-medium">{order.productName}</p>
+                        <p className="text-muted-foreground">
+                          {formatDate(order.createdAt, locale)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-end text-sm">
+                        <p className="font-medium">
+                          {(order.amount / 100).toFixed(2)} {order.currency.toUpperCase()}
+                        </p>
+                        <Badge variant={order.status === "paid" ? "secondary" : "outline"} className="text-xs">
+                          {formatOrderStatus(order.status)}
+                        </Badge>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDownloadInvoice(order.id)}
+                        disabled={downloadingInvoice === order.id}
+                        title={t("settings.billingPage.downloadInvoice")}
+                      >
+                        {downloadingInvoice === order.id ? (
+                          <IconLoader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <IconDownload className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
+      {/* Resume Plan (cancelled but still in active period) */}
+      {currentTier !== "free" && isCancelled && (
+        <>
+          <Separator />
+          <div>
+            <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.subscription")}</h3>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">{t("settings.billingPage.resumeTitle")}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("settings.billingPage.resumeDescription").replace("{date}", formatDate(renewalDate ?? null, locale))}
+                    </p>
+                  </div>
+                  <Button
+                    onClick={handleResumePlan}
+                    disabled={isResuming}
+                  >
+                    {isResuming && (
+                      <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+                    )}
+                    {t("settings.billingPage.resumePlan")}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
+
       {/* Cancellation */}
-      {currentTier !== "free" && (
+      {currentTier !== "free" && !isCancelled && (
         <>
           <Separator />
           <div>

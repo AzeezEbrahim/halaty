@@ -505,7 +505,6 @@ export type Database = {
           study_date: string | null
           study_instance_uid: string
           title: string
-          total_size_bytes: number
           updated_at: string
         }
         Insert: {
@@ -522,7 +521,6 @@ export type Database = {
           study_date?: string | null
           study_instance_uid: string
           title: string
-          total_size_bytes?: number
           updated_at?: string
         }
         Update: {
@@ -539,7 +537,6 @@ export type Database = {
           study_date?: string | null
           study_instance_uid?: string
           title?: string
-          total_size_bytes?: number
           updated_at?: string
         }
         Relationships: [
@@ -988,7 +985,6 @@ export type Database = {
           short_code: string
           status: Database["public"]["Enums"]["share_status"]
           updated_at: string
-          view_count: number
         }
         Insert: {
           case_study_id: string
@@ -1002,7 +998,6 @@ export type Database = {
           short_code: string
           status?: Database["public"]["Enums"]["share_status"]
           updated_at?: string
-          view_count?: number
         }
         Update: {
           case_study_id?: string
@@ -1016,7 +1011,6 @@ export type Database = {
           short_code?: string
           status?: Database["public"]["Enums"]["share_status"]
           updated_at?: string
-          view_count?: number
         }
         Relationships: [
           {
@@ -1089,6 +1083,7 @@ export type Database = {
           max_records: number
           max_shares: number
           max_storage_bytes: number
+          polar_customer_id: string | null
           polar_subscription_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
           tier: Database["public"]["Enums"]["subscription_tier"]
@@ -1105,6 +1100,7 @@ export type Database = {
           max_records: number
           max_shares: number
           max_storage_bytes: number
+          polar_customer_id?: string | null
           polar_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           tier?: Database["public"]["Enums"]["subscription_tier"]
@@ -1121,6 +1117,7 @@ export type Database = {
           max_records?: number
           max_shares?: number
           max_storage_bytes?: number
+          polar_customer_id?: string | null
           polar_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           tier?: Database["public"]["Enums"]["subscription_tier"]
@@ -1141,42 +1138,33 @@ export type Database = {
         Row: {
           active_profile_id: string | null
           created_at: string
-          deleted_at: string | null
           email: string
           email_2fa_enabled: boolean
           external_auth_id: string
           id: string
           phone: string | null
-          preferred_language: Database["public"]["Enums"]["app_language"]
-          preferred_theme: Database["public"]["Enums"]["app_theme"]
           status: Database["public"]["Enums"]["user_status"]
           updated_at: string
         }
         Insert: {
           active_profile_id?: string | null
           created_at?: string
-          deleted_at?: string | null
           email: string
           email_2fa_enabled?: boolean
           external_auth_id: string
           id?: string
           phone?: string | null
-          preferred_language?: Database["public"]["Enums"]["app_language"]
-          preferred_theme?: Database["public"]["Enums"]["app_theme"]
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
         }
         Update: {
           active_profile_id?: string | null
           created_at?: string
-          deleted_at?: string | null
           email?: string
           email_2fa_enabled?: boolean
           external_auth_id?: string
           id?: string
           phone?: string | null
-          preferred_language?: Database["public"]["Enums"]["app_language"]
-          preferred_theme?: Database["public"]["Enums"]["app_theme"]
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
         }
@@ -1309,6 +1297,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_upgrade_subscription_tier: {
+        Args: {
+          p_new_tier: Database["public"]["Enums"]["subscription_tier"]
+          p_subscription_id: string
+        }
+        Returns: undefined
+      }
       auth_is_user: { Args: { user_uuid: string }; Returns: boolean }
       auth_owns_profile: { Args: { profile_uuid: string }; Returns: boolean }
       calculate_user_storage: {
@@ -1355,8 +1350,6 @@ export type Database = {
       }
     }
     Enums: {
-      app_language: "en" | "ar"
-      app_theme: "light" | "dark" | "system"
       document_format:
         | "pdf"
         | "jpg"
@@ -1511,8 +1504,6 @@ export const Constants = {
   },
   public: {
     Enums: {
-      app_language: ["en", "ar"],
-      app_theme: ["light", "dark", "system"],
       document_format: [
         "pdf",
         "jpg",

@@ -11,6 +11,7 @@ import { imagingStudyInsertSchema, imagingStudyUpdateSchema } from '@workspace/t
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
+import { checkRecordLimit } from '@/lib/queries/limits';
 
 type ImagingActionResult = ActionResult<{ studyId: string }>;
 
@@ -32,6 +33,15 @@ export async function createImagingStudy(
     return {
       success: false,
       error: { _form: ['You must be logged in to create an imaging study'] },
+    };
+  }
+
+  // Check record limit
+  const recordCheck = await checkRecordLimit(authUser.id);
+  if (!recordCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
     };
   }
 
@@ -111,7 +121,7 @@ export async function createImagingStudy(
       error: {
         _form: [isDuplicate
           ? 'This imaging study already exists. It may have been uploaded previously.'
-          : `Failed to create imaging study: ${createError?.message || 'Unknown error'}`],
+          : 'Failed to create imaging study. Please try again.'],
       },
     };
   }
@@ -190,23 +200,22 @@ export async function updateImagingStudy(
     return { success: true, data: { studyId: actualStudyId } };
   }
 
-  // Verify user has access to this study
+  // Verify user owns this study via profile ownership (RLS also enforces this)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: existingStudy, error: fetchError } = await (supabase as any)
     .from('imaging_studies')
-    .select('id, profile_id')
+    .select('id, profile_id, profiles!inner(user_id)')
     .eq('id', actualStudyId)
     .single();
 
   if (fetchError || !existingStudy) {
-    console.error('Error fetching imaging study for update:', fetchError);
     return {
       success: false,
-      error: { _form: ['Imaging study not found'] },
+      error: { _form: ['Imaging study not found or access denied'] },
     };
   }
 
-  // Update study
+  // Update study (RLS ensures only owned profiles' studies can be updated)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: updateError } = await (supabase as any)
     .from('imaging_studies')

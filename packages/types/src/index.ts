@@ -24,10 +24,7 @@ export type {
   UserInsert,
   UserUpdate,
   UserStatus,
-  AppLanguage,
-  AppTheme,
   UserWithActiveProfile,
-  UserPreferences,
   UserStatusChange,
 } from './user.js';
 

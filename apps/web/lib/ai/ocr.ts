@@ -22,6 +22,7 @@ export interface OCRResult {
   summary?: string;
   biomarkers?: Biomarker[];
   documentType?: string;
+  pageCount?: number;
   error?: string;
 }
 
@@ -99,7 +100,7 @@ async function extractTextWithGLMOCR(
   config: AIConfig,
   fileBase64: string,
   mimeType: string
-): Promise<string> {
+): Promise<{ text: string; pageCount: number }> {
   // GLM-OCR accepts base64 with data URL prefix
   const fileInput = `data:${mimeType};base64,${fileBase64}`;
 
@@ -130,6 +131,8 @@ async function extractTextWithGLMOCR(
     throw new Error(`GLM-OCR error: ${data.error.code} - ${data.error.message}`);
   }
 
+  const pageCount = data.data_info?.num_pages ?? 1;
+
   // Extract text from markdown results (primary output)
   let extractedText = data.md_results || "";
 
@@ -146,7 +149,7 @@ async function extractTextWithGLMOCR(
     extractedText = textParts.join("\n\n");
   }
 
-  return extractedText;
+  return { text: extractedText, pageCount };
 }
 
 interface AnalysisResult {
@@ -297,9 +300,9 @@ export async function performOCR(
     const config = getAIConfig();
 
     // Stage 1: Extract text with GLM-OCR
-    const extractedText = await extractTextWithGLMOCR(config, fileBase64, mimeType);
+    const ocrOutput = await extractTextWithGLMOCR(config, fileBase64, mimeType);
 
-    if (!extractedText || extractedText.trim().length < 10) {
+    if (!ocrOutput.text || ocrOutput.text.trim().length < 10) {
       return {
         success: false,
         error: "Could not extract text from document. The image may be unclear or contain no readable text.",
@@ -307,14 +310,15 @@ export async function performOCR(
     }
 
     // Stage 2: Analyze with LLM
-    const analysis = await analyzeWithLLM(config, extractedText);
+    const analysis = await analyzeWithLLM(config, ocrOutput.text);
 
     return {
       success: true,
-      extractedText,
+      extractedText: ocrOutput.text,
       summary: analysis.summary,
       biomarkers: analysis.biomarkers,
       documentType: analysis.documentType,
+      pageCount: ocrOutput.pageCount,
     };
   } catch (error) {
     return {

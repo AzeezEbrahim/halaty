@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
-import { getStorageUsage, getAiCredits } from "@/lib/queries/usage";
+import { getStorageUsage, getAiCredits, getDetailedUsage } from "@/lib/queries/usage";
+import { getUserUsageSummary } from "@/lib/queries/limits";
 import { UsagePageClient } from "./page-client";
 
 export default async function UsagePage() {
@@ -13,9 +14,11 @@ export default async function UsagePage() {
   const { user, subscription } = currentUser;
 
   // Fetch usage data in parallel
-  const [storageUsage, aiCredits] = await Promise.all([
+  const [storageUsage, aiCredits, usageSummary, detailedUsage] = await Promise.all([
     getStorageUsage(user.id),
     getAiCredits(user.id),
+    getUserUsageSummary(user.external_auth_id),
+    getDetailedUsage(user.id),
   ]);
 
   return (
@@ -23,6 +26,8 @@ export default async function UsagePage() {
       subscription={subscription}
       storageUsage={storageUsage}
       aiCredits={aiCredits}
+      usageSummary={usageSummary}
+      detailedUsage={detailedUsage}
     />
   );
 }

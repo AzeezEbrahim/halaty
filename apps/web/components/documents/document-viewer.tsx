@@ -264,73 +264,74 @@ export function DocumentViewer({
           />
         </div>
       ) : (
-        <TransformWrapper
-          initialScale={1}
-          minScale={0.5}
-          maxScale={5}
-          centerOnInit
-          wheel={{ step: 0.1 }}
-          doubleClick={{ mode: "reset" }}
-          wrapperClass="flex h-full min-h-0 flex-col"
-        >
-          {/* Image Toolbar */}
-          <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2">
-            <p className="text-sm font-medium truncate">{fileName}</p>
-            <div className="flex items-center gap-2">
-              <ZoomControls />
-              {showFullscreen && !isFullscreen && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setIsFullscreen(true)}
-                  title="Fullscreen"
-                >
-                  <IconMaximize className="h-4 w-4" />
-                </Button>
-              )}
-              {!hideDownload && (
+        <div className="flex h-full min-h-0 flex-col">
+          <TransformWrapper
+            initialScale={1}
+            minScale={0.5}
+            maxScale={5}
+            centerOnInit
+            wheel={{ step: 0.1 }}
+            doubleClick={{ mode: "reset" }}
+          >
+            {/* Image Toolbar */}
+            <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2">
+              <p className="text-sm font-medium truncate">{fileName}</p>
+              <div className="flex items-center gap-2">
+                <ZoomControls />
+                {showFullscreen && !isFullscreen && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setIsFullscreen(true)}
+                    title="Fullscreen"
+                  >
+                    <IconMaximize className="h-4 w-4" />
+                  </Button>
+                )}
+                {!hideDownload && (
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={signedUrl} download={fileName}>
+                      <IconDownload className="me-2 h-4 w-4" />
+                      Download
+                    </a>
+                  </Button>
+                )}
                 <Button variant="outline" size="sm" asChild>
-                  <a href={signedUrl} download={fileName}>
-                    <IconDownload className="me-2 h-4 w-4" />
-                    Download
+                  <a href={signedUrl} target="_blank" rel="noopener noreferrer">
+                    <IconExternalLink className="me-2 h-4 w-4" />
+                    Open
                   </a>
                 </Button>
-              )}
-              <Button variant="outline" size="sm" asChild>
-                <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                  <IconExternalLink className="me-2 h-4 w-4" />
-                  Open
-                </a>
-              </Button>
+              </div>
             </div>
-          </div>
-          <TransformComponent
-            wrapperClass="flex-1 !min-h-0"
-            contentClass="!h-full !w-full"
-            wrapperStyle={{
-              width: "100%",
-              background: "rgb(23 23 23)",
-            }}
-            contentStyle={{
-              width: "100%",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <img
-              ref={imgRef}
-              src={signedUrl}
-              alt={fileName}
-              className="rounded shadow-lg max-w-full max-h-full object-contain"
-              onLoad={handleLoad}
-              onError={handleError}
-              draggable={false}
-            />
-          </TransformComponent>
-        </TransformWrapper>
+            <TransformComponent
+              wrapperClass="flex-1 !min-h-0"
+              contentClass="!h-full !w-full"
+              wrapperStyle={{
+                width: "100%",
+                background: "rgb(23 23 23)",
+              }}
+              contentStyle={{
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <img
+                ref={imgRef}
+                src={signedUrl}
+                alt={fileName}
+                className="rounded shadow-lg max-w-full max-h-full object-contain"
+                onLoad={handleLoad}
+                onError={handleError}
+                draggable={false}
+              />
+            </TransformComponent>
+          </TransformWrapper>
+        </div>
       )}
     </div>
   );

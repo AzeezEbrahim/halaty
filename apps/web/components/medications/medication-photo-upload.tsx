@@ -14,6 +14,7 @@ import {
 } from "@workspace/ui/components/dialog";
 import { cn } from "@workspace/ui/lib/utils";
 import { uploadMedicationPhoto } from "@/lib/actions/medications";
+import { checkUploadLimits } from "@/lib/actions/check-limits";
 import type { Medication } from "@/lib/queries/medications";
 import {
   MEDICATION_ALLOWED_MIME_TYPES,
@@ -107,6 +108,17 @@ export function MedicationPhotoUpload({
 
     setIsUploading(true);
     try {
+      // Pre-flight storage limit check
+      const limitCheck = await checkUploadLimits({
+        fileSizeBytes: selectedFile.size,
+        recordCount: 0, // Photo upload doesn't create a new record
+      });
+      if (!limitCheck.canUpload) {
+        toast.error(limitCheck.reason ?? "Upload limit reached");
+        setIsUploading(false);
+        return;
+      }
+
       const formData = new FormData();
       formData.append("photo", selectedFile);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { IconFolder } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { EmptyState } from "@/components/empty-state";
@@ -35,6 +36,8 @@ export function CaseStudiesList({
   onSelectionChange,
   className,
 }: CaseStudiesListProps) {
+  const router = useRouter();
+
   // Use controlled state if provided, otherwise local state
   const [localSelectedIds, setLocalSelectedIds] = React.useState<Set<string>>(new Set());
   const selectedIds = controlledSelectedIds ?? localSelectedIds;
@@ -68,8 +71,7 @@ export function CaseStudiesList({
         action={{
           label: "Create Case Study",
           onClick: () => {
-            // Use Link component navigation
-            window.location.href = "/dashboard/case-studies/new";
+            router.push("/dashboard/case-studies/new");
           },
         }}
         className={className}

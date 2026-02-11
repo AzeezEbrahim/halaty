@@ -1,7 +1,6 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
-import { IconSearch } from "@tabler/icons-react";
+import { IconSearch, IconPlus } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -48,7 +47,19 @@ export function WizardStepImaging({ imagingStudies, selectedIds, onToggle }: Wiz
             <CardTitle>{t("caseStudies.wizard.selectImaging")}</CardTitle>
             <CardDescription>{t("caseStudies.wizard.selectImagingDesc")}</CardDescription>
           </div>
-          <Badge variant="secondary">{t("caseStudies.wizard.selectedCount").replace("{count}", String(selectedIds.size))}</Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary">{t("caseStudies.wizard.selectedCount").replace("{count}", String(selectedIds.size))}</Badge>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => window.open("/dashboard/imaging", "_blank")}
+              className="gap-2"
+            >
+              <IconPlus className="h-4 w-4" />
+              {t("caseStudies.wizard.uploadImaging") || "Upload Imaging"}
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -60,11 +71,6 @@ export function WizardStepImaging({ imagingStudies, selectedIds, onToggle }: Wiz
           {filtered.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground pe-3">
               <p>{t("caseStudies.wizard.noImagingStudies")}</p>
-              {imagingStudies.length === 0 && (
-                <Button variant="outline" size="sm" className="mt-3" asChild>
-                  <Link href="/dashboard/imaging/upload">{t("caseStudies.wizard.uploadImaging") || "Upload Imaging"}</Link>
-                </Button>
-              )}
             </div>
           ) : (
             <div className="space-y-2 pe-3">

@@ -17,17 +17,13 @@ export interface User {
   email: string
   phone: string | null
   status: 'active' | 'suspended' | 'deleted'
-  preferredLanguage: 'en' | 'ar'
-  preferredTheme: 'light' | 'dark' | 'system'
   activeProfileId: string | null
   createdAt: string
   updatedAt: string
-  deletedAt: string | null
 }
 
 export interface UserPreferences {
-  preferredLanguage: 'en' | 'ar'
-  preferredTheme: 'light' | 'dark' | 'system'
+  activeProfileId: string | null
 }
 
 export interface UserWithActiveProfile extends User {
@@ -157,8 +153,7 @@ export async function checkStorageUsage(): Promise<{
 import { z } from 'zod'
 
 export const updatePreferencesSchema = z.object({
-  preferredLanguage: z.enum(['en', 'ar']).optional(),
-  preferredTheme: z.enum(['light', 'dark', 'system']).optional(),
+  activeProfileId: z.string().uuid().nullable().optional(),
 })
 
 export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>

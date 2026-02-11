@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import {
   IconActivity,
   IconCamera,
@@ -88,14 +89,14 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
               size="lg"
               className="data-[slot=sidebar-menu-button]:!p-1.5"
             >
-              <a href="/dashboard">
+              <Link href="/dashboard">
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <IconInnerShadowTop className="size-5" />
                 </div>
                 <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate text-base font-semibold">Halaty</span>
                 </div>
-              </a>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

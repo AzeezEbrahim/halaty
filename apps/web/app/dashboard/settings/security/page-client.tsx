@@ -241,8 +241,7 @@ export function SecurityPageClient({ email, phone: initialPhone, identities, ema
         toast.error(error.message);
       } else {
         toast.success(t("settings.securityAuth.social.unlinkSuccess"));
-        // Reload to refresh identities
-        window.location.reload();
+        router.refresh();
       }
     } catch {
       toast.error(t("errors.generic"));

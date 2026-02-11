@@ -25,6 +25,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
 import { generate2FACode } from '@/lib/actions/two-factor';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * Sign up a new user with email and password.
@@ -53,6 +54,15 @@ export async function signUp(
     return {
       success: false,
       error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  // Rate limit: 5 sign-up attempts per email per 15 minutes
+  const { allowed } = checkRateLimit(`signup:${parsed.data.email}`, { max: 5, windowSec: 900 });
+  if (!allowed) {
+    return {
+      success: false,
+      error: { _form: ['Too many sign-up attempts. Please try again later.'] },
     };
   }
 
@@ -112,6 +122,15 @@ export async function signIn(
     return {
       success: false,
       error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  // Rate limit: 10 attempts per email per 15 minutes
+  const { allowed, retryAfterSec } = checkRateLimit(`signin:${parsed.data.email}`, { max: 10, windowSec: 900 });
+  if (!allowed) {
+    return {
+      success: false,
+      error: { _form: [`Too many sign-in attempts. Try again in ${Math.ceil(retryAfterSec / 60)} minutes.`] },
     };
   }
 
@@ -236,34 +255,20 @@ export async function resetPassword(
     };
   }
 
-  const supabase = await createServerClient();
-  const adminClient = await createAdminClient();
-
-  // Check if user exists by looking up in public.users table (using admin to bypass RLS)
-  const { data: existingUser } = await adminClient
-    .from('users')
-    .select('id')
-    .eq('email', parsed.data.email)
-    .single();
-
-  if (!existingUser) {
-    return {
-      success: false,
-      error: { _form: ['No account found with this email address'] },
-    };
+  // Rate limit: 3 attempts per email per 15 minutes
+  const { allowed } = checkRateLimit(`reset:${parsed.data.email}`, { max: 3, windowSec: 900 });
+  if (!allowed) {
+    // Always return success to prevent enumeration
+    return { success: true };
   }
 
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+  const supabase = await createServerClient();
+
+  // Always attempt to send reset email. Supabase will silently no-op if email doesn't exist.
+  // Never reveal whether an account exists — prevents email enumeration attacks.
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=/reset-password`,
   });
-
-  if (error) {
-    console.error('Password reset error:', error);
-    return {
-      success: false,
-      error: { _form: ['Failed to send reset email. Please try again.'] },
-    };
-  }
 
   return { success: true };
 }
@@ -383,6 +388,15 @@ export async function resendOtp(
     return {
       success: false,
       error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  // Rate limit: 3 resends per email per 5 minutes
+  const { allowed } = checkRateLimit(`resend-otp:${parsed.data.email}`, { max: 3, windowSec: 300 });
+  if (!allowed) {
+    return {
+      success: false,
+      error: { _form: ['Too many resend attempts. Please wait a few minutes.'] },
     };
   }
 
@@ -666,7 +680,6 @@ export async function updatePhoneDirect(
     .eq('external_auth_id', user.id);
 
   if (updateError) {
-    console.error("[updatePhoneDirect] Error:", updateError);
     return {
       success: false,
       error: { _form: [updateError.message] },
@@ -682,15 +695,23 @@ export async function updatePhoneDirect(
 
 /**
  * Check if an email address already has an account.
- * Returns { exists: true } if account exists, { exists: false } if not.
+ * Rate limited to prevent email enumeration attacks.
  */
 export async function checkEmailExists(email: string): Promise<{ exists: boolean }> {
+  // Rate limit: 10 checks per IP-equivalent key per 5 minutes
+  const normalizedEmail = email.toLowerCase().trim();
+  const { allowed } = checkRateLimit(`email-check:${normalizedEmail}`, { max: 10, windowSec: 300 });
+  if (!allowed) {
+    // Return false to avoid revealing info under brute force
+    return { exists: false };
+  }
+
   const adminClient = await createAdminClient();
 
   const { data: existingUser } = await adminClient
     .from('users')
     .select('id')
-    .eq('email', email.toLowerCase().trim())
+    .eq('email', normalizedEmail)
     .single();
 
   return { exists: !!existingUser };
@@ -718,6 +739,15 @@ export async function signUpWithName(
     return {
       success: false,
       error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  // Rate limit: 5 sign-up attempts per email per 15 minutes
+  const { allowed } = checkRateLimit(`signup:${parsed.data.email}`, { max: 5, windowSec: 900 });
+  if (!allowed) {
+    return {
+      success: false,
+      error: { _form: ['Too many sign-up attempts. Please try again later.'] },
     };
   }
 

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, Suspense } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { motion, useScroll, useSpring, useInView } from "framer-motion"
+import { motion, useScroll, useSpring, useInView, useTransform, useMotionValueEvent } from "framer-motion"
 import { Button } from "@workspace/ui/components/button"
 import { createBrowserClient } from "@workspace/supabase/client"
 import {
@@ -24,23 +24,28 @@ import {
   IconUsers,
   IconLink,
   IconCheck,
-  IconDownload,
+
   IconExternalLink,
   IconZoomIn,
   IconZoomOut,
   IconAdjustments,
   IconGridDots,
-  IconChevronLeft,
-  IconChevronRight,
   IconFlask,
   IconMicrophone,
   IconPlayerPlayFilled,
   IconPlayerPauseFilled,
+  IconUser,
+  IconPill,
+  IconMail,
+  IconPhone,
+  IconAlertTriangle,
 } from "@tabler/icons-react"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLocale } from "@/components/providers/locale-provider"
 import { AudioScrubber } from "@/components/shared/waveform"
+import { SiteFooter } from "@/components/site-footer"
+import { Spotlight } from "@workspace/ui/components/spotlight"
 
 // ============================================================================
 // CARD STARS - Floating medical card elements as ambient background
@@ -150,602 +155,527 @@ function CardStars() {
 }
 
 // ============================================================================
-// DICOM VIEWER - Medical imaging viewer mockup
+// PRODUCT TOUR - Scroll-driven vertical timeline
 // ============================================================================
 
-function DicomViewer({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
-  const [selectedScan, setSelectedScan] = useState(0)
-  const [zoom, setZoom] = useState(100)
-  const [windowLevel, setWindowLevel] = useState(50)
-
-  const scans = [
-    { name: "Chest X-Ray", date: "Jan 15, 2026", series: "AP View" },
-    { name: "MRI Brain", date: "Dec 20, 2025", series: "T2 Axial" },
-    { name: "CT Abdomen", date: "Nov 10, 2025", series: "Contrast" },
-    { name: "Echo", date: "Oct 5, 2025", series: "4 Chamber" },
-  ] as const
-
-  const currentScan = scans[selectedScan] ?? scans[0]
-
-  return (
-    <div className="rounded-xl border border-border bg-black/95 overflow-hidden">
-      {/* Viewer Toolbar */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 bg-black/50">
-        <div className="flex items-center gap-1">
-          {[IconZoomIn, IconZoomOut, IconAdjustments, IconGridDots].map((Icon, i) => (
-            <button
-              key={i}
-              className="p-1.5 rounded hover:bg-white/10 transition-colors"
-              onClick={() => i === 0 ? setZoom(z => Math.min(z + 25, 200)) : i === 1 ? setZoom(z => Math.max(z - 25, 50)) : null}
-            >
-              <Icon className="size-4 text-white/60" />
-            </button>
-          ))}
-          <span className="text-[10px] text-white/40 ms-2">{zoom}%</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-white/40">W/L: {windowLevel}</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={windowLevel}
-            onChange={(e) => setWindowLevel(Number(e.target.value))}
-            className="w-16 h-1 bg-white/20 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2 [&::-webkit-slider-thumb]:h-2 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full"
-          />
-        </div>
-      </div>
-
-      <div className="flex">
-        {/* Scan List */}
-        <div className="w-32 border-e border-white/10 bg-black/30 p-2 space-y-1">
-          {scans.map((scan, i) => (
-            <motion.button
-              key={scan.name}
-              initial={{ opacity: 0, x: -20 }}
-              animate={isInView ? { opacity: 1, x: 0 } : {}}
-              transition={{ delay: 0.3 + i * 0.1 }}
-              onClick={() => setSelectedScan(i)}
-              className={`w-full text-start p-2 rounded-lg transition-all ${
-                selectedScan === i
-                  ? "bg-white/10 ring-1 ring-white/20"
-                  : "hover:bg-white/5"
-              }`}
-            >
-              <div className="aspect-square rounded bg-white/5 mb-1.5 flex items-center justify-center">
-                <IconRadioactive className="size-6 text-white/30" />
-              </div>
-              <p className="text-[10px] text-white/80 font-medium truncate">{scan.name}</p>
-              <p className="text-[8px] text-white/40">{scan.series}</p>
-            </motion.button>
-          ))}
-        </div>
-
-        {/* Main Viewer */}
-        <div className="flex-1 relative aspect-square bg-black flex items-center justify-center">
-          {/* Grid overlay */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:20px_20px]" />
-
-          {/* Scan image placeholder */}
-          <motion.div
-            key={selectedScan}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3 }}
-            className="relative"
-            style={{ transform: `scale(${zoom / 100})` }}
-          >
-            <div
-              className="w-48 h-48 rounded-lg flex items-center justify-center"
-              style={{
-                background: `radial-gradient(circle, rgba(255,255,255,${0.05 + windowLevel * 0.002}) 0%, rgba(0,0,0,0.5) 100%)`,
-              }}
-            >
-              <IconRadioactive
-                className="size-24"
-                style={{ color: `rgba(255,255,255,${0.2 + windowLevel * 0.005})` }}
-                strokeWidth={0.5}
-              />
-            </div>
-          </motion.div>
-
-          {/* Info overlay */}
-          <div className="absolute top-2 start-2 text-[9px] text-white/50 font-mono space-y-0.5">
-            <p>{t("landing.dicomViewer.patient")}: Ahmed Mansour</p>
-            <p>{t("landing.dicomViewer.study")}: {currentScan.name}</p>
-            <p>{t("landing.dicomViewer.date")}: {currentScan.date}</p>
-          </div>
-
-          {/* Navigation */}
-          <div className="absolute bottom-2 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2">
-            <button className="p-1 rounded bg-white/10 hover:bg-white/20 transition-colors">
-              <IconChevronLeft className="size-4 text-white/60 rtl:rotate-180" />
-            </button>
-            <span className="text-[10px] text-white/50">1 / 24</span>
-            <button className="p-1 rounded bg-white/10 hover:bg-white/20 transition-colors">
-              <IconChevronRight className="size-4 text-white/60 rtl:rotate-180" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// DOCUMENT VIEWER - Scrollable documents preview
-// ============================================================================
-
-function DocumentViewer({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
-  const [selectedDoc, setSelectedDoc] = useState(0)
-
-  const documents = [
-    { name: "Blood Test Results", date: "Jan 15, 2026", pages: 3, type: "Lab Report" },
-    { name: "Radiology Report", date: "Jan 10, 2026", pages: 2, type: "Imaging" },
-    { name: "Prescription", date: "Jan 8, 2026", pages: 1, type: "Rx" },
-    { name: "Discharge Summary", date: "Dec 28, 2025", pages: 5, type: "Hospital" },
-  ] as const
-
-  const currentDoc = documents[selectedDoc] ?? documents[0]
-
-  return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
-      <div className="flex">
-        {/* Document List */}
-        <div className="w-48 border-e border-border bg-muted/30 p-3 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground mb-3">{t("landing.documentViewer.documents")}</p>
-          {documents.map((doc, i) => (
-            <motion.button
-              key={doc.name}
-              initial={{ opacity: 0, x: -20 }}
-              animate={isInView ? { opacity: 1, x: 0 } : {}}
-              transition={{ delay: 0.3 + i * 0.1 }}
-              onClick={() => setSelectedDoc(i)}
-              className={`w-full text-start p-2.5 rounded-lg transition-all flex items-start gap-2.5 ${
-                selectedDoc === i
-                  ? "bg-background border border-border shadow-sm"
-                  : "hover:bg-background/50"
-              }`}
-            >
-              <div className="size-8 rounded bg-red-500/10 flex items-center justify-center flex-shrink-0">
-                <IconFileTypePdf className="size-4 text-red-500" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium truncate">{doc.name}</p>
-                <p className="text-[10px] text-muted-foreground">{doc.pages} {t("landing.documentViewer.pages")}</p>
-              </div>
-            </motion.button>
-          ))}
-        </div>
-
-        {/* Document Preview */}
-        <div className="flex-1 p-4 bg-muted/10">
-          <motion.div
-            key={selectedDoc}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-3"
-          >
-            {/* Document header */}
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <div>
-                <h4 className="text-sm font-semibold">{currentDoc.name}</h4>
-                <p className="text-xs text-muted-foreground">{currentDoc.date}</p>
-              </div>
-              <Button variant="outline" size="sm">
-                <IconDownload className="size-3.5 me-1.5" />
-                {t("landing.documentViewer.download")}
-              </Button>
-            </div>
-
-            {/* Scrollable preview */}
-            <div className="h-64 overflow-y-auto rounded-lg bg-white dark:bg-white/5 p-4 space-y-3">
-              {/* Mock document content */}
-              <div className="space-y-2">
-                <div className="h-3 bg-foreground/10 rounded w-3/4" />
-                <div className="h-3 bg-foreground/10 rounded w-1/2" />
-              </div>
-              <div className="border-t border-foreground/5 pt-3 space-y-2">
-                <div className="h-2.5 bg-foreground/5 rounded w-full" />
-                <div className="h-2.5 bg-foreground/5 rounded w-5/6" />
-                <div className="h-2.5 bg-foreground/5 rounded w-4/5" />
-                <div className="h-2.5 bg-foreground/5 rounded w-full" />
-                <div className="h-2.5 bg-foreground/5 rounded w-3/4" />
-              </div>
-              <div className="border-t border-foreground/5 pt-3">
-                <div className="grid grid-cols-3 gap-2">
-                  {[1,2,3].map(i => (
-                    <div key={i} className="aspect-square rounded bg-foreground/5" />
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="h-2.5 bg-foreground/5 rounded w-full" />
-                <div className="h-2.5 bg-foreground/5 rounded w-2/3" />
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// VOICE NOTE PLAYER - Audio recording from patient
-// ============================================================================
-
-const SPEED_OPTIONS = [0.5, 1, 1.5, 2] as const
-
-// Fake waveform shaped like real speech: silence → talking → pause → talking → fade
+// Voice waveform data for the static preview
 // prettier-ignore
 const VOICE_WAVEFORM = [
-  // ~silence, mic picks up (0-7)
   0.03, 0.04, 0.05, 0.04, 0.06, 0.05, 0.07, 0.06,
-  // clears throat / starts speaking (8-15)
   0.12, 0.18, 0.30, 0.45, 0.52, 0.48, 0.55, 0.60,
-  // first sentence, animated (16-31)
   0.65, 0.72, 0.58, 0.70, 0.80, 0.75, 0.68, 0.82,
   0.78, 0.65, 0.72, 0.85, 0.90, 0.78, 0.70, 0.62,
-  // brief breath pause (32-35)
   0.20, 0.12, 0.10, 0.15,
-  // second sentence, louder/emotional (36-51)
   0.40, 0.55, 0.70, 0.82, 0.88, 0.92, 0.85, 0.95,
   0.90, 0.88, 0.78, 0.85, 0.80, 0.72, 0.68, 0.60,
-  // thinking pause (52-55)
   0.15, 0.08, 0.10, 0.12,
-  // third sentence, calmer (56-71)
   0.35, 0.48, 0.55, 0.62, 0.58, 0.65, 0.60, 0.55,
   0.52, 0.58, 0.62, 0.55, 0.50, 0.48, 0.42, 0.38,
-  // short pause (72-74)
   0.10, 0.08, 0.12,
-  // wrapping up (75-87)
   0.30, 0.42, 0.50, 0.55, 0.60, 0.52, 0.48, 0.55,
   0.50, 0.45, 0.40, 0.35, 0.30,
-  // trailing off / goodbye (88-99)
   0.22, 0.18, 0.15, 0.12, 0.10, 0.08,
   0.06, 0.05, 0.04, 0.03, 0.03, 0.02,
 ]
 
-function VoiceNotePlayer({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
-  const [isPlaying, setIsPlaying] = useState(true)
-  const [progress, setProgress] = useState(0)
-  const [speed, setSpeed] = useState(1)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const speedRef = useRef(speed)
-  const totalDuration = 47
+const PRODUCT_TOUR_STEPS = [
+  { icon: IconUser, key: "step1" },
+  { icon: IconMicrophone, key: "step2" },
+  { icon: IconRadioactive, key: "step3" },
+  { icon: IconFileText, key: "step4" },
+  { icon: IconPill, key: "step5" },
+  { icon: IconSparkles, key: "step6" },
+  { icon: IconShare2, key: "step7" },
+] as const
 
-  speedRef.current = speed
+const PREVIEW_MEDICATIONS = [
+  { name: "Apixaban", dosage: "5mg", frequency: "Twice daily", image: "/images/medication/apixaban.jpeg" },
+  { name: "Astatin", dosage: "40mg", frequency: "Twice daily", image: "/images/medication/astatin.png" },
+  { name: "Exforge", dosage: "10mg", frequency: "Once daily", image: "/images/medication/exforge.webp" },
+] as const
 
-  const startPlayback = () => {
-    if (intervalRef.current) clearInterval(intervalRef.current)
-    intervalRef.current = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= totalDuration) {
-          if (intervalRef.current) clearInterval(intervalRef.current)
-          setIsPlaying(false)
-          return 0
-        }
-        return prev + 0.015 * speedRef.current
-      })
-    }, 50)
-  }
+function ProductShowcase({ t }: { t: (key: string) => string }) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const previewScrollRef = useRef<HTMLDivElement>(null)
+  const spotlightRefs = useRef<(HTMLDivElement | null)[]>([])
+  const headerRef = useRef(null)
+  const isHeaderInView = useInView(headerRef, { once: true, margin: "-100px" })
 
-  const togglePlay = () => {
-    if (isPlaying) {
-      if (intervalRef.current) clearInterval(intervalRef.current)
-      setIsPlaying(false)
-    } else {
-      setIsPlaying(true)
-      startPlayback()
-    }
-  }
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  })
 
-  const [showSpeedPicker, setShowSpeedPicker] = useState(false)
+  // Page-scroll driven step
+  const activeStepRaw = useTransform(scrollYProgress, [0.2, 0.88], [0, 7])
+  const lineScaleY = useTransform(scrollYProgress, [0.2, 0.88], [0, 1])
+  const [scrollStep, setScrollStep] = useState(0)
+  const prevStepRef = useRef(-1)
 
-  const pickSpeed = (s: number) => {
-    setSpeed(s)
-    setShowSpeedPicker(false)
-    if (isPlaying) startPlayback()
-  }
+  // Simulate voice note playback when step 1 (voice notes) is active
+  const [voiceTime, setVoiceTime] = useState(0)
+  const voiceDuration = 47
 
-  // Auto-play when visible
   useEffect(() => {
-    if (isInView && isPlaying) {
-      startPlayback()
+    if (scrollStep !== 1) {
+      setVoiceTime(0)
+      return
     }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isInView])
+    const interval = setInterval(() => {
+      setVoiceTime((t) => (t >= voiceDuration ? 0 : t + 0.1))
+    }, 100)
+    return () => clearInterval(interval)
+  }, [scrollStep])
 
-  const formatTime = (s: number) => `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`
+  // Auto-cycle imaging studies when step 2 (imaging) is active
+  const IMAGING_STUDIES = [
+    { name: "MRI Brain", src: "/images/mri-preview.jpg" },
+    { name: "Chest X-Ray", src: "/images/xray-preview.jpg" },
+    { name: "CT Abdomen", src: "/images/abdominal-preview.jpg" },
+    { name: "Echo", src: "/images/echo-preview.jpg" },
+  ] as const
+  const [activeStudy, setActiveStudy] = useState(0)
+
+  useEffect(() => {
+    if (scrollStep !== 2) {
+      setActiveStudy(0)
+      return
+    }
+    const interval = setInterval(() => {
+      setActiveStudy((i) => (i + 1) % IMAGING_STUDIES.length)
+    }, 2000)
+    return () => clearInterval(interval)
+  }, [scrollStep])
+
+  // Update active step and auto-scroll preview when page scroll changes
+  useMotionValueEvent(activeStepRaw, "change", (v) => {
+    const step = Math.max(0, Math.min(6, Math.floor(v)))
+    setScrollStep(step)
+
+    if (step === prevStepRef.current) return
+    prevStepRef.current = step
+
+    const el = spotlightRefs.current[step]
+    const container = previewScrollRef.current
+    if (!el || !container) return
+    if (step === 6) {
+      container.scrollTo({ top: 0, behavior: "smooth" })
+    } else {
+      const chromeHeight = 48
+      const containerRect = container.getBoundingClientRect()
+      const elRect = el.getBoundingClientRect()
+      const scrollTop = container.scrollTop + elRect.top - containerRect.top - chromeHeight - 12
+      container.scrollTo({ top: Math.max(0, scrollTop), behavior: "smooth" })
+    }
+  })
+
+  // Spotlight helper: active section glows brightly, others fade out
+  const spot = (idx: number) =>
+    scrollStep === idx
+      ? "ring-2 ring-foreground/30 shadow-[0_0_40px_-5px_hsl(var(--foreground)/0.25)] scale-[1.01]"
+      : "opacity-[0.15] blur-[0.5px]"
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <section ref={sectionRef} className="bg-muted/30">
+      {/* Header */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ delay: 0.35 }}
-        className="p-4 space-y-3"
+        ref={headerRef}
+        initial={{ opacity: 0, y: 20 }}
+        animate={isHeaderInView ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.6 }}
+        className="text-center pt-24 pb-12 px-6"
       >
-        <div className="flex items-center gap-3">
-          <button
-            onClick={togglePlay}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:scale-105 active:scale-95"
-          >
-            {isPlaying ? (
-              <IconPlayerPauseFilled className="size-4" />
-            ) : (
-              <IconPlayerPlayFilled className="size-4" />
-            )}
-          </button>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{t("landing.sharedProfile.voiceNoteTitle")}</p>
-            <p className="text-xs text-muted-foreground">Jan 20, 2026 &bull; 0:47</p>
-          </div>
-          <div className="shrink-0">
-            {showSpeedPicker ? (
-              <div className="flex items-center gap-0.5 rounded-full border border-border bg-muted/50 p-0.5">
-                {SPEED_OPTIONS.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => pickSpeed(s)}
-                    className={`rounded-full px-2 py-0.5 text-xs tabular-nums font-medium transition-all ${
-                      s === speed
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {s}x
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <button
-                onClick={() => setShowSpeedPicker(true)}
-                className="rounded-md border border-border px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                {speed}x
-              </button>
-            )}
-          </div>
-          <div className="text-xs tabular-nums text-muted-foreground shrink-0">
-            {formatTime(progress)} / 0:47
-          </div>
-        </div>
-
-        <AudioScrubber
-          data={VOICE_WAVEFORM}
-          currentTime={progress}
-          duration={totalDuration}
-          onSeek={(time) => {
-            setProgress(time)
-            if (!isPlaying) {
-              setIsPlaying(true)
-              startPlayback()
-            }
-          }}
-          height={40}
-          barWidth={3}
-          barGap={2}
-          barRadius={2}
-          barColor="hsl(var(--muted-foreground))"
-          showHandle={isPlaying || progress > 0}
-        />
+        <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-3">
+          {t("landing.productTour.title")}
+        </h2>
+        <p className="text-muted-foreground">
+          {t("landing.productTour.subtitle")}
+        </p>
       </motion.div>
-    </div>
-  )
-}
 
-// ============================================================================
-// LAB RESULTS - Latest lab results display
-// ============================================================================
+      {/* Two-column layout */}
+      <div className="max-w-7xl mx-auto px-6 pb-24">
+        <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-10">
 
-function LabResults({ isInView, t }: { isInView: boolean; t: (key: string) => string }) {
-  const results = [
-    { name: "Hemoglobin", value: "14.2", unit: "g/dL", status: "normal", range: "13.5-17.5" },
-    { name: "Glucose (Fasting)", value: "98", unit: "mg/dL", status: "normal", range: "70-100" },
-    { name: "Cholesterol", value: "215", unit: "mg/dL", status: "high", range: "<200" },
-    { name: "Creatinine", value: "1.1", unit: "mg/dL", status: "normal", range: "0.7-1.3" },
-    { name: "TSH", value: "2.4", unit: "mIU/L", status: "normal", range: "0.4-4.0" },
-    { name: "Vitamin D", value: "28", unit: "ng/mL", status: "low", range: "30-100" },
-  ]
-
-  return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
-      <div className="p-4 border-b border-border flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <IconFlask className="size-4 text-muted-foreground" />
-          <h4 className="text-sm font-semibold">{t("landing.labResults.title")}</h4>
-        </div>
-        <span className="text-xs text-muted-foreground">Jan 15, 2026</span>
-      </div>
-      <div className="p-4">
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {results.map((result, i) => (
+          {/* ── Left: Timeline ── */}
+          <div className="relative pt-[120px]">
+            {/* Background line */}
+            <div className="absolute start-4 md:start-6 top-[120px] bottom-0 w-[2px] bg-border" />
+            {/* Fill line */}
             <motion.div
-              key={result.name}
-              initial={{ opacity: 0, y: 20 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ delay: 0.3 + i * 0.05 }}
-              className="p-3 rounded-lg bg-muted/30 border border-border"
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{result.name}</span>
-                <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-medium ${
-                  result.status === "normal"
-                    ? "bg-green-500/10 text-green-600 dark:text-green-400"
-                    : result.status === "high"
-                    ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                    : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
-                }`}>
-                  {t(`landing.labResults.${result.status}`)}
-                </span>
-              </div>
-              <p className="text-xl font-semibold">
-                {result.value}
-                <span className="text-xs text-muted-foreground ms-1">{result.unit}</span>
-              </p>
-              <p className="text-[9px] text-muted-foreground">{t("landing.labResults.ref")}: {result.range}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
+              className="absolute start-4 md:start-6 top-[120px] bottom-0 w-[2px] bg-foreground origin-top"
+              style={{ scaleY: lineScaleY, willChange: "transform" }}
+            />
 
-// ============================================================================
-// SHARED PROFILE PREVIEW - Complete medical case study view
-// ============================================================================
+            <div className="space-y-12 lg:space-y-[40vh]">
+              {PRODUCT_TOUR_STEPS.map((step, i) => {
+                const Icon = step.icon
+                // Timeline scroll state (line fill, completed checks)
+                const isActive = scrollStep === i
+                const isCompleted = scrollStep > i
+                return (
+                  <div key={step.key} className="relative flex items-start gap-4 md:gap-6 cursor-default">
+                    {/* Flashlight beam from page edge */}
+                    <div
+                      className={`absolute top-1/2 -translate-y-1/2 h-28 pointer-events-none transition-all duration-700 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.06] to-foreground/20 blur-2xl rounded-full ${
+                        isActive ? "opacity-100" : "opacity-0"
+                      }`}
+                      style={{ insetInlineStart: "-50vw", width: "calc(50vw + 3rem)" }}
+                    />
 
-function SharedProfilePreview({ t }: { t: (key: string) => string }) {
-  const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, margin: "-100px" })
-
-  return (
-    <section ref={ref} className="py-24 px-6 bg-muted/30">
-      <div className="max-w-6xl mx-auto">
-        {/* Browser Mockup */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="relative"
-        >
-          <div className="rounded-2xl border border-border bg-card shadow-2xl overflow-hidden">
-            {/* Browser Header */}
-            <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/50">
-              <div className="flex items-center gap-1.5">
-                <div className="size-3 rounded-full bg-foreground/20" />
-                <div className="size-3 rounded-full bg-foreground/20" />
-                <div className="size-3 rounded-full bg-foreground/20" />
-              </div>
-              <div className="flex-1 mx-4">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border border-border max-w-md mx-auto">
-                  <IconExternalLink className="size-3.5 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground font-mono">hlty.co/share/ahmed-772</span>
-                  <div className="ms-auto flex items-center gap-1">
-                    <div className="size-1.5 rounded-full bg-green-500" />
-                    <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Secure</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-6 md:p-8 space-y-6">
-
-              {/* === SECTION 1: Personal Information === */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.2 }}
-                className="p-5 rounded-2xl border border-border bg-foreground/[0.02]"
-              >
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                  <div className="flex items-center gap-4">
-                    <div className="size-16 md:size-20 rounded-2xl overflow-hidden border border-border">
-                      <img
-                        src="https://api.dicebear.com/9.x/lorelei/svg?seed=Ahmed"
-                        alt="Ahmed Mansour"
-                        className="size-full object-cover"
-                      />
+                    {/* Circle */}
+                    <div
+                      className={`relative z-10 flex size-8 md:size-12 shrink-0 items-center justify-center rounded-full transition-all duration-500 ${
+                        isActive
+                          ? "bg-foreground shadow-[0_0_30px_-4px_hsl(var(--foreground)/0.4)]"
+                          : isCompleted
+                          ? "bg-foreground"
+                          : "bg-card border border-border"
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <IconCheck className="size-4 md:size-5 text-background" />
+                      ) : (
+                        <Icon
+                          className={`size-4 md:size-5 transition-colors duration-500 ${
+                            isActive ? "text-background" : "text-muted-foreground"
+                          }`}
+                        />
+                      )}
                     </div>
-                    <div>
-                      <h3 className="text-xl font-semibold">Ahmed Mansour</h3>
-                      <p className="text-sm text-muted-foreground">Male, 42 years old &bull; ID: 772-001</p>
-                      <div className="flex items-center gap-4 mt-2">
-                        <span className="text-xs"><strong>Blood:</strong> O+</span>
-                        <span className="text-xs"><strong>Weight:</strong> 82 kg</span>
-                        <span className="text-xs"><strong>Height:</strong> 178 cm</span>
-                        <span className="text-xs text-red-500"><strong>Allergy:</strong> Penicillin</span>
+
+                    {/* Mobile: card with description / Desktop: plain text */}
+                    <div
+                      className={`flex-1 rounded-2xl border bg-card p-4 transition-all duration-500 lg:border-transparent lg:bg-transparent lg:p-0 lg:shadow-none ${
+                        isActive
+                          ? "opacity-100 border-foreground/20 shadow-md lg:border-transparent"
+                          : isCompleted
+                          ? "opacity-60 border-border"
+                          : "opacity-40 border-border"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <Icon
+                          className={`size-4 lg:hidden transition-colors duration-500 ${
+                            isActive ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        />
+                        <h3 className="text-base font-semibold">
+                          {t(`landing.productTour.${step.key}.title`)}
+                        </h3>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {t(`landing.productTour.${step.key}.description`)}
+                      </p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* ── Right: Sticky Preview (desktop only) ── */}
+          <div className="hidden lg:block">
+            <div className="sticky top-24 relative">
+              <div
+                ref={previewScrollRef}
+                className="h-[calc(100vh-8rem)] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+              >
+                {/* Browser Chrome */}
+                <div
+                  ref={(el) => { spotlightRefs.current[6] = el }}
+                  className={`sticky top-0 z-10 flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/80 backdrop-blur-sm transition-all duration-500 cursor-default ${
+                    scrollStep === 6 ? "bg-foreground/10 ring-1 ring-foreground/20" : ""
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <div className="size-3 rounded-full bg-[#FF5F57]" />
+                    <div className="size-3 rounded-full bg-[#FEBC2E]" />
+                    <div className="size-3 rounded-full bg-[#28C840]" />
+                  </div>
+                  <div className="flex-1 mx-4">
+                    <div
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border max-w-md mx-auto transition-all duration-500 ${
+                        scrollStep === 6
+                          ? "border-foreground/40 ring-2 ring-foreground/20 shadow-[0_0_20px_-5px_hsl(var(--foreground)/0.15)]"
+                          : "border-border"
+                      }`}
+                    >
+                      <IconExternalLink className="size-3.5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground font-mono">hlty.co/share/abdulaziz-381</span>
+                      <div className="ms-auto flex items-center gap-1">
+                        <div className="size-1.5 rounded-full bg-green-500" />
+                        <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Secure</span>
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm">
-                      <IconDownload className="size-4 me-1.5" />
-                      {t("landing.sharedProfile.downloadReport")}
-                    </Button>
-                    <Button size="sm">
-                      <IconShare2 className="size-4 me-1.5" />
-                      {t("landing.sharedProfile.share")}
-                    </Button>
+                </div>
+
+                {/* Preview Content */}
+                <div className="p-5 space-y-4">
+
+                  {/* S0: Personal Info */}
+                  <div
+                    ref={(el) => { spotlightRefs.current[0] = el }}
+                    className={`p-4 rounded-2xl border bg-foreground/[0.02] transition-all duration-500 cursor-default ${spot(0)}`}
+                  >
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="size-12 rounded-2xl overflow-hidden border border-border shrink-0">
+                        <img
+                          src="https://api.dicebear.com/9.x/lorelei/svg?seed=Abdulaziz"
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold">Abdulaziz Hameed</h3>
+                        <p className="text-[10px] text-muted-foreground">Male, 42 years old</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5 mb-3">
+                      <div className="rounded-lg bg-muted/50 p-1.5 text-center">
+                        <p className="text-[8px] text-muted-foreground uppercase">Blood</p>
+                        <p className="text-[11px] font-semibold">O+</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-1.5 text-center">
+                        <p className="text-[8px] text-muted-foreground uppercase">Height</p>
+                        <p className="text-[11px] font-semibold">178cm</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-1.5 text-center">
+                        <p className="text-[8px] text-muted-foreground uppercase">Weight</p>
+                        <p className="text-[11px] font-semibold">82kg</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-1.5 text-center">
+                        <p className="text-[8px] text-muted-foreground uppercase">Age</p>
+                        <p className="text-[11px] font-semibold">42</p>
+                      </div>
+                    </div>
+                    <div className="space-y-1.5 mb-3">
+                      <div className="flex items-center gap-2">
+                        <IconMail className="size-3 text-muted-foreground shrink-0" />
+                        <span className="text-[10px] text-muted-foreground">abdulaziz.h@halaty.com</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <IconPhone className="size-3 text-muted-foreground shrink-0" />
+                        <span className="text-[10px] text-muted-foreground">+966 55 XXX XXXX</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[9px] font-medium text-red-600 dark:text-red-400">
+                        <IconAlertTriangle className="size-2.5" />
+                        Penicillin Allergy
+                      </span>
+                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] font-medium text-amber-600 dark:text-amber-400">
+                        Type 2 Diabetes
+                      </span>
+                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] font-medium text-amber-600 dark:text-amber-400">
+                        Hypertension
+                      </span>
+                    </div>
                   </div>
+
+                  {/* S1: Voice Notes */}
+                  <div
+                    ref={(el) => { spotlightRefs.current[1] = el }}
+                    className={`rounded-2xl transition-all duration-500 cursor-default ${spot(1)}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <IconMicrophone className="size-3.5 text-muted-foreground" />
+                      <h4 className="text-xs font-semibold">{t("landing.sharedProfile.voiceNotes")}</h4>
+                      <span className="text-[10px] text-muted-foreground ms-auto">1 {t("landing.sharedProfile.recording")}</span>
+                    </div>
+                    <div className="rounded-xl border border-border bg-card p-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                          {scrollStep === 1 ? <IconPlayerPauseFilled className="size-3" /> : <IconPlayerPlayFilled className="size-3" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium truncate">{t("landing.sharedProfile.voiceNoteTitle")}</p>
+                          <p className="text-[10px] text-muted-foreground">Jan 20, 2026 &bull; 0:47</p>
+                        </div>
+                        <span className="text-[10px] tabular-nums text-muted-foreground shrink-0">
+                          {Math.floor(voiceTime / 60)}:{String(Math.floor(voiceTime % 60)).padStart(2, "0")} / 0:47
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <AudioScrubber
+                          data={VOICE_WAVEFORM}
+                          currentTime={voiceTime}
+                          duration={voiceDuration}
+                          onSeek={() => {}}
+                          height={24}
+                          barWidth={2}
+                          barGap={1.5}
+                          barRadius={1.5}
+                          barColor="hsl(var(--muted-foreground))"
+                          showHandle={false}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* S2: Medical Imaging */}
+                  <div
+                    ref={(el) => { spotlightRefs.current[2] = el }}
+                    className={`rounded-2xl transition-all duration-500 cursor-default ${spot(2)}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <IconRadioactive className="size-3.5 text-muted-foreground" />
+                      <h4 className="text-xs font-semibold">{t("landing.sharedProfile.medicalImaging")}</h4>
+                      <span className="text-[10px] text-muted-foreground ms-auto">4 {t("landing.sharedProfile.studiesAvailable")}</span>
+                    </div>
+                    <div className="rounded-xl border border-border bg-black/95 overflow-hidden">
+                      <div className="flex items-center gap-1 px-2.5 py-1.5 border-b border-white/10 bg-black/50">
+                        {[IconZoomIn, IconZoomOut, IconAdjustments, IconGridDots].map((ToolIcon, idx) => (
+                          <ToolIcon key={idx} className="size-3 text-white/40" />
+                        ))}
+                        <span className="text-[9px] text-white/30 ms-1.5">100%</span>
+                      </div>
+                      <div className="flex">
+                        <div className="w-20 border-e border-white/10 bg-black/30 p-1.5 space-y-1">
+                          {IMAGING_STUDIES.map((study, idx) => (
+                            <div
+                              key={study.name}
+                              className={`p-1.5 rounded text-[8px] cursor-pointer transition-colors ${
+                                idx === activeStudy ? "bg-white/10 text-white/70" : "text-white/30 hover:text-white/50"
+                              }`}
+                              onClick={() => setActiveStudy(idx)}
+                            >
+                              {study.name}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex-1 bg-black relative p-6 flex items-center justify-center">
+                          <img
+                            key={activeStudy}
+                            src={IMAGING_STUDIES[activeStudy]!.src}
+                            alt={IMAGING_STUDIES[activeStudy]!.name}
+                            className="max-w-[70%] h-auto rounded object-contain animate-in fade-in duration-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* S3: Documents */}
+                  <div
+                    ref={(el) => { spotlightRefs.current[3] = el }}
+                    className={`rounded-2xl transition-all duration-500 cursor-default ${spot(3)}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <IconFileText className="size-3.5 text-muted-foreground" />
+                      <h4 className="text-xs font-semibold">{t("landing.sharedProfile.documentsReports")}</h4>
+                      <span className="text-[10px] text-muted-foreground ms-auto">4 {t("landing.sharedProfile.files")}</span>
+                    </div>
+                    <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
+                      {[
+                        { name: "Blood Test Results", pages: "3 pages" },
+                        { name: "Radiology Report", pages: "2 pages" },
+                        { name: "Prescription", pages: "1 page" },
+                        { name: "Discharge Summary", pages: "5 pages" },
+                      ].map((doc) => (
+                        <div key={doc.name} className="flex items-center gap-2.5 p-2.5">
+                          <div className="size-7 rounded bg-red-500/10 flex items-center justify-center shrink-0">
+                            <IconFileTypePdf className="size-3.5 text-red-500" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium">{doc.name}</p>
+                            <p className="text-[10px] text-muted-foreground">{doc.pages}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* S4: Medications */}
+                  <div
+                    ref={(el) => { spotlightRefs.current[4] = el }}
+                    className={`rounded-2xl transition-all duration-500 cursor-default ${spot(4)}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <IconPill className="size-3.5 text-muted-foreground" />
+                      <h4 className="text-xs font-semibold">{t("landing.productTour.step5.title")}</h4>
+                      <span className="text-[10px] text-muted-foreground ms-auto">3 active</span>
+                    </div>
+                    <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
+                      {PREVIEW_MEDICATIONS.map((med) => (
+                        <div key={med.name} className="flex items-center gap-2.5 p-2.5">
+                          <div className="size-7 rounded-lg bg-muted overflow-hidden shrink-0">
+                            <img src={med.image} alt={med.name} className="size-full object-cover" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium">{med.name}</p>
+                            <p className="text-[10px] text-muted-foreground">{med.dosage} &bull; {med.frequency}</p>
+                          </div>
+                          <span className="ms-auto text-[9px] bg-green-500/10 text-green-600 dark:text-green-400 px-1.5 py-0.5 rounded-full font-medium shrink-0">
+                            Active
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* S5: AI / Lab Results */}
+                  <div
+                    ref={(el) => { spotlightRefs.current[5] = el }}
+                    className={`rounded-2xl transition-all duration-500 cursor-default ${spot(5)}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <IconSparkles className="size-3.5 text-muted-foreground" />
+                      <h4 className="text-xs font-semibold">{t("landing.labResults.title")}</h4>
+                      <span className="text-[9px] bg-foreground/10 text-foreground/60 px-1.5 py-0.5 rounded-full font-medium ms-1">AI</span>
+                    </div>
+                    <div className="rounded-xl border border-border bg-card p-3">
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { name: "Hemoglobin", value: "14.2", unit: "g/dL", status: "normal" },
+                          { name: "Glucose", value: "98", unit: "mg/dL", status: "normal" },
+                          { name: "Cholesterol", value: "215", unit: "mg/dL", status: "high" },
+                          { name: "Creatinine", value: "1.1", unit: "mg/dL", status: "normal" },
+                          { name: "TSH", value: "2.4", unit: "mIU/L", status: "normal" },
+                          { name: "Vitamin D", value: "28", unit: "ng/mL", status: "low" },
+                        ].map((r) => (
+                          <div key={r.name} className="p-2 rounded-lg bg-muted/30 border border-border">
+                            <div className="flex items-center justify-between mb-0.5">
+                              <span className="text-[8px] text-muted-foreground uppercase tracking-wider">{r.name}</span>
+                              <span
+                                className={`text-[7px] px-1 py-0.5 rounded-full font-medium ${
+                                  r.status === "normal"
+                                    ? "bg-green-500/10 text-green-600 dark:text-green-400"
+                                    : r.status === "high"
+                                    ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                                    : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
+                                }`}
+                              >
+                                {t(`landing.labResults.${r.status}`)}
+                              </span>
+                            </div>
+                            <p className="text-sm font-semibold">
+                              {r.value}
+                              <span className="text-[9px] text-muted-foreground ms-0.5">{r.unit}</span>
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
-              </motion.div>
+              </div>
 
-              {/* === SECTION 2: Voice Notes === */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.3 }}
-                className="space-y-3"
+              {/* Floating badge */}
+              <div
+                className={`absolute -bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl transition-all duration-500 ${
+                  scrollStep === 6 ? "ring-2 ring-foreground/40 scale-110 shadow-[0_0_40px_-5px_hsl(var(--foreground)/0.3)]" : ""
+                }`}
               >
-                <div className="flex items-center gap-2">
-                  <IconMicrophone className="size-4 text-muted-foreground" />
-                  <h4 className="text-sm font-semibold">{t("landing.sharedProfile.voiceNotes")}</h4>
-                  <span className="text-xs text-muted-foreground ms-auto">1 {t("landing.sharedProfile.recording")}</span>
-                </div>
-                <VoiceNotePlayer isInView={isInView} t={t} />
-              </motion.div>
-
-              {/* === SECTION 3: Medical Imaging Viewer === */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.4 }}
-                className="space-y-3"
-              >
-                <div className="flex items-center gap-2">
-                  <IconRadioactive className="size-4 text-muted-foreground" />
-                  <h4 className="text-sm font-semibold">{t("landing.sharedProfile.medicalImaging")}</h4>
-                  <span className="text-xs text-muted-foreground ms-auto">4 {t("landing.sharedProfile.studiesAvailable")}</span>
-                </div>
-                <DicomViewer isInView={isInView} t={t} />
-              </motion.div>
-
-              {/* === SECTION 4: Documents & Reports === */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.5 }}
-                className="space-y-3"
-              >
-                <div className="flex items-center gap-2">
-                  <IconFileText className="size-4 text-muted-foreground" />
-                  <h4 className="text-sm font-semibold">{t("landing.sharedProfile.documentsReports")}</h4>
-                  <span className="text-xs text-muted-foreground ms-auto">4 {t("landing.sharedProfile.files")}</span>
-                </div>
-                <DocumentViewer isInView={isInView} t={t} />
-              </motion.div>
-
-              {/* === SECTION 5: Lab Results === */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.6 }}
-              >
-                <LabResults isInView={isInView} t={t} />
-              </motion.div>
-
+                <IconWorld className="size-4" />
+                <span>{t("landing.sharedProfile.doctorsWorldwide")}</span>
+              </div>
             </div>
           </div>
 
-          {/* Floating badge */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-            animate={isInView ? { opacity: 1, scale: 1, y: 0 } : {}}
-            transition={{ delay: 0.8, type: "spring" }}
-            className="absolute -bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl"
-          >
-            <IconWorld className="size-4" />
-            <span>{t("landing.sharedProfile.doctorsWorldwide")}</span>
-          </motion.div>
-        </motion.div>
+        </div>
       </div>
     </section>
   )
@@ -782,21 +712,24 @@ function BentoFeatures({ t }: { t: (key: string) => string }) {
             initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.1 }}
-            className="col-span-2 row-span-2 rounded-2xl border border-border bg-card p-6 flex flex-col justify-between hover:border-foreground/20 transition-all hover:shadow-lg group"
+            className="col-span-2 row-span-2 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
           >
-            <div>
-              <div className="size-12 rounded-xl bg-muted flex items-center justify-center mb-4">
-                <IconUpload className="size-6 text-foreground/60" />
+            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
+            <div className="relative h-full w-full rounded-2xl bg-card p-6 flex flex-col justify-between">
+              <div>
+                <div className="size-12 rounded-xl bg-muted flex items-center justify-center mb-4">
+                  <IconUpload className="size-6 text-foreground/60" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">{t("landing.bento.upload.title")}</h3>
+                <p className="text-muted-foreground text-sm">
+                  {t("landing.bento.upload.description")}
+                </p>
               </div>
-              <h3 className="text-xl font-semibold mb-2">{t("landing.bento.upload.title")}</h3>
-              <p className="text-muted-foreground text-sm">
-                {t("landing.bento.upload.description")}
-              </p>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              {["PDF", "DICOM", "PNG", "JPG"].map(type => (
-                <span key={type} className="px-2 py-1 rounded-md bg-muted text-xs text-muted-foreground">{type}</span>
-              ))}
+              <div className="flex gap-2 flex-wrap">
+                {["PDF", "DICOM", "PNG", "JPG"].map(type => (
+                  <span key={type} className="px-2 py-1 rounded-md bg-muted text-xs text-muted-foreground">{type}</span>
+                ))}
+              </div>
             </div>
           </motion.div>
 
@@ -805,11 +738,14 @@ function BentoFeatures({ t }: { t: (key: string) => string }) {
             initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.2 }}
-            className="col-span-1 row-span-1 rounded-2xl border border-border bg-card p-5 hover:border-foreground/20 transition-all hover:shadow-lg"
+            className="col-span-1 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
           >
-            <IconSparkles className="size-8 text-foreground/60 mb-3" />
-            <h3 className="font-semibold mb-1">{t("landing.bento.aiInsights.title")}</h3>
-            <p className="text-xs text-muted-foreground">{t("landing.bento.aiInsights.description")}</p>
+            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
+            <div className="relative h-full w-full rounded-2xl bg-card p-5">
+              <IconSparkles className="size-8 text-foreground/60 mb-3" />
+              <h3 className="font-semibold mb-1">{t("landing.bento.aiInsights.title")}</h3>
+              <p className="text-xs text-muted-foreground">{t("landing.bento.aiInsights.description")}</p>
+            </div>
           </motion.div>
 
           {/* Share - Medium */}
@@ -817,11 +753,14 @@ function BentoFeatures({ t }: { t: (key: string) => string }) {
             initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.3 }}
-            className="col-span-1 row-span-1 rounded-2xl border border-border bg-card p-5 hover:border-foreground/20 transition-all hover:shadow-lg"
+            className="col-span-1 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
           >
-            <IconQrcode className="size-8 text-foreground/60 mb-3" />
-            <h3 className="font-semibold mb-1">{t("landing.bento.qrShare.title")}</h3>
-            <p className="text-xs text-muted-foreground">{t("landing.bento.qrShare.description")}</p>
+            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
+            <div className="relative h-full w-full rounded-2xl bg-card p-5">
+              <IconQrcode className="size-8 text-foreground/60 mb-3" />
+              <h3 className="font-semibold mb-1">{t("landing.bento.qrShare.title")}</h3>
+              <p className="text-xs text-muted-foreground">{t("landing.bento.qrShare.description")}</p>
+            </div>
           </motion.div>
 
           {/* Family - Wide */}
@@ -829,12 +768,15 @@ function BentoFeatures({ t }: { t: (key: string) => string }) {
             initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.4 }}
-            className="col-span-2 row-span-1 rounded-2xl border border-border bg-card p-5 flex items-center gap-4 hover:border-foreground/20 transition-all hover:shadow-lg"
+            className="col-span-2 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
           >
-            <IconUsers className="size-10 text-foreground/60 flex-shrink-0" />
-            <div>
-              <h3 className="font-semibold mb-1">{t("landing.bento.family.title")}</h3>
-              <p className="text-sm text-muted-foreground">{t("landing.bento.family.description")}</p>
+            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
+            <div className="relative h-full w-full rounded-2xl bg-card p-5 flex items-center gap-4">
+              <IconUsers className="size-10 text-foreground/60 flex-shrink-0" />
+              <div>
+                <h3 className="font-semibold mb-1">{t("landing.bento.family.title")}</h3>
+                <p className="text-sm text-muted-foreground">{t("landing.bento.family.description")}</p>
+              </div>
             </div>
           </motion.div>
 
@@ -843,21 +785,24 @@ function BentoFeatures({ t }: { t: (key: string) => string }) {
             initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.5 }}
-            className="col-span-1 row-span-2 rounded-2xl border border-border bg-card p-5 flex flex-col hover:border-foreground/20 transition-all hover:shadow-lg"
+            className="col-span-1 row-span-2 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
           >
-            <IconChartBar className="size-8 text-foreground/60 mb-3" />
-            <h3 className="font-semibold mb-2">{t("landing.bento.trends.title")}</h3>
-            <p className="text-xs text-muted-foreground mb-4">{t("landing.bento.trends.description")}</p>
-            <div className="flex-1 flex items-end gap-1">
-              {[40, 65, 45, 80, 55, 70].map((h, i) => (
-                <motion.div
-                  key={i}
-                  className="flex-1 bg-foreground/10 rounded-t"
-                  initial={{ height: 0 }}
-                  animate={isInView ? { height: `${h}%` } : {}}
-                  transition={{ delay: 0.7 + i * 0.1 }}
-                />
-              ))}
+            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
+            <div className="relative h-full w-full rounded-2xl bg-card p-5 flex flex-col">
+              <IconChartBar className="size-8 text-foreground/60 mb-3" />
+              <h3 className="font-semibold mb-2">{t("landing.bento.trends.title")}</h3>
+              <p className="text-xs text-muted-foreground mb-4">{t("landing.bento.trends.description")}</p>
+              <div className="flex-1 flex items-end gap-1">
+                {[40, 65, 45, 80, 55, 70].map((h, i) => (
+                  <motion.div
+                    key={i}
+                    className="flex-1 bg-foreground/10 rounded-t"
+                    initial={{ height: 0 }}
+                    animate={isInView ? { height: `${h}%` } : {}}
+                    transition={{ delay: 0.7 + i * 0.1 }}
+                  />
+                ))}
+              </div>
             </div>
           </motion.div>
 
@@ -866,11 +811,14 @@ function BentoFeatures({ t }: { t: (key: string) => string }) {
             initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.6 }}
-            className="col-span-1 row-span-1 rounded-2xl border border-border bg-foreground text-background p-5 hover:shadow-lg"
+            className="col-span-1 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
           >
-            <IconCheck className="size-8 mb-3" />
-            <h3 className="font-semibold mb-1">{t("landing.bento.secure.title")}</h3>
-            <p className="text-xs opacity-80">{t("landing.bento.secure.description")}</p>
+            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
+            <div className="relative h-full w-full rounded-2xl bg-foreground text-background p-5">
+              <IconCheck className="size-8 mb-3" />
+              <h3 className="font-semibold mb-1">{t("landing.bento.secure.title")}</h3>
+              <p className="text-xs opacity-80">{t("landing.bento.secure.description")}</p>
+            </div>
           </motion.div>
 
           {/* Link Sharing - Medium */}
@@ -878,15 +826,18 @@ function BentoFeatures({ t }: { t: (key: string) => string }) {
             initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.7 }}
-            className="col-span-2 row-span-1 rounded-2xl border border-border bg-card p-5 flex items-center gap-4 hover:border-foreground/20 transition-all hover:shadow-lg"
+            className="col-span-2 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
           >
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border">
-              <IconLink className="size-4 text-muted-foreground" />
-              <span className="text-sm font-mono">hlty.co/your-link</span>
-            </div>
-            <div>
-              <h3 className="font-semibold mb-0.5">{t("landing.bento.shortLinks.title")}</h3>
-              <p className="text-xs text-muted-foreground">{t("landing.bento.shortLinks.description")}</p>
+            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
+            <div className="relative h-full w-full rounded-2xl bg-card p-5 flex items-center gap-4">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border">
+                <IconLink className="size-4 text-muted-foreground" />
+                <span className="text-sm font-mono">hlty.co/your-link</span>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-0.5">{t("landing.bento.shortLinks.title")}</h3>
+                <p className="text-xs text-muted-foreground">{t("landing.bento.shortLinks.description")}</p>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -980,16 +931,12 @@ function AuthCallbackHandler() {
 
 export default function LandingPage() {
   const { t } = useLocale()
-  const { scrollYProgress } = useScroll()
+  const { scrollYProgress, scrollY } = useScroll()
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
   const [isScrolled, setIsScrolled] = useState(false)
   const [getStartedHref, setGetStartedHref] = useState("/signup")
 
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50)
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
+  useMotionValueEvent(scrollY, "change", (v) => setIsScrolled(v > 50))
 
   useEffect(() => {
     const supabase = createBrowserClient()
@@ -1128,8 +1075,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Section 2: Shared Case Study Preview */}
-      <SharedProfilePreview t={t} />
+      {/* Section 2: Product Showcase — timeline + spotlight preview */}
+      <ProductShowcase t={t} />
 
       {/* Section 3: Bento Grid Features */}
       <BentoFeatures t={t} />
@@ -1137,85 +1084,7 @@ export default function LandingPage() {
       {/* CTA */}
       <CTASection t={t} ctaHref={getStartedHref} />
 
-      {/* Footer */}
-      <footer className="relative border-t border-border">
-        {/* Subtle gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-muted/30 to-muted/50 pointer-events-none" />
-
-        <div className="relative max-w-6xl mx-auto px-6 py-16">
-          {/* Main footer content */}
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-12">
-            {/* Brand column */}
-            <div className="flex flex-col gap-4">
-              <Link href="/" className="flex items-center gap-2.5 group">
-                <div className="size-9 rounded-xl bg-foreground flex items-center justify-center transition-transform group-hover:scale-105">
-                  <IconHeart className="size-4.5 text-background" />
-                </div>
-                <span className="text-lg font-semibold tracking-tight">Halaty</span>
-              </Link>
-              <p className="text-sm text-muted-foreground max-w-[260px] leading-relaxed">
-                {t("landing.footer.tagline")}
-              </p>
-            </div>
-
-            {/* Links */}
-            <nav className="flex gap-12 md:gap-16">
-              <div className="flex flex-col gap-3">
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">{t("landing.footer.product")}</span>
-                <div className="flex flex-col gap-2.5">
-                  <Link href="/pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    {t("landing.nav.pricing")}
-                  </Link>
-                  <Link href="/blog" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    {t("landing.footer.blog")}
-                  </Link>
-                </div>
-              </div>
-              <div className="flex flex-col gap-3">
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">{t("landing.footer.legal")}</span>
-                <div className="flex flex-col gap-2.5">
-                  <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    {t("landing.footer.privacy")}
-                  </Link>
-                  <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    {t("landing.footer.terms")}
-                  </Link>
-                </div>
-              </div>
-            </nav>
-          </div>
-
-          {/* Divider */}
-          <div className="my-10 h-px bg-border" />
-
-          {/* Bottom row */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground order-2 sm:order-1">
-              &copy; {new Date().getFullYear()} Halaty. {t("landing.footer.allRights")}
-            </p>
-
-            {/* Creator credit & social */}
-            <div className="flex items-center gap-6 order-1 sm:order-2">
-              <a
-                href="https://x.com/azeeez_ebrahim"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <span>{t("landing.footer.builtBy")}</span>
-                <span className="font-medium text-foreground">@azeeez_ebrahim</span>
-                <svg
-                  className="size-4 opacity-60 group-hover:opacity-100 transition-opacity"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

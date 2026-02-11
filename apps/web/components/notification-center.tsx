@@ -24,12 +24,14 @@ import {
 } from '@workspace/ui/components/popover';
 import { ScrollArea } from '@workspace/ui/components/scroll-area';
 import { Separator } from '@workspace/ui/components/separator';
+import { createBrowserClient } from '@workspace/supabase/client';
 import { markAsRead, markAllAsRead, dismissNotification } from '@/lib/actions/notifications';
 import type { Notification } from '@/lib/queries/notifications';
 
 interface NotificationCenterProps {
   notifications: Notification[];
   unreadCount: number;
+  userId: string;
 }
 
 const typeIcons: Record<string, React.ElementType> = {
@@ -40,12 +42,6 @@ const typeIcons: Record<string, React.ElementType> = {
   ai: IconSparkles,
 };
 
-// Reserved for priority-based styling
-const _priorityColors: Record<string, string> = {
-  low: 'bg-muted',
-  normal: 'bg-blue-500',
-  high: 'bg-red-500',
-};
 
 function formatTimeAgo(dateString: string): string {
   const date = new Date(dateString);
@@ -160,7 +156,7 @@ function NotificationItem({
   );
 }
 
-export function NotificationCenter({ notifications, unreadCount }: NotificationCenterProps) {
+export function NotificationCenter({ notifications, unreadCount, userId }: NotificationCenterProps) {
   const [open, setOpen] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const [localNotifications, setLocalNotifications] = React.useState(notifications);
@@ -171,6 +167,33 @@ export function NotificationCenter({ notifications, unreadCount }: NotificationC
     setLocalNotifications(notifications);
     setLocalUnreadCount(unreadCount);
   }, [notifications, unreadCount]);
+
+  // Subscribe to realtime notifications
+  React.useEffect(() => {
+    const supabase = createBrowserClient();
+
+    const channel = supabase
+      .channel('notifications-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const newNotification = payload.new as Notification;
+          setLocalNotifications((prev) => [newNotification, ...prev]);
+          setLocalUnreadCount((prev) => prev + 1);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
 
   const handleMarkAsRead = async (id: string) => {
     // Optimistic update
@@ -242,9 +265,9 @@ export function NotificationCenter({ notifications, unreadCount }: NotificationC
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0" sideOffset={8}>
+      <PopoverContent align="end" className="w-80 p-0 max-h-[min(500px,80vh)] flex flex-col overflow-hidden" sideOffset={8}>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b">
+        <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
           <h3 className="font-semibold">Notifications</h3>
           <div className="flex items-center gap-1">
             {localUnreadCount > 0 && (
@@ -267,14 +290,14 @@ export function NotificationCenter({ notifications, unreadCount }: NotificationC
         </div>
 
         {/* Notification List */}
-        <ScrollArea className="max-h-[400px]">
-          {displayNotifications.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-              <IconInbox className="h-10 w-10 text-muted-foreground mb-2" />
-              <p className="text-sm font-medium">All caught up!</p>
-              <p className="text-xs text-muted-foreground">No new notifications</p>
-            </div>
-          ) : (
+        {displayNotifications.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+            <IconInbox className="h-10 w-10 text-muted-foreground mb-2" />
+            <p className="text-sm font-medium">All caught up!</p>
+            <p className="text-xs text-muted-foreground">No new notifications</p>
+          </div>
+        ) : (
+          <ScrollArea className="flex-1 min-h-0">
             <div className="divide-y">
               {displayNotifications.map((notification) => (
                 <NotificationItem
@@ -285,12 +308,12 @@ export function NotificationCenter({ notifications, unreadCount }: NotificationC
                 />
               ))}
             </div>
-          )}
-        </ScrollArea>
+          </ScrollArea>
+        )}
 
         {/* Footer */}
-        <Separator />
-        <div className="p-2">
+        <Separator className="shrink-0" />
+        <div className="p-2 shrink-0">
           <Button
             variant="ghost"
             size="sm"

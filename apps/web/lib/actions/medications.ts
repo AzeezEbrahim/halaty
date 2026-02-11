@@ -21,6 +21,7 @@ import {
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 import { getHumanReadableLimit, STORAGE_BUCKETS } from '@workspace/supabase/storage';
 import { getMedicationPath } from '@workspace/supabase/storage';
+import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
 
 type MedicationActionResult = ActionResult<{ medicationId: string }>;
 
@@ -90,6 +91,15 @@ export async function createMedication(
     return {
       success: false,
       error: { _form: ['Profile not found'] },
+    };
+  }
+
+  // Check record limit
+  const recordCheck = await checkRecordLimit(authUser.id);
+  if (!recordCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
     };
   }
 
@@ -411,6 +421,15 @@ export async function uploadMedicationPhoto(
     return {
       success: false,
       error: { _form: ['Medication not found'] },
+    };
+  }
+
+  // Check storage limit before upload
+  const storageCheck = await checkStorageLimit(authUser.id, file.size);
+  if (!storageCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: ['Storage limit reached. Upgrade your plan for more storage.'] },
     };
   }
 

@@ -21,8 +21,6 @@
 // User schemas
 export {
   userStatusSchema,
-  appLanguageSchema,
-  appThemeSchema,
   userInsertSchema,
   userPreferencesSchema,
   userUpdateSchema,

@@ -7,6 +7,7 @@ import { PricingSection, type Plan, type PricingLabels } from "@workspace/ui/com
 import { IconHeart } from "@tabler/icons-react";
 import { TIER_PRICING } from "@/lib/constants/pricing";
 import { useLocale } from "@/components/providers/locale-provider";
+import { SiteFooter } from "@/components/site-footer";
 
 export default function PricingPage() {
   const { t } = useLocale();
@@ -146,27 +147,7 @@ export default function PricingPage() {
         </p>
       </div>
 
-      {/* Footer */}
-      <footer className="border-t border-border py-8 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="size-6 rounded bg-foreground flex items-center justify-center">
-              <IconHeart className="size-3 text-background" />
-            </div>
-            <span className="text-sm font-medium">Halaty</span>
-          </div>
-
-          <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <Link href="/privacy" className="hover:text-foreground transition-colors">{t("pricing.footer.privacy")}</Link>
-            <Link href="/terms" className="hover:text-foreground transition-colors">{t("pricing.footer.terms")}</Link>
-            <Link href="/contact" className="hover:text-foreground transition-colors">{t("pricing.footer.contact")}</Link>
-          </div>
-
-          <p className="text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} Halaty
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

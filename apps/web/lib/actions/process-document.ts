@@ -13,6 +13,7 @@ interface ProcessResult {
   extractedText?: string;
   summary?: string;
   biomarkersCount?: number;
+  pagesProcessed?: number;
 }
 
 interface DocumentContext {
@@ -282,6 +283,7 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
           biomarkersCount,
           summaryLength: ocrResult.summary?.length ?? 0,
           extractedTextLength: ocrResult.extractedText?.length ?? 0,
+          pagesProcessed: ocrResult.pageCount ?? 1,
         },
       });
     }
@@ -291,6 +293,7 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
       extractedText: ocrResult.extractedText,
       summary: ocrResult.summary,
       biomarkersCount,
+      pagesProcessed: ocrResult.pageCount ?? 1,
     };
   } catch (error) {
     console.error('Process document error:', error);

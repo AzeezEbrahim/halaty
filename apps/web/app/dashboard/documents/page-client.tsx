@@ -95,7 +95,7 @@ export function DocumentsPageClient({
   const [showUploadDialog, setShowUploadDialog] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState<string | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
-  const [droppedFile, setDroppedFile] = React.useState<File | null>(null);
+  const [droppedFiles, setDroppedFiles] = React.useState<File[] | null>(null);
   const dragCounterRef = React.useRef(0);
 
   // Delete confirmation dialogs
@@ -285,35 +285,34 @@ export function DocumentsPageClient({
     setIsDragging(false);
     dragCounterRef.current = 0;
 
-    const files = Array.from(e.dataTransfer.files);
-    if (files.length === 0) return;
+    const droppedItems = Array.from(e.dataTransfer.files);
+    if (droppedItems.length === 0) return;
 
-    const file = files[0];
-    if (!file) return;
+    // Filter valid files
+    const validFiles = droppedItems.filter((file) => {
+      const isValidType = (ACCEPTED_TYPES as readonly string[]).includes(file.type) ||
+        /\.(pdf|jpe?g|png|webp|heic|heif|tiff?|gif|bmp)$/i.test(file.name);
+      if (!isValidType) {
+        toast.error(`${file.name}: ${t("toast.pleaseUploadPdfOrImage")}`);
+        return false;
+      }
+      if (file.size > MAX_SIZE) {
+        toast.error(`${file.name}: ${t("toast.fileTooLarge").replace("{limit}", getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS))}`);
+        return false;
+      }
+      return true;
+    });
 
-    // Validate file type (also allow by extension for HEIC/HEIF which may have empty MIME)
-    const isValidType = (ACCEPTED_TYPES as readonly string[]).includes(file.type) ||
-      /\.(pdf|jpe?g|png|webp|heic|heif|tiff?|gif|bmp)$/i.test(file.name);
+    if (validFiles.length === 0) return;
 
-    if (!isValidType) {
-      toast.error(t("toast.pleaseUploadPdfOrImage"));
-      return;
-    }
-
-    // Validate file size
-    if (file.size > MAX_SIZE) {
-      toast.error(t("toast.fileTooLarge").replace("{limit}", getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS)));
-      return;
-    }
-
-    setDroppedFile(file);
+    setDroppedFiles(validFiles);
     setShowUploadDialog(true);
-  }, []);
+  }, [t]);
 
-  // Reset dropped file when dialog closes
+  // Reset dropped files when dialog closes
   React.useEffect(() => {
     if (!showUploadDialog) {
-      setDroppedFile(null);
+      setDroppedFiles(null);
     }
   }, [showUploadDialog]);
 
@@ -475,7 +474,7 @@ export function DocumentsPageClient({
         onOpenChange={setShowUploadDialog}
         profileId={profileId}
         authUserId={authUserId}
-        initialFile={droppedFile}
+        initialFiles={droppedFiles}
       />
 
       {/* Delete Confirmation Dialog */}

@@ -21,6 +21,7 @@ interface DashboardHeaderProps {
   canAddProfile: boolean;
   notifications?: Notification[];
   unreadNotificationCount?: number;
+  userId: string;
 }
 
 export function DashboardHeader({
@@ -29,6 +30,7 @@ export function DashboardHeader({
   canAddProfile,
   notifications = [],
   unreadNotificationCount = 0,
+  userId,
 }: DashboardHeaderProps) {
   const router = useRouter();
   const { openSearch } = useSearch();
@@ -77,6 +79,7 @@ export function DashboardHeader({
           <NotificationCenter
             notifications={notifications}
             unreadCount={unreadNotificationCount}
+            userId={userId}
           />
           <ThemeToggle />
           <ProfileSwitcher

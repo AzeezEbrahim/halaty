@@ -5,8 +5,6 @@ import type { Database } from '@workspace/supabase/types';
 // =============================================================================
 
 export type UserStatus = Database['public']['Enums']['user_status'];
-export type AppLanguage = Database['public']['Enums']['app_language'];
-export type AppTheme = Database['public']['Enums']['app_theme'];
 
 // =============================================================================
 // Database Row Types
@@ -36,12 +34,6 @@ export interface UserWithActiveProfile extends User {
     avatarUrl: string | null;
     avatarColor: string | null;
   } | null;
-}
-
-/** User preferences subset */
-export interface UserPreferences {
-  preferredLanguage: AppLanguage;
-  preferredTheme: AppTheme;
 }
 
 /** Account status change info */

@@ -76,6 +76,7 @@ export default async function DashboardLayout({
               canAddProfile={canAddProfile}
               notifications={notifications}
               unreadNotificationCount={unreadNotificationCount}
+              userId={user.id}
             />
             <BreadcrumbNav />
             <main className="flex-1 overflow-auto">{children}</main>

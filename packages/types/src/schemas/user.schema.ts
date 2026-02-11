@@ -5,8 +5,6 @@ import { z } from 'zod';
 // =============================================================================
 
 export const userStatusSchema = z.enum(['active', 'suspended', 'deleted']);
-export const appLanguageSchema = z.enum(['en', 'ar']);
-export const appThemeSchema = z.enum(['light', 'dark', 'system']);
 
 // =============================================================================
 // User Schemas
@@ -22,15 +20,11 @@ export const userInsertSchema = z.object({
     .nullable()
     .optional(),
   status: userStatusSchema.optional().default('active'),
-  preferredLanguage: appLanguageSchema.optional().default('en'),
-  preferredTheme: appThemeSchema.optional().default('dark'),
   activeProfileId: z.string().uuid().nullable().optional(),
 });
 
 /** Schema for updating user preferences */
 export const userPreferencesSchema = z.object({
-  preferredLanguage: appLanguageSchema.optional(),
-  preferredTheme: appThemeSchema.optional(),
   activeProfileId: z.string().uuid().nullable().optional(),
 });
 
@@ -42,8 +36,6 @@ export const userUpdateSchema = z.object({
     .regex(/^\+[1-9]\d{1,14}$/, 'Phone must be in E.164 format')
     .nullable()
     .optional(),
-  preferredLanguage: appLanguageSchema.optional(),
-  preferredTheme: appThemeSchema.optional(),
   activeProfileId: z.string().uuid().nullable().optional(),
 });
 

@@ -77,7 +77,6 @@ await (supabase as any)
       requires_password,
       expires_at,
       shared_via,
-      view_count,
       created_at,
       updated_at,
       case_study:case_studies(*)
@@ -176,7 +175,6 @@ await (supabase as any)
       requires_password,
       expires_at,
       shared_via,
-      view_count,
       created_at,
       updated_at,
       case_study:case_studies(*)
@@ -299,7 +297,6 @@ await (supabase as any)
       requires_password,
       expires_at,
       shared_via,
-      view_count,
       created_at,
       updated_at,
       case_study:case_studies(*)

@@ -666,6 +666,18 @@
       "invoices": "الفواتير",
       "noInvoicesFree": "لا توجد فواتير بعد. قم بترقية خطتك لرؤية سجل الفواتير.",
       "noInvoicesPending": "ستتوفر الفواتير بمجرد اكتمال تكامل Polar.",
+      "invoicesInPortal": "عرض وتحميل الفواتير من بوابة الفوترة",
+      "viewInvoices": "عرض الفواتير",
+      "orderDate": "التاريخ",
+      "orderAmount": "المبلغ",
+      "orderStatus": "الحالة",
+      "downloadInvoice": "تحميل الفاتورة",
+      "noInvoices": "لا توجد فواتير بعد",
+      "loadingOrders": "جاري تحميل الطلبات...",
+      "orderPaid": "مدفوع",
+      "orderPending": "قيد الانتظار",
+      "orderRefunded": "مسترد",
+      "loadOrdersFailed": "فشل في تحميل سجل الطلبات",
       "cancellation": "الإلغاء",
       "cancelSubscription": "إلغاء الاشتراك",
       "cancelDescription": "سيتم تخفيض خطتك إلى المجانية في نهاية فترة الفوترة",
@@ -674,13 +686,26 @@
       "cancelDialogDescription": "ستفقد الوصول إلى ميزات {planName} في نهاية فترة الفوترة الحالية. يمكنك دائمًا إعادة الاشتراك لاحقًا.",
       "keepPlan": "الإبقاء على الخطة",
       "yesCancelPlan": "نعم، إلغاء الخطة",
-      "cancelSuccess": "تم إلغاء الخطة. تم نقلك إلى الخطة المجانية.",
+      "cancelSuccess": "سيتم إلغاء اشتراكك في نهاية فترة الفوترة",
       "cancelFailed": "فشل إلغاء الخطة",
-      "paymentRedirect": "ستتم إعادة توجيهك إلى Polar لإدارة الدفع"
+      "paymentRedirect": "ستتم إعادة توجيهك إلى Polar لإدارة الدفع",
+      "cancelled": "ملغى",
+      "endsOn": "تنتهي الخطة في {date}",
+      "subscription": "الاشتراك",
+      "resumeTitle": "استئناف خطتك",
+      "resumeDescription": "خطتك مجدولة للإلغاء في {date}. استأنف للاحتفاظ بميزاتك الحالية.",
+      "resumePlan": "استئناف الخطة",
+      "resumeSuccess": "تم استئناف اشتراكك",
+      "resumeFailed": "فشل استئناف الاشتراك"
+    },
+    "checkoutSuccess": {
+      "processing": "جاري معالجة الدفع...",
+      "activated": "تم تفعيل خطتك!",
+      "goToBilling": "الذهاب إلى الفواتير"
     },
     "usagePage": {
       "title": "الاستخدام",
-      "subtitle": "مراقبة رصيد الذكاء الاصطناعي ومساحة التخزين",
+      "subtitle": "مراقبة استخدام خطتك عبر جميع الفئات",
       "aiCredits": "رصيد الذكاء الاصطناعي",
       "aiCreditsDesc": "يستخدم لتحليل المستندات والملخصات والميزات المدعومة بالذكاء الاصطناعي",
       "used": "مستخدم",
@@ -688,7 +713,39 @@
       "resetsOn": "يتجدد في {date}",
       "storage": "التخزين",
       "storageDesc": "المساحة المستخدمة بواسطة مستنداتك وصورك وملفاتك الأخرى",
-      "of": "من"
+      "of": "من",
+      "records": "السجلات",
+      "recordsDesc": "المستندات والأشعة والملاحظات الصوتية والأدوية",
+      "caseStudies": "الحالات الطبية",
+      "caseStudiesDesc": "تقارير الحالات الطبية التي قمت بإنشائها",
+      "shares": "المشاركات",
+      "sharesDesc": "روابط المشاركة النشطة لحالاتك الطبية",
+      "profiles": "الملفات الشخصية",
+      "profilesDesc": "ملفات أفراد العائلة تحت حسابك",
+      "storageBreakdown": "تفاصيل التخزين",
+      "documentsStorage": "المستندات",
+      "imagingStorage": "الأشعة",
+      "medicationsStorage": "الأدوية",
+      "otherStorage": "أخرى",
+      "files": "ملفات",
+      "studies": "دراسات",
+      "aiActivity": "نشاط الذكاء الاصطناعي",
+      "documentsProcessed": "المستندات المعالجة",
+      "documentsProcessedDesc": "إجمالي المستندات التي حللها الذكاء الاصطناعي",
+      "pagesScanned": "الصفحات الممسوحة",
+      "pagesScannedDesc": "إجمالي الصفحات المعالجة عبر التعرف الضوئي",
+      "creditsUsedPeriod": "الرصيد المستخدم هذه الفترة",
+      "pages": "صفحات",
+      "documents": "مستندات",
+      "shareActivity": "نشاط المشاركة",
+      "totalShareViews": "إجمالي مشاهدات المشاركة",
+      "totalShareViewsDesc": "المشاهدات عبر جميع روابط المشاركة",
+      "views": "مشاهدات",
+      "comingSoon": "قريباً",
+      "voiceMinutes": "دقائق التفريغ الصوتي",
+      "voiceMinutesDesc": "دقائق الملاحظات الصوتية المحولة إلى نص",
+      "assistantQueries": "مساعد الصحة الذكي",
+      "assistantQueriesDesc": "أسئلة وأجوبة صحية مدعومة بالذكاء الاصطناعي"
     },
     "changePlan": {
       "switchBilling": "التبديل إلى الفوترة {cycle}",
@@ -703,13 +760,17 @@
       "sarPrice": "{price} ريال",
       "save": "وفر {percent}%",
       "current": "الحالي",
+      "cancelling": "قيد الإلغاء",
       "free": "مجاني",
       "plan": "خطة",
       "orderDetails": "تفاصيل الطلب",
       "new": "جديد",
-      "downgradeInfo": "سيتم تخفيض خطتك إلى {planName} في {date}.",
+      "downgradeInfo": "ستستمر خطتك الحالية حتى {date}. بعد ذلك يمكنك الاشتراك في {planName}.",
+      "yearlyToMonthlyInfo": "ستستمر خطتك السنوية حتى {date}. يمكنك بعدها الاشتراك في الخطة الشهرية.",
+      "yearlyToMonthlySuccess": "ستستمر خطتك السنوية حتى {date}. يمكنك الاشتراك بالشهري بعد ذلك.",
       "billingSwitch": "سيتم تبديل فوترتك إلى {cycle} في {date}.",
       "upgradeInfo": "سيتم خصم {price} ريال وترقيتك إلى {planName} فوراً.",
+      "upgradeNowInfo": "سيتم ترقية خطتك إلى {planName} فوراً. سيتم احتساب فرق السعر بالتناسب.",
       "confirmPlan": "تأكيد خطة {planName}",
       "termsAgreement": "أنت توافق على أن حالتي ستخصم من بطاقتك بالمبلغ أعلاه الآن وبشكل {cycle} متكرر حتى تقوم بالإلغاء وفقاً لـ",
       "terms": "الشروط",
@@ -719,7 +780,11 @@
       "changeFailed": "فشل في تغيير الخطة",
       "nextBillingCycle": "دورة الفوترة القادمة",
       "forIndividuals": "للأفراد",
-      "forFamily": "لكل العائلة"
+      "forFamily": "لكل العائلة",
+      "resumePlanTitle": "استئناف خطتك",
+      "resumePlanButton": "استئناف الخطة",
+      "resumeInfo": "سيتم إلغاء عملية الإلغاء وستستمر خطتك بالتجديد في {date}.",
+      "resumeSuccess": "تم استئناف اشتراكك!"
     }
   },
   "healthData": {
@@ -960,14 +1025,22 @@
     "limitReachedDesc": "لقد وصلت إلى الحد الأقصى للحالات الدراسية ({current}/{max}). قم بترقية خطتك لإنشاء المزيد."
   },
   "documentUpload": {
-    "title": "رفع مستند",
+    "title": "رفع مستندات",
     "description": "PDF أو صور حتى {limit}.",
+    "maxFilesHint": "حتى {max} ملفات في المرة الواحدة.",
     "dropToSelect": "انقر لاختيار ملف",
+    "dropToSelectMultiple": "انقر لاختيار الملفات",
+    "addMoreFiles": "إضافة ملفات أخرى",
     "supportedFormats": "PDF, JPG, PNG, WebP, HEIC, TIFF",
     "uploading": "جاري الرفع... {percent}%",
     "uploadComplete": "اكتمل الرفع",
     "uploadFailed": "فشل الرفع",
     "retry": "إعادة المحاولة",
+    "filesLabel": "الملفات",
+    "clearAll": "مسح الكل",
+    "maxFilesReached": "الحد الأقصى {max} ملفات",
+    "filesLimited": "الحد الأقصى {max} ملفات. تم اختيار {selected}، تم تخطي الباقي.",
+    "sharedMetadataHint": "ستُطبق هذه التفاصيل على جميع الملفات.",
     "titleLabel": "العنوان",
     "titlePlaceholder": "مثال: نتائج فحص الدم",
     "dateLabel": "التاريخ",
@@ -984,8 +1057,16 @@
     "saving": "جاري الحفظ...",
     "uploadingBtn": "جاري الرفع...",
     "saveDocument": "حفظ المستند",
+    "saveDocuments": "حفظ {count} مستندات",
     "uploadSuccess": "تم رفع المستند بنجاح",
-    "invalidFile": "ملف غير صالح"
+    "uploadSuccessMultiple": "تم رفع {count} مستندات بنجاح",
+    "invalidFile": "ملف غير صالح",
+    "duplicate": "مكرر",
+    "duplicatesFound": "{count} ملف(ات) مرفوعة مسبقاً",
+    "alreadyUploaded": "مرفوع مسبقاً باسم \"{title}\"",
+    "replaceExisting": "استبدال المستند الموجود",
+    "replaced": "تم الاستبدال",
+    "skipped": "تم التخطي"
   },
   "imagingUpload": {
     "title": "رفع صور طبية",
@@ -1310,6 +1391,38 @@
       "documentsReports": "المستندات والتقارير",
       "files": "ملفات",
       "doctorsWorldwide": "يمكن للأطباء حول العالم الاطلاع على هذا"
+    },
+    "productTour": {
+      "title": "كيف يعمل",
+      "subtitle": "رحلتك الصحية في ٧ خطوات",
+      "step1": {
+        "title": "أنشئ ملفك الشخصي",
+        "description": "أضف معلوماتك الشخصية وتاريخك الطبي وقياساتك الحيوية — هويتك الصحية في مكان واحد."
+      },
+      "step2": {
+        "title": "عبّر بصوتك",
+        "description": "سجّل ملاحظات صوتية لطبيبك. عبّر عن أعراضك ومخاوفك ومشاعرك بكلماتك — سيسمعها كاملة."
+      },
+      "step3": {
+        "title": "ارفع صورك الطبية",
+        "description": "انتهى زمن حمل الأقراص والبرامج غير المتوافقة. ارفع الأشعة والرنين والمقطعية — اعرضها وشاركها فوراً."
+      },
+      "step4": {
+        "title": "أضف مستنداتك",
+        "description": "نتائج المختبر، الوصفات، تقارير الخروج — كل ورقة تهم طبيبك، رقمية ومنظمة."
+      },
+      "step5": {
+        "title": "تتبّع أدويتك",
+        "description": "احتفظ بسجل كامل لما تتناوله — الجرعات والمواعيد والتعليمات. لا تنسَ أي تفصيلة في زيارتك القادمة."
+      },
+      "step6": {
+        "title": "اترك الباقي للذكاء الاصطناعي",
+        "description": "استخراج ذكي من التقارير، تنظيم تلقائي، ورؤى ذكية. نحن نتعامل مع التعقيد حتى لا تضطر أنت لذلك."
+      },
+      "step7": {
+        "title": "شارك مع أي طبيب",
+        "description": "اجمع كل شيء في حالة دراسية. رابط واحد أو رمز QR — أي طبيب، في أي مكان بالعالم، يرى صورتك الكاملة."
+      }
     },
     "bento": {
       "title": "كل ما تحتاجه",

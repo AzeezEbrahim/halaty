@@ -13,11 +13,18 @@ import type { SubscriptionTier } from '@workspace/types/subscription';
 
 /**
  * Update subscription tier and limits.
- * This is for development/testing. In production, this would be handled by Polar.sh webhooks.
+ * DEV ONLY: In production, subscriptions are managed via Polar.sh webhooks.
  */
 export async function updateSubscriptionTier(
   tier: SubscriptionTier
 ): Promise<ActionResult<void>> {
+  if (process.env.NODE_ENV === 'production') {
+    return {
+      success: false,
+      error: { _form: ['Subscription changes are managed through Polar. Use the billing page to change your plan.'] },
+    };
+  }
+
   const supabase = await createServerClient();
 
   // Get current user

@@ -77,20 +77,32 @@ export async function createNotification(
 }
 
 /**
+ * Get the current user's internal ID from auth session.
+ */
+async function getCurrentUserId(supabase: Awaited<ReturnType<typeof createServerClient>>): Promise<string | null> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: userId } = await (supabase.rpc as any)('get_current_user_id');
+  return userId ?? null;
+}
+
+/**
  * Mark a notification as read.
  */
 export async function markAsRead(notificationId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const supabase = await createServerClient();
+    const userId = await getCurrentUserId(supabase);
+    if (!userId) return { success: false, error: 'Not authenticated' };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('notifications')
       .update({ read_at: new Date().toISOString() })
-      .eq('id', notificationId);
+      .eq('id', notificationId)
+      .eq('user_id', userId);
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: 'Failed to mark notification as read' };
     }
 
     revalidatePath('/dashboard');
@@ -107,15 +119,18 @@ export async function markAsRead(notificationId: string): Promise<{ success: boo
 export async function markAllAsRead(): Promise<{ success: boolean; error?: string }> {
   try {
     const supabase = await createServerClient();
+    const userId = await getCurrentUserId(supabase);
+    if (!userId) return { success: false, error: 'Not authenticated' };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('notifications')
       .update({ read_at: new Date().toISOString() })
+      .eq('user_id', userId)
       .is('read_at', null);
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: 'Failed to mark all notifications as read' };
     }
 
     revalidatePath('/dashboard');
@@ -132,15 +147,18 @@ export async function markAllAsRead(): Promise<{ success: boolean; error?: strin
 export async function dismissNotification(notificationId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const supabase = await createServerClient();
+    const userId = await getCurrentUserId(supabase);
+    if (!userId) return { success: false, error: 'Not authenticated' };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('notifications')
       .update({ dismissed_at: new Date().toISOString() })
-      .eq('id', notificationId);
+      .eq('id', notificationId)
+      .eq('user_id', userId);
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: 'Failed to dismiss notification' };
     }
 
     revalidatePath('/dashboard');
@@ -157,15 +175,18 @@ export async function dismissNotification(notificationId: string): Promise<{ suc
 export async function clearDismissed(): Promise<{ success: boolean; error?: string }> {
   try {
     const supabase = await createServerClient();
+    const userId = await getCurrentUserId(supabase);
+    if (!userId) return { success: false, error: 'Not authenticated' };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('notifications')
       .delete()
+      .eq('user_id', userId)
       .not('dismissed_at', 'is', null);
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: 'Failed to clear dismissed notifications' };
     }
 
     revalidatePath('/dashboard');

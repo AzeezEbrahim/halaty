@@ -12,6 +12,7 @@
     "./storage": "./src/storage/buckets.ts"
   },
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "check-types": "tsc --noEmit",
     "lint": "eslint ."
   },

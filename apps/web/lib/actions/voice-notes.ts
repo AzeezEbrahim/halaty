@@ -17,6 +17,7 @@ import {
 import { getHumanReadableLimit, STORAGE_BUCKETS, getVoiceNotePath } from '@workspace/supabase/storage';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 import { getSafeAuthUser } from '@/lib/queries/user';
+import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
 
 type VoiceNoteActionResult = ActionResult<{ voiceNoteId: string }>;
 
@@ -109,6 +110,24 @@ export async function createVoiceNote(
           `File too large. Maximum size is ${getHumanReadableLimit(STORAGE_BUCKETS.VOICE_NOTES)}.`,
         ],
       },
+    };
+  }
+
+  // Check record limit
+  const recordCheck = await checkRecordLimit(authUser.id);
+  if (!recordCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
+    };
+  }
+
+  // Check storage limit
+  const storageCheck = await checkStorageLimit(authUser.id, file.size);
+  if (!storageCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: ['Storage limit reached. Upgrade your plan for more storage.'] },
     };
   }
 
