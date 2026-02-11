@@ -1,6 +1,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ["@workspace/ui"],
+  experimental: {
+    optimizePackageImports: [
+      "@tabler/icons-react",
+      "lucide-react",
+      "recharts",
+      "date-fns",
+      "framer-motion",
+      "@radix-ui/react-icons",
+    ],
+  },
   // External packages for server-side (not bundled by webpack/turbopack)
   serverExternalPackages: ["tesseract.js", "pdf-parse", "archiver"],
   images: {
