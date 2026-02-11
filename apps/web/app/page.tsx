@@ -317,7 +317,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                   <div key={step.key} className="relative flex items-start gap-4 md:gap-6 cursor-default">
                     {/* Flashlight beam from page edge */}
                     <div
-                      className={`absolute top-1/2 -translate-y-1/2 h-28 pointer-events-none transition-all duration-700 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.06] to-foreground/20 blur-2xl rounded-full ${
+                      className={`absolute top-1/2 -translate-y-1/2 h-28 pointer-events-none transition-all duration-[1200ms] ease-in-out ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.06] to-foreground/20 blur-2xl rounded-full ${
                         isActive ? "opacity-100" : "opacity-0"
                       }`}
                       style={{ insetInlineStart: "-50vw", width: "calc(50vw + 3rem)" }}
@@ -545,13 +545,17 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                             </div>
                           ))}
                         </div>
-                        <div className="flex-1 bg-black relative p-6 flex items-center justify-center">
-                          <img
-                            key={activeStudy}
-                            src={IMAGING_STUDIES[activeStudy]!.src}
-                            alt={IMAGING_STUDIES[activeStudy]!.name}
-                            className="max-w-[70%] h-auto rounded object-contain animate-in fade-in duration-500"
-                          />
+                        <div className="flex-1 bg-black relative p-6">
+                          {IMAGING_STUDIES.map((study, idx) => (
+                            <img
+                              key={study.name}
+                              src={study.src}
+                              alt={study.name}
+                              className={`max-w-[70%] mx-auto h-auto rounded object-contain transition-opacity duration-500 ${
+                                idx === activeStudy ? "opacity-100" : "opacity-0 absolute inset-0 p-6 m-auto"
+                              }`}
+                            />
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -594,24 +598,39 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <IconPill className="size-3.5 text-muted-foreground" />
-                      <h4 className="text-xs font-semibold">{t("landing.productTour.step5.title")}</h4>
-                      <span className="text-[10px] text-muted-foreground ms-auto">3 active</span>
+                      <h4 className="text-xs font-semibold">Medications</h4>
+                      <span className="text-[10px] text-muted-foreground ms-auto">3 medications</span>
                     </div>
-                    <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
-                      {PREVIEW_MEDICATIONS.map((med) => (
-                        <div key={med.name} className="flex items-center gap-2.5 p-2.5">
-                          <div className="size-7 rounded-lg bg-muted overflow-hidden shrink-0">
-                            <img src={med.image} alt={med.name} className="size-full object-cover" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium">{med.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{med.dosage} &bull; {med.frequency}</p>
-                          </div>
-                          <span className="ms-auto text-[9px] bg-green-500/10 text-green-600 dark:text-green-400 px-1.5 py-0.5 rounded-full font-medium shrink-0">
-                            Active
-                          </span>
-                        </div>
-                      ))}
+                    <div className="rounded-xl border border-border bg-card overflow-hidden">
+                      <table className="w-full text-[10px]">
+                        <thead>
+                          <tr className="border-b border-border">
+                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">Medication</th>
+                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">Dosage</th>
+                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">Frequency</th>
+                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">End Date</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {PREVIEW_MEDICATIONS.map((med) => (
+                            <tr key={med.name}>
+                              <td className="px-2.5 py-2">
+                                <div className="flex items-center gap-2">
+                                  <div className="size-8 rounded-lg bg-muted overflow-hidden shrink-0">
+                                    <img src={med.image} alt={med.name} className="size-full object-cover" />
+                                  </div>
+                                  <span className="font-medium text-xs">{med.name.toLowerCase()}</span>
+                                </div>
+                              </td>
+                              <td className="px-2.5 py-2 text-muted-foreground">{med.dosage}</td>
+                              <td className="px-2.5 py-2 text-muted-foreground">{med.frequency}</td>
+                              <td className="px-2.5 py-2">
+                                <span className="text-muted-foreground">Ongoing</span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
 
