@@ -200,6 +200,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
   const spotlightRefs = useRef<(HTMLDivElement | null)[]>([])
   const headerRef = useRef(null)
   const isHeaderInView = useInView(headerRef, { once: true, margin: "-100px" })
+  const isRtl = typeof document !== "undefined" && document.documentElement.dir === "rtl"
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -281,13 +282,17 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
           from { background-position-x: 0; }
           to { background-position-x: 200px; }
         }
+        @keyframes beam-flow-rtl {
+          from { background-position-x: 0; }
+          to { background-position-x: -200px; }
+        }
         @keyframes beam-breathe {
           0%, 100% { opacity: 0.6; transform: translateY(-50%) scaleY(1); }
           50% { opacity: 1; transform: translateY(-50%) scaleY(1.15); }
         }
-        @keyframes beam-twinkle {
-          0%, 100% { opacity: 0.25; }
-          50% { opacity: 0.7; }
+        @keyframes beam-sweep {
+          from { -webkit-mask-position: 150% 0; mask-position: 150% 0; }
+          to { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
         }
       `}</style>
       {/* Header */}
@@ -690,63 +695,77 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                   <div key={step.key} className="relative h-[70vh] lg:h-auto">
                     {/* Desktop: full step layout with spotlight, circle, text */}
                     <div className="hidden lg:flex items-start gap-6 cursor-default">
-                      {/* Animated light beam with particles */}
+                      {/* Animated light beam with particles — sweep reveal wrapper */}
                       <div
-                        className={`absolute pointer-events-none transition-all duration-[1200ms] ease-in-out ${
-                          isActive ? "opacity-100" : "opacity-0"
+                        className={`absolute pointer-events-none ${
+                          isActive ? "" : "opacity-0 transition-opacity duration-700"
                         }`}
                         style={{
                           insetInlineStart: "-50vw",
                           width: "calc(50vw + 200%)",
                           top: "-60px",
                           height: "calc(100% + 120px)",
-                          maskImage: "radial-gradient(ellipse 70% 55% at 65% 50%, black 25%, transparent 70%)",
-                          WebkitMaskImage: "radial-gradient(ellipse 70% 55% at 65% 50%, black 25%, transparent 70%)",
+                          maskImage: "linear-gradient(to right, black 0%, black 65%, transparent 100%)",
+                          WebkitMaskImage: "linear-gradient(to right, black 0%, black 65%, transparent 100%)",
+                          maskSize: "200% 100%",
+                          WebkitMaskSize: "200% 100%",
+                          maskRepeat: "no-repeat",
+                          WebkitMaskRepeat: "no-repeat",
+                          animation: isActive ? "beam-sweep 2s ease-out forwards" : "none",
                         }}
                       >
-                        {/* Soft outer glow - breathing */}
+                        {/* Inner: soft cone shape mask */}
                         <div
-                          className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-full ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.03] to-foreground/[0.12]"
+                          className="absolute inset-0"
                           style={{
-                            filter: "blur(40px)",
-                            animation: isActive ? "beam-breathe 4s ease-in-out infinite" : "none",
+                            maskImage: `radial-gradient(ellipse 70% 55% at ${isRtl ? "35%" : "65%"} 50%, black 25%, transparent 70%)`,
+                            WebkitMaskImage: `radial-gradient(ellipse 70% 55% at ${isRtl ? "35%" : "65%"} 50%, black 25%, transparent 70%)`,
                           }}
-                        />
-                        {/* Inner bright core */}
-                        <div
-                          className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-16 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.02] to-foreground/[0.08]"
-                          style={{ filter: "blur(20px)" }}
-                        />
-                        {/* Flowing star dust particles */}
-                        <div
-                          className="absolute inset-0 overflow-hidden"
-                          style={{
-                            opacity: 0.4,
-                            backgroundImage: "radial-gradient(1.5px 1.5px at 12% 22%, var(--foreground), transparent), radial-gradient(1px 1px at 28% 68%, var(--foreground), transparent), radial-gradient(2px 2px at 45% 35%, var(--foreground), transparent), radial-gradient(1px 1px at 58% 78%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 72% 18%, var(--foreground), transparent), radial-gradient(1px 1px at 85% 58%, var(--foreground), transparent), radial-gradient(2px 2px at 8% 52%, var(--foreground), transparent), radial-gradient(1px 1px at 38% 42%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 65% 88%, var(--foreground), transparent), radial-gradient(1px 1px at 92% 32%, var(--foreground), transparent), radial-gradient(2px 2px at 18% 75%, var(--foreground), transparent), radial-gradient(1px 1px at 78% 48%, var(--foreground), transparent)",
-                            backgroundSize: "200px 100%",
-                            animation: isActive ? "beam-flow 3s linear infinite" : "none",
-                          }}
-                        />
-                        {/* Second particle layer - slower, offset */}
-                        <div
-                          className="absolute inset-0 overflow-hidden"
-                          style={{
-                            opacity: 0.25,
-                            backgroundImage: "radial-gradient(2px 2px at 5% 30%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 22% 82%, var(--foreground), transparent), radial-gradient(1px 1px at 42% 15%, var(--foreground), transparent), radial-gradient(2px 2px at 68% 62%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 88% 42%, var(--foreground), transparent), radial-gradient(1px 1px at 52% 55%, var(--foreground), transparent)",
-                            backgroundSize: "160px 100%",
-                            animation: isActive ? "beam-flow 5s linear infinite" : "none",
-                          }}
-                        />
-                        {/* Noise grain texture */}
-                        {isActive && (
-                          <svg className="absolute inset-0 w-full h-full mix-blend-soft-light" style={{ opacity: 0.2 }} aria-hidden="true">
-                            <filter id={`grain-${i}`}>
-                              <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="4" seed={i * 7 + 3} />
-                              <feColorMatrix type="saturate" values="0" />
-                            </filter>
-                            <rect width="100%" height="100%" filter={`url(#grain-${i})`} />
-                          </svg>
-                        )}
+                        >
+                          {/* Soft outer glow - breathing */}
+                          <div
+                            className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-full ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.03] to-foreground/[0.12]"
+                            style={{
+                              filter: "blur(40px)",
+                              animation: isActive ? "beam-breathe 4s ease-in-out infinite" : "none",
+                            }}
+                          />
+                          {/* Inner bright core */}
+                          <div
+                            className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-16 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-transparent via-foreground/[0.02] to-foreground/[0.08]"
+                            style={{ filter: "blur(20px)" }}
+                          />
+                          {/* Flowing star dust particles */}
+                          <div
+                            className="absolute inset-0 overflow-hidden"
+                            style={{
+                              opacity: 0.4,
+                              backgroundImage: "radial-gradient(1.5px 1.5px at 12% 22%, var(--foreground), transparent), radial-gradient(1px 1px at 28% 68%, var(--foreground), transparent), radial-gradient(2px 2px at 45% 35%, var(--foreground), transparent), radial-gradient(1px 1px at 58% 78%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 72% 18%, var(--foreground), transparent), radial-gradient(1px 1px at 85% 58%, var(--foreground), transparent), radial-gradient(2px 2px at 8% 52%, var(--foreground), transparent), radial-gradient(1px 1px at 38% 42%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 65% 88%, var(--foreground), transparent), radial-gradient(1px 1px at 92% 32%, var(--foreground), transparent), radial-gradient(2px 2px at 18% 75%, var(--foreground), transparent), radial-gradient(1px 1px at 78% 48%, var(--foreground), transparent)",
+                              backgroundSize: "200px 100%",
+                              animation: isActive ? `${isRtl ? "beam-flow-rtl" : "beam-flow"} 3s linear infinite` : "none",
+                            }}
+                          />
+                          {/* Second particle layer - slower, offset */}
+                          <div
+                            className="absolute inset-0 overflow-hidden"
+                            style={{
+                              opacity: 0.25,
+                              backgroundImage: "radial-gradient(2px 2px at 5% 30%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 22% 82%, var(--foreground), transparent), radial-gradient(1px 1px at 42% 15%, var(--foreground), transparent), radial-gradient(2px 2px at 68% 62%, var(--foreground), transparent), radial-gradient(1.5px 1.5px at 88% 42%, var(--foreground), transparent), radial-gradient(1px 1px at 52% 55%, var(--foreground), transparent)",
+                              backgroundSize: "160px 100%",
+                              animation: isActive ? `${isRtl ? "beam-flow-rtl" : "beam-flow"} 5s linear infinite` : "none",
+                            }}
+                          />
+                          {/* Noise grain texture */}
+                          {isActive && (
+                            <svg className="absolute inset-0 w-full h-full mix-blend-soft-light" style={{ opacity: 0.2 }} aria-hidden="true">
+                              <filter id={`grain-${i}`}>
+                                <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="4" seed={i * 7 + 3} />
+                                <feColorMatrix type="saturate" values="0" />
+                              </filter>
+                              <rect width="100%" height="100%" filter={`url(#grain-${i})`} />
+                            </svg>
+                          )}
+                        </div>
                       </div>
 
                       {/* Circle */}
