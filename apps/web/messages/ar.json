@@ -452,6 +452,10 @@
     "duplicateFailed": "فشل في نسخ الحالة الدراسية",
     "filter": {
       "shareStatus": "حالة المشاركة",
+      "allStatus": "جميع الحالات",
+      "shared": "مشارك",
+      "notShared": "غير مشارك",
+      "expired": "منتهي",
       "createdFrom": "تاريخ الإنشاء من",
       "createdTo": "تاريخ الإنشاء إلى",
       "additionalFilters": "تصفية إضافية",
@@ -545,6 +549,10 @@
     },
     "filter": {
       "status": "الحالة",
+      "all": "الكل",
+      "active": "نشط",
+      "expired": "منتهي",
+      "revoked": "ملغي",
       "caseStudy": "الحالة الدراسية",
       "allCaseStudies": "جميع الحالات الدراسية",
       "createdFrom": "تاريخ الإنشاء من",
@@ -1001,6 +1009,15 @@
     "priority": {
       "urgent": "عاجل",
       "low": "منخفض"
+    },
+    "center": {
+      "title": "الإشعارات",
+      "markAllRead": "تحديد الكل كمقروء",
+      "allCaughtUp": "أنت على اطلاع بكل شيء!",
+      "noNew": "لا توجد إشعارات جديدة",
+      "viewAll": "عرض جميع الإشعارات",
+      "markAsRead": "تحديد كمقروء",
+      "dismiss": "تجاهل"
     }
   },
   "toast": {
@@ -1293,7 +1310,7 @@
       "description": "هل أنت متأكد من حذف هذا الدواء؟ لا يمكن التراجع عن هذا الإجراء."
     },
     "pagination": {
-      "selected": "{selected} من {total} صف(وف) محدد.",
+      "selected": "تم تحديد {selected} من {total} صف.",
       "rowsPerPage": "صفوف لكل صفحة",
       "pageOf": "صفحة {page} من {total}",
       "firstPage": "الذهاب إلى الصفحة الأولى",
@@ -1347,6 +1364,8 @@
     "views": "مشاهدات",
     "password": "كلمة المرور",
     "public": "عام",
+    "emptyTitle": "لا توجد مشاركات بعد",
+    "emptyDescription": "شارك حالاتك الدراسية مع مقدمي الرعاية الصحية باستخدام روابط آمنة.",
     "createNewShare": "إنشاء مشاركة جديدة",
     "createCaseStudyFirst": "أنشئ حالة دراسية أولاً",
     "shareDescription": "شارك حالاتك الدراسية مع مقدمي الرعاية الصحية باستخدام روابط آمنة."
@@ -1488,54 +1507,23 @@
     "plans": {
       "getStarted": "ابدأ الآن",
       "features": {
+        "storage": "تخزين",
+        "documents": "مستند",
+        "medicalScans": "فحص",
+        "voiceNotes": "ملاحظة صوتية",
+        "aiOCR": "AI OCR",
+        "aiChat": "محادثة AI",
+        "caseStudy": "حالة دراسية",
+        "caseStudies": "حالة دراسية",
+        "items": "عنصر",
+        "shareLink": "رابط مشاركة",
+        "shareLinks": "رابط مشاركة",
         "profile": "ملف شخصي",
         "profiles": "ملفات شخصية",
-        "records": "سجلات (مستندات/صور)",
-        "recordsTooltip": "رفع حتى {count} مستندات وملفات صور",
-        "storage": "مساحة تخزين",
-        "documents": "مستندات",
-        "dicomStudy": "دراسة DICOM",
-        "dicomStudies": "دراسات DICOM",
-        "dicomTooltip": "دراسات التصوير الطبي (أشعة مقطعية، رنين مغناطيسي، أشعة سينية، إلخ)",
-        "ocrPages": "صفحات OCR/شهر",
-        "ocrTooltip": "استخراج النص من المستندات الممسوحة ضوئياً",
-        "voiceMinutes": "دقائق صوت/شهر",
-        "voiceTooltip": "تسجيل وتحويل الملاحظات الصوتية",
-        "aiQuestions": "أسئلة AI/شهر",
-        "aiCredits": "رصيد AI/شهر",
-        "aiCreditsTooltip": "تحليل المستندات والرؤى المدعومة بالذكاء الاصطناعي",
-        "unlimited": "غير محدود",
-        "unlimitedDocuments": "مستندات غير محدودة",
-        "unlimitedDicom": "دراسات DICOM غير محدودة",
-        "unlimitedAiFairUse": "AI غير محدود (استخدام عادل)",
-        "unlimitedAiPriority": "AI غير محدود (أولوية)",
-        "unlimitedCaseStudies": "حالات دراسية غير محدودة",
-        "unlimitedRecordsPerCase": "سجلات غير محدودة لكل حالة",
-        "unlimitedSharing": "روابط مشاركة غير محدودة",
-        "caseStudy": "حالة دراسية",
-        "caseStudies": "حالات دراسية",
-        "caseStudyRecords": "سجلات",
-        "caseStudyTooltip": "إنشاء حالة دراسية طبية بحتى {count} سجلات",
-        "caseStudyFreeDesc": "1 نشطة، {count} سجلات كحد أقصى",
-        "share": "مشاركة لمدة 24 ساعة",
-        "shareTooltip": "شارك سجلاتك مع طبيب لمدة 24 ساعة",
-        "shareVia": "مشاركة عبر رابط/QR + انتهاء مخصص",
-        "shareViaTooltip": "مشاركة السجلات مع تواريخ انتهاء مخصصة",
-        "emergencySharing": "مشاركة جاهزة للطوارئ",
-        "emergencySharingTooltip": "مشاركة طوارئ سريعة مع رموز QR",
-        "selfOnly": "(لك فقط)",
-        "allBasicFeatures": "كل ما في الأساسي، بالإضافة إلى:",
-        "familyMembers": "حتى {count} أفراد من العائلة",
-        "familyMembersTooltip": "1 مالك + حتى {count} ملفات لأفراد العائلة",
-        "familyProfiles": "{count} ملفات عائلية",
-        "multiDashboards": "لوحات تحكم متعددة الملفات",
-        "multiDashboardsTooltip": "لوحات تحكم مميزة بالألوان لكل فرد من العائلة",
-        "extendedShare": "انتهاء صلاحية مشاركة ممتدة",
-        "extendedShareTooltip": "فترات مشاركة أطول لسجلاتك",
-        "yearlyBonusTitle": "مزايا الاشتراك السنوي",
-        "yearlyHigherAi": "حدود AI أعلى",
-        "yearlyPriorityOcr": "أولوية في معالجة OCR",
-        "yearlyLongerRetention": "احتفاظ أطول بالبيانات المستخرجة"
+        "selfOnly": "أنت فقط",
+        "min": "د",
+        "pagesMonth": "صفحة/شهر",
+        "qMonth": "سؤال/شهر"
       }
     },
     "labels": {
@@ -1723,6 +1711,13 @@
       "passwordPlaceholder": "أدخل كلمة مرور",
       "passwordMinLength": "6 أحرف على الأقل",
       "linkExpiration": "انتهاء صلاحية الرابط",
+      "expiration": {
+        "24h": "24 ساعة",
+        "7d": "7 أيام",
+        "30d": "30 يوم",
+        "90d": "90 يوم",
+        "never": "لا تنتهي"
+      },
       "createShare": "إنشاء المشاركة"
     },
     "step3": {

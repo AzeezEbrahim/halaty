@@ -4,7 +4,7 @@ import { seriesToDicomJson } from "@/lib/utils/dicomweb";
 
 /**
  * QIDO-RS: Search for Series within a Study (share-based)
- * GET /api/s/{token}/dicomweb/studies/{studyUID}/series
+ * GET /api/share/{token}/dicomweb/studies/{studyUID}/series
  */
 export async function GET(
   request: Request,

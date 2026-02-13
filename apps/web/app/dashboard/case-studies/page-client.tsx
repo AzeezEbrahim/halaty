@@ -230,13 +230,24 @@ export function CaseStudiesPageClient({
     }
   }, [selectedIds]);
 
+  // Translation map for case study share status filter labels
+  const caseStudyStatusLabels: Record<string, string> = React.useMemo(() => ({
+    all: t("caseStudies.filter.allStatus"),
+    shared: t("caseStudies.filter.shared"),
+    not_shared: t("caseStudies.filter.notShared"),
+    expired: t("caseStudies.filter.expired"),
+  }), [t]);
+
   // Memoize primary filter to prevent unnecessary re-renders
   const primaryFilterConfig = React.useMemo(() => ({
     value: shareStatus,
-    options: SHARE_STATUS_OPTIONS,
+    options: SHARE_STATUS_OPTIONS.map((opt) => ({
+      ...opt,
+      label: caseStudyStatusLabels[opt.value] ?? opt.label,
+    })),
     placeholder: t("caseStudies.filter.shareStatus"),
     onChange: handleShareStatusChange,
-  }), [shareStatus, handleShareStatusChange, t]);
+  }), [shareStatus, handleShareStatusChange, t, caseStudyStatusLabels]);
 
   const handleDelete = (id: string) => {
     setDeleteConfirmId(id);

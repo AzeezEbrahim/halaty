@@ -4,6 +4,7 @@ import * as React from "react";
 import { IconMicrophone } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { useLocale } from "@/components/providers/locale-provider";
 import { VoiceNoteCard } from "./voice-note-card";
 import { VoiceNotesDataTable } from "./voice-notes-data-table";
 import type { ViewMode } from "@/components/view-toggle";
@@ -34,6 +35,7 @@ export function VoiceNotesList({
   onSelectionChange,
   className,
 }: VoiceNotesListProps) {
+  const { t } = useLocale();
   const [localSelectedIds, setLocalSelectedIds] = React.useState<Set<string>>(new Set());
   const selectedIds = controlledSelectedIds ?? localSelectedIds;
   const setSelectedIds = onSelectionChange ?? setLocalSelectedIds;
@@ -60,11 +62,11 @@ export function VoiceNotesList({
     return (
       <EmptyState
         icon={<IconMicrophone className="h-12 w-12" />}
-        title="No voice notes"
-        description="Record your first voice note to get started."
+        title={t("voiceNotes.empty")}
+        description={t("voiceNotes.emptyDesc")}
         action={
           onAddNew
-            ? { label: "New Recording", onClick: onAddNew }
+            ? { label: t("voiceNotes.newRecording"), onClick: onAddNew }
             : undefined
         }
         className={className}

@@ -25,9 +25,9 @@ export async function GET(
         configuration: {
           friendlyName: "Shared",
           name: "shared",
-          wadoUriRoot: `/api/s/${token}/dicomweb/wado`,
-          qidoRoot: `/api/s/${token}/dicomweb`,
-          wadoRoot: `/api/s/${token}/dicomweb`,
+          wadoUriRoot: `/api/share/${token}/dicomweb/wado`,
+          qidoRoot: `/api/share/${token}/dicomweb`,
+          wadoRoot: `/api/share/${token}/dicomweb`,
           qidoSupportsIncludeField: false,
           supportsReject: false,
           imageRendering: "wadouri",

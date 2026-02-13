@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
  * ZIP Download endpoint for shared case studies.
  * Downloads all documents and DICOM files as a ZIP archive.
  *
- * GET /api/s/{token}/download-zip
+ * GET /api/share/{token}/download-zip
  */
 export async function GET(
   request: NextRequest,

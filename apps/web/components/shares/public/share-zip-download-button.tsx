@@ -137,7 +137,7 @@ export function ShareZipDownloadButton({
     async (jobId: string): Promise<JobStatusResponse> => {
       for (;;) {
         const statusData = await fetchJson<JobStatusResponse>(
-          `/api/s/${shareToken}/download-zip/jobs/${jobId}`
+          `/api/share/${shareToken}/download-zip/jobs/${jobId}`
         );
 
         if (!isMountedRef.current) {
@@ -169,7 +169,7 @@ export function ShareZipDownloadButton({
 
   const downloadCompletedFile = React.useCallback(
     async (jobId: string, fallbackFilename: string) => {
-      const response = await fetch(`/api/s/${shareToken}/download-zip/jobs/${jobId}/file`, {
+      const response = await fetch(`/api/share/${shareToken}/download-zip/jobs/${jobId}/file`, {
         method: "GET",
         headers: makeHeaders(),
         cache: "no-store",
@@ -198,7 +198,7 @@ export function ShareZipDownloadButton({
       setProgress(0);
 
       const createData = await fetchJson<CreateJobResponse>(
-        `/api/s/${shareToken}/download-zip/jobs`,
+        `/api/share/${shareToken}/download-zip/jobs`,
         { method: "POST" }
       );
 

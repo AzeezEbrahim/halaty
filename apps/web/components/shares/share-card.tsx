@@ -110,7 +110,7 @@ export function ShareCard({
                 Show QR Code
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href={`/s/${share.short_code}`} target="_blank">
+                <Link href={`/share/${share.short_code}`} target="_blank">
                   <IconExternalLink className="me-2 h-4 w-4" />
                   Open Link
                 </Link>
@@ -177,7 +177,7 @@ export function ShareCard({
           className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 mb-3"
         >
           <IconCopy className="h-3 w-3" />
-          <span className="font-mono">/s/{share.short_code}</span>
+          <span className="font-mono">/share/{share.short_code}</span>
         </button>
       )}
 

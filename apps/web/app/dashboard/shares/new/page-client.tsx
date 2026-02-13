@@ -147,7 +147,7 @@ export function ShareCreatePageClient({
   // Get share URL
   const getShareUrl = () => {
     if (!shareResult?.shortCode) return "";
-    return `${window.location.origin}/s/${shareResult.shortCode}`;
+    return `${window.location.origin}/share/${shareResult.shortCode}`;
   };
 
   // Copy link to clipboard
@@ -228,10 +228,14 @@ export function ShareCreatePageClient({
 
       {/* Progress Steps */}
       <div className="flex items-center justify-center gap-2 py-4">
-        <div
+        <button
+          type="button"
+          onClick={() => step !== "select" && step !== "ready" && setStep("select")}
+          disabled={step === "select" || step === "ready"}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
-            step === "select" ? "bg-primary text-primary-foreground" : "bg-muted"
+            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors",
+            step === "select" ? "bg-primary text-primary-foreground cursor-default" : "bg-muted",
+            step === "configure" && "cursor-pointer hover:opacity-80"
           )}
         >
           {step === "select" ? (
@@ -242,16 +246,20 @@ export function ShareCreatePageClient({
             <IconCheck className="h-4 w-4" />
           )}
           {t("shareNew.steps.selectCaseStudy")}
-        </div>
+        </button>
         <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
-        <div
+        <button
+          type="button"
+          onClick={() => step === "select" && selectedCaseStudyId ? setStep("configure") : undefined}
+          disabled={step === "configure" || step === "ready" || !selectedCaseStudyId}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
+            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors",
             step === "configure"
-              ? "bg-primary text-primary-foreground"
+              ? "bg-primary text-primary-foreground cursor-default"
               : step === "ready"
               ? "bg-muted"
-              : "bg-muted text-muted-foreground"
+              : "bg-muted text-muted-foreground",
+            step === "select" && selectedCaseStudyId && "cursor-pointer hover:opacity-80"
           )}
         >
           {step === "ready" ? (
@@ -269,7 +277,7 @@ export function ShareCreatePageClient({
             </span>
           )}
           {t("shareNew.steps.configure")}
-        </div>
+        </button>
         <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
         <div
           className={cn(
@@ -366,7 +374,6 @@ export function ShareCreatePageClient({
                             <span className="flex items-center gap-1">
                               <IconLink className="h-3 w-3" />
                               {t("shareNew.step1.activeShares").replace("{count}", String(cs.active_shares_count))}
-                              {cs.active_shares_count !== 1 ? "s" : ""}
                             </span>
                           )}
                         </div>
@@ -478,7 +485,7 @@ export function ShareCreatePageClient({
                         )}
                       >
                         <RadioGroupItem value={option.value} className="sr-only" />
-                        {option.label}
+                        {t(`shareNew.step2.expiration.${option.value}`)}
                       </label>
                     ))}
                   </RadioGroup>
@@ -549,7 +556,7 @@ export function ShareCreatePageClient({
               {/* Quick Actions */}
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" asChild>
-                  <Link href={`/s/${shareResult.shortCode}`} target="_blank">
+                  <Link href={`/share/${shareResult.shortCode}`} target="_blank">
                     <IconExternalLink className="me-2 h-4 w-4" />
                     {t("shareNew.step3.openLink")}
                   </Link>

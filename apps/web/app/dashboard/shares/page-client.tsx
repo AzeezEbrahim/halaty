@@ -232,13 +232,24 @@ export function SharesPageClient({
     saveViewMode(mode);
   }, []);
 
+  // Translation map for share status filter labels
+  const shareStatusLabels: Record<string, string> = React.useMemo(() => ({
+    all: t("shares.filter.all"),
+    active: t("shares.filter.active"),
+    expired: t("shares.filter.expired"),
+    revoked: t("shares.filter.revoked"),
+  }), [t]);
+
   // Memoize primary filter to prevent unnecessary re-renders
   const primaryFilterConfig = React.useMemo(() => ({
     value: status,
-    options: SHARE_STATUS_TABS,
+    options: SHARE_STATUS_TABS.map((tab) => ({
+      ...tab,
+      label: shareStatusLabels[tab.value] ?? tab.label,
+    })),
     placeholder: t("shares.filter.status"),
     onChange: handleStatusChange,
-  }), [status, handleStatusChange, t]);
+  }), [status, handleStatusChange, t, shareStatusLabels]);
 
   const handleRevoke = (id: string) => {
     setRevokeConfirmId(id);
@@ -289,7 +300,7 @@ export function SharesPageClient({
   };
 
   const handleCopyLink = (shortCode: string) => {
-    const link = `${window.location.origin}/s/${shortCode}`;
+    const link = `${window.location.origin}/share/${shortCode}`;
     navigator.clipboard.writeText(link);
     toast.success(t("shares.linkCopied"));
     trackEvent("share_link_copied");

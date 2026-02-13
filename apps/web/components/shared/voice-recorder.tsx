@@ -384,7 +384,6 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
           <div className="flex h-full items-center rounded-md bg-foreground/5 text-foreground/70">
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm">
               <LiveWaveform
-                key={state}
                 active={showWaveform}
                 processing={showProcessing}
                 deviceId={selectedDevice}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { IconFolder } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { useLocale } from "@/components/providers/locale-provider";
 import type { ViewMode } from "@/components/view-toggle";
 import { CaseStudyCard } from "@/components/case-studies/case-study-card";
 import { CaseStudiesDataTable } from "@/components/case-studies/case-studies-data-table";
@@ -37,6 +38,7 @@ export function CaseStudiesList({
   className,
 }: CaseStudiesListProps) {
   const router = useRouter();
+  const { t } = useLocale();
 
   // Use controlled state if provided, otherwise local state
   const [localSelectedIds, setLocalSelectedIds] = React.useState<Set<string>>(new Set());
@@ -66,10 +68,10 @@ export function CaseStudiesList({
     return (
       <EmptyState
         icon={<IconFolder className="h-12 w-12" />}
-        title="No case studies yet"
-        description="Create a case study to organize and share your medical records with healthcare providers."
+        title={t("caseStudies.noCaseStudies")}
+        description={t("caseStudies.subtitle")}
         action={{
-          label: "Create Case Study",
+          label: t("caseStudies.create"),
           onClick: () => {
             router.push("/dashboard/case-studies/new");
           },

@@ -135,7 +135,7 @@ export function ShareDetailPageClient({
   // Generate QR code
   const generateQR = React.useCallback(async () => {
     if (!share.short_code || !baseUrl) return;
-    const url = `${baseUrl}/s/${share.short_code}`;
+    const url = `${baseUrl}/share/${share.short_code}`;
     try {
       const dataUrl = await QRCode.toDataURL(url, {
         width: 300,
@@ -159,7 +159,7 @@ export function ShareDetailPageClient({
   // Get share URL (SSR-safe)
   const getShareUrl = () => {
     if (!share.short_code) return "";
-    return `${baseUrl}/s/${share.short_code}`;
+    return `${baseUrl}/share/${share.short_code}`;
   };
 
   // Copy link to clipboard
@@ -327,7 +327,7 @@ export function ShareDetailPageClient({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
-                <Link href={`/s/${share.short_code}`} target="_blank">
+                <Link href={`/share/${share.short_code}`} target="_blank">
                   <IconExternalLink className="me-2 h-4 w-4" />
                   {t("shareDetail.openLink")}
                 </Link>
@@ -390,7 +390,7 @@ export function ShareDetailPageClient({
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" asChild>
-                  <Link href={`/s/${share.short_code}`} target="_blank">
+                  <Link href={`/share/${share.short_code}`} target="_blank">
                     <IconExternalLink className="me-2 h-4 w-4" />
                     {t("shareDetail.open")}
                   </Link>

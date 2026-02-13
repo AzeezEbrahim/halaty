@@ -452,6 +452,10 @@
     "duplicateFailed": "Failed to duplicate case study",
     "filter": {
       "shareStatus": "Share Status",
+      "allStatus": "All Status",
+      "shared": "Shared",
+      "notShared": "Not Shared",
+      "expired": "Expired",
       "createdFrom": "Created From",
       "createdTo": "Created To",
       "additionalFilters": "Additional Filters",
@@ -545,6 +549,10 @@
     },
     "filter": {
       "status": "Status",
+      "all": "All",
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked",
       "caseStudy": "Case Study",
       "allCaseStudies": "All Case Studies",
       "createdFrom": "Created From",
@@ -1001,6 +1009,15 @@
     "priority": {
       "urgent": "Urgent",
       "low": "Low"
+    },
+    "center": {
+      "title": "Notifications",
+      "markAllRead": "Mark all read",
+      "allCaughtUp": "All caught up!",
+      "noNew": "No new notifications",
+      "viewAll": "View all notifications",
+      "markAsRead": "Mark as read",
+      "dismiss": "Dismiss"
     }
   },
   "toast": {
@@ -1347,6 +1364,8 @@
     "views": "views",
     "password": "Password",
     "public": "Public",
+    "emptyTitle": "No shares yet",
+    "emptyDescription": "Share your case studies with healthcare providers using secure links.",
     "createNewShare": "Create New Share",
     "createCaseStudyFirst": "Create Case Study First",
     "shareDescription": "Share your case studies with healthcare providers using secure links."
@@ -1488,54 +1507,23 @@
     "plans": {
       "getStarted": "Get Started",
       "features": {
-        "profile": "profile",
-        "profiles": "profiles",
-        "records": "records (docs/imaging)",
-        "recordsTooltip": "Upload up to {count} documents and imaging files",
         "storage": "storage",
         "documents": "documents",
-        "dicomStudy": "DICOM study",
-        "dicomStudies": "DICOM studies",
-        "dicomTooltip": "Medical imaging studies (CT, MRI, X-ray, etc.)",
-        "ocrPages": "OCR pages/month",
-        "ocrTooltip": "Extract text from scanned documents",
-        "voiceMinutes": "voice minutes/month",
-        "voiceTooltip": "Record and transcribe voice notes",
-        "aiQuestions": "AI questions/month",
-        "aiCredits": "AI credits/month",
-        "aiCreditsTooltip": "AI-powered document analysis and insights",
-        "unlimited": "Unlimited",
-        "unlimitedDocuments": "Unlimited documents",
-        "unlimitedDicom": "Unlimited DICOM studies",
-        "unlimitedAiFairUse": "Unlimited AI (fair use)",
-        "unlimitedAiPriority": "Unlimited AI (priority)",
-        "unlimitedCaseStudies": "Unlimited case studies",
-        "unlimitedRecordsPerCase": "Unlimited records per case",
-        "unlimitedSharing": "Unlimited sharing links",
+        "medicalScans": "scans",
+        "voiceNotes": "voice notes",
+        "aiOCR": "AI OCR",
+        "aiChat": "AI chat",
         "caseStudy": "case study",
         "caseStudies": "case studies",
-        "caseStudyRecords": "records",
-        "caseStudyTooltip": "Create a medical case study with up to {count} records",
-        "caseStudyFreeDesc": "1 active, max {count} records",
-        "share": "share for 24 hours",
-        "shareTooltip": "Share your records with a doctor for 24 hours",
-        "shareVia": "Share via link/QR + custom expiry",
-        "shareViaTooltip": "Share records with custom expiration dates",
-        "emergencySharing": "Emergency-ready sharing",
-        "emergencySharingTooltip": "Quick-access emergency sharing with QR codes",
-        "selfOnly": "(self only)",
-        "allBasicFeatures": "Everything in Basic, plus:",
-        "familyMembers": "Up to {count} family members",
-        "familyMembersTooltip": "1 owner + up to {count} family member profiles",
-        "familyProfiles": "{count} family profiles",
-        "multiDashboards": "Multi-profile dashboards",
-        "multiDashboardsTooltip": "Color-coded dashboards for each family member",
-        "extendedShare": "Extended share expiration",
-        "extendedShareTooltip": "Longer share durations for your records",
-        "yearlyBonusTitle": "Yearly plan bonus",
-        "yearlyHigherAi": "Higher AI limits",
-        "yearlyPriorityOcr": "Priority OCR queue",
-        "yearlyLongerRetention": "Longer retention on extracted metrics"
+        "items": "items",
+        "shareLink": "share link",
+        "shareLinks": "share links",
+        "profile": "profile",
+        "profiles": "profiles",
+        "selfOnly": "you only",
+        "min": "min",
+        "pagesMonth": "pages/mo",
+        "qMonth": "q/mo"
       }
     },
     "labels": {
@@ -1723,6 +1711,13 @@
       "passwordPlaceholder": "Enter a password",
       "passwordMinLength": "Minimum 6 characters",
       "linkExpiration": "Link Expiration",
+      "expiration": {
+        "24h": "24 hours",
+        "7d": "7 days",
+        "30d": "30 days",
+        "90d": "90 days",
+        "never": "Never expires"
+      },
       "createShare": "Create Share"
     },
     "step3": {

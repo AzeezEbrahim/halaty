@@ -5,7 +5,7 @@ import { instanceToDicomJson } from "@/lib/utils/dicomweb";
 
 /**
  * WADO-RS: Retrieve Series Metadata (share-based)
- * GET /api/s/{token}/dicomweb/studies/{studyUID}/series/{seriesUID}/metadata
+ * GET /api/share/{token}/dicomweb/studies/{studyUID}/series/{seriesUID}/metadata
  *
  * Lazy-caches metadata for instances that lack dicom_metadata.
  */

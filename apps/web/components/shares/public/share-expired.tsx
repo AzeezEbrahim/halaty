@@ -1,6 +1,7 @@
 "use client";
 
 import { IconClock } from "@tabler/icons-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export function ShareExpired() {
   return (
@@ -29,10 +30,8 @@ export function ShareExpired() {
         </div>
 
         {/* Branding */}
-        <div className="mt-8">
-          <p className="text-sm text-muted-foreground">
-            Powered by <span className="font-medium">Halaty</span>
-          </p>
+        <div className="mt-8 flex justify-center">
+          <BrandLogo height={24} />
         </div>
       </div>
     </div>

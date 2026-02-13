@@ -34,13 +34,25 @@ function generateShareToken(length: number = 32): string {
  * Generate a short alphanumeric code.
  */
 function generateShortCode(length: number = 6): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Exclude confusing chars like 0, O, I, 1
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789'; // Exclude confusing chars like 0, o, i, l, 1
   let result = '';
   const randomValues = crypto.getRandomValues(new Uint8Array(length));
   for (let i = 0; i < length; i++) {
     result += chars[randomValues[i]! % chars.length];
   }
   return result;
+}
+
+/**
+ * Slugify a name for use in share URLs.
+ * Converts to lowercase, keeps only alphanumeric chars.
+ */
+function slugifyName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]/g, '')
+    || '';
 }
 
 /**
@@ -63,11 +75,11 @@ export async function createShare(
     };
   }
 
-  // Get internal user ID from auth user ID
+  // Get internal user ID and active profile from auth user ID
   const { data: internalUser, error: userError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('users')
-    .select('id')
+    .select('id, active_profile_id')
     .eq('external_auth_id', authUser.id)
     .single();
 
@@ -80,6 +92,20 @@ await (supabase as any)
   }
 
   const internalUserId = internalUser.id;
+
+  // Fetch profile name for short code prefix
+  let namePrefix = '';
+  if (internalUser.active_profile_id) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: profile } = await (supabase as any)
+      .from('profiles')
+      .select('first_name')
+      .eq('id', internalUser.active_profile_id)
+      .single();
+    if (profile?.first_name) {
+      namePrefix = slugifyName(profile.first_name);
+    }
+  }
 
   // Check limit (passes authUser.id, function handles the lookup internally)
   const limitCheck = await checkShareLimit(authUser.id);
@@ -151,7 +177,8 @@ await (supabase as any)
 
   // Generate tokens
   const shareToken = generateShareToken(32);
-  const shortCode = generateShortCode(6);
+  const randomCode = generateShortCode(6);
+  const shortCode = namePrefix ? `${namePrefix}-${randomCode}` : randomCode;
 
   // Create share
   const { data: share, error: createError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -405,11 +432,11 @@ export async function regenerateShareLink(
     };
   }
 
-  // Get internal user ID from auth user ID
+  // Get internal user ID and active profile from auth user ID
   const { data: internalUser, error: userError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('users')
-    .select('id')
+    .select('id, active_profile_id')
     .eq('external_auth_id', authUser.id)
     .single();
 
@@ -422,6 +449,20 @@ await (supabase as any)
   }
 
   const internalUserId = internalUser.id;
+
+  // Fetch profile name for short code prefix
+  let namePrefix = '';
+  if (internalUser.active_profile_id) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: profile } = await (supabase as any)
+      .from('profiles')
+      .select('first_name')
+      .eq('id', internalUser.active_profile_id)
+      .single();
+    if (profile?.first_name) {
+      namePrefix = slugifyName(profile.first_name);
+    }
+  }
 
   // Get share and verify ownership
   const { data: share, error: shareError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -440,7 +481,8 @@ await (supabase as any)
 
   // Generate new tokens
   const newShareToken = generateShareToken(32);
-  const newShortCode = generateShortCode(6);
+  const newRandomCode = generateShortCode(6);
+  const newShortCode = namePrefix ? `${namePrefix}-${newRandomCode}` : newRandomCode;
 
   // Update share
   const { error: updateError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any

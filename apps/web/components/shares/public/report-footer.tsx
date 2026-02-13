@@ -1,5 +1,8 @@
 "use client";
 
+import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+
 interface ReportFooterProps {
   shortCode: string;
 }
@@ -24,25 +27,21 @@ export function ReportFooter({ shortCode }: ReportFooterProps) {
         </p>
       </div>
 
-      {/* Branding */}
-      <div className="flex items-center gap-2">
-        <div className="w-6 h-6 rounded bg-primary flex items-center justify-center">
-          <span className="text-primary-foreground font-bold text-xs">H</span>
-        </div>
-        <div>
-          <p className="text-sm">
-            Powered by{" "}
-            <a
-              href="https://halaty.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-foreground hover:underline"
-            >
-              Halaty
-            </a>
-          </p>
-          <p className="text-xs">Secure Medical Records Management</p>
-        </div>
+      {/* Branding + Theme */}
+      <div className="flex items-center gap-3">
+        <a
+          href="https://halaty.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
+        >
+          <BrandLogo height={24} />
+          <div>
+            <p className="text-sm font-medium text-foreground">Powered by Halaty</p>
+            <p className="text-xs">Secure Medical Records Hub</p>
+          </div>
+        </a>
+        <ThemeToggle className="print:hidden" />
       </div>
     </footer>
   );

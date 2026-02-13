@@ -3,7 +3,7 @@ import { authenticateShareDicomweb } from "../auth";
 
 /**
  * WADO-URI: Retrieve DICOM Instance (share-based)
- * GET /api/s/{token}/dicomweb/wado?objectUID={sopInstanceUID}
+ * GET /api/share/{token}/dicomweb/wado?objectUID={sopInstanceUID}
  *
  * Downloads the raw DICOM file from Supabase Storage.
  */

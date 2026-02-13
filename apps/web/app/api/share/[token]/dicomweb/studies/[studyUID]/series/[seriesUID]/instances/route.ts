@@ -4,7 +4,7 @@ import { instanceToDicomJson } from "@/lib/utils/dicomweb";
 
 /**
  * QIDO-RS: Search for Instances within a Series (share-based)
- * GET /api/s/{token}/dicomweb/studies/{studyUID}/series/{seriesUID}/instances
+ * GET /api/share/{token}/dicomweb/studies/{studyUID}/series/{seriesUID}/instances
  */
 export async function GET(
   request: Request,

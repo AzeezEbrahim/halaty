@@ -123,7 +123,7 @@ export function MedicalImagingSection({
     ? `/ohif/viewer?StudyInstanceUIDs=${encodeURIComponent(
         selectedStudy.studyInstanceUid
       )}&configUrl=${encodeURIComponent(
-        `/api/s/${shareToken}/dicomweb/config`
+        `/api/share/${shareToken}/dicomweb/config`
       )}`
     : "";
 

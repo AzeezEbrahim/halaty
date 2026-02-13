@@ -154,7 +154,7 @@ export function CaseStudyDetailPageClient({
   };
 
   const handleCopyLink = (shortCode: string) => {
-    const link = `${window.location.origin}/s/${shortCode}`;
+    const link = `${window.location.origin}/share/${shortCode}`;
     navigator.clipboard.writeText(link);
     toast.success(t("shares.linkCopied"));
   };
@@ -587,7 +587,7 @@ export function CaseStudyDetailPageClient({
                                 asChild
                               >
                                 <Link
-                                  href={`/s/${share.short_code}`}
+                                  href={`/share/${share.short_code}`}
                                   target="_blank"
                                 >
                                   <IconExternalLink className="h-3 w-3 me-1" />

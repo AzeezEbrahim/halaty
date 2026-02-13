@@ -94,7 +94,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
   React.useEffect(() => {
     async function fetchShare() {
       try {
-        const response = await fetch(`/api/s/${token}`);
+        const response = await fetch(`/api/share/${token}`);
         const data = await response.json();
 
         if (!response.ok) {
@@ -139,7 +139,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
   // Log access (fire and forget)
   async function logAccess() {
     try {
-      await fetch(`/api/s/${token}/log-access`, {
+      await fetch(`/api/share/${token}/log-access`, {
         method: "POST",
       });
     } catch (error) {
@@ -150,7 +150,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
   // Handle password verification
   async function handlePasswordSubmit(password: string): Promise<boolean> {
     try {
-      const response = await fetch(`/api/s/${token}/verify-password`, {
+      const response = await fetch(`/api/share/${token}/verify-password`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -168,7 +168,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
       setSharePassword(password);
 
       const fullResponse = await fetch(
-        `/api/s/${token}?password=${encodeURIComponent(password)}`
+        `/api/share/${token}?password=${encodeURIComponent(password)}`
       );
 
       if (fullResponse.ok) {

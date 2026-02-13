@@ -22,10 +22,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@workspace/ui/components/popover';
-import { ScrollArea } from '@workspace/ui/components/scroll-area';
+
 import { Separator } from '@workspace/ui/components/separator';
 import { createBrowserClient } from '@workspace/supabase/client';
 import { markAsRead, markAllAsRead, dismissNotification } from '@/lib/actions/notifications';
+import { useLocale } from '@/components/providers/locale-provider';
 import type { Notification } from '@/lib/queries/notifications';
 
 interface NotificationCenterProps {
@@ -43,7 +44,7 @@ const typeIcons: Record<string, React.ElementType> = {
 };
 
 
-function formatTimeAgo(dateString: string): string {
+function formatTimeAgo(dateString: string, locale: string, t: (key: string) => string): string {
   const date = new Date(dateString);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -51,21 +52,25 @@ function formatTimeAgo(dateString: string): string {
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (diffMins < 1) return t('notifications.time.justNow');
+  if (diffMins < 60) return t('notifications.time.minutesAgo').replace('{count}', String(diffMins));
+  if (diffHours < 24) return t('notifications.time.hoursAgo').replace('{count}', String(diffHours));
+  if (diffDays < 7) return t('notifications.time.daysAgo').replace('{count}', String(diffDays));
+  return date.toLocaleDateString(locale === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric' });
 }
 
 function NotificationItem({
   notification,
   onMarkAsRead,
   onDismiss,
+  locale,
+  t,
 }: {
   notification: Notification;
   onMarkAsRead: (id: string) => void;
   onDismiss: (id: string) => void;
+  locale: string;
+  t: (key: string) => string;
 }) {
   const Icon = typeIcons[notification.type] ?? IconBell;
   const isUnread = !notification.read_at;
@@ -120,11 +125,11 @@ function NotificationItem({
           </p>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-[10px] text-muted-foreground">
-              {formatTimeAgo(notification.created_at)}
+              {formatTimeAgo(notification.created_at, locale, t)}
             </span>
             {notification.priority === 'high' && (
               <span className="inline-flex h-4 items-center rounded bg-red-100 px-1.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
-                Urgent
+                {t('notifications.priority.urgent')}
               </span>
             )}
           </div>
@@ -137,7 +142,7 @@ function NotificationItem({
             size="icon"
             className="h-6 w-6"
             onClick={() => onMarkAsRead(notification.id)}
-            title="Mark as read"
+            title={t('notifications.center.markAsRead')}
           >
             <IconCheck className="h-3 w-3" />
           </Button>
@@ -147,7 +152,7 @@ function NotificationItem({
           size="icon"
           className="h-6 w-6 text-muted-foreground hover:text-destructive"
           onClick={() => onDismiss(notification.id)}
-          title="Dismiss"
+          title={t('notifications.center.dismiss')}
         >
           <IconX className="h-3 w-3" />
         </Button>
@@ -157,6 +162,7 @@ function NotificationItem({
 }
 
 export function NotificationCenter({ notifications, unreadCount, userId }: NotificationCenterProps) {
+  const { t, locale } = useLocale();
   const [open, setOpen] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const [localNotifications, setLocalNotifications] = React.useState(notifications);
@@ -204,7 +210,7 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
 
     const result = await markAsRead(id);
     if (!result.success) {
-      toast.error('Failed to mark notification as read');
+      toast.error(t('notifications.markAsReadFailed'));
       // Revert optimistic update
       setLocalNotifications(notifications);
       setLocalUnreadCount(unreadCount);
@@ -221,9 +227,9 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
 
     const result = await dismissNotification(id);
     if (result.success) {
-      toast.success('Notification dismissed');
+      toast.success(t('notifications.dismissed'));
     } else {
-      toast.error('Failed to dismiss notification');
+      toast.error(t('notifications.dismissFailed'));
       // Revert optimistic update
       setLocalNotifications(notifications);
       setLocalUnreadCount(unreadCount);
@@ -242,9 +248,9 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
     setIsLoading(false);
 
     if (result.success) {
-      toast.success('All notifications marked as read');
+      toast.success(t('notifications.allMarkedAsRead'));
     } else {
-      toast.error('Failed to mark all as read');
+      toast.error(t('notifications.markAllFailed'));
       // Revert optimistic update
       setLocalNotifications(notifications);
       setLocalUnreadCount(unreadCount);
@@ -265,10 +271,10 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0 max-h-[min(500px,80vh)] flex flex-col overflow-hidden" sideOffset={8}>
+      <PopoverContent align="end" className="w-80 p-0" sideOffset={8}>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
-          <h3 className="font-semibold">Notifications</h3>
+          <h3 className="font-semibold">{t('notifications.center.title')}</h3>
           <div className="flex items-center gap-1">
             {localUnreadCount > 0 && (
               <Button
@@ -283,7 +289,7 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
                 ) : (
                   <IconCheck className="h-3 w-3 me-1" />
                 )}
-                Mark all read
+                {t('notifications.center.markAllRead')}
               </Button>
             )}
           </div>
@@ -293,11 +299,11 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
         {displayNotifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
             <IconInbox className="h-10 w-10 text-muted-foreground mb-2" />
-            <p className="text-sm font-medium">All caught up!</p>
-            <p className="text-xs text-muted-foreground">No new notifications</p>
+            <p className="text-sm font-medium">{t('notifications.center.allCaughtUp')}</p>
+            <p className="text-xs text-muted-foreground">{t('notifications.center.noNew')}</p>
           </div>
         ) : (
-          <ScrollArea className="flex-1 min-h-0 overflow-hidden">
+          <div className="max-h-[min(380px,60vh)] overflow-y-auto">
             <div className="divide-y">
               {displayNotifications.map((notification) => (
                 <NotificationItem
@@ -305,10 +311,12 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
                   notification={notification}
                   onMarkAsRead={handleMarkAsRead}
                   onDismiss={handleDismiss}
+                  locale={locale}
+                  t={t}
                 />
               ))}
             </div>
-          </ScrollArea>
+          </div>
         )}
 
         {/* Footer */}
@@ -321,7 +329,7 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
             asChild
             onClick={() => setOpen(false)}
           >
-            <Link href="/dashboard/notifications">View all notifications</Link>
+            <Link href="/dashboard/notifications">{t('notifications.center.viewAll')}</Link>
           </Button>
         </div>
       </PopoverContent>

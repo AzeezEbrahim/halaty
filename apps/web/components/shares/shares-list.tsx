@@ -166,7 +166,7 @@ export function SharesList({
                       className="hover:text-foreground flex items-center gap-1 font-mono text-xs"
                     >
                       <IconCopy className="h-3 w-3" />
-                      /s/{share.short_code}
+                      /share/{share.short_code}
                     </button>
                   )}
                 </div>
@@ -228,7 +228,7 @@ export function SharesList({
                           {t("dataTable.actions.showQR")}
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                          <Link href={`/s/${share.short_code}`} target="_blank">
+                          <Link href={`/share/${share.short_code}`} target="_blank">
                             <IconExternalLink className="me-2 h-4 w-4" />
                             {t("dataTable.actions.openLink")}
                           </Link>

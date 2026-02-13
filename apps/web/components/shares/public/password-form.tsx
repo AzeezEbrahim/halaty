@@ -5,6 +5,7 @@ import { IconLock, IconEye, IconEyeOff } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { cn } from "@workspace/ui/lib/utils";
+import { BrandLogo } from "@/components/brand-logo";
 
 interface PasswordFormProps {
   onSubmit: (password: string) => Promise<boolean>;
@@ -103,10 +104,8 @@ export function PasswordForm({ onSubmit }: PasswordFormProps) {
         </div>
 
         {/* Branding */}
-        <div className="mt-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            Powered by <span className="font-medium">Halaty</span>
-          </p>
+        <div className="mt-6 flex justify-center">
+          <BrandLogo height={24} />
         </div>
       </div>
     </div>
