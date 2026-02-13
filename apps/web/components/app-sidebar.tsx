@@ -90,12 +90,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
               className="data-[slot=sidebar-menu-button]:!p-1.5"
             >
               <Link href="/dashboard">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary">
-                  <img src="/favicon.svg" alt="" className="size-5" />
-                </div>
-                <div className="grid flex-1 text-start text-sm leading-tight">
-                  <BrandLogo height={22} />
-                </div>
+                <BrandLogo height={22} />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

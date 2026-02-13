@@ -57,9 +57,10 @@ export async function createServerClient() {
           cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);
           });
-        } catch {
-          // The `setAll` method is called from a Server Component.
-          // This can be ignored if you have middleware refreshing sessions.
+        } catch (error) {
+          // Expected in Server Components (read-only cookie store).
+          // Should NOT happen in Server Actions or Route Handlers.
+          console.warn('[supabase/server] setAll failed (expected in Server Components):', error);
         }
       },
     },

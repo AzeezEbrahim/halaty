@@ -7,7 +7,7 @@ import {
 	TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
-import { CheckCircleIcon, StarIcon, Loader2Icon } from "lucide-react";
+import { CheckCircleIcon, XCircleIcon, StarIcon, Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { type FREQUENCY, FrequencyToggle } from "@workspace/ui/components/frequency-toggle";
@@ -34,6 +34,7 @@ export type Plan = {
 	features: {
 		text: string;
 		tooltip?: string;
+		excluded?: boolean;
 	}[];
 	btn: {
 		text: string;
@@ -220,43 +221,59 @@ export function PricingCard({
 					</span>
 				</h3>
 				{plan.price.monthly > 0 && (
-					<p className="text-xs text-muted-foreground mb-1">
-						{l.usdApprox.replace("{amount}", String(Math.round((frequency === "yearly" ? plan.price.yearly / 12 : plan.price.monthly) / 3.75)))}
-					</p>
-				)}
-				{frequency === "yearly" && plan.price.monthly > 0 && (
-					<p className="text-xs text-muted-foreground inline-flex items-center gap-0.5 flex-wrap">
-						{l.billedYearly.replace("{amount}", String(plan.price.yearly)).replace("{currency}", "").trim()}
-						<SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
-					</p>
+					<div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+						<p>
+							{l.usdApprox.replace("{amount}", String(Math.round((frequency === "yearly" ? plan.price.yearly / 12 : plan.price.monthly) / 3.75)))}
+						</p>
+						{frequency === "yearly" && (
+							<p className="inline-flex items-center gap-0.5">
+								{l.billedYearly.replace("{amount}", String(plan.price.yearly)).replace("{currency}", "").trim()}
+								<SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
+							</p>
+						)}
+					</div>
 				)}
 			</div>
 			<div
 				className={cn(
-					"space-y-4 px-4 pt-6 pb-8 text-muted-foreground text-sm",
+					"space-y-3 px-4 pt-5 pb-7 text-sm",
 					plan.highlighted && "bg-muted/10"
 				)}
 			>
 				{plan.features.map((feature, index) => (
-					<div className="flex items-center gap-2" key={index}>
-						<CheckCircleIcon className="h-4 w-4 text-foreground" />
-						<TooltipProvider>
-							<Tooltip delayDuration={0}>
-								<TooltipTrigger asChild>
-									<p
-										className={cn(feature.tooltip && "cursor-pointer border-b")}
-									>
-										{feature.text}
-									</p>
-								</TooltipTrigger>
-								{feature.tooltip && (
-									<TooltipContent>
-										<p>{feature.tooltip}</p>
-									</TooltipContent>
-								)}
-							</Tooltip>
-						</TooltipProvider>
-					</div>
+					<React.Fragment key={index}>
+						{index > 0 && <div className="border-t border-border/40" />}
+						<div className={cn(
+							"flex items-center gap-2",
+							feature.excluded && "opacity-45"
+						)}>
+							{feature.excluded ? (
+								<XCircleIcon className="h-4 w-4 shrink-0 text-muted-foreground/70" />
+							) : (
+								<CheckCircleIcon className="h-4 w-4 shrink-0 text-primary" />
+							)}
+							<TooltipProvider>
+								<Tooltip delayDuration={0}>
+									<TooltipTrigger asChild>
+										<p
+											className={cn(
+												"truncate",
+												feature.excluded ? "text-muted-foreground line-through" : "text-foreground",
+												feature.tooltip && "cursor-pointer border-b border-dashed"
+											)}
+										>
+											{feature.text}
+										</p>
+									</TooltipTrigger>
+									{feature.tooltip && (
+										<TooltipContent>
+											<p>{feature.tooltip}</p>
+										</TooltipContent>
+									)}
+								</Tooltip>
+							</TooltipProvider>
+						</div>
+					</React.Fragment>
 				))}
 			</div>
 			<div

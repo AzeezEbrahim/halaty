@@ -27,13 +27,49 @@ import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE } from '@/lib/co
 import { generate2FACode } from '@/lib/helpers/two-factor';
 import { checkRateLimit } from '@/lib/rate-limit';
 
+const OTP_PENDING_COOKIE_MAX_AGE_SECONDS = 60 * 60;
+
+function isEmailNotConfirmedError(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return normalized.includes('email not confirmed') || normalized.includes('email_not_confirmed');
+}
+
+function isUserAlreadyRegisteredError(message: string): boolean {
+  return message.toLowerCase().includes('user already registered');
+}
+
+function isOtpResendCooldownError(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return normalized.includes('too many requests')
+    || normalized.includes('rate limit')
+    || normalized.includes('security purposes')
+    || normalized.includes('wait');
+}
+
+async function redirectToOtp(email: string, errorMessage?: string): Promise<never> {
+  const cookieStore = await cookies();
+  cookieStore.set(PENDING_VERIFICATION_COOKIE, email, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: OTP_PENDING_COOKIE_MAX_AGE_SECONDS,
+    path: '/',
+  });
+
+  if (errorMessage) {
+    redirect(`/otp?error=${encodeURIComponent(errorMessage)}`);
+  }
+
+  redirect('/otp');
+}
+
 /**
  * Sign up a new user with email and password.
  *
  * Flow:
  * 1. Validate input with signUpSchema
- * 2. Call Supabase auth.signUp()
- * 3. On success, redirect to /signup?message=check-email
+ * 2. Call Supabase auth.signUp() to send email OTP
+ * 3. On success, redirect to /otp
  * 4. On error, return field-level errors
  *
  * Note: Supabase auth trigger creates user/profile/subscription automatically.
@@ -71,30 +107,36 @@ export async function signUp(
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
-    },
   });
 
   if (error) {
+    if (isUserAlreadyRegisteredError(error.message)) {
+      const { error: resendError } = await supabase.auth.resend({
+        email: parsed.data.email,
+        type: 'signup',
+      });
+
+      if (!resendError) {
+        return await redirectToOtp(parsed.data.email);
+      }
+
+      if (isOtpResendCooldownError(resendError.message)) {
+        return await redirectToOtp(parsed.data.email, 'A code was recently sent. Check your inbox and enter that code.');
+      }
+
+      return {
+        success: false,
+        error: { _form: ['This email is already registered. Please sign in instead.'] },
+      };
+    }
+
     return {
       success: false,
       error: { _form: [error.message] },
     };
   }
 
-  // Set HTTP-only cookie with email for OTP page persistence (1 hour expiry)
-  const cookieStore = await cookies();
-  cookieStore.set(PENDING_VERIFICATION_COOKIE, parsed.data.email, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 60 * 60, // 1 hour
-    path: '/',
-  });
-
-  // Redirect to OTP verification page (email is read from cookie)
-  redirect('/otp');
+  return await redirectToOtp(parsed.data.email);
 }
 
 /**
@@ -143,7 +185,7 @@ export async function signIn(
 
   if (error) {
     // Check if the error is because email is not confirmed
-    if (error.message.toLowerCase().includes('email not confirmed')) {
+    if (isEmailNotConfirmedError(error.message)) {
       // Resend OTP for email verification
       const { error: resendError } = await supabase.auth.resend({
         email: parsed.data.email,
@@ -151,24 +193,17 @@ export async function signIn(
       });
 
       if (resendError) {
+        if (isOtpResendCooldownError(resendError.message)) {
+          return await redirectToOtp(parsed.data.email, 'A code was recently sent. Check your inbox and enter that code.');
+        }
+
         return {
           success: false,
           error: { _form: [`Email not verified. Failed to resend code: ${resendError.message}`] },
         };
       }
 
-      // Set HTTP-only cookie with email for OTP page persistence (1 hour expiry)
-      const cookieStore = await cookies();
-      cookieStore.set(PENDING_VERIFICATION_COOKIE, parsed.data.email, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60, // 1 hour
-        path: '/',
-      });
-
-      // Redirect to OTP verification page (email is read from cookie)
-      redirect('/otp');
+      return await redirectToOtp(parsed.data.email);
     }
 
     return {
@@ -345,16 +380,24 @@ export async function verifyOtp(
 
   const supabase = await createServerClient();
 
-  const { error } = await supabase.auth.verifyOtp({
+  // Use type 'email' for OTP verification (type 'signup' is deprecated).
+  const { data, error } = await supabase.auth.verifyOtp({
     email: parsed.data.email,
     token: parsed.data.token,
-    type: 'signup',
+    type: 'email',
   });
 
   if (error) {
     return {
       success: false,
       error: { _form: [error.message] },
+    };
+  }
+
+  if (!data.session) {
+    return {
+      success: false,
+      error: { _form: ['Code verified, but no session was created. Please sign in with your password.'] },
     };
   }
 
@@ -413,6 +456,16 @@ export async function resendOtp(
       error: { _form: [error.message] },
     };
   }
+
+  // Refresh pending email cookie so OTP page can be reopened after refresh/close.
+  const cookieStore = await cookies();
+  cookieStore.set(PENDING_VERIFICATION_COOKIE, parsed.data.email, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: OTP_PENDING_COOKIE_MAX_AGE_SECONDS,
+    path: '/',
+  });
 
   return { success: true };
 }
@@ -775,7 +828,6 @@ export async function signUpWithName(
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
       data: {
         first_name: firstName,
         last_name: lastName,
@@ -785,6 +837,26 @@ export async function signUpWithName(
   });
 
   if (error) {
+    if (isUserAlreadyRegisteredError(error.message)) {
+      const { error: resendError } = await supabase.auth.resend({
+        email: parsed.data.email,
+        type: 'signup',
+      });
+
+      if (!resendError) {
+        return await redirectToOtp(parsed.data.email);
+      }
+
+      if (isOtpResendCooldownError(resendError.message)) {
+        return await redirectToOtp(parsed.data.email, 'A code was recently sent. Check your inbox and enter that code.');
+      }
+
+      return {
+        success: false,
+        error: { _form: ['This email is already registered. Please sign in instead.'] },
+      };
+    }
+
     return {
       success: false,
       error: { _form: [error.message] },
@@ -804,18 +876,7 @@ export async function signUpWithName(
       .eq('external_auth_id', data.user.id);
   }
 
-  // Set HTTP-only cookie with email for OTP page persistence (1 hour expiry)
-  const cookieStore = await cookies();
-  cookieStore.set(PENDING_VERIFICATION_COOKIE, parsed.data.email, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 60 * 60, // 1 hour
-    path: '/',
-  });
-
-  // Redirect to OTP verification page (email is read from cookie)
-  redirect('/otp');
+  return await redirectToOtp(parsed.data.email);
 }
 
 /**

@@ -25,9 +25,11 @@ export interface TierInfo {
 
 /**
  * Pricing data for each subscription tier.
- * - Free: No cost
- * - Basic: For individuals with more needs
- * - Family: For families managing health together
+ * - Free: 2GB storage, 50 docs, 1 DICOM, 20 OCR pages, 5 voice min, 10 AI questions
+ * - Basic: 50GB storage, unlimited docs/DICOM, 500 OCR, 120 voice min, unlimited AI
+ * - Family: 200GB storage, 2000 OCR, 600 voice min, 5 profiles, emergency sharing
+ *
+ * Yearly plans include: Higher AI limits, Priority OCR queue, Longer metric retention
  */
 export const TIER_PRICING: Record<SubscriptionTier, TierInfo> = {
   free: {

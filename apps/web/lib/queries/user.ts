@@ -43,7 +43,6 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     .single();
 
   if (userError || !userData) {
-    console.error('Error fetching user:', userError);
     return null;
   }
 

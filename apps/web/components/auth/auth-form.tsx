@@ -11,7 +11,6 @@ import {
   FieldError,
 } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
-import { BrandLogo } from '@/components/brand-logo';
 import { FloatingPaths } from '@workspace/ui/components/floating-paths';
 import {
   signIn,
@@ -22,12 +21,31 @@ import {
 import { createBrowserClient } from '@workspace/supabase/client';
 import { useActionState } from 'react';
 import Link from 'next/link';
-import { ChevronLeftIcon, Loader2Icon, CheckCircle2Icon } from 'lucide-react';
+import { ChevronLeftIcon, Loader2Icon } from 'lucide-react';
 import { useLocale } from '@/components/providers/locale-provider';
+import { toast } from 'sonner';
 
 type AuthStep = 'email' | 'signup' | 'login' | 'forgot-password' | 'forgot-password-sent';
 
-export function AuthForm({ className }: { className?: string }) {
+function getAuthErrorMessage(errorCode: string): string {
+  const normalized = errorCode.toLowerCase();
+  switch (normalized) {
+    case 'missing_email':
+      return 'Your verification session expired. Please sign up or sign in again.';
+    case 'confirmation_failed':
+      return 'Verification failed. Please request a new code and try again.';
+    case 'reset_link_expired':
+      return 'Reset link expired. Please request a new password reset email.';
+    case 'auth_error':
+      return 'Authentication failed. Please try again.';
+    case 'invalid_callback':
+      return 'Invalid authentication callback. Please try again.';
+    default:
+      return errorCode;
+  }
+}
+
+export function AuthForm({ className, initialError }: { className?: string; initialError?: string }) {
   const { t } = useLocale();
   const [step, setStep] = React.useState<AuthStep>('email');
   const [email, setEmail] = React.useState('');
@@ -50,6 +68,11 @@ export function AuthForm({ className }: { className?: string }) {
       setStep('forgot-password-sent');
     }
   }, [resetState]);
+
+  React.useEffect(() => {
+    if (!initialError) return;
+    toast.error(getAuthErrorMessage(initialError));
+  }, [initialError]);
 
   const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -123,7 +146,6 @@ export function AuthForm({ className }: { className?: string }) {
       {/* Left panel with background animation */}
       <div className="relative hidden h-full flex-col border-e bg-secondary p-10 lg:flex dark:bg-secondary/20">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
-        <BrandLogo height={32} className="me-auto" />
 
         <div className="z-10 mt-auto">
           <blockquote className="space-y-2">
@@ -160,8 +182,6 @@ export function AuthForm({ className }: { className?: string }) {
         </Button>
 
         <div className="mx-auto w-full max-w-sm space-y-6">
-          <BrandLogo height={32} className="lg:hidden" />
-
           {step === 'email' && (
             <EmailStep
               email={email}
@@ -600,19 +620,21 @@ function ForgotPasswordSentStep({
 }) {
   return (
     <>
-      <div className="flex flex-col items-center text-center space-y-4">
-        <div className="size-16 rounded-full bg-green-500/10 flex items-center justify-center">
-          <CheckCircle2Icon className="size-8 text-green-500" />
-        </div>
-        <div className="space-y-1">
-          <h1 className="font-bold text-2xl tracking-wide">
-            {t('auth.forgotPasswordSentStep.title')}
-          </h1>
-          <p className="text-base text-muted-foreground">
-            {t('auth.forgotPasswordSentStep.subtitle')}
-          </p>
-          <p className="font-medium">{email}</p>
-        </div>
+      <div className="flex flex-col space-y-1">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 w-fit"
+        >
+          <ChevronLeftIcon className="size-4 rtl:rotate-180" />
+          {t('auth.back')}
+        </button>
+        <h1 className="font-bold text-2xl tracking-wide">
+          {t('auth.forgotPasswordSentStep.title')}
+        </h1>
+        <p className="text-base text-muted-foreground">
+          {t('auth.forgotPasswordSentStep.subtitle')} <span className="font-medium">{email}</span>
+        </p>
       </div>
 
       <div className="space-y-4">

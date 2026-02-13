@@ -38,43 +38,9 @@
       margin-bottom: 16px;
       text-align: center;
     }
-    .button-container {
-      text-align: center;
-      margin: 32px 0;
-    }
-    .button {
-      display: inline-block;
-      background: #0f172a;
-      color: #ffffff !important;
-      text-decoration: none;
-      padding: 14px 32px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 16px;
-    }
-    .button:hover {
-      background: #1e293b;
-    }
-    .divider {
-      display: flex;
-      align-items: center;
-      margin: 32px 0;
-      color: #94a3b8;
-      font-size: 13px;
-    }
-    .divider::before,
-    .divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: #e2e8f0;
-    }
-    .divider span {
-      padding: 0 16px;
-    }
     .otp-container {
       text-align: center;
-      margin: 24px 0;
+      margin: 32px 0 24px;
     }
     .otp-code {
       display: inline-block;
@@ -118,24 +84,14 @@
 
     <h1>Confirm Your Email</h1>
 
-    <p>Welcome to Halaty! Please confirm your email address to complete your registration.</p>
-
-    <div class="button-container">
-      <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup" class="button">
-        Confirm Email Address
-      </a>
-    </div>
-
-    <div class="divider">
-      <span>or enter this code</span>
-    </div>
+    <p>Welcome to Halaty! Enter this one-time code in the app to complete your registration.</p>
 
     <div class="otp-container">
       <div class="otp-code">{{ .Token }}</div>
-      <p class="otp-label">Enter this code in the app</p>
+      <p class="otp-label">Enter this code in the Halaty app</p>
     </div>
 
-    <p class="expire-note">This link and code will expire in 1 hour.</p>
+    <p class="expire-note">This code will expire in 1 hour.</p>
 
     <div class="footer">
       <p>If you didn't create an account with Halaty, you can safely ignore this email.</p>

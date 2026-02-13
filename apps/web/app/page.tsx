@@ -201,7 +201,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
   const spotlightRefs = useRef<(HTMLDivElement | null)[]>([])
   const headerRef = useRef(null)
   const isHeaderInView = useInView(headerRef, { once: true, margin: "-100px" })
-  const isRtl = typeof document !== "undefined" && document.documentElement.dir === "rtl"
+  const { isRtl } = useLocale()
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -1056,7 +1056,7 @@ function AuthCallbackHandler() {
     if (code) {
       const callbackUrl = type
         ? `/auth/callback?code=${code}&type=${type}`
-        : `/auth/callback?code=${code}&type=recovery`
+        : `/auth/callback?code=${code}`
       router.replace(callbackUrl)
     }
   }, [searchParams, router])

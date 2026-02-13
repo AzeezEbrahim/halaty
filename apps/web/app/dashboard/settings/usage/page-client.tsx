@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Progress } from "@workspace/ui/components/progress";
-import { Badge } from "@workspace/ui/components/badge";
+import { Separator } from "@workspace/ui/components/separator";
 import {
   IconSparkles,
   IconCloud,
@@ -22,10 +22,7 @@ import {
   IconDots,
   IconFileAnalytics,
   IconScan,
-  IconCoin,
   IconEye,
-  IconMicrophone,
-  IconRobot,
 } from "@tabler/icons-react";
 import type { Subscription } from "@/lib/queries/subscription";
 import type { StorageUsage, AiCredits, DetailedUsage } from "@/lib/queries/usage";
@@ -79,8 +76,8 @@ function UsageCard({
   description: string;
   current: number;
   max: number;
-  label?: string;
-  remaining?: string;
+  label: string;
+  remaining: string;
 }) {
   const percentage = max > 0 ? Math.min((current / max) * 100, 100) : 0;
 
@@ -96,12 +93,8 @@ function UsageCard({
       <CardContent>
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">
-              {label ?? `${current} / ${max}`}
-            </span>
-            <span className="text-muted-foreground">
-              {remaining ?? `${max - current} remaining`}
-            </span>
+            <span className="font-medium">{label}</span>
+            <span className="text-muted-foreground">{remaining}</span>
           </div>
           <Progress value={percentage} className="h-2" />
         </div>
@@ -115,13 +108,11 @@ function StatItem({
   label,
   value,
   unit,
-  badge,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string | number;
   unit?: string;
-  badge?: string;
 }) {
   return (
     <div className="flex items-center justify-between py-3">
@@ -131,17 +122,9 @@ function StatItem({
         </div>
         <span className="text-sm font-medium">{label}</span>
       </div>
-      <div className="flex items-center gap-2">
-        {badge ? (
-          <Badge variant="secondary" className="text-xs">
-            {badge}
-          </Badge>
-        ) : (
-          <span className="text-sm tabular-nums text-muted-foreground">
-            {value} {unit && <span className="text-xs">{unit}</span>}
-          </span>
-        )}
-      </div>
+      <span className="text-sm tabular-nums text-muted-foreground">
+        {value} {unit && <span className="text-xs">{unit}</span>}
+      </span>
     </div>
   );
 }
@@ -154,18 +137,20 @@ export function UsagePageClient({
   detailedUsage,
 }: UsagePageClientProps) {
   const { t, locale } = useLocale();
-  // AI Credits calculation
-  const creditsRemaining = aiCredits?.credits_remaining ?? 0;
+
+  // AI Credits calculation - fix: when no record exists, show 0 used (not max used)
+  const hasCreditsRecord = aiCredits !== null;
   const creditsTotal = aiCredits?.credits_monthly_allocation ?? 5;
+  const creditsRemaining = hasCreditsRecord ? (aiCredits.credits_remaining ?? 0) : creditsTotal;
   const creditsUsed = creditsTotal - creditsRemaining;
-  const creditsPercentage = Math.min((creditsUsed / creditsTotal) * 100, 100);
+  const creditsPercentage = creditsTotal > 0 ? Math.min((creditsUsed / creditsTotal) * 100, 100) : 0;
   const creditsResetDate = aiCredits?.period_end;
 
   // Storage calculation
-  const maxStorageBytes = subscription?.max_storage_bytes ?? 104857600; // 100MB default
+  const maxStorageBytes = Number(subscription?.max_storage_bytes ?? 104857600); // 100MB default
   const usedStorageBytes = Number(storageUsage?.total_bytes ?? 0);
-  const storagePercentage = Math.min((usedStorageBytes / maxStorageBytes) * 100, 100);
-  const storageRemaining = maxStorageBytes - usedStorageBytes;
+  const storagePercentage = maxStorageBytes > 0 ? Math.min((usedStorageBytes / maxStorageBytes) * 100, 100) : 0;
+  const storageRemaining = Math.max(maxStorageBytes - usedStorageBytes, 0);
 
   return (
     <div className="space-y-6">
@@ -176,171 +161,67 @@ export function UsagePageClient({
         </p>
       </div>
 
-      {/* AI Credits */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <IconSparkles className="h-5 w-5 text-primary" />
-            <CardTitle>{t("settings.usagePage.aiCredits")}</CardTitle>
-          </div>
-          <CardDescription>
-            {t("settings.usagePage.aiCreditsDesc")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">{creditsUsed} {t("settings.usagePage.of")} {creditsTotal} {t("settings.usagePage.used")}</span>
-              <span className="text-muted-foreground">
-                {creditsRemaining} {t("settings.usagePage.remaining")}
-              </span>
+      {/* AI Credits + Storage side by side */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* AI Credits */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <IconSparkles className="h-5 w-5 text-primary" />
+              <CardTitle>{t("settings.usagePage.aiCredits")}</CardTitle>
             </div>
-            <Progress value={creditsPercentage} className="h-2" />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {t("settings.usagePage.resetsOn").replace("{date}", formatDate(creditsResetDate, locale))}
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Storage */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <IconCloud className="h-5 w-5 text-primary" />
-            <CardTitle>{t("settings.usagePage.storage")}</CardTitle>
-          </div>
-          <CardDescription>
-            {t("settings.usagePage.storageDesc")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">
-                {formatBytes(usedStorageBytes)} {t("settings.usagePage.of")} {formatBytes(maxStorageBytes)} {t("settings.usagePage.used")}
-              </span>
-              <span className="text-muted-foreground">
-                {formatBytes(storageRemaining)} {t("settings.usagePage.remaining")}
-              </span>
+            <CardDescription>
+              {t("settings.usagePage.aiCreditsDesc")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-medium">
+                  {creditsUsed} {t("settings.usagePage.of")} {creditsTotal} {t("settings.usagePage.used")}
+                </span>
+                <span className="text-muted-foreground">
+                  {creditsRemaining} {t("settings.usagePage.remaining")}
+                </span>
+              </div>
+              <Progress value={creditsPercentage} className="h-2" />
             </div>
-            <Progress value={storagePercentage} className="h-2" />
-          </div>
-        </CardContent>
-      </Card>
+            {creditsResetDate && (
+              <p className="text-xs text-muted-foreground">
+                {t("settings.usagePage.resetsOn").replace("{date}", formatDate(creditsResetDate, locale))}
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
-      {/* Storage Breakdown */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <IconCloud className="h-5 w-5 text-primary" />
-            <CardTitle>{t("settings.usagePage.storageBreakdown")}</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="divide-y">
-            <StatItem
-              icon={<IconFileText className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.documentsStorage")}
-              value={`${formatBytes(detailedUsage.storageBreakdown.documents.bytes)} (${detailedUsage.storageBreakdown.documents.count} ${t("settings.usagePage.files")})`}
-            />
-            <StatItem
-              icon={<IconPhoto className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.imagingStorage")}
-              value={`${formatBytes(detailedUsage.storageBreakdown.imaging.bytes)} (${detailedUsage.storageBreakdown.imaging.count} ${t("settings.usagePage.studies")})`}
-            />
-            <StatItem
-              icon={<IconPill className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.medicationsStorage")}
-              value={formatBytes(detailedUsage.storageBreakdown.medications.bytes)}
-            />
-            <StatItem
-              icon={<IconDots className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.otherStorage")}
-              value={formatBytes(detailedUsage.storageBreakdown.avatars.bytes + detailedUsage.storageBreakdown.thumbnails.bytes)}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        {/* Storage */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <IconCloud className="h-5 w-5 text-primary" />
+              <CardTitle>{t("settings.usagePage.storage")}</CardTitle>
+            </div>
+            <CardDescription>
+              {t("settings.usagePage.storageDesc")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-medium">
+                  {formatBytes(usedStorageBytes)} {t("settings.usagePage.of")} {formatBytes(maxStorageBytes)} {t("settings.usagePage.used")}
+                </span>
+                <span className="text-muted-foreground">
+                  {formatBytes(storageRemaining)} {t("settings.usagePage.remaining")}
+                </span>
+              </div>
+              <Progress value={storagePercentage} className="h-2" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* AI Activity */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <IconSparkles className="h-5 w-5 text-primary" />
-            <CardTitle>{t("settings.usagePage.aiActivity")}</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="divide-y">
-            <StatItem
-              icon={<IconFileAnalytics className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.documentsProcessed")}
-              value={detailedUsage.aiOperations.documentsProcessed}
-              unit={t("settings.usagePage.documents")}
-            />
-            <StatItem
-              icon={<IconScan className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.pagesScanned")}
-              value={detailedUsage.aiOperations.pagesProcessed}
-              unit={t("settings.usagePage.pages")}
-            />
-            <StatItem
-              icon={<IconCoin className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.creditsUsedPeriod")}
-              value={`${creditsUsed} ${t("settings.usagePage.of")} ${creditsTotal}`}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Share Activity */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <IconEye className="h-5 w-5 text-primary" />
-            <CardTitle>{t("settings.usagePage.shareActivity")}</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="divide-y">
-            <StatItem
-              icon={<IconEye className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.totalShareViews")}
-              value={detailedUsage.shareViews.totalViews}
-              unit={t("settings.usagePage.views")}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Coming Soon */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <IconSparkles className="h-5 w-5 text-primary" />
-            <CardTitle>{t("settings.usagePage.comingSoon")}</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="divide-y">
-            <StatItem
-              icon={<IconMicrophone className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.voiceMinutes")}
-              value=""
-              badge={t("settings.usagePage.comingSoon")}
-            />
-            <StatItem
-              icon={<IconRobot className="h-4 w-4 text-muted-foreground" />}
-              label={t("settings.usagePage.assistantQueries")}
-              value=""
-              badge={t("settings.usagePage.comingSoon")}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Records, Case Studies, Shares, Profiles */}
+      {/* Plan Limits */}
       {usageSummary && (
         <div className="grid gap-4 sm:grid-cols-2">
           <UsageCard
@@ -350,7 +231,7 @@ export function UsagePageClient({
             current={usageSummary.records.current}
             max={usageSummary.records.max}
             label={`${usageSummary.records.current} ${t("settings.usagePage.of")} ${usageSummary.records.max} ${t("settings.usagePage.used")}`}
-            remaining={`${usageSummary.records.max - usageSummary.records.current} ${t("settings.usagePage.remaining")}`}
+            remaining={`${Math.max(usageSummary.records.max - usageSummary.records.current, 0)} ${t("settings.usagePage.remaining")}`}
           />
           <UsageCard
             icon={<IconFolders className="h-5 w-5 text-primary" />}
@@ -359,7 +240,7 @@ export function UsagePageClient({
             current={usageSummary.caseStudies.current}
             max={usageSummary.caseStudies.max}
             label={`${usageSummary.caseStudies.current} ${t("settings.usagePage.of")} ${usageSummary.caseStudies.max} ${t("settings.usagePage.used")}`}
-            remaining={`${usageSummary.caseStudies.max - usageSummary.caseStudies.current} ${t("settings.usagePage.remaining")}`}
+            remaining={`${Math.max(usageSummary.caseStudies.max - usageSummary.caseStudies.current, 0)} ${t("settings.usagePage.remaining")}`}
           />
           <UsageCard
             icon={<IconShare className="h-5 w-5 text-primary" />}
@@ -368,7 +249,7 @@ export function UsagePageClient({
             current={usageSummary.shares.current}
             max={usageSummary.shares.max}
             label={`${usageSummary.shares.current} ${t("settings.usagePage.of")} ${usageSummary.shares.max} ${t("settings.usagePage.used")}`}
-            remaining={`${usageSummary.shares.max - usageSummary.shares.current} ${t("settings.usagePage.remaining")}`}
+            remaining={`${Math.max(usageSummary.shares.max - usageSummary.shares.current, 0)} ${t("settings.usagePage.remaining")}`}
           />
           <UsageCard
             icon={<IconUsers className="h-5 w-5 text-primary" />}
@@ -377,10 +258,81 @@ export function UsagePageClient({
             current={usageSummary.profiles.current}
             max={usageSummary.profiles.max}
             label={`${usageSummary.profiles.current} ${t("settings.usagePage.of")} ${usageSummary.profiles.max} ${t("settings.usagePage.used")}`}
-            remaining={`${usageSummary.profiles.max - usageSummary.profiles.current} ${t("settings.usagePage.remaining")}`}
+            remaining={`${Math.max(usageSummary.profiles.max - usageSummary.profiles.current, 0)} ${t("settings.usagePage.remaining")}`}
           />
         </div>
       )}
+
+      <Separator />
+
+      {/* Details: Storage Breakdown + Activity */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* Storage Breakdown */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <IconCloud className="h-5 w-5 text-primary" />
+              <CardTitle>{t("settings.usagePage.storageBreakdown")}</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y">
+              <StatItem
+                icon={<IconFileText className="h-4 w-4 text-muted-foreground" />}
+                label={t("settings.usagePage.documentsStorage")}
+                value={`${formatBytes(detailedUsage.storageBreakdown.documents.bytes)} (${detailedUsage.storageBreakdown.documents.count} ${t("settings.usagePage.files")})`}
+              />
+              <StatItem
+                icon={<IconPhoto className="h-4 w-4 text-muted-foreground" />}
+                label={t("settings.usagePage.imagingStorage")}
+                value={`${formatBytes(detailedUsage.storageBreakdown.imaging.bytes)} (${detailedUsage.storageBreakdown.imaging.count} ${t("settings.usagePage.studies")})`}
+              />
+              <StatItem
+                icon={<IconPill className="h-4 w-4 text-muted-foreground" />}
+                label={t("settings.usagePage.medicationsStorage")}
+                value={formatBytes(detailedUsage.storageBreakdown.medications.bytes)}
+              />
+              <StatItem
+                icon={<IconDots className="h-4 w-4 text-muted-foreground" />}
+                label={t("settings.usagePage.otherStorage")}
+                value={formatBytes(detailedUsage.storageBreakdown.avatars.bytes + detailedUsage.storageBreakdown.thumbnails.bytes)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Activity */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <IconSparkles className="h-5 w-5 text-primary" />
+              <CardTitle>{t("settings.usagePage.aiActivity")}</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y">
+              <StatItem
+                icon={<IconFileAnalytics className="h-4 w-4 text-muted-foreground" />}
+                label={t("settings.usagePage.documentsProcessed")}
+                value={detailedUsage.aiOperations.documentsProcessed}
+                unit={t("settings.usagePage.documents")}
+              />
+              <StatItem
+                icon={<IconScan className="h-4 w-4 text-muted-foreground" />}
+                label={t("settings.usagePage.pagesScanned")}
+                value={detailedUsage.aiOperations.pagesProcessed}
+                unit={t("settings.usagePage.pages")}
+              />
+              <StatItem
+                icon={<IconEye className="h-4 w-4 text-muted-foreground" />}
+                label={t("settings.usagePage.totalShareViews")}
+                value={detailedUsage.shareViews.totalViews}
+                unit={t("settings.usagePage.views")}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

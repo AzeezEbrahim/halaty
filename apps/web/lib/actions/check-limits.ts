@@ -1,0 +1,63 @@
+'use server';
+
+/**
+ * Pre-Upload Limit Check
+ *
+ * Server action called from client components BEFORE uploading files to storage.
+ * This prevents users from uploading files that would exceed their plan limits.
+ */
+
+import { createServerClient } from '@workspace/supabase/server';
+import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
+
+export interface UploadLimitCheckResult {
+  canUpload: boolean;
+  reason?: string;
+  recordUsage?: { current: number; max: number };
+  storageUsage?: { usedBytes: number; maxBytes: number };
+}
+
+/**
+ * Check if the user can upload files based on record count and storage limits.
+ * Call this from client components before initiating file uploads to Supabase Storage.
+ */
+export async function checkUploadLimits(input: {
+  fileSizeBytes: number;
+  recordCount: number;
+}): Promise<UploadLimitCheckResult> {
+  const supabase = await createServerClient();
+
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return { canUpload: false, reason: 'You must be logged in.' };
+  }
+
+  // Check record limit
+  const recordCheck = await checkRecordLimit(authUser.id);
+  if (recordCheck.current + input.recordCount > recordCheck.max) {
+    return {
+      canUpload: false,
+      reason: `Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`,
+      recordUsage: { current: recordCheck.current, max: recordCheck.max },
+    };
+  }
+
+  // Check storage limit
+  const storageCheck = await checkStorageLimit(authUser.id, input.fileSizeBytes);
+  if (!storageCheck.allowed) {
+    return {
+      canUpload: false,
+      reason: `Storage limit reached. Upgrade your plan for more storage.`,
+      storageUsage: { usedBytes: storageCheck.usedBytes, maxBytes: storageCheck.maxBytes },
+    };
+  }
+
+  return {
+    canUpload: true,
+    recordUsage: { current: recordCheck.current, max: recordCheck.max },
+    storageUsage: { usedBytes: storageCheck.usedBytes, maxBytes: storageCheck.maxBytes },
+  };
+}

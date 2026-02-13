@@ -1,3 +1,4 @@
+import type React from "react";
 import type { SVGProps } from "react";
 
 export function SaudiRiyalIcon(props: SVGProps<SVGSVGElement>) {
@@ -12,7 +13,7 @@ export function SaudiRiyalIcon(props: SVGProps<SVGSVGElement>) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      {...props}
+      {...(props as React.JSX.IntrinsicElements["svg"])}
     >
       <path
         fill="none"

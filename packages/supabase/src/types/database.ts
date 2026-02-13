@@ -1079,10 +1079,15 @@ export type Database = {
           current_period_start: string | null
           id: string
           max_case_studies: number
+          max_case_study_records: number
+          max_dicom_studies: number
+          max_documents: number
+          max_ocr_pages_monthly: number
           max_profiles: number
           max_records: number
           max_shares: number
           max_storage_bytes: number
+          max_voice_minutes_monthly: number
           polar_customer_id: string | null
           polar_subscription_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
@@ -1096,10 +1101,15 @@ export type Database = {
           current_period_start?: string | null
           id?: string
           max_case_studies: number
+          max_case_study_records?: number
+          max_dicom_studies?: number
+          max_documents?: number
+          max_ocr_pages_monthly?: number
           max_profiles: number
           max_records: number
           max_shares: number
           max_storage_bytes: number
+          max_voice_minutes_monthly?: number
           polar_customer_id?: string | null
           polar_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
@@ -1113,10 +1123,15 @@ export type Database = {
           current_period_start?: string | null
           id?: string
           max_case_studies?: number
+          max_case_study_records?: number
+          max_dicom_studies?: number
+          max_documents?: number
+          max_ocr_pages_monthly?: number
           max_profiles?: number
           max_records?: number
           max_shares?: number
           max_storage_bytes?: number
+          max_voice_minutes_monthly?: number
           polar_customer_id?: string | null
           polar_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
@@ -1338,10 +1353,15 @@ export type Database = {
         Returns: {
           ai_credits_monthly: number
           max_case_studies: number
+          max_case_study_records: number
+          max_dicom_studies: number
+          max_documents: number
+          max_ocr_pages_monthly: number
           max_profiles: number
           max_records: number
           max_shares: number
           max_storage_bytes: number
+          max_voice_minutes_monthly: number
         }[]
       }
       update_user_storage_usage: {

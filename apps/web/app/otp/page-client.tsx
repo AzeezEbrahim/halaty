@@ -9,7 +9,6 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from '@workspace/ui/components/input-otp';
-import { BrandLogo } from '@/components/brand-logo';
 import { FloatingPaths } from '@workspace/ui/components/floating-paths';
 import { verifyOtp, resendOtp } from '@/lib/actions/auth';
 import { Loader2Icon, ChevronLeftIcon } from 'lucide-react';
@@ -30,10 +29,17 @@ interface OTPPageClientProps {
 export function OTPPageClient({ email, error }: OTPPageClientProps) {
   const { t } = useLocale();
   const [otpValue, setOtpValue] = React.useState('');
+  const [resendCooldown, setResendCooldown] = React.useState(0);
 
   // OTP verification state
   const [verifyState, verifyAction, verifyPending] = useActionState(verifyOtp, null);
   const [resendState, resendAction, resendPending] = useActionState(resendOtp, null);
+
+  React.useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((current) => current - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   // Show initial error if passed via URL
   React.useEffect(() => {
@@ -46,23 +52,27 @@ export function OTPPageClient({ email, error }: OTPPageClientProps) {
   React.useEffect(() => {
     if (resendState?.success) {
       toast.success(t('auth.otpStep.resendSuccess'));
+      setResendCooldown(60);
     } else if (resendState && !resendState.success && resendState.error?._form) {
       toast.error(resendState.error._form[0]);
     }
   }, [resendState, t]);
 
-  // Handle OTP verify error
+  // Handle OTP verify error (success case is handled by server-side redirect)
   React.useEffect(() => {
     if (verifyState && !verifyState.success && verifyState.error?._form) {
       toast.error(verifyState.error._form[0]);
+      setOtpValue('');
     }
   }, [verifyState]);
 
   // Handle resend click - create FormData and call action
   const handleResend = () => {
-    const formData = new FormData();
-    formData.append('email', email);
-    resendAction(formData);
+    React.startTransition(() => {
+      const formData = new FormData();
+      formData.append('email', email);
+      resendAction(formData);
+    });
   };
 
   return (
@@ -70,8 +80,6 @@ export function OTPPageClient({ email, error }: OTPPageClientProps) {
       {/* Left panel with background animation */}
       <div className="relative hidden h-full flex-col border-e bg-secondary p-10 lg:flex dark:bg-secondary/20">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
-        <BrandLogo height={32} className="me-auto" />
-
         <div className="z-10 mt-auto">
           <blockquote className="space-y-2">
             <p className="text-xl">
@@ -107,8 +115,6 @@ export function OTPPageClient({ email, error }: OTPPageClientProps) {
         </Button>
 
         <div className="mx-auto w-full max-w-sm space-y-6">
-          <BrandLogo height={32} className="lg:hidden" />
-
           {/* OTP Step */}
           <div className="flex flex-col space-y-1">
             <Button asChild variant="ghost" size="sm" className="-ms-3 w-fit">
@@ -173,10 +179,14 @@ export function OTPPageClient({ email, error }: OTPPageClientProps) {
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={resendPending}
+                disabled={resendPending || resendCooldown > 0}
                 className="text-primary hover:underline disabled:opacity-50"
               >
-                {resendPending ? t('auth.otpStep.sending') : t('auth.otpStep.resend')}
+                {resendPending
+                  ? t('auth.otpStep.sending')
+                  : resendCooldown > 0
+                    ? `${t('auth.otpStep.resend')} (${resendCooldown}s)`
+                    : t('auth.otpStep.resend')}
               </button>
             </div>
           </form>

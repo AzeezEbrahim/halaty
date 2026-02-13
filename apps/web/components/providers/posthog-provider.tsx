@@ -21,7 +21,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         // Redact share tokens from URLs — medical data protection
         const redactToken = (url: string | undefined) => {
           if (!url) return url
-          return url.replace(/\/s\/[A-Za-z0-9_-]+/g, "/s/[redacted]")
+          return url.replace(/\/share\/[A-Za-z0-9_-]+/g, "/share/[redacted]")
         }
         if (event.properties) {
           event.properties.$current_url = redactToken(event.properties.$current_url)

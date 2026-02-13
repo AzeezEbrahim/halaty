@@ -78,6 +78,11 @@ export async function updateSubscriptionTier(
       max_storage_bytes: limits.max_storage_bytes,
       max_case_studies: limits.max_case_studies,
       max_shares: limits.max_shares,
+      max_documents: limits.max_documents,
+      max_dicom_studies: limits.max_dicom_studies,
+      max_ocr_pages_monthly: limits.max_ocr_pages_monthly,
+      max_voice_minutes_monthly: limits.max_voice_minutes_monthly,
+      max_case_study_records: limits.max_case_study_records,
     })
     .eq('user_id', userId);
 

@@ -97,8 +97,6 @@ export function TwoFactorPageClient({ maskedEmail }: TwoFactorPageClientProps) {
         </div>
 
         <div className="mx-auto w-full max-w-sm space-y-6">
-          <BrandLogo height={32} className="lg:hidden" />
-
           <div className="flex flex-col space-y-1">
             <h1 className="font-bold text-2xl tracking-wide">
               {t('twoFactorPage.title')}
