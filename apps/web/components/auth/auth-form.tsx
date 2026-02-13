@@ -11,7 +11,7 @@ import {
   FieldError,
 } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
-import { Logo } from '@workspace/ui/components/logo';
+import { BrandLogo } from '@/components/brand-logo';
 import { FloatingPaths } from '@workspace/ui/components/floating-paths';
 import {
   signIn,
@@ -123,7 +123,7 @@ export function AuthForm({ className }: { className?: string }) {
       {/* Left panel with background animation */}
       <div className="relative hidden h-full flex-col border-e bg-secondary p-10 lg:flex dark:bg-secondary/20">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
-        <Logo className="me-auto" iconSize="md" />
+        <BrandLogo height={32} className="me-auto" />
 
         <div className="z-10 mt-auto">
           <blockquote className="space-y-2">
@@ -160,7 +160,7 @@ export function AuthForm({ className }: { className?: string }) {
         </Button>
 
         <div className="mx-auto w-full max-w-sm space-y-6">
-          <Logo className="lg:hidden" iconSize="md" />
+          <BrandLogo height={32} className="lg:hidden" />
 
           {step === 'email' && (
             <EmailStep

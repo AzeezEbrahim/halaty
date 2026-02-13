@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Button } from "@workspace/ui/components/button";
 import { PricingSection, type Plan, type PricingLabels } from "@workspace/ui/components/pricing-section";
-import { IconHeart } from "@tabler/icons-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 import { TIER_PRICING } from "@/lib/constants/pricing";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -38,13 +38,14 @@ export default function PricingPage() {
       price: TIER_PRICING.free.pricing,
       features: [
         { text: `2 GB ${t(`${f}.storage`)}` },
-        { text: `50 ${t(`${f}.documents`)}` },
-        { text: `1 ${t(`${f}.dicomStudy`)}`, tooltip: t(`${f}.dicomTooltip`) },
-        { text: `20 ${t(`${f}.ocrPages`)}`, tooltip: t(`${f}.ocrTooltip`) },
-        { text: `5 ${t(`${f}.voiceMinutes`)}`, tooltip: t(`${f}.voiceTooltip`) },
-        { text: `10 ${t(`${f}.aiQuestions`)}`, tooltip: t(`${f}.aiCreditsTooltip`) },
-        { text: t(`${f}.caseStudyFreeDesc`).replace("{count}", "5"), tooltip: t(`${f}.caseStudyTooltip`).replace("{count}", "5") },
-        { text: `1 ${t(`${f}.profile`)} ${t(`${f}.selfOnly`)}` },
+        { text: `10 ${t(`${f}.documents`)}` },
+        { text: `1 ${t(`${f}.medicalScans`)}` },
+        { text: `1 ${t(`${f}.voiceNotes`)} · 2 ${t(`${f}.min`)}` },
+        { text: t(`${f}.aiOCR`), excluded: true },
+        { text: t(`${f}.aiChat`), excluded: true },
+        { text: `1 ${t(`${f}.caseStudy`)} · 5 ${t(`${f}.items`)}` },
+        { text: `1 ${t(`${f}.shareLink`)}` },
+        { text: `1 ${t(`${f}.profile`)} (${t(`${f}.selfOnly`)})` },
       ],
       btn: {
         text: t("pricing.plans.getStarted"),
@@ -57,13 +58,13 @@ export default function PricingPage() {
       price: TIER_PRICING.basic.pricing,
       features: [
         { text: `50 GB ${t(`${f}.storage`)}` },
-        { text: t(`${f}.unlimitedDocuments`) },
-        { text: t(`${f}.unlimitedDicom`), tooltip: t(`${f}.dicomTooltip`) },
-        { text: `500 ${t(`${f}.ocrPages`)}`, tooltip: t(`${f}.ocrTooltip`) },
-        { text: `120 ${t(`${f}.voiceMinutes`)}`, tooltip: t(`${f}.voiceTooltip`) },
-        { text: t(`${f}.unlimitedAiFairUse`), tooltip: t(`${f}.aiCreditsTooltip`) },
-        { text: t(`${f}.unlimitedCaseStudies`) },
-        { text: t(`${f}.unlimitedSharing`) },
+        { text: `500 ${t(`${f}.documents`)}` },
+        { text: `50 ${t(`${f}.medicalScans`)}` },
+        { text: `100 ${t(`${f}.voiceNotes`)} · 10 ${t(`${f}.min`)}` },
+        { text: `${t(`${f}.aiOCR`)}: 500 ${t(`${f}.pagesMonth`)}` },
+        { text: `${t(`${f}.aiChat`)}: 150 ${t(`${f}.qMonth`)}` },
+        { text: `20 ${t(`${f}.caseStudies`)} · 50 ${t(`${f}.items`)}` },
+        { text: `50 ${t(`${f}.shareLinks`)}` },
         { text: `1 ${t(`${f}.profile`)}` },
       ],
       highlighted: TIER_PRICING.basic.highlighted,
@@ -77,13 +78,15 @@ export default function PricingPage() {
       info: t("pricing.tierDescriptions.family"),
       price: TIER_PRICING.family.pricing,
       features: [
-        { text: t(`${f}.allBasicFeatures`) },
         { text: `200 GB ${t(`${f}.storage`)}` },
-        { text: `2,000 ${t(`${f}.ocrPages`)}`, tooltip: t(`${f}.ocrTooltip`) },
-        { text: `600 ${t(`${f}.voiceMinutes`)}`, tooltip: t(`${f}.voiceTooltip`) },
-        { text: t(`${f}.unlimitedAiPriority`), tooltip: t(`${f}.aiCreditsTooltip`) },
-        { text: t(`${f}.familyProfiles`).replace("{count}", "5") },
-        { text: t(`${f}.emergencySharing`), tooltip: t(`${f}.emergencySharingTooltip`) },
+        { text: `5,000 ${t(`${f}.documents`)}` },
+        { text: `200 ${t(`${f}.medicalScans`)}` },
+        { text: `1,000 ${t(`${f}.voiceNotes`)} · 10 ${t(`${f}.min`)}` },
+        { text: `${t(`${f}.aiOCR`)}: 2,000 ${t(`${f}.pagesMonth`)}` },
+        { text: `${t(`${f}.aiChat`)}: 500 ${t(`${f}.qMonth`)}` },
+        { text: `100 ${t(`${f}.caseStudies`)} · 150 ${t(`${f}.items`)}` },
+        { text: `200 ${t(`${f}.shareLinks`)}` },
+        { text: `5 ${t(`${f}.profiles`)}` },
       ],
       btn: {
         text: t("pricing.plans.getStarted"),
@@ -96,11 +99,8 @@ export default function PricingPage() {
       {/* Navigation */}
       <nav className="fixed top-0 start-0 end-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <div className="size-8 rounded-lg bg-foreground flex items-center justify-center">
-              <IconHeart className="size-4 text-background" />
-            </div>
-            <span className="text-lg font-semibold tracking-tight">Halaty</span>
+          <Link href="/" className="hover:opacity-80 transition-opacity">
+            <BrandLogo height={28} />
           </Link>
 
           <div className="flex items-center gap-4">

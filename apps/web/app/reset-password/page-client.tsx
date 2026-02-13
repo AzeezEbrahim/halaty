@@ -11,7 +11,7 @@ import {
   FieldError,
 } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
-import { Logo } from '@workspace/ui/components/logo';
+import { BrandLogo } from '@/components/brand-logo';
 import { updatePassword } from '@/lib/actions/auth';
 import { Loader2Icon, CheckCircle2Icon } from 'lucide-react';
 
@@ -33,7 +33,7 @@ export function ResetPasswordClient() {
         <div className="rounded-2xl border bg-card/80 p-8 shadow-xl backdrop-blur-sm">
           {/* Logo */}
           <div className="mb-8 flex justify-center">
-            <Logo className="h-10 w-auto" />
+            <BrandLogo height={40} />
           </div>
 
           {success ? (

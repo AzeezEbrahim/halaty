@@ -45,6 +45,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { useLocale } from "@/components/providers/locale-provider"
 import { AudioScrubber } from "@/components/shared/waveform"
 import { SiteFooter } from "@/components/site-footer"
+import { BrandLogo } from "@/components/brand-logo"
 import { Spotlight } from "@workspace/ui/components/spotlight"
 
 // ============================================================================
@@ -1134,11 +1135,8 @@ export default function LandingPage() {
         }`}
       >
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <motion.div whileHover={{ scale: 1.02 }} className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-foreground flex items-center justify-center">
-              <IconHeart className="size-4 text-background" />
-            </div>
-            <span className="text-lg font-semibold tracking-tight">Halaty</span>
+          <motion.div whileHover={{ scale: 1.02 }}>
+            <BrandLogo height={28} />
           </motion.div>
 
           <div className="flex items-center gap-4">
