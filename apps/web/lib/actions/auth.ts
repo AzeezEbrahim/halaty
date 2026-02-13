@@ -24,7 +24,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
-import { generate2FACode } from '@/lib/actions/two-factor';
+import { generate2FACode } from '@/lib/helpers/two-factor';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**

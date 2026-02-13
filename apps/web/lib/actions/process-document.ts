@@ -3,7 +3,7 @@
 import { createAdminClient, createServerClient } from '@workspace/supabase/server';
 import { performOCR, getMimeType, isAIAvailable, type Biomarker } from '@/lib/ai';
 import { AI_CREDITS_PER_OCR, AI_OPERATION_OCR } from '@/lib/constants/ai';
-import { createNotification } from './notifications';
+import { createNotificationForUser } from './notifications';
 import { deductAiCredits } from './ai-credits';
 import { createProcessingJob, updateProcessingJob } from './processing-jobs';
 
@@ -134,7 +134,7 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
         });
       }
 
-      await createNotification({
+      await createNotificationForUser(context.userId, {
         type: 'ai',
         title: 'AI Analysis Failed',
         message:
@@ -142,7 +142,6 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
           'Not enough AI credits to process this document. Please upgrade your plan or wait for credits to reset.',
         referenceType: 'document',
         referenceId: documentId,
-        userId: context.userId,
       });
 
       return {
@@ -198,13 +197,12 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
         });
       }
 
-      await createNotification({
+      await createNotificationForUser(context.userId, {
         type: 'ai',
         title: 'AI Analysis Failed',
         message: `Failed to process "${context.title || 'Document'}". You can retry from the document page.`,
         referenceType: 'document',
         referenceId: documentId,
-        userId: context.userId,
       });
 
       return {
@@ -265,13 +263,12 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
     }
 
     const biomarkerMsg = biomarkersCount > 0 ? ` Found ${biomarkersCount} biomarkers.` : '';
-    await createNotification({
+    await createNotificationForUser(context.userId, {
       type: 'ai',
       title: 'AI Analysis Complete',
       message: `"${context.title || 'Document'}" has been processed.${biomarkerMsg}`,
       referenceType: 'document',
       referenceId: documentId,
-      userId: context.userId,
     });
 
     if (jobId) {
@@ -314,7 +311,7 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
     }
 
     if (context?.userId) {
-      await createNotification({
+      await createNotificationForUser(context.userId, {
         type: 'ai',
         title: 'AI Analysis Failed',
         message: `Failed to process "${context.title || 'Document'}". Error: ${
@@ -322,7 +319,6 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
         }`,
         referenceType: 'document',
         referenceId: documentId,
-        userId: context.userId,
       });
     }
 

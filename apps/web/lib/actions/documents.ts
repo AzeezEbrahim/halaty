@@ -484,6 +484,13 @@ export async function bulkDeleteDocuments(documentIds: string[]): Promise<Action
     };
   }
 
+  if (documentIds.length > 100) {
+    return {
+      success: false,
+      error: { _form: ['Cannot delete more than 100 documents at once'] },
+    };
+  }
+
   // Get file paths for all documents
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: documents, error: fetchError } = await (supabase as any)

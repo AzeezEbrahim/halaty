@@ -21,7 +21,9 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get('code');
   const tokenHash = requestUrl.searchParams.get('token_hash');
   const type = requestUrl.searchParams.get('type');
-  const next = requestUrl.searchParams.get('next') ?? '/dashboard';
+  // Validate `next` to prevent open redirect — only allow relative paths
+  const rawNext = requestUrl.searchParams.get('next') ?? '/dashboard';
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
 
   // Track cookies that need to be set on the response
   const cookiesToSet: Array<{ name: string; value: string; options?: Record<string, unknown> }> = [];

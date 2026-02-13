@@ -1,4 +1,7 @@
-'use server';
+/**
+ * Processing Jobs (internal helper — NOT a server action).
+ * Only called server-side from process-document.ts.
+ */
 
 import { createAdminClient } from '@workspace/supabase/server';
 import type {

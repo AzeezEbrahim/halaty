@@ -9,6 +9,11 @@ import { createServerClient } from '@workspace/supabase/server';
 import type { Tables } from '@workspace/supabase/types';
 import { DOCUMENT_IMAGE_FORMATS } from '@/lib/constants/documents';
 
+/** Escape special characters for Postgres LIKE/ILIKE patterns. */
+function escapeLike(input: string): string {
+  return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 export type Document = Tables<'documents'>;
 export type LabResult = Tables<'lab_results'>;
 
@@ -67,8 +72,9 @@ export async function getDocuments(
   }
 
   if (filters?.search) {
+    const s = escapeLike(filters.search);
     query = query.or(
-      `title.ilike.%${filters.search}%,hospital_name.ilike.%${filters.search}%,doctor_name.ilike.%${filters.search}%`
+      `title.ilike.%${s}%,hospital_name.ilike.%${s}%,doctor_name.ilike.%${s}%`
     );
   }
 
@@ -77,11 +83,11 @@ export async function getDocuments(
   }
 
   if (filters?.hospitalName) {
-    query = query.ilike('hospital_name', `%${filters.hospitalName}%`);
+    query = query.ilike('hospital_name', `%${escapeLike(filters.hospitalName)}%`);
   }
 
   if (filters?.doctorName) {
-    query = query.ilike('doctor_name', `%${filters.doctorName}%`);
+    query = query.ilike('doctor_name', `%${escapeLike(filters.doctorName)}%`);
   }
 
   if (filters?.limit) {

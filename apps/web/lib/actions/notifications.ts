@@ -13,67 +13,89 @@ interface CreateNotificationParams {
   priority?: NotificationPriority;
   referenceType?: 'document' | 'imaging' | 'medication' | 'settings' | 'share' | 'subscription';
   referenceId?: string;
-  /** Internal users.id (optional). If not provided, we infer from auth session. */
-  userId?: string;
 }
 
 /**
- * Create a new notification.
+ * Internal helper: insert a notification for a known userId.
+ * NOT exported as a server action — only called from other server-side code.
+ */
+async function insertNotification(
+  userId: string,
+  params: CreateNotificationParams
+): Promise<{ success: boolean; error?: string; id?: string }> {
+  const adminClient = await createAdminClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (adminClient as any)
+    .from('notifications')
+    .insert({
+      user_id: userId,
+      type: params.type,
+      priority: params.priority ?? 'normal',
+      title: params.title,
+      message: params.message,
+      reference_type: params.referenceType || null,
+      reference_id: params.referenceId || null,
+    })
+    .select('id')
+    .single();
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true, id: data.id };
+}
+
+/**
+ * Create a notification for the authenticated user (server action).
  */
 export async function createNotification(
   params: CreateNotificationParams
 ): Promise<{ success: boolean; error?: string; id?: string }> {
   try {
-    const adminClient = await createAdminClient();
-    let internalUserId = params.userId;
-
-    if (!internalUserId) {
-      const supabase = await createServerClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        return { success: false, error: 'Not authenticated' };
-      }
-
-      // Resolve internal users.id from auth uid
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data: userRow, error: userError } = await (adminClient as any)
-        .from('users')
-        .select('id')
-        .eq('external_auth_id', user.id)
-        .single();
-
-      if (userError || !userRow) {
-        return { success: false, error: 'User record not found' };
-      }
-
-      internalUserId = userRow.id as string;
+    const supabase = await createServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { success: false, error: 'Not authenticated' };
     }
 
+    const adminClient = await createAdminClient();
+
+    // Resolve internal users.id from auth uid
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (adminClient as any)
-      .from('notifications')
-      .insert({
-        user_id: internalUserId,
-        type: params.type,
-        priority: params.priority ?? 'normal',
-        title: params.title,
-        message: params.message,
-        reference_type: params.referenceType || null,
-        reference_id: params.referenceId || null,
-      })
+    const { data: userRow, error: userError } = await (adminClient as any)
+      .from('users')
       .select('id')
+      .eq('external_auth_id', user.id)
       .single();
 
-    if (error) {
-      return { success: false, error: error.message };
+    if (userError || !userRow) {
+      return { success: false, error: 'User record not found' };
     }
 
-    revalidatePath('/dashboard');
-    return { success: true, id: data.id };
+    const result = await insertNotification(userRow.id as string, params);
+
+    if (result.success) {
+      revalidatePath('/dashboard');
+    }
+
+    return result;
   } catch (error) {
     console.error('Error creating notification:', error);
     return { success: false, error: 'Failed to create notification' };
   }
+}
+
+/**
+ * Create a notification for a specific user (internal use only).
+ * NOT a server action — only callable from other server-side code.
+ */
+export async function createNotificationForUser(
+  userId: string,
+  params: CreateNotificationParams
+): Promise<{ success: boolean; error?: string; id?: string }> {
+  return insertNotification(userId, params);
 }
 
 /**

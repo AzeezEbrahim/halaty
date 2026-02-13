@@ -36,7 +36,7 @@ export async function POST(
       const { data: shareByCode, error: codeError } = await (supabase as any)
         .from("shares")
         .select("id")
-        .ilike("short_code", token)
+        .eq("short_code", token.toLowerCase())
         .single();
 
       if (codeError || !shareByCode) {

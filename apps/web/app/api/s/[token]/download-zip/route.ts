@@ -32,7 +32,7 @@ export async function GET(
       const { data: shareByCode, error: codeError } = await (supabase as any)
         .from("shares")
         .select("id, status, requires_password, password_hash, expires_at, short_code, case_study_id")
-        .ilike("short_code", token)
+        .eq("short_code", token.toLowerCase())
         .single();
 
       if (codeError || !shareByCode) {

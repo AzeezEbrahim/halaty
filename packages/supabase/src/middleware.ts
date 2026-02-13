@@ -140,8 +140,8 @@ export function createAuthMiddleware(options: {
     const { NextResponse } = await import('next/server') as { NextResponse: NextResponseType };
     const { pathname } = request.nextUrl;
 
-    // Allow public routes
-    if (publicRoutes.some((route) => pathname.startsWith(route))) {
+    // Allow public routes (exact match for '/' to avoid matching all paths)
+    if (publicRoutes.some((route) => route === '/' ? pathname === '/' : pathname.startsWith(route))) {
       return await updateSession(request);
     }
 

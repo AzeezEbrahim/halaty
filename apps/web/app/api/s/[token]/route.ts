@@ -107,7 +107,7 @@ export async function GET(
             )
           )
         `)
-        .ilike("short_code", token)
+        .eq("short_code", token.toLowerCase())
         .single();
 
       if (codeError || !shareByCode) {

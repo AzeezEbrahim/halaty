@@ -8,6 +8,11 @@
 import { createServerClient } from '@workspace/supabase/server';
 import type { Tables } from '@workspace/supabase/types';
 
+/** Escape special characters for Postgres LIKE/ILIKE patterns. */
+function escapeLike(input: string): string {
+  return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 export type Medication = Tables<'medications'>;
 
 export interface MedicationFilters {
@@ -39,8 +44,9 @@ export async function getMedications(
   }
 
   if (filters?.search) {
+    const s = escapeLike(filters.search);
     query = query.or(
-      `name.ilike.%${filters.search}%,prescribed_by.ilike.%${filters.search}%`
+      `name.ilike.%${s}%,prescribed_by.ilike.%${s}%`
     );
   }
 
