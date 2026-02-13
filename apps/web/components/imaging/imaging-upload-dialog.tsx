@@ -374,13 +374,14 @@ export function ImagingUploadDialog({
     // Pre-flight limit check: count new scans (excluding skipped duplicates)
     const newScans = selectedScans.filter((s) => !s.isDuplicate || s.replaceExisting);
     const newRecordCount = newScans.filter((s) => !s.isDuplicate).length;
-    const estimatedFileCount = newScans.reduce((sum, scan) => sum + scan.dicomStudy.totalFiles, 0);
-    // Estimate ~500KB per DICOM file for storage check
-    const estimatedBytes = estimatedFileCount * 512000;
+    // Use actual file sizes instead of estimating
+    const actualBytes = newScans.reduce((sum, scan) =>
+      sum + scan.dicomStudy.series.reduce((seriesSum, series) =>
+        seriesSum + series.files.reduce((fileSum, fileInfo) => fileSum + fileInfo.file.size, 0), 0), 0);
 
-    if (newRecordCount > 0 || estimatedBytes > 0) {
+    if (newRecordCount > 0 || actualBytes > 0) {
       const limitCheck = await checkUploadLimits({
-        fileSizeBytes: estimatedBytes,
+        fileSizeBytes: actualBytes,
         recordCount: newRecordCount,
       });
 

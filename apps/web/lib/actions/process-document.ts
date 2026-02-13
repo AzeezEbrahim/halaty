@@ -110,48 +110,8 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
       throw new Error('Document owner not found');
     }
 
-    const creditResult = await deductAiCredits({
-      userId: context.userId,
-      credits: AI_CREDITS_PER_OCR,
-      operation: AI_OPERATION_OCR,
-      referenceType: 'document',
-      referenceId: documentId,
-    });
-
-    if (!creditResult.success) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await (supabase as any)
-        .from('documents')
-        .update({ processing_status: 'failed' })
-        .eq('id', documentId);
-
-      if (jobId) {
-        await updateProcessingJob(jobId, {
-          status: 'failed',
-          progress_percent: 100,
-          error: creditResult.error ?? 'Insufficient AI credits',
-          completed_at: new Date().toISOString(),
-        });
-      }
-
-      await createNotificationForUser(context.userId, {
-        type: 'ai',
-        title: 'AI Analysis Failed',
-        message:
-          creditResult.error ??
-          'Not enough AI credits to process this document. Please upgrade your plan or wait for credits to reset.',
-        referenceType: 'document',
-        referenceId: documentId,
-      });
-
-      return {
-        success: false,
-        error: creditResult.error ?? 'Insufficient AI credits',
-      };
-    }
-
     if (jobId) {
-      await updateProcessingJob(jobId, { progress_percent: 25 });
+      await updateProcessingJob(jobId, { progress_percent: 15 });
     }
 
     // Download the file from storage
@@ -212,7 +172,52 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
     }
 
     if (jobId) {
-      await updateProcessingJob(jobId, { progress_percent: 75 });
+      await updateProcessingJob(jobId, { progress_percent: 70 });
+    }
+
+    // Deduct AI credits only after successful OCR
+    const creditResult = await deductAiCredits({
+      userId: context.userId,
+      credits: AI_CREDITS_PER_OCR,
+      operation: AI_OPERATION_OCR,
+      referenceType: 'document',
+      referenceId: documentId,
+    });
+
+    if (!creditResult.success) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase as any)
+        .from('documents')
+        .update({ processing_status: 'failed' })
+        .eq('id', documentId);
+
+      if (jobId) {
+        await updateProcessingJob(jobId, {
+          status: 'failed',
+          progress_percent: 100,
+          error: creditResult.error ?? 'Insufficient AI credits',
+          completed_at: new Date().toISOString(),
+        });
+      }
+
+      await createNotificationForUser(context.userId, {
+        type: 'ai',
+        title: 'AI Analysis Failed',
+        message:
+          creditResult.error ??
+          'Not enough AI credits to process this document. Please upgrade your plan or wait for credits to reset.',
+        referenceType: 'document',
+        referenceId: documentId,
+      });
+
+      return {
+        success: false,
+        error: creditResult.error ?? 'Insufficient AI credits',
+      };
+    }
+
+    if (jobId) {
+      await updateProcessingJob(jobId, { progress_percent: 80 });
     }
 
     // Update document with extracted text and summary
