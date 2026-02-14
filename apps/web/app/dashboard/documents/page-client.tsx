@@ -26,6 +26,8 @@ import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/stor
 import type { ViewMode } from "@/components/view-toggle";
 import { defaultGridViewSettings, type GridViewSettings } from "@/components/documents/document-grid-card";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
+import { InlineLimitBanner } from "@/components/banners/inline-limit-banner";
+import { useOverLimit } from "@/components/providers/over-limit-provider";
 
 const ACCEPTED_TYPES = DOCUMENT_ALLOWED_MIME_TYPES;
 const MAX_SIZE = DOCUMENT_MAX_SIZE_BYTES;
@@ -91,6 +93,10 @@ export function DocumentsPageClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t } = useLocale();
+  const { overLimitStatus, activeProfileRestricted } = useOverLimit();
+
+  const isRecordLimitReached = overLimitStatus?.records.isOver ?? false;
+  const isCreationDisabled = activeProfileRestricted || isRecordLimitReached;
 
   // Upload dialog state
   const [showUploadDialog, setShowUploadDialog] = React.useState(false);
@@ -406,6 +412,22 @@ export function DocumentsPageClient({
         </div>
       )}
 
+      {/* Over-limit / Profile restriction banners */}
+      {activeProfileRestricted && (
+        <InlineLimitBanner
+          title={t("overLimit.profileRestricted.title")}
+          description={t("overLimit.profileRestricted.description")}
+        />
+      )}
+      {!activeProfileRestricted && isRecordLimitReached && overLimitStatus && (
+        <InlineLimitBanner
+          title={t("overLimit.records.title")}
+          description={t("overLimit.records.description")
+            .replace("{current}", String(overLimitStatus.records.current))
+            .replace("{max}", String(overLimitStatus.records.max))}
+        />
+      )}
+
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -414,7 +436,7 @@ export function DocumentsPageClient({
             {t("documents.subtitle")}
           </p>
         </div>
-        <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
+        <Button onClick={() => setShowUploadDialog(true)} className="gap-2" disabled={isCreationDisabled}>
           <IconPlus className="h-4 w-4" />
           {t("documents.uploadRecord")}
         </Button>

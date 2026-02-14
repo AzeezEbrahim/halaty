@@ -5,6 +5,8 @@ import { BreadcrumbNav } from "@/components/breadcrumb-nav";
 import { BreadcrumbProvider } from "@/components/breadcrumb-context";
 import { DashboardProviders } from "@/components/providers/dashboard-providers";
 import { PostHogIdentify } from "@/components/providers/posthog-provider";
+import { OverLimitProvider } from "@/components/providers/over-limit-provider";
+import { OverLimitBanner } from "@/components/banners/over-limit-banner";
 import {
   SidebarInset,
   SidebarProvider,
@@ -13,8 +15,11 @@ import { getCurrentUser, checkProfileLimit } from "@/lib/queries/user";
 import { getProfiles } from "@/lib/queries/profile";
 import { getUserSubscription } from "@/lib/queries/subscription";
 import { getNotifications, getUnreadNotificationCount } from "@/lib/queries/notifications";
+import { getUserUsageSummary } from "@/lib/queries/limits";
+import { checkStorageLimit } from "@/lib/queries/limits";
 import { getAvatarUrl } from "@/lib/utils/avatar";
 import { getProfileCompletion } from "@/lib/utils/profile-completion";
+import { getOverLimitStatus, isProfileRestricted } from "@/lib/utils/over-limit";
 
 export default async function DashboardLayout({
   children,
@@ -29,14 +34,38 @@ export default async function DashboardLayout({
 
   const { user, activeProfile } = currentUser;
 
-  // Fetch all profiles, check if user can add more, subscription, and notifications
-  const [profiles, canAddProfile, subscription, notifications, unreadNotificationCount] = await Promise.all([
+  // Fetch all profiles, check if user can add more, subscription, notifications, and usage data
+  const [profiles, canAddProfile, subscription, notifications, unreadNotificationCount, usageSummary, storageCheck] = await Promise.all([
     getProfiles(),
     checkProfileLimit(user.id),
     getUserSubscription(user.id),
     getNotifications({ limit: 10 }),
     getUnreadNotificationCount(),
+    getUserUsageSummary(user.external_auth_id),
+    checkStorageLimit(user.external_auth_id),
   ]);
+
+  // Compute over-limit status
+  const overLimitStatus = usageSummary
+    ? getOverLimitStatus(
+        usageSummary,
+        storageCheck,
+        (subscription as Record<string, unknown>)?.downgraded_at as string | null ?? null,
+      )
+    : null;
+
+  // Check if the active profile is restricted (read-only) due to downgrade
+  const activeProfileRestricted = activeProfile && overLimitStatus?.profiles.isOver
+    ? isProfileRestricted(
+        activeProfile.id,
+        profiles.map((p) => ({
+          id: p.id,
+          relationship: p.relationship,
+          created_at: p.created_at,
+        })),
+        overLimitStatus.profiles.max,
+      )
+    : false;
 
   // Build user data for sidebar
   const profileName = activeProfile
@@ -62,34 +91,40 @@ export default async function DashboardLayout({
   return (
     <BreadcrumbProvider>
       <DashboardProviders>
-        <PostHogIdentify
-          userId={user.id}
-          email={user.email}
-          tier={subscription?.tier ?? "free"}
-        />
-        <SidebarProvider
-          style={
-            {
-              "--sidebar-width": "calc(var(--spacing) * 72)",
-              "--header-height": "calc(var(--spacing) * 12)",
-            } as React.CSSProperties
-          }
-          className="!h-screen !min-h-0 overflow-hidden"
+        <OverLimitProvider
+          overLimitStatus={overLimitStatus}
+          activeProfileRestricted={activeProfileRestricted}
         >
-          <AppSidebar variant="inset" user={sidebarUser} />
-          <SidebarInset className="overflow-hidden flex flex-col">
-            <DashboardHeader
-              profiles={profiles}
-              activeProfile={activeProfile}
-              canAddProfile={canAddProfile}
-              notifications={notifications}
-              unreadNotificationCount={unreadNotificationCount}
-              userId={user.id}
-            />
-            <BreadcrumbNav />
-            <main className="flex-1 overflow-auto">{children}</main>
-          </SidebarInset>
-        </SidebarProvider>
+          <PostHogIdentify
+            userId={user.id}
+            email={user.email}
+            tier={subscription?.tier ?? "free"}
+          />
+          <SidebarProvider
+            style={
+              {
+                "--sidebar-width": "calc(var(--spacing) * 72)",
+                "--header-height": "calc(var(--spacing) * 12)",
+              } as React.CSSProperties
+            }
+            className="!h-screen !min-h-0 overflow-hidden"
+          >
+            <AppSidebar variant="inset" user={sidebarUser} />
+            <SidebarInset className="overflow-hidden flex flex-col">
+              <DashboardHeader
+                profiles={profiles}
+                activeProfile={activeProfile}
+                canAddProfile={canAddProfile}
+                notifications={notifications}
+                unreadNotificationCount={unreadNotificationCount}
+                userId={user.id}
+              />
+              <BreadcrumbNav />
+              {overLimitStatus && <OverLimitBanner overLimitStatus={overLimitStatus} />}
+              <main className="flex-1 overflow-auto">{children}</main>
+            </SidebarInset>
+          </SidebarProvider>
+        </OverLimitProvider>
       </DashboardProviders>
     </BreadcrumbProvider>
   );

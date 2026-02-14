@@ -824,7 +824,7 @@ export type Database = {
           date_of_birth: string | null
           display_order: number
           first_name: string
-          gender: Database["public"]["Enums"]["gender"]
+          gender: Database["public"]["Enums"]["gender"] | null
           height_cm: number | null
           id: string
           important_notes: string
@@ -845,7 +845,7 @@ export type Database = {
           date_of_birth?: string | null
           display_order?: number
           first_name: string
-          gender?: Database["public"]["Enums"]["gender"]
+          gender?: Database["public"]["Enums"]["gender"] | null
           height_cm?: number | null
           id?: string
           important_notes?: string
@@ -866,7 +866,7 @@ export type Database = {
           date_of_birth?: string | null
           display_order?: number
           first_name?: string
-          gender?: Database["public"]["Enums"]["gender"]
+          gender?: Database["public"]["Enums"]["gender"] | null
           height_cm?: number | null
           id?: string
           important_notes?: string

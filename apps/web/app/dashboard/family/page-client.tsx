@@ -12,6 +12,8 @@ import { ViewToggle, type ViewMode } from "@/components/view-toggle";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
+import { InlineLimitBanner } from "@/components/banners/inline-limit-banner";
+import { useOverLimit } from "@/components/providers/over-limit-provider";
 
 const VIEW_MODE_KEY = STORAGE_KEYS.FAMILY_VIEW_MODE;
 
@@ -51,6 +53,9 @@ export function FamilyPageClient({
   const searchParams = useSearchParams();
   const router = useRouter();
   const { t } = useLocale();
+  const { overLimitStatus } = useOverLimit();
+
+  const isProfileLimitReached = overLimitStatus?.profiles.isOver ?? false;
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingProfile, setEditingProfile] = React.useState<ProfileWithStats | null>(null);
   const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
@@ -118,6 +123,16 @@ export function FamilyPageClient({
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+      {/* Over-limit banner */}
+      {isProfileLimitReached && overLimitStatus && (
+        <InlineLimitBanner
+          title={t("overLimit.profiles.title")}
+          description={t("overLimit.profiles.description")
+            .replace("{current}", String(overLimitStatus.profiles.current))
+            .replace("{max}", String(overLimitStatus.profiles.max))}
+        />
+      )}
+
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -130,7 +145,7 @@ export function FamilyPageClient({
           {viewMode && (
             <ViewToggle view={viewMode} onViewChange={handleViewModeChange} />
           )}
-          <Button onClick={handleAddNew} className="gap-2">
+          <Button onClick={handleAddNew} className="gap-2" disabled={isProfileLimitReached}>
             <IconPlus className="h-4 w-4" />
             {t("family.addMember")}
           </Button>

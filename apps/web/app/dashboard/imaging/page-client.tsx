@@ -21,6 +21,8 @@ import type { ViewMode } from "@/components/view-toggle";
 import { defaultImagingGridViewSettings, type ImagingGridViewSettings } from "@/components/imaging/imaging-list";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
+import { InlineLimitBanner } from "@/components/banners/inline-limit-banner";
+import { useOverLimit } from "@/components/providers/over-limit-provider";
 
 const ACCEPTED_EXTENSIONS = IMAGING_FILE_EXTENSIONS;
 const MAX_SIZE = IMAGING_MAX_SIZE_BYTES;
@@ -86,6 +88,10 @@ export function ImagingPageClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t } = useLocale();
+  const { overLimitStatus, activeProfileRestricted } = useOverLimit();
+
+  const isRecordLimitReached = overLimitStatus?.records.isOver ?? false;
+  const isCreationDisabled = activeProfileRestricted || isRecordLimitReached;
 
   const [showUploadDialog, setShowUploadDialog] = React.useState(false);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -373,6 +379,22 @@ export function ImagingPageClient({
           </div>
         )}
 
+        {/* Over-limit / Profile restriction banners */}
+        {activeProfileRestricted && (
+          <InlineLimitBanner
+            title={t("overLimit.profileRestricted.title")}
+            description={t("overLimit.profileRestricted.description")}
+          />
+        )}
+        {!activeProfileRestricted && isRecordLimitReached && overLimitStatus && (
+          <InlineLimitBanner
+            title={t("overLimit.records.title")}
+            description={t("overLimit.records.description")
+              .replace("{current}", String(overLimitStatus.records.current))
+              .replace("{max}", String(overLimitStatus.records.max))}
+          />
+        )}
+
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -381,7 +403,7 @@ export function ImagingPageClient({
               {t("imaging.subtitle")}
             </p>
           </div>
-          <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
+          <Button onClick={() => setShowUploadDialog(true)} className="gap-2" disabled={isCreationDisabled}>
             <IconPlus className="h-4 w-4" />
             {t("imaging.upload")}
           </Button>

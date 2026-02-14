@@ -166,7 +166,7 @@ export function ProfileForm({
               <FieldLabel htmlFor="gender">Gender</FieldLabel>
               <Select
                 name="gender"
-                defaultValue={profile?.gender ?? 'prefer_not_to_say'}
+                defaultValue={profile?.gender && profile.gender !== 'prefer_not_to_say' ? profile.gender : ''}
                 disabled={isPending}
               >
                 <SelectTrigger>

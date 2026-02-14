@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useActionState } from 'react';
+import { cn } from '@workspace/ui/lib/utils';
 import Link from 'next/link';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -11,14 +12,16 @@ import {
   FieldError,
 } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
+import { FloatingPaths } from '@workspace/ui/components/floating-paths';
 import { updatePassword } from '@/lib/actions/auth';
-import { Loader2Icon, CheckCircle2Icon } from 'lucide-react';
+import { Loader2Icon, CheckCircle2Icon, ChevronLeftIcon } from 'lucide-react';
+import { useLocale } from '@/components/providers/locale-provider';
 
 export function ResetPasswordClient() {
+  const { t } = useLocale();
   const [state, formAction, isPending] = useActionState(updatePassword, null);
   const [success, setSuccess] = React.useState(false);
 
-  // Handle success state
   React.useEffect(() => {
     if (state?.success) {
       setSuccess(true);
@@ -26,43 +29,78 @@ export function ResetPasswordClient() {
   }, [state]);
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-background">
-      {/* Content */}
-      <div className="w-full max-w-md px-4">
-        <div className="rounded-2xl border bg-card/80 p-8 shadow-xl backdrop-blur-sm">
+    <main className={cn("relative md:h-screen md:overflow-hidden lg:grid lg:grid-cols-2")}>
+      {/* Left panel with background animation */}
+      <div className="relative hidden h-full flex-col border-e bg-secondary p-10 lg:flex dark:bg-secondary/20">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
+        <div className="z-10 mt-auto">
+          <blockquote className="space-y-2">
+            <p className="text-xl">
+              &ldquo;{t('auth.leftPanelQuote')}&rdquo;
+            </p>
+            <footer className="font-mono font-semibold text-sm">
+              {t('auth.leftPanelAuthor')}
+            </footer>
+          </blockquote>
+        </div>
+        <div className="absolute inset-0">
+          <FloatingPaths position={1} />
+          <FloatingPaths position={-1} />
+        </div>
+      </div>
+
+      {/* Right panel with form */}
+      <div className="relative flex min-h-screen flex-col justify-center p-4">
+        <div
+          aria-hidden
+          className="-z-10 absolute inset-0 isolate opacity-60 contain-strict"
+        >
+          <div className="-translate-y-87.5 absolute top-0 end-0 h-320 w-140 rounded-full bg-[radial-gradient(68.54%_68.72%_at_55.02%_31.46%,--theme(--color-foreground/.06)_0,hsla(0,0%,55%,.02)_50%,--theme(--color-foreground/.01)_80%)]" />
+          <div className="absolute top-0 end-0 h-320 w-60 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,--theme(--color-foreground/.04)_0,--theme(--color-foreground/.01)_80%,transparent_100%)] [translate:5%_-50%]" />
+          <div className="-translate-y-87.5 absolute top-0 end-0 h-320 w-60 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,--theme(--color-foreground/.04)_0,--theme(--color-foreground/.01)_80%,transparent_100%)]" />
+        </div>
+
+        <Button asChild className="absolute top-7 start-5" variant="ghost">
+          <Link href="/">
+            <ChevronLeftIcon className="rtl:rotate-180" />
+            {t('auth.home')}
+          </Link>
+        </Button>
+
+        <div className="mx-auto w-full max-w-sm space-y-6">
           {success ? (
-            <div className="space-y-6 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-                <CheckCircle2Icon className="h-8 w-8 text-green-600 dark:text-green-400" />
-              </div>
-              <div className="space-y-2">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                  Password updated
-                </h1>
-                <p className="text-muted-foreground">
-                  Your password has been successfully reset. You can now sign in with your new password.
-                </p>
+            <>
+              <div className="flex flex-col items-center space-y-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                  <CheckCircle2Icon className="h-6 w-6 text-primary" />
+                </div>
+                <div className="space-y-1 text-center">
+                  <h1 className="font-bold text-2xl tracking-wide">
+                    Password updated
+                  </h1>
+                  <p className="text-base text-muted-foreground">
+                    Your password has been successfully reset. You can now sign in with your new password.
+                  </p>
+                </div>
               </div>
               <Button asChild className="w-full">
                 <Link href="/signup">Continue to sign in</Link>
               </Button>
-            </div>
+            </>
           ) : (
             <>
-              {/* Header */}
-              <div className="mb-6 space-y-2 text-center">
-                <h1 className="text-2xl font-semibold tracking-tight">
+              <div className="flex flex-col space-y-1">
+                <h1 className="font-bold text-2xl tracking-wide">
                   Reset your password
                 </h1>
-                <p className="text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                   Enter your new password below. Make sure it&apos;s at least 8 characters long.
                 </p>
               </div>
 
-              {/* Form */}
               <form action={formAction} className="space-y-4">
                 {state && !state.success && state.error?._form && (
-                  <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                  <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
                     {state.error._form[0]}
                   </div>
                 )}
@@ -78,6 +116,7 @@ export function ResetPasswordClient() {
                       autoComplete="new-password"
                       required
                       minLength={8}
+                      autoFocus
                     />
                     {state && !state.success && state.error?.password && (
                       <FieldError>{state.error.password[0]}</FieldError>
@@ -104,7 +143,7 @@ export function ResetPasswordClient() {
                 <Button type="submit" className="w-full" disabled={isPending}>
                   {isPending ? (
                     <>
-                      <Loader2Icon className="me-2 h-4 w-4 animate-spin" />
+                      <Loader2Icon className="size-4 animate-spin" />
                       Resetting...
                     </>
                   ) : (
@@ -116,6 +155,6 @@ export function ResetPasswordClient() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

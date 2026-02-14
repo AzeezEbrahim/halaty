@@ -5,7 +5,7 @@ import { z } from 'zod';
 // =============================================================================
 
 export const profileTypeSchema = z.enum(['owner', 'family_member']);
-export const genderSchema = z.enum(['male', 'female', 'other', 'prefer_not_to_say']);
+export const genderSchema = z.enum(['male', 'female', 'other']);
 export const relationshipSchema = z.enum([
   'self',
   'spouse',
@@ -53,7 +53,7 @@ export const profileInsertSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
     .nullable()
     .optional(),
-  gender: genderSchema.optional().default('prefer_not_to_say'),
+  gender: genderSchema.nullable().optional(),
   avatarUrl: z.string().url().nullable().optional(),
   avatarColor: avatarColorSchema.optional(),
   heightCm: z.number().min(0).max(300).nullable().optional(),
@@ -79,7 +79,7 @@ export const profileUpdateSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
     .nullable()
     .optional(),
-  gender: genderSchema.optional(),
+  gender: genderSchema.nullable().optional(),
   avatarUrl: z.string().url().nullable().optional(),
   avatarColor: avatarColorSchema.optional(),
   heightCm: z.number().min(0).max(300).nullable().optional(),

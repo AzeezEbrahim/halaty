@@ -849,6 +849,7 @@ export async function signUpWithName(
         first_name: firstName,
         last_name: lastName,
         full_name: `${firstName} ${lastName}`,
+        phone,
       },
     },
   });
@@ -878,20 +879,6 @@ export async function signUpWithName(
       success: false,
       error: { _form: [error.message] },
     };
-  }
-
-  // Update the user's name and phone in the users table if we have a user
-  if (data.user) {
-    const adminClient = await createAdminClient();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (adminClient as any)
-      .from('users')
-      .update({
-        first_name: firstName,
-        last_name: lastName,
-        phone,
-      })
-      .eq('external_auth_id', data.user.id);
   }
 
   return await redirectToOtp(parsed.data.email);

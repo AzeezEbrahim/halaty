@@ -140,7 +140,7 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
           />
           <InfoField
             label="Gender"
-            value={profile.gender ? <span className="capitalize">{profile.gender}</span> : placeholder}
+            value={profile.gender && profile.gender !== "prefer_not_to_say" ? <span className="capitalize">{profile.gender}</span> : placeholder}
           />
           <InfoField
             label="Date of Birth"

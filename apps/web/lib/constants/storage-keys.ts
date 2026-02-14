@@ -29,6 +29,9 @@ export const STORAGE_KEYS = {
   THEME: `${PREFIX}-theme`,
   LOCALE: `${PREFIX}-locale`,
   RECENT_SEARCHES: `${PREFIX}-recent-searches`,
+
+  // Banners
+  OVER_LIMIT_BANNER_DISMISSED: `${PREFIX}:over-limit-banner-dismissed`,
 } as const;
 
 // Type for storage keys

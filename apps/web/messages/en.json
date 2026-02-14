@@ -1751,6 +1751,50 @@
     "createFailed": "Failed to create share",
     "linkCopied": "Link copied to clipboard"
   },
+  "overLimit": {
+    "banner": {
+      "title": "You're over your plan limits",
+      "description": "You're exceeding your plan limits in {count} categories: {categories}. Upgrade to restore full access.",
+      "upgrade": "Upgrade Plan",
+      "dismiss": "Dismiss",
+      "categoryProfiles": "profiles",
+      "categoryRecords": "records",
+      "categoryCaseStudies": "case studies",
+      "categoryShares": "shares",
+      "categoryStorage": "storage"
+    },
+    "profileRestricted": {
+      "title": "Read-only profile",
+      "description": "This profile is read-only on your current plan. You can view existing records but cannot add new ones. Upgrade your plan to restore full access."
+    },
+    "records": {
+      "title": "Record limit exceeded",
+      "description": "You've reached your record limit ({current}/{max}). Upgrade your plan to add more records."
+    },
+    "caseStudies": {
+      "title": "Case study limit exceeded",
+      "description": "You've reached your case study limit ({current}/{max}). Upgrade your plan to create more."
+    },
+    "shares": {
+      "title": "Share limit exceeded",
+      "description": "You have {current} active shares but your plan allows {max}. Excess shares will be deactivated after the grace period.",
+      "gracePeriod": "Grace period ends {date}. Shares will remain active until then.",
+      "gracePeriodExpired": "Grace period has ended. Excess shares will be deactivated on next access."
+    },
+    "storage": {
+      "title": "Storage limit exceeded",
+      "description": "You're using {used} of {max} storage. Upgrade your plan or remove files to free space."
+    },
+    "profiles": {
+      "title": "Profile limit exceeded",
+      "description": "You have {current} profiles but your plan allows {max}. Excess profiles are read-only.",
+      "restrictedBadge": "Read-only"
+    },
+    "usage": {
+      "overLimitLabel": "{count} over limit",
+      "overLimitSummary": "You're over your plan limits in {count} categories. Upgrade to restore full access."
+    }
+  },
   "aiAssistant": {
     "title": "AI Assistant",
     "subtitle": "Your personal health data assistant",

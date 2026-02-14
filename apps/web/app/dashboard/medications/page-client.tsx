@@ -16,6 +16,8 @@ import type { Medication } from "@/lib/queries/medications";
 import type { ViewMode } from "@/components/view-toggle";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
+import { InlineLimitBanner } from "@/components/banners/inline-limit-banner";
+import { useOverLimit } from "@/components/providers/over-limit-provider";
 
 const VIEW_MODE_KEY = STORAGE_KEYS.MEDICATIONS_VIEW_MODE;
 
@@ -54,6 +56,10 @@ export function MedicationsPageClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t } = useLocale();
+  const { overLimitStatus, activeProfileRestricted } = useOverLimit();
+
+  const isRecordLimitReached = overLimitStatus?.records.isOver ?? false;
+  const isCreationDisabled = activeProfileRestricted || isRecordLimitReached;
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingMedication, setEditingMedication] = React.useState<Medication | null>(null);
@@ -202,6 +208,22 @@ export function MedicationsPageClient({
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+      {/* Over-limit / Profile restriction banners */}
+      {activeProfileRestricted && (
+        <InlineLimitBanner
+          title={t("overLimit.profileRestricted.title")}
+          description={t("overLimit.profileRestricted.description")}
+        />
+      )}
+      {!activeProfileRestricted && isRecordLimitReached && overLimitStatus && (
+        <InlineLimitBanner
+          title={t("overLimit.records.title")}
+          description={t("overLimit.records.description")
+            .replace("{current}", String(overLimitStatus.records.current))
+            .replace("{max}", String(overLimitStatus.records.max))}
+        />
+      )}
+
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -210,7 +232,7 @@ export function MedicationsPageClient({
             {t("medications.subtitle")}
           </p>
         </div>
-        <Button onClick={handleAddNew} className="gap-2">
+        <Button onClick={handleAddNew} className="gap-2" disabled={isCreationDisabled}>
           <IconPlus className="h-4 w-4" />
           {t("medications.add")}
         </Button>

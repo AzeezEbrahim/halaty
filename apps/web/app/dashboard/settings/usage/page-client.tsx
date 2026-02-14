@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -8,6 +9,8 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Progress } from "@workspace/ui/components/progress";
+import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
+import { Button } from "@workspace/ui/components/button";
 import {
   IconSparkles,
   IconCloud,
@@ -15,11 +18,13 @@ import {
   IconFolders,
   IconShare,
   IconUsers,
+  IconAlertTriangle,
 } from "@tabler/icons-react";
 import type { Subscription } from "@/lib/queries/subscription";
 import type { StorageUsage, AiCredits } from "@/lib/queries/usage";
 import type { LimitCheckResult } from "@/lib/queries/limits";
 import { useLocale } from "@/components/providers/locale-provider";
+import { useOverLimit } from "@/components/providers/over-limit-provider";
 
 interface UsageSummary {
   records: LimitCheckResult;
@@ -61,6 +66,7 @@ function UsageCard({
   max,
   label,
   remaining,
+  isOver,
 }: {
   icon: React.ReactNode;
   title: string;
@@ -69,25 +75,30 @@ function UsageCard({
   max: number;
   label: string;
   remaining: string;
+  isOver: boolean;
 }) {
   const percentage = max > 0 ? Math.min((current / max) * 100, 100) : 0;
 
   return (
-    <Card>
+    <Card className={isOver ? "border-amber-500/50 dark:border-amber-800" : undefined}>
       <CardHeader>
         <div className="flex items-center gap-2">
           {icon}
           <CardTitle>{title}</CardTitle>
+          {isOver && <IconAlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />}
         </div>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">{label}</span>
-            <span className="text-muted-foreground">{remaining}</span>
+            <span className={`font-medium ${isOver ? "text-amber-700 dark:text-amber-300" : ""}`}>{label}</span>
+            <span className={isOver ? "text-amber-600 dark:text-amber-400 font-medium" : "text-muted-foreground"}>{remaining}</span>
           </div>
-          <Progress value={percentage} className="h-2" />
+          <Progress
+            value={percentage}
+            className={`h-2 ${isOver ? "[&>div]:bg-amber-500 dark:[&>div]:bg-amber-600" : ""}`}
+          />
         </div>
       </CardContent>
     </Card>
@@ -102,6 +113,7 @@ export function UsagePageClient({
   usageSummary,
 }: UsagePageClientProps) {
   const { t, locale } = useLocale();
+  const { overLimitStatus } = useOverLimit();
 
   // AI Credits calculation - fix: when no record exists, show 0 used (not max used)
   const hasCreditsRecord = aiCredits !== null;
@@ -116,6 +128,15 @@ export function UsagePageClient({
   const usedStorageBytes = Number(storageUsage?.total_bytes ?? 0);
   const storagePercentage = maxStorageBytes > 0 ? Math.min((usedStorageBytes / maxStorageBytes) * 100, 100) : 0;
   const storageRemaining = Math.max(maxStorageBytes - usedStorageBytes, 0);
+  const isStorageOver = usedStorageBytes > maxStorageBytes;
+
+  // Helper to build remaining/over-limit label
+  function getRemainingLabel(current: number, max: number): string {
+    if (current > max) {
+      return t("overLimit.usage.overLimitLabel").replace("{count}", String(current - max));
+    }
+    return `${Math.max(max - current, 0)} ${t("settings.usagePage.remaining")}`;
+  }
 
   return (
     <div className="space-y-6">
@@ -125,6 +146,28 @@ export function UsagePageClient({
           {t("settings.usagePage.subtitle")}
         </p>
       </div>
+
+      {/* Over-limit summary alert */}
+      {overLimitStatus?.isOverAnyLimit && (
+        <Alert className="border-amber-500/50 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800">
+          <IconAlertTriangle className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
+          <AlertTitle>{t("overLimit.banner.title")}</AlertTitle>
+          <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              {t("overLimit.usage.overLimitSummary").replace("{count}", String(overLimitStatus.overLimitCategories.length))}
+            </span>
+            <Button
+              asChild
+              size="sm"
+              className="bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-600 dark:hover:bg-amber-500 shrink-0"
+            >
+              <Link href="/dashboard/settings/billing/change-plan">
+                {t("overLimit.banner.upgrade")}
+              </Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* AI Credits + Storage side by side */}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -160,11 +203,12 @@ export function UsagePageClient({
         </Card>
 
         {/* Storage */}
-        <Card>
+        <Card className={isStorageOver ? "border-amber-500/50 dark:border-amber-800" : undefined}>
           <CardHeader>
             <div className="flex items-center gap-2">
               <IconCloud className="h-5 w-5 text-primary" />
               <CardTitle>{t("settings.usagePage.storage")}</CardTitle>
+              {isStorageOver && <IconAlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />}
             </div>
             <CardDescription>
               {t("settings.usagePage.storageDesc")}
@@ -173,14 +217,19 @@ export function UsagePageClient({
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">
+                <span className={`font-medium ${isStorageOver ? "text-amber-700 dark:text-amber-300" : ""}`}>
                   {formatBytes(usedStorageBytes)} {t("settings.usagePage.of")} {formatBytes(maxStorageBytes)} {t("settings.usagePage.used")}
                 </span>
-                <span className="text-muted-foreground">
-                  {formatBytes(storageRemaining)} {t("settings.usagePage.remaining")}
+                <span className={isStorageOver ? "text-amber-600 dark:text-amber-400 font-medium" : "text-muted-foreground"}>
+                  {isStorageOver
+                    ? t("overLimit.usage.overLimitLabel").replace("{count}", formatBytes(usedStorageBytes - maxStorageBytes))
+                    : `${formatBytes(storageRemaining)} ${t("settings.usagePage.remaining")}`}
                 </span>
               </div>
-              <Progress value={storagePercentage} className="h-2" />
+              <Progress
+                value={storagePercentage}
+                className={`h-2 ${isStorageOver ? "[&>div]:bg-amber-500 dark:[&>div]:bg-amber-600" : ""}`}
+              />
             </div>
           </CardContent>
         </Card>
@@ -196,7 +245,8 @@ export function UsagePageClient({
             current={usageSummary.records.current}
             max={usageSummary.records.max}
             label={`${usageSummary.records.current} ${t("settings.usagePage.of")} ${usageSummary.records.max} ${t("settings.usagePage.used")}`}
-            remaining={`${Math.max(usageSummary.records.max - usageSummary.records.current, 0)} ${t("settings.usagePage.remaining")}`}
+            remaining={getRemainingLabel(usageSummary.records.current, usageSummary.records.max)}
+            isOver={usageSummary.records.current > usageSummary.records.max}
           />
           <UsageCard
             icon={<IconFolders className="h-5 w-5 text-primary" />}
@@ -205,7 +255,8 @@ export function UsagePageClient({
             current={usageSummary.caseStudies.current}
             max={usageSummary.caseStudies.max}
             label={`${usageSummary.caseStudies.current} ${t("settings.usagePage.of")} ${usageSummary.caseStudies.max} ${t("settings.usagePage.used")}`}
-            remaining={`${Math.max(usageSummary.caseStudies.max - usageSummary.caseStudies.current, 0)} ${t("settings.usagePage.remaining")}`}
+            remaining={getRemainingLabel(usageSummary.caseStudies.current, usageSummary.caseStudies.max)}
+            isOver={usageSummary.caseStudies.current > usageSummary.caseStudies.max}
           />
           <UsageCard
             icon={<IconShare className="h-5 w-5 text-primary" />}
@@ -214,7 +265,8 @@ export function UsagePageClient({
             current={usageSummary.shares.current}
             max={usageSummary.shares.max}
             label={`${usageSummary.shares.current} ${t("settings.usagePage.of")} ${usageSummary.shares.max} ${t("settings.usagePage.used")}`}
-            remaining={`${Math.max(usageSummary.shares.max - usageSummary.shares.current, 0)} ${t("settings.usagePage.remaining")}`}
+            remaining={getRemainingLabel(usageSummary.shares.current, usageSummary.shares.max)}
+            isOver={usageSummary.shares.current > usageSummary.shares.max}
           />
           <UsageCard
             icon={<IconUsers className="h-5 w-5 text-primary" />}
@@ -223,7 +275,8 @@ export function UsagePageClient({
             current={usageSummary.profiles.current}
             max={usageSummary.profiles.max}
             label={`${usageSummary.profiles.current} ${t("settings.usagePage.of")} ${usageSummary.profiles.max} ${t("settings.usagePage.used")}`}
-            remaining={`${Math.max(usageSummary.profiles.max - usageSummary.profiles.current, 0)} ${t("settings.usagePage.remaining")}`}
+            remaining={getRemainingLabel(usageSummary.profiles.current, usageSummary.profiles.max)}
+            isOver={usageSummary.profiles.current > usageSummary.profiles.max}
           />
         </div>
       )}

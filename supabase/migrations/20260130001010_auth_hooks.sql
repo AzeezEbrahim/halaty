@@ -14,19 +14,17 @@ DECLARE
     new_profile_id UUID;
     tier_limits RECORD;
 BEGIN
-    -- Create user record
+    -- Create user record (phone from auth metadata, like first_name/last_name)
     INSERT INTO public.users (
         external_auth_id,
         email,
-        preferred_language,
-        preferred_theme,
+        phone,
         status
     )
     VALUES (
         NEW.id,
         NEW.email,
-        'en',
-        'dark',
+        NEW.raw_user_meta_data->>'phone',
         'active'
     )
     RETURNING id INTO new_user_id;

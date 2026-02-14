@@ -63,6 +63,7 @@ async function handleSubscriptionActivation(
       max_case_study_records: limits.max_case_study_records,
       current_period_start: data.currentPeriodStart.toISOString(),
       current_period_end: data.currentPeriodEnd?.toISOString() ?? null,
+      downgraded_at: null,
       updated_at: new Date().toISOString(),
     })
     .eq('user_id', externalId);
@@ -143,7 +144,7 @@ export const POST = Webhooks({
       return;
     }
 
-    // Downgrade to free tier, clear Polar IDs
+    // Downgrade to free tier, clear Polar IDs, set downgraded_at for grace period
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any)
       .from('subscriptions')
@@ -164,6 +165,7 @@ export const POST = Webhooks({
         max_case_study_records: limits.max_case_study_records,
         current_period_start: null,
         current_period_end: null,
+        downgraded_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', externalId);
