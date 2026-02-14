@@ -73,15 +73,34 @@ async function handleSubscriptionActivation(
     return;
   }
 
-  // Update AI credits allocation
+  // Update AI credits: adjust remaining proportionally to the allocation change
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (supabase as any)
+  const { data: currentCredits } = await (supabase as any)
     .from('ai_credits')
-    .update({
-      credits_monthly_allocation: limits.ai_credits_monthly,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('user_id', externalId);
+    .select('credits_remaining, credits_monthly_allocation')
+    .eq('user_id', externalId)
+    .gte('period_end', new Date().toISOString())
+    .order('period_start', { ascending: false })
+    .limit(1)
+    .single();
+
+  if (currentCredits) {
+    const oldAllocation = currentCredits.credits_monthly_allocation ?? 0;
+    const oldRemaining = currentCredits.credits_remaining ?? 0;
+    const creditsUsed = Math.max(0, oldAllocation - oldRemaining);
+    const newRemaining = Math.max(0, limits.ai_credits_monthly - creditsUsed);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any)
+      .from('ai_credits')
+      .update({
+        credits_monthly_allocation: limits.ai_credits_monthly,
+        credits_remaining: newRemaining,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('user_id', externalId)
+      .gte('period_end', new Date().toISOString());
+  }
 
   console.log(`[Polar Webhook] Subscription activated: user=${externalId} tier=${tier}`);
 }
@@ -170,15 +189,17 @@ const webhookHandler = Webhooks({
       })
       .eq('user_id', externalId);
 
-    // Reset AI credits
+    // Reset AI credits to free tier
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any)
       .from('ai_credits')
       .update({
         credits_monthly_allocation: limits.ai_credits_monthly,
+        credits_remaining: limits.ai_credits_monthly,
         updated_at: new Date().toISOString(),
       })
-      .eq('user_id', externalId);
+      .eq('user_id', externalId)
+      .gte('period_end', new Date().toISOString());
 
     console.log(`[Polar Webhook] Subscription revoked, downgraded to free: user=${externalId}`);
   },
