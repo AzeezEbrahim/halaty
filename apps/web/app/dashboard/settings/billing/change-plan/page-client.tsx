@@ -15,7 +15,7 @@ import {
   IconLoader2,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
-import { getCheckoutUrl, cancelSubscription, getPortalUrl, uncancelSubscription } from "@/lib/actions/polar";
+import { getCheckoutUrl, cancelSubscription, updateSubscriptionProduct, uncancelSubscription } from "@/lib/actions/polar";
 import type { Subscription } from "@/lib/queries/subscription";
 import { useLocale } from "@/components/providers/locale-provider";
 
@@ -93,6 +93,9 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
   const isCancelled = subscription?.status === "cancelled";
   const hasActiveSubscription = !isFromFreePlan;
   const isTierDowngrade = !isFromFreePlan && selectedIndex < currentIndex;
+  // Yearly → monthly is always a downgrade (would trigger proration credit)
+  const isBillingCycleDowngrade = !isFromFreePlan && currentBillingCycle === "yearly" && billingCycle === "monthly";
+  const isDowngrade = isTierDowngrade || isBillingCycleDowngrade;
   const isSameTier = selectedTier === currentTier;
   const renewalDate = subscription?.current_period_end;
 
@@ -120,8 +123,8 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
           return;
         }
         toast.error(error ?? t("settings.changePlan.changeFailed"));
-      } else if (isTierDowngrade) {
-        // Downgrades: cancel current subscription at period end
+      } else if (isDowngrade) {
+        // Downgrades (tier or yearly→monthly): cancel current subscription at period end
         const { success, error } = await cancelSubscription();
         if (success) {
           toast.success(t("settings.changePlan.downgradeSuccess").replace("{planName}", selectedPlan.name).replace("{date}", formatPeriodEnd()));
@@ -130,11 +133,12 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
         }
         toast.error(error ?? t("settings.changePlan.changeFailed"));
       } else if (hasActiveSubscription && !isCancelled) {
-        // Active subscriber wanting to change plan → redirect to Polar Customer Portal
-        // Portal shows proration details and handles payment confirmation
-        const { url, error } = await getPortalUrl();
-        if (url) {
-          window.location.href = url;
+        // Active subscriber: upgrade via Polar admin API with immediate invoice
+        // We don't use the Customer Portal here because it allows downgrades with refunds
+        const { success, error } = await updateSubscriptionProduct(selectedTier, billingCycle);
+        if (success) {
+          toast.success(t("settings.changePlan.upgradeSuccess").replace("{planName}", selectedPlan.name));
+          router.push("/dashboard/settings/billing");
           return;
         }
         toast.error(error ?? t("settings.changePlan.changeFailed"));
@@ -157,16 +161,18 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
   const formatPeriodEnd = () => {
     if (!renewalDate) return t("settings.changePlan.nextBillingCycle");
     const d = typeof renewalDate === "string" ? new Date(renewalDate) : renewalDate;
-    return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { month: "long", day: "numeric" });
+    return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { month: "long", day: "numeric", year: "numeric" });
   };
 
   const billingCycleLabel = billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase();
   const pageTitle = isCancelled && isSameTier
     ? t("settings.changePlan.resumePlanTitle")
-    : isSameTier
-      ? t("settings.changePlan.switchBilling").replace("{cycle}", billingCycleLabel)
-      : isTierDowngrade
-        ? t("settings.changePlan.switchPlan").replace("{planName}", selectedPlan.name)
+    : isDowngrade
+      ? isSameTier
+        ? t("settings.changePlan.switchBilling").replace("{cycle}", billingCycleLabel)
+        : t("settings.changePlan.switchPlan").replace("{planName}", selectedPlan.name)
+      : isSameTier
+        ? t("settings.changePlan.switchBilling").replace("{cycle}", billingCycleLabel)
         : t("settings.changePlan.upgradePlan").replace("{planName}", selectedPlan.name);
 
   return (
@@ -304,31 +310,33 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
       {/* Order Details, Change Info, and Confirm - only when changes made */}
       {hasChanges && (
         <>
-          {/* Order Details */}
-          <Card>
-            <CardContent className="pt-6">
-              <h3 className="font-semibold mb-4">{t("settings.changePlan.orderDetails")}</h3>
-              <div className="flex items-center justify-between text-sm">
-                <div>
-                  <p className="text-muted-foreground">{t("settings.changePlan.current")}</p>
-                  <p className="font-medium">{currentPlan?.name ?? t("settings.changePlan.free")} {t("settings.changePlan.plan")}</p>
-                  {currentTier !== "free" && (
+          {/* Order Details - hide for resume (same plan → same plan is redundant) */}
+          {!(isCancelled && isSameTier) && (
+            <Card>
+              <CardContent className="pt-6">
+                <h3 className="font-semibold mb-4">{t("settings.changePlan.orderDetails")}</h3>
+                <div className="flex items-center justify-between text-sm">
+                  <div>
+                    <p className="text-muted-foreground">{t("settings.changePlan.current")}</p>
+                    <p className="font-medium">{currentPlan?.name ?? t("settings.changePlan.free")} {t("settings.changePlan.plan")}</p>
+                    {currentTier !== "free" && (
+                      <p className="text-xs text-muted-foreground">
+                        {currentBillingCycle === "monthly" ? t("settings.changePlan.monthly") : t("settings.changePlan.yearly")}
+                      </p>
+                    )}
+                  </div>
+                  <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
+                  <div className="text-end">
+                    <p className="text-muted-foreground">{t("settings.changePlan.new")}</p>
+                    <p className="font-medium">{selectedPlan.name} {t("settings.changePlan.plan")}</p>
                     <p className="text-xs text-muted-foreground">
-                      {currentBillingCycle === "monthly" ? t("settings.changePlan.monthly") : t("settings.changePlan.yearly")}
+                      {billingCycle === "monthly" ? t("settings.changePlan.monthly") : t("settings.changePlan.yearly")}
                     </p>
-                  )}
+                  </div>
                 </div>
-                <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
-                <div className="text-end">
-                  <p className="text-muted-foreground">{t("settings.changePlan.new")}</p>
-                  <p className="font-medium">{selectedPlan.name} {t("settings.changePlan.plan")}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {billingCycle === "monthly" ? t("settings.changePlan.monthly") : t("settings.changePlan.yearly")}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Change Info */}
           <div className="flex items-start gap-3 rounded-lg border p-4">
@@ -339,7 +347,10 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
                 if (isCancelled && isSameTier) {
                   return t("settings.changePlan.resumeInfo").replace("{date}", formatPeriodEnd());
                 }
-                if (isTierDowngrade) {
+                if (isDowngrade && isBillingCycleDowngrade && isSameTier) {
+                  return t("settings.changePlan.yearlyToMonthlyInfo").replace("{date}", formatPeriodEnd());
+                }
+                if (isDowngrade) {
                   return t("settings.changePlan.downgradeInfo").replace("{planName}", selectedPlan.name).replace("{date}", formatPeriodEnd());
                 }
                 if (hasActiveSubscription && !isCancelled) {
@@ -371,11 +382,20 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
               onCheckedChange={(checked) => setAgreedToTerms(checked === true)}
             />
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {t("settings.changePlan.termsAgreement").replace("{cycle}", billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase())}{" "}
-              <Link href="/terms" className="underline hover:text-foreground">
-                {t("settings.changePlan.terms")}
-              </Link>
-              {t("settings.changePlan.cancelAnytime")}
+              {isDowngrade
+                ? <>{t("settings.changePlan.downgradeTerms")}{" "}
+                    <Link href="/terms" className="underline hover:text-foreground">
+                      {t("settings.changePlan.terms")}
+                    </Link>
+                    {t("settings.changePlan.cancelAnytime")}
+                  </>
+                : <>{t("settings.changePlan.termsAgreement").replace("{cycle}", billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase())}{" "}
+                    <Link href="/terms" className="underline hover:text-foreground">
+                      {t("settings.changePlan.terms")}
+                    </Link>
+                    {t("settings.changePlan.cancelAnytime")}
+                  </>
+              }
             </p>
           </div>
         </>

@@ -1,7 +1,7 @@
 /**
  * Polar SDK singleton
  *
- * Used for server-side Polar API calls (e.g., customer portal).
+ * Used for server-side Polar API calls (e.g., checkout, subscriptions).
  */
 
 import { Polar } from '@polar-sh/sdk';

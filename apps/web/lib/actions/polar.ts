@@ -3,7 +3,7 @@
 /**
  * Polar.sh Server Actions
  *
- * Build checkout and portal URLs for client-side redirects.
+ * Build checkout URLs for client-side redirects.
  * Cancel subscriptions and fetch orders/invoices via Polar admin SDK.
  */
 
@@ -97,9 +97,9 @@ export async function getCheckoutUrl(
 }
 
 /**
- * Get the Polar customer portal URL.
+ * Get the Polar customer portal URL for payment method management.
  * Calls Polar's API directly from the server action — avoids routing
- * through /api/polar/portal which can lose the auth session due to
+ * through an API route which can lose the auth session due to
  * middleware token rotation during the redirect chain.
  */
 export async function getPortalUrl(): Promise<{ url: string | null; error?: string }> {

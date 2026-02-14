@@ -690,6 +690,9 @@
       "noPaymentRequired": "No payment method required for Free plan",
       "paymentManagedByPolar": "Payment managed through Polar",
       "manage": "Manage",
+      "billingDetails": "Billing Details",
+      "billingDetailsDescription": "Manage your payment method, invoices, and billing information",
+      "manageSubscription": "Manage",
       "invoices": "Invoices",
       "noInvoicesFree": "No invoices yet. Upgrade your plan to see billing history.",
       "noInvoicesPending": "Invoices will be available once Polar integration is complete.",
@@ -797,7 +800,7 @@
       "yearlyToMonthlySuccess": "Your yearly plan will continue until {date}. You can subscribe to monthly after that.",
       "billingSwitch": "Your billing will switch to {cycle} on {date}.",
       "upgradeInfo": "You'll be charged {price} SAR and upgraded to {planName} immediately.",
-      "upgradeNowInfo": "Your plan will be upgraded to {planName} immediately. The price difference will be prorated.",
+      "upgradeNowInfo": "Your plan will be upgraded to {planName} immediately and you will be charged the price difference.",
       "confirmPlan": "Confirm {planName} plan",
       "termsAgreement": "You agree that Halaty will charge your card in the amount above now and on a recurring {cycle} basis until you cancel in accordance with our",
       "terms": "terms",
@@ -811,7 +814,8 @@
       "resumePlanTitle": "Resume your plan",
       "resumePlanButton": "Resume plan",
       "resumeInfo": "Your cancellation will be undone and your plan will continue to renew on {date}.",
-      "resumeSuccess": "Your subscription has been resumed!"
+      "resumeSuccess": "Your subscription has been resumed!",
+      "downgradeTerms": "You agree to cancel your current plan at the end of the billing period in accordance with our"
     }
   },
   "healthData": {

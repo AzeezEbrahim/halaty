@@ -690,6 +690,9 @@
       "noPaymentRequired": "لا توجد طريقة دفع مطلوبة للخطة المجانية",
       "paymentManagedByPolar": "إدارة الدفع عبر Polar",
       "manage": "إدارة",
+      "billingDetails": "تفاصيل الفوترة",
+      "billingDetailsDescription": "إدارة طريقة الدفع والفواتير ومعلومات الفوترة",
+      "manageSubscription": "إدارة",
       "invoices": "الفواتير",
       "noInvoicesFree": "لا توجد فواتير بعد. قم بترقية خطتك لرؤية سجل الفواتير.",
       "noInvoicesPending": "ستتوفر الفواتير بمجرد اكتمال تكامل Polar.",
@@ -797,7 +800,7 @@
       "yearlyToMonthlySuccess": "ستستمر خطتك السنوية حتى {date}. يمكنك الاشتراك بالشهري بعد ذلك.",
       "billingSwitch": "سيتم تبديل فوترتك إلى {cycle} في {date}.",
       "upgradeInfo": "سيتم خصم {price} ريال وترقيتك إلى {planName} فوراً.",
-      "upgradeNowInfo": "سيتم ترقية خطتك إلى {planName} فوراً. سيتم احتساب فرق السعر بالتناسب.",
+      "upgradeNowInfo": "سيتم ترقية خطتك إلى {planName} فوراً وسيتم خصم فرق السعر.",
       "confirmPlan": "تأكيد خطة {planName}",
       "termsAgreement": "أنت توافق على أن حالتي ستخصم من بطاقتك بالمبلغ أعلاه الآن وبشكل {cycle} متكرر حتى تقوم بالإلغاء وفقاً لـ",
       "terms": "الشروط",
@@ -811,7 +814,8 @@
       "resumePlanTitle": "استئناف خطتك",
       "resumePlanButton": "استئناف الخطة",
       "resumeInfo": "سيتم إلغاء عملية الإلغاء وستستمر خطتك بالتجديد في {date}.",
-      "resumeSuccess": "تم استئناف اشتراكك!"
+      "resumeSuccess": "تم استئناف اشتراكك!",
+      "downgradeTerms": "أنت توافق على إلغاء خطتك الحالية في نهاية فترة الفوترة وفقاً لـ"
     }
   },
   "healthData": {
