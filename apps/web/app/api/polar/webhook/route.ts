@@ -86,7 +86,7 @@ async function handleSubscriptionActivation(
   console.log(`[Polar Webhook] Subscription activated: user=${externalId} tier=${tier}`);
 }
 
-export const POST = Webhooks({
+const webhookHandler = Webhooks({
   webhookSecret: process.env.POLAR_WEBHOOK_SECRET!,
 
   onSubscriptionActive: async (payload: WebhookSubscriptionActivePayload) => {
@@ -183,3 +183,20 @@ export const POST = Webhooks({
     console.log(`[Polar Webhook] Subscription revoked, downgraded to free: user=${externalId}`);
   },
 });
+
+/**
+ * Wrap the Polar webhook handler to gracefully handle unknown event types
+ * (e.g., member.created) that the SDK doesn't support yet.
+ */
+export async function POST(request: Request) {
+  try {
+    return await webhookHandler(request as never);
+  } catch (error) {
+    // SDKValidationError for unknown event types — acknowledge so Polar stops retrying
+    if (error instanceof Error && error.message.includes('Unknown event type')) {
+      console.log(`[Polar Webhook] Ignoring unsupported event: ${error.cause || error.message}`);
+      return new Response('OK', { status: 200 });
+    }
+    throw error;
+  }
+}

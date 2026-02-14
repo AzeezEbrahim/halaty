@@ -26,8 +26,10 @@ export interface OrderItem {
 }
 
 /**
- * Build the checkout URL for a given tier and billing cycle.
- * Returns the URL to redirect the user to.
+ * Create a Polar checkout session and return the checkout URL.
+ * Calls Polar's API directly from the server action — avoids routing
+ * through /api/polar/checkout which can lose the auth session due to
+ * middleware token rotation during the redirect chain.
  */
 export async function getCheckoutUrl(
   tier: SubscriptionTier,
@@ -56,12 +58,42 @@ export async function getCheckoutUrl(
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
-  const checkoutUrl = new URL(`${baseUrl}/api/polar/checkout`);
-  checkoutUrl.searchParams.set('products', productId);
-  checkoutUrl.searchParams.set('customerExternalId', userId);
-  checkoutUrl.searchParams.set('customerEmail', user.email ?? '');
+  const successUrl = new URL(`${baseUrl}/dashboard/settings/billing/success`);
+  successUrl.searchParams.set('checkoutId', '{CHECKOUT_ID}');
 
-  return { url: checkoutUrl.toString() };
+  try {
+    const result = await getPolar().checkouts.create({
+      products: [productId],
+      successUrl: decodeURI(successUrl.toString()),
+      externalCustomerId: userId,
+      customerEmail: user.email ?? undefined,
+    });
+
+    return { url: result.url };
+  } catch (error) {
+    console.error('[Polar] Failed to create checkout:', error);
+
+    // Extract user-friendly message from Polar validation errors
+    let message = 'Failed to create checkout';
+    if (error instanceof Error) {
+      try {
+        // Polar SDK errors include a body$ with JSON details
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const body = (error as any).body$;
+        if (body) {
+          const parsed = typeof body === 'string' ? JSON.parse(body) : body;
+          if (Array.isArray(parsed?.detail)) {
+            // Get the first human-readable validation message
+            message = parsed.detail[0]?.msg ?? error.message;
+          }
+        }
+      } catch {
+        message = error.message;
+      }
+    }
+
+    return { url: null, error: message };
+  }
 }
 
 /**

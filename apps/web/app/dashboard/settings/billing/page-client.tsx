@@ -32,6 +32,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 
 interface BillingPageClientProps {
   subscription: Subscription | null;
+  checkoutError?: string;
 }
 
 interface PlanDetail {
@@ -70,7 +71,7 @@ function formatDate(date: Date | string | null, locale: string = "en"): string {
   });
 }
 
-export function BillingPageClient({ subscription }: BillingPageClientProps) {
+export function BillingPageClient({ subscription, checkoutError }: BillingPageClientProps) {
   const { t, locale } = useLocale();
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [isResuming, setIsResuming] = React.useState(false);
@@ -83,6 +84,13 @@ export function BillingPageClient({ subscription }: BillingPageClientProps) {
   const isCancelled = subscription?.status === "cancelled";
   const planDetails = PLAN_DETAILS[currentTier] ?? DEFAULT_PLAN;
   const renewalDate = subscription?.current_period_end;
+
+  // Show checkout error from redirect
+  React.useEffect(() => {
+    if (checkoutError) {
+      toast.error(checkoutError);
+    }
+  }, [checkoutError]);
 
   // Fetch orders on mount for paid users
   React.useEffect(() => {
