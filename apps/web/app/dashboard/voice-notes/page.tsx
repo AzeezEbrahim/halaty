@@ -18,10 +18,14 @@ export default async function VoiceNotesPage() {
 
   const voiceNotes = await getVoiceNotes(activeProfile.id);
 
+  // Pass subscription's max voice note duration to enforce client-side auto-stop
+  const maxVoiceNoteDuration = currentUser.subscription?.max_voice_note_duration_seconds ?? 300;
+
   return (
     <VoiceNotesPageClient
       voiceNotes={voiceNotes}
       profileId={activeProfile.id}
+      maxDurationSeconds={maxVoiceNoteDuration}
     />
   );
 }

@@ -140,7 +140,11 @@ export function ProfileSettingsForm({ profile, completion }: ProfileSettingsForm
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <AvatarUploadNew
-                onImageSelect={(blob) => setPendingAvatarBlob(blob)}
+                onImageSelect={(blob) => {
+                  setPendingAvatarBlob(blob);
+                  // Trigger form submit so the avatar gets uploaded in the success handler
+                  setTimeout(autoSave, 0);
+                }}
                 currentAvatarUrl={profile.avatar_url}
                 profileId={profile.id}
                 size="lg"

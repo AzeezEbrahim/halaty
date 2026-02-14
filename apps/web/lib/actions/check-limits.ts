@@ -8,7 +8,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
-import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
+import { checkDocumentLimit, checkImagingLimit, checkStorageLimit, checkProfileRestriction } from '@/lib/queries/limits';
 
 export interface UploadLimitCheckResult {
   canUpload: boolean;
@@ -24,6 +24,8 @@ export interface UploadLimitCheckResult {
 export async function checkUploadLimits(input: {
   fileSizeBytes: number;
   recordCount: number;
+  type?: 'document' | 'imaging';
+  profileId?: string;
 }): Promise<UploadLimitCheckResult> {
   const supabase = await createServerClient();
 
@@ -35,12 +37,22 @@ export async function checkUploadLimits(input: {
     return { canUpload: false, reason: 'You must be logged in.' };
   }
 
-  // Check record limit
-  const recordCheck = await checkRecordLimit(authUser.id);
+  // Check profile restriction if profileId provided
+  if (input.profileId) {
+    const restriction = await checkProfileRestriction(authUser.id, input.profileId);
+    if (restriction.restricted) {
+      return { canUpload: false, reason: 'This profile is read-only due to plan limits. Upgrade to continue.' };
+    }
+  }
+
+  // Check type-specific record limit
+  const checkFn = input.type === 'imaging' ? checkImagingLimit : checkDocumentLimit;
+  const recordCheck = await checkFn(authUser.id);
   if (recordCheck.current + input.recordCount > recordCheck.max) {
+    const typeLabel = input.type === 'imaging' ? 'Imaging study' : 'Document';
     return {
       canUpload: false,
-      reason: `Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`,
+      reason: `${typeLabel} limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more.`,
       recordUsage: { current: recordCheck.current, max: recordCheck.max },
     };
   }

@@ -27,6 +27,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
 import { switchProfile, deleteProfile } from "@/lib/actions/profile";
 import { getAvatarUrl } from "@/lib/utils/avatar";
+import { useLocale } from "@/components/providers/locale-provider";
 
 type ProfileType = Profile | ProfileWithStats;
 
@@ -62,6 +63,7 @@ export function ProfileCard({
   isOwner = false,
   onEdit,
 }: ProfileCardProps) {
+  const { t } = useLocale();
   const [isSwitching, setIsSwitching] = React.useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
 
@@ -72,12 +74,12 @@ export function ProfileCard({
     try {
       const result = await switchProfile(profile.id);
       if (result.success) {
-        toast.success(`Switched to ${profile.first_name}'s profile`);
+        toast.success(t("familyTable.toast.switched").replace("{name}", profile.first_name ?? ""));
       } else {
-        toast.error(result.error?._form?.[0] ?? "Failed to switch profile");
+        toast.error(result.error?._form?.[0] ?? t("familyTable.toast.switchFailed"));
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(t("familyTable.toast.switchFailed"));
     } finally {
       setIsSwitching(false);
     }
@@ -85,7 +87,7 @@ export function ProfileCard({
 
   const handleDeleteClick = () => {
     if (isOwner) {
-      toast.error("Cannot delete the owner profile");
+      toast.error(t("familyTable.toast.cannotDeleteOwner"));
       return;
     }
     setShowDeleteDialog(true);
@@ -94,9 +96,9 @@ export function ProfileCard({
   const handleDeleteConfirm = async () => {
     const result = await deleteProfile(profile.id);
     if (result.success) {
-      toast.success("Profile deleted successfully");
+      toast.success(t("familyTable.toast.deleted"));
     } else {
-      toast.error(result.error?._form?.[0] ?? "Failed to delete profile");
+      toast.error(result.error?._form?.[0] ?? t("familyTable.toast.deleteFailed"));
     }
   };
 

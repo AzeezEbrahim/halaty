@@ -439,7 +439,8 @@
     "bulkDeletePartial": "تعذر حذف بعض الملاحظات الصوتية",
     "bulkDeleteConfirm": "هل أنت متأكد من حذف {count} ملاحظات صوتية؟ لا يمكن التراجع عن هذا الإجراء.",
     "startRecording": "ابدأ التسجيل",
-    "readyToPlay": "جاهز للتشغيل"
+    "readyToPlay": "جاهز للتشغيل",
+    "maxDuration": "الحد الأقصى: {duration}"
   },
   "family": {
     "title": "ملفات العائلة",
@@ -735,6 +736,8 @@
     "checkoutSuccess": {
       "processing": "جاري معالجة الدفع...",
       "activated": "تم تفعيل خطتك!",
+      "almostReady": "شبه جاهز!",
+      "takingLonger": "تم استلام الدفع ولكن التفعيل يستغرق وقتاً أطول من المعتاد. ستكون خطتك فعّالة قريباً.",
       "goToBilling": "الذهاب إلى الفواتير"
     },
     "usagePage": {
@@ -748,8 +751,14 @@
       "storage": "التخزين",
       "storageDesc": "المساحة المستخدمة بواسطة مستنداتك وصورك وملفاتك الأخرى",
       "of": "من",
-      "records": "السجلات",
-      "recordsDesc": "المستندات والأشعة والملاحظات الصوتية والأدوية",
+      "documentsLimit": "المستندات",
+      "documentsLimitDesc": "المستندات الطبية المرفوعة في حسابك",
+      "imagingLimit": "الأشعة",
+      "imagingLimitDesc": "دراسات DICOM المرفوعة في حسابك",
+      "voiceNotesLimit": "الملاحظات الصوتية",
+      "voiceNotesLimitDesc": "التسجيلات الصوتية المرتبطة بملفاتك",
+      "medicationsLimit": "الأدوية",
+      "medicationsLimitDesc": "سجلات الأدوية المتتبعة ضمن ملفاتك",
       "caseStudies": "الحالات الطبية",
       "caseStudiesDesc": "تقارير الحالات الطبية التي قمت بإنشائها",
       "shares": "المشاركات",
@@ -1766,18 +1775,38 @@
       "upgrade": "ترقية الخطة",
       "dismiss": "إغلاق",
       "categoryProfiles": "الملفات الشخصية",
-      "categoryRecords": "السجلات",
+      "categoryDocuments": "المستندات",
+      "categoryImaging": "الأشعة",
+      "categoryVoiceNotes": "الملاحظات الصوتية",
+      "categoryMedications": "الأدوية",
       "categoryCaseStudies": "دراسات الحالة",
       "categoryShares": "المشاركات",
       "categoryStorage": "التخزين"
+    },
+    "sidebar": {
+      "title": "تجاوز حدود الخطة",
+      "description": "مراجعة الاستخدام",
+      "viewUsage": "عرض الاستخدام"
     },
     "profileRestricted": {
       "title": "ملف شخصي للقراءة فقط",
       "description": "هذا الملف الشخصي للقراءة فقط في خطتك الحالية. يمكنك عرض السجلات الحالية ولكن لا يمكنك إضافة سجلات جديدة. قم بترقية خطتك لاستعادة الوصول الكامل."
     },
-    "records": {
-      "title": "تم تجاوز حد السجلات",
-      "description": "لقد وصلت إلى حد السجلات ({current}/{max}). قم بترقية خطتك لإضافة المزيد."
+    "documents": {
+      "title": "تم تجاوز حد المستندات",
+      "description": "لقد وصلت إلى حد المستندات ({current}/{max}). قم بترقية خطتك لإضافة المزيد."
+    },
+    "imaging": {
+      "title": "تم تجاوز حد الأشعة",
+      "description": "لقد وصلت إلى حد دراسات الأشعة ({current}/{max}). قم بترقية خطتك لإضافة المزيد."
+    },
+    "voiceNotes": {
+      "title": "تم تجاوز حد الملاحظات الصوتية",
+      "description": "لقد وصلت إلى حد الملاحظات الصوتية ({current}/{max}). قم بترقية خطتك لإضافة المزيد."
+    },
+    "medications": {
+      "title": "تم تجاوز حد الأدوية",
+      "description": "لقد وصلت إلى حد الأدوية ({current}/{max}). قم بترقية خطتك لإضافة المزيد."
     },
     "caseStudies": {
       "title": "تم تجاوز حد دراسات الحالة",

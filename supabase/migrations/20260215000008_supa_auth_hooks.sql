@@ -65,30 +65,32 @@ BEGIN
         tier,
         status,
         max_profiles,
-        max_records,
         max_storage_bytes,
         max_case_studies,
         max_shares,
         max_documents,
         max_dicom_studies,
         max_ocr_pages_monthly,
-        max_voice_minutes_monthly,
-        max_case_study_records
+        max_voice_note_duration_seconds,
+        max_case_study_records,
+        max_voice_notes,
+        max_medications
     )
     VALUES (
         new_user_id,
         'free',
         'active',
         tier_limits.max_profiles,
-        tier_limits.max_records,
         tier_limits.max_storage_bytes,
         tier_limits.max_case_studies,
         tier_limits.max_shares,
         tier_limits.max_documents,
         tier_limits.max_dicom_studies,
         tier_limits.max_ocr_pages_monthly,
-        tier_limits.max_voice_minutes_monthly,
-        tier_limits.max_case_study_records
+        tier_limits.max_voice_note_duration_seconds,
+        tier_limits.max_case_study_records,
+        tier_limits.max_voice_notes,
+        tier_limits.max_medications
     );
 
     -- Create AI credits for first period

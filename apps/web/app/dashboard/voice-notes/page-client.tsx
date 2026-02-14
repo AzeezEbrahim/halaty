@@ -60,15 +60,17 @@ function saveViewMode(mode: ViewMode) {
 interface VoiceNotesPageClientProps {
   voiceNotes: VoiceNote[];
   profileId: string;
+  maxDurationSeconds?: number;
 }
 
 export function VoiceNotesPageClient({
   voiceNotes,
   profileId,
+  maxDurationSeconds,
 }: VoiceNotesPageClientProps) {
   return (
     <AudioPlayerProvider>
-      <VoiceNotesPageInner voiceNotes={voiceNotes} profileId={profileId} />
+      <VoiceNotesPageInner voiceNotes={voiceNotes} profileId={profileId} maxDurationSeconds={maxDurationSeconds} />
     </AudioPlayerProvider>
   );
 }
@@ -76,6 +78,7 @@ export function VoiceNotesPageClient({
 function VoiceNotesPageInner({
   voiceNotes,
   profileId,
+  maxDurationSeconds,
 }: VoiceNotesPageClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -396,6 +399,7 @@ function VoiceNotesPageInner({
                 ref={voiceRecorderRef}
                 onRecordingComplete={handleRecordingComplete}
                 onRecordingRemoved={handleRecordingRemoved}
+                maxDurationSeconds={maxDurationSeconds}
               />
             </div>
           </div>

@@ -47,6 +47,12 @@ interface VoiceRecorderProps {
 
 type RecordingState = "idle" | "loading" | "recording" | "recorded" | "playing";
 
+function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 function getSupportedMimeType(): string {
   const types = [
     "audio/webm;codecs=opus",
@@ -80,12 +86,15 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
   const [audioBlob, setAudioBlob] = React.useState<Blob | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
+  const [elapsedSeconds, setElapsedSeconds] = React.useState(0);
+
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
   const audioChunksRef = React.useRef<Blob[]>([]);
   const audioElementRef = React.useRef<HTMLAudioElement | null>(null);
   const startTimeRef = React.useRef<number>(0);
   const stopTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerIntervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
 
   const killStream = React.useCallback(() => {
     if (streamRef.current) {
@@ -94,11 +103,19 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
     }
   }, []);
 
+  const clearTimer = React.useCallback(() => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+  }, []);
+
   const fullCleanup = React.useCallback(() => {
     if (stopTimeoutRef.current) {
       clearTimeout(stopTimeoutRef.current);
       stopTimeoutRef.current = null;
     }
+    clearTimer();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.stop();
     }
@@ -107,7 +124,7 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
       audioElementRef.current.pause();
       audioElementRef.current = null;
     }
-  }, [killStream]);
+  }, [killStream, clearTimer]);
 
   React.useImperativeHandle(ref, () => ({ cleanup: fullCleanup }), [fullCleanup]);
 
@@ -116,11 +133,12 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
       clearTimeout(stopTimeoutRef.current);
       stopTimeoutRef.current = null;
     }
+    clearTimer();
 
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
     }
-  }, []);
+  }, [clearTimer]);
 
   const startRecording = React.useCallback(async () => {
     setError(null);
@@ -162,7 +180,12 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
 
       mediaRecorder.start();
       startTimeRef.current = Date.now();
+      setElapsedSeconds(0);
       setState("recording");
+
+      timerIntervalRef.current = setInterval(() => {
+        setElapsedSeconds(Math.floor((Date.now() - startTimeRef.current) / 1000));
+      }, 1000);
 
       stopTimeoutRef.current = setTimeout(() => {
         stopRecording();
@@ -218,6 +241,9 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
     return () => {
       if (stopTimeoutRef.current) {
         clearTimeout(stopTimeoutRef.current);
+      }
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
       }
 
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
@@ -404,7 +430,15 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
               {state === "idle" && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <span className="text-xs font-medium text-foreground/50">
-                    {t("voiceNotes.startRecording") || "Start Recording"}
+                    {t("voiceNotes.maxDuration")?.replace("{duration}", formatTime(maxDurationSeconds)) || `Max: ${formatTime(maxDurationSeconds)}`}
+                  </span>
+                </div>
+              )}
+
+              {state === "recording" && (
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-center">
+                  <span className="text-[10px] font-mono font-medium tabular-nums text-destructive/80">
+                    {formatTime(elapsedSeconds)} / {formatTime(maxDurationSeconds)}
                   </span>
                 </div>
               )}

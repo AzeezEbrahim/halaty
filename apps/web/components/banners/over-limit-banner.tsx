@@ -32,7 +32,10 @@ export function OverLimitBanner({ overLimitStatus }: OverLimitBannerProps) {
 
   const categoryTranslations: Record<string, string> = {
     profiles: t("overLimit.banner.categoryProfiles"),
-    records: t("overLimit.banner.categoryRecords"),
+    documents: t("overLimit.banner.categoryDocuments"),
+    imaging: t("overLimit.banner.categoryImaging"),
+    voiceNotes: t("overLimit.banner.categoryVoiceNotes"),
+    medications: t("overLimit.banner.categoryMedications"),
     caseStudies: t("overLimit.banner.categoryCaseStudies"),
     shares: t("overLimit.banner.categoryShares"),
     storage: t("overLimit.banner.categoryStorage"),

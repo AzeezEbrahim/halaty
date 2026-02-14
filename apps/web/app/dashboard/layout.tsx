@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { BreadcrumbNav } from "@/components/breadcrumb-nav";
@@ -6,7 +7,7 @@ import { BreadcrumbProvider } from "@/components/breadcrumb-context";
 import { DashboardProviders } from "@/components/providers/dashboard-providers";
 import { PostHogIdentify } from "@/components/providers/posthog-provider";
 import { OverLimitProvider } from "@/components/providers/over-limit-provider";
-import { OverLimitBanner } from "@/components/banners/over-limit-banner";
+
 import {
   SidebarInset,
   SidebarProvider,
@@ -17,6 +18,7 @@ import { getUserSubscription } from "@/lib/queries/subscription";
 import { getNotifications, getUnreadNotificationCount } from "@/lib/queries/notifications";
 import { getUserUsageSummary } from "@/lib/queries/limits";
 import { checkStorageLimit } from "@/lib/queries/limits";
+import { deactivateExcessShares } from "@/lib/actions/shares";
 import { getAvatarUrl } from "@/lib/utils/avatar";
 import { getProfileCompletion } from "@/lib/utils/profile-completion";
 import { getOverLimitStatus, isProfileRestricted } from "@/lib/utils/over-limit";
@@ -29,6 +31,14 @@ export default async function DashboardLayout({
   const currentUser = await getCurrentUser();
 
   if (!currentUser) {
+    // Don't redirect on the billing success page — the session may be stale
+    // after returning from Polar's external checkout flow
+    const headersList = await headers();
+    const pathname = headersList.get("x-pathname") ?? "";
+    if (pathname.includes("/billing/success")) {
+      // Render a minimal layout for the success page without auth data
+      return <>{children}</>;
+    }
     redirect("/signup");
   }
 
@@ -66,6 +76,15 @@ export default async function DashboardLayout({
         overLimitStatus.profiles.max,
       )
     : false;
+
+  // Proactively deactivate excess shares after grace period
+  if (overLimitStatus?.shares.isOver && (subscription as Record<string, unknown>)?.downgraded_at) {
+    const grace = new Date((subscription as Record<string, unknown>).downgraded_at as string);
+    grace.setDate(grace.getDate() + 30);
+    if (new Date() >= grace) {
+      await deactivateExcessShares(user.id);
+    }
+  }
 
   // Build user data for sidebar
   const profileName = activeProfile
@@ -120,7 +139,6 @@ export default async function DashboardLayout({
                 userId={user.id}
               />
               <BreadcrumbNav />
-              {overLimitStatus && <OverLimitBanner overLimitStatus={overLimitStatus} />}
               <main className="flex-1 overflow-auto">{children}</main>
             </SidebarInset>
           </SidebarProvider>

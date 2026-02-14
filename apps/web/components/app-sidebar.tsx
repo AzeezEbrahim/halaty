@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import {
   IconActivity,
+  IconAlertTriangle,
   IconCamera,
   IconDashboard,
   IconFolder,
@@ -21,6 +22,7 @@ import { NavMain } from '@/components/nav-main';
 import { NavSecondary } from '@/components/nav-secondary';
 import { NavUser } from '@/components/nav-user';
 import { useLocale } from '@/components/providers/locale-provider';
+import { useOverLimit } from '@/components/providers/over-limit-provider';
 import {
   Sidebar,
   SidebarContent,
@@ -47,6 +49,7 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
   const { t } = useLocale();
+  const { overLimitStatus } = useOverLimit();
 
   const navTop = [
     {
@@ -107,6 +110,18 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
         <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
+        {overLimitStatus?.isOverAnyLimit && (
+          <Link
+            href="/dashboard/settings/usage"
+            className="mx-2 mb-1 flex items-center gap-2 rounded-md border border-amber-500/50 bg-amber-50 px-3 py-2 text-xs text-amber-900 transition-colors hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800 dark:hover:bg-amber-950/50 group-data-[collapsible=icon]:hidden"
+          >
+            <IconAlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="flex flex-col min-w-0">
+              <span className="font-medium truncate">{t("overLimit.sidebar.title")}</span>
+              <span className="text-amber-700/70 dark:text-amber-300/70">{t("overLimit.sidebar.viewUsage")}</span>
+            </div>
+          </Link>
+        )}
         <NavUser user={user} />
       </SidebarFooter>
     </Sidebar>

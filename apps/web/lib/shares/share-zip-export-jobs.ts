@@ -98,6 +98,63 @@ export async function authenticateShareOrThrow(
     }
   }
 
+  // Lazy share deactivation: check if owner is over share limit and grace period expired
+  if (share.status === "active") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: caseStudyOwner } = await (client as any)
+      .from("case_studies")
+      .select("created_by_user_id")
+      .eq("id", share.case_study_id)
+      .single();
+
+    if (caseStudyOwner?.created_by_user_id) {
+      const ownerId = caseStudyOwner.created_by_user_id;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [subResult, caseStudyIdsResult] = await Promise.all([
+        (client as any)
+          .from("subscriptions")
+          .select("max_shares, downgraded_at")
+          .eq("user_id", ownerId)
+          .single(),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (client as any)
+          .from("case_studies")
+          .select("id")
+          .eq("created_by_user_id", ownerId),
+      ]);
+
+      const subscription = subResult.data;
+      const ownerCaseStudyIds = (caseStudyIdsResult.data ?? []).map((cs: { id: string }) => cs.id);
+
+      if (subscription && ownerCaseStudyIds.length > 0) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { count: activeShareCount } = await (client as any)
+          .from("shares")
+          .select("*", { count: "exact", head: true })
+          .in("case_study_id", ownerCaseStudyIds)
+          .eq("status", "active");
+
+        const isOverShareLimit = (activeShareCount ?? 0) > subscription.max_shares;
+
+        if (isOverShareLimit && subscription.downgraded_at) {
+          const gracePeriodEnd = new Date(subscription.downgraded_at);
+          gracePeriodEnd.setDate(gracePeriodEnd.getDate() + 30);
+
+          if (now >= gracePeriodEnd) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            await (client as any)
+              .from("shares")
+              .update({ status: "revoked", updated_at: now.toISOString() })
+              .eq("id", share.id);
+
+            throw new ShareAccessError("This share has expired", 410);
+          }
+        }
+      }
+    }
+  }
+
   return {
     supabase: client,
     share: {

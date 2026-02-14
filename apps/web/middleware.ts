@@ -39,7 +39,10 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  return authMiddleware(request);
+  // Set the current pathname as a header so layouts can read it
+  const response = await authMiddleware(request);
+  (response as import('next/server').NextResponse).headers?.set('x-pathname', pathname);
+  return response;
 }
 
 export const config = {

@@ -60,7 +60,6 @@ COMMENT ON FUNCTION public.generate_short_code(integer) IS 'Generate short code 
 CREATE OR REPLACE FUNCTION public.get_tier_limits(tier_name public.subscription_tier)
 RETURNS TABLE(
     max_profiles integer,
-    max_records integer,
     max_storage_bytes bigint,
     max_case_studies integer,
     max_shares integer,
@@ -68,8 +67,10 @@ RETURNS TABLE(
     max_documents integer,
     max_dicom_studies integer,
     max_ocr_pages_monthly integer,
-    max_voice_minutes_monthly integer,
-    max_case_study_records integer
+    max_voice_note_duration_seconds integer,
+    max_case_study_records integer,
+    max_voice_notes integer,
+    max_medications integer
 )
 LANGUAGE plpgsql IMMUTABLE
 AS $$
@@ -81,12 +82,6 @@ BEGIN
             WHEN 'free' THEN 1
             WHEN 'basic' THEN 1
             WHEN 'family' THEN 5
-        END,
-        -- max_records (backward compat: documents + dicom combined ceiling)
-        CASE tier_name
-            WHEN 'free' THEN 51      -- 50 docs + 1 DICOM
-            WHEN 'basic' THEN 550    -- 500 docs + 50 DICOM
-            WHEN 'family' THEN 5200  -- 5000 docs + 200 DICOM
         END,
         -- max_storage_bytes
         CASE tier_name
@@ -120,7 +115,7 @@ BEGIN
         END,
         -- max_dicom_studies
         CASE tier_name
-            WHEN 'free' THEN 1
+            WHEN 'free' THEN 5
             WHEN 'basic' THEN 50
             WHEN 'family' THEN 200
         END,
@@ -130,21 +125,33 @@ BEGIN
             WHEN 'basic' THEN 500
             WHEN 'family' THEN 2000
         END,
-        -- max_voice_minutes_monthly
+        -- max_voice_note_duration_seconds (per-recording limit)
         CASE tier_name
-            WHEN 'free' THEN 5
-            WHEN 'basic' THEN 120
-            WHEN 'family' THEN 600
+            WHEN 'free' THEN 300      -- 5 min
+            WHEN 'basic' THEN 1800    -- 30 min
+            WHEN 'family' THEN 3600   -- 60 min
         END,
         -- max_case_study_records
         CASE tier_name
             WHEN 'free' THEN 5
             WHEN 'basic' THEN 50
             WHEN 'family' THEN 150
+        END,
+        -- max_voice_notes
+        CASE tier_name
+            WHEN 'free' THEN 10
+            WHEN 'basic' THEN 100
+            WHEN 'family' THEN 500
+        END,
+        -- max_medications
+        CASE tier_name
+            WHEN 'free' THEN 50
+            WHEN 'basic' THEN 500
+            WHEN 'family' THEN 2000
         END;
 END;
 $$;
-COMMENT ON FUNCTION public.get_tier_limits(public.subscription_tier) IS 'Return default resource limits for a subscription tier (updated plan structure)';
+COMMENT ON FUNCTION public.get_tier_limits(public.subscription_tier) IS 'Return default resource limits for a subscription tier';
 
 -- =============================================================================
 -- ADMIN FUNCTIONS
@@ -178,10 +185,16 @@ BEGIN
   UPDATE subscriptions SET
     tier = p_new_tier,
     max_profiles = tier_limits.max_profiles,
-    max_records = tier_limits.max_records,
     max_storage_bytes = tier_limits.max_storage_bytes,
     max_case_studies = tier_limits.max_case_studies,
     max_shares = tier_limits.max_shares,
+    max_documents = tier_limits.max_documents,
+    max_dicom_studies = tier_limits.max_dicom_studies,
+    max_ocr_pages_monthly = tier_limits.max_ocr_pages_monthly,
+    max_voice_note_duration_seconds = tier_limits.max_voice_note_duration_seconds,
+    max_case_study_records = tier_limits.max_case_study_records,
+    max_voice_notes = tier_limits.max_voice_notes,
+    max_medications = tier_limits.max_medications,
     updated_at = now()
   WHERE id = p_subscription_id;
 

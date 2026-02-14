@@ -17,6 +17,7 @@ import {
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
 import { checkCaseStudyLimit } from '../queries/case-studies';
+import { checkCaseStudyRecordLimit, checkProfileRestriction } from '@/lib/queries/limits';
 import { getSafeAuthUser } from '@/lib/queries/user';
 
 type CaseStudyActionResult = ActionResult<{ caseStudyId: string }>;
@@ -119,6 +120,12 @@ await (supabase as any)
     };
   }
 
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, result.data.profileId);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
   // Create case study
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: caseStudy, error: createError } = await (supabase as any)
@@ -138,6 +145,17 @@ await (supabase as any)
       success: false,
       error: { _form: ['Failed to create case study. Please try again.'] },
     };
+  }
+
+  // Check case study record limit for initial items
+  if (initialItems.length > 0) {
+    const recordLimitCheck = await checkCaseStudyRecordLimit(authUser.id, caseStudy.id);
+    if (initialItems.length > recordLimitCheck.max) {
+      return {
+        success: false,
+        error: { _form: [`Too many items (${initialItems.length}). Maximum per case study is ${recordLimitCheck.max}. Upgrade your plan for more.`] },
+      };
+    }
   }
 
   // Add initial items if provided
@@ -293,6 +311,12 @@ await (supabase as any)
     };
   }
 
+  // Check profile restriction
+  const wizardRestriction = await checkProfileRestriction(authUser.id, params.profileId);
+  if (wizardRestriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
   // Validate all referenced IDs belong to the given profile
   const { imagingStudyIds, documentIds, medicationIds, documentImagingLinks } = parsed.data;
 
@@ -337,6 +361,23 @@ await (supabase as any)
       return {
         success: false,
         error: { _form: ['One or more medications not found or do not belong to this profile'] },
+      };
+    }
+  }
+
+  // Check case study record limit for total items
+  const totalItems = imagingStudyIds.length + documentIds.length + medicationIds.length;
+  if (totalItems > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: sub } = await (supabase as any)
+      .from('subscriptions')
+      .select('max_case_study_records')
+      .eq('user_id', internalUserId)
+      .single();
+    if (sub && totalItems > sub.max_case_study_records) {
+      return {
+        success: false,
+        error: { _form: [`Too many items (${totalItems}). Maximum per case study is ${sub.max_case_study_records}. Upgrade your plan for more.`] },
       };
     }
   }
@@ -547,6 +588,12 @@ await (supabase as any)
     };
   }
 
+  // Check profile restriction
+  const updateRestriction = await checkProfileRestriction(authUser.id, params.profileId);
+  if (updateRestriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
   // Validate all referenced IDs belong to the given profile
   const { imagingStudyIds, documentIds, medicationIds, documentImagingLinks } = parsed.data;
 
@@ -614,6 +661,23 @@ await (supabase as any)
       success: false,
       error: { _form: ['Failed to update case study. Please try again.'] },
     };
+  }
+
+  // Check case study record limit for total items
+  const totalItems = imagingStudyIds.length + documentIds.length + medicationIds.length;
+  if (totalItems > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: sub } = await (supabase as any)
+      .from('subscriptions')
+      .select('max_case_study_records')
+      .eq('user_id', internalUserId)
+      .single();
+    if (sub && totalItems > sub.max_case_study_records) {
+      return {
+        success: false,
+        error: { _form: [`Too many items (${totalItems}). Maximum per case study is ${sub.max_case_study_records}. Upgrade your plan for more.`] },
+      };
+    }
   }
 
   // Delete all existing items for this case study
@@ -959,7 +1023,7 @@ await (supabase as any)
   const { data: caseStudy, error: csError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('case_studies')
-    .select('id')
+    .select('id, profile_id')
     .eq('id', caseStudyId)
     .eq('created_by_user_id', internalUserId)
     .single();
@@ -969,6 +1033,12 @@ await (supabase as any)
       success: false,
       error: { _form: ['Case study not found or you do not have access'] },
     };
+  }
+
+  // Check profile restriction
+  const addItemRestriction = await checkProfileRestriction(authUser.id, caseStudy.profile_id);
+  if (addItemRestriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
   }
 
   // Verify the referenced record belongs to one of the user's profiles
@@ -996,6 +1066,15 @@ await (supabase as any)
     return {
       success: false,
       error: { _form: ['Record not found or you do not have access'] },
+    };
+  }
+
+  // Check case study record limit
+  const recordLimitCheck = await checkCaseStudyRecordLimit(authUser.id, caseStudyId);
+  if (!recordLimitCheck.allowed) {
+    return {
+      success: false,
+      error: { _form: [`Case study item limit reached (${recordLimitCheck.current}/${recordLimitCheck.max}). Upgrade your plan to add more items.`] },
     };
   }
 
@@ -1281,6 +1360,12 @@ await (supabase as any)
       success: false,
       error: { _form: ['Case study not found or you do not have access'] },
     };
+  }
+
+  // Check profile restriction on the original's profile
+  const dupRestriction = await checkProfileRestriction(authUser.id, original.profile_id);
+  if (dupRestriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
   }
 
   // Create duplicate

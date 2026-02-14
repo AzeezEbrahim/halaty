@@ -17,8 +17,6 @@ import { SHARE_STATUS_OPTIONS } from "@/lib/constants/case-studies";
 import type { ViewMode } from "@/components/view-toggle";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
-import { InlineLimitBanner } from "@/components/banners/inline-limit-banner";
-import { useOverLimit } from "@/components/providers/over-limit-provider";
 
 const VIEW_MODE_KEY = STORAGE_KEYS.CASE_STUDIES_VIEW_MODE;
 const COLUMN_SETTINGS_KEY = STORAGE_KEYS.CASE_STUDIES_COLUMN_SETTINGS;
@@ -94,10 +92,6 @@ export function CaseStudiesPageClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t } = useLocale();
-  const { overLimitStatus } = useOverLimit();
-
-  const isCaseStudyLimitReached = overLimitStatus?.caseStudies.isOver ?? false;
-
   // State
   const [isDeleting, setIsDeleting] = React.useState<string | null>(null);
   const [isDuplicating, setIsDuplicating] = React.useState<string | null>(null);
@@ -319,16 +313,6 @@ export function CaseStudiesPageClient({
 
   return (
     <div className="relative flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      {/* Over-limit banner */}
-      {isCaseStudyLimitReached && overLimitStatus && (
-        <InlineLimitBanner
-          title={t("overLimit.caseStudies.title")}
-          description={t("overLimit.caseStudies.description")
-            .replace("{current}", String(overLimitStatus.caseStudies.current))
-            .replace("{max}", String(overLimitStatus.caseStudies.max))}
-        />
-      )}
-
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -337,19 +321,12 @@ export function CaseStudiesPageClient({
             {t("caseStudies.subtitle")}
           </p>
         </div>
-        {isCaseStudyLimitReached ? (
-          <Button disabled className="gap-2">
+        <Button asChild className="gap-2">
+          <Link href="/dashboard/case-studies/new">
             <IconPlus className="h-4 w-4" />
             {t("caseStudies.create")}
-          </Button>
-        ) : (
-          <Button asChild className="gap-2">
-            <Link href="/dashboard/case-studies/new">
-              <IconPlus className="h-4 w-4" />
-              {t("caseStudies.create")}
-            </Link>
-          </Button>
-        )}
+          </Link>
+        </Button>
       </div>
 
       {/* Toolbar with search, filters, and view toggle */}

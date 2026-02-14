@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { IconArrowLeft, IconFolder } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
-import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
+
 import { CaseStudyWizard } from "@/components/case-studies/case-study-wizard";
 import { createCaseStudyFromWizard } from "@/lib/actions/case-studies";
 import { trackEvent } from "@/lib/analytics";
@@ -68,7 +68,7 @@ interface CaseStudyNewPageClientProps {
   imagingStudies: ImagingStudy[];
   medications: Medication[];
   voiceNotes: VoiceNoteItem[];
-  limitCheck: { allowed: boolean; current: number; max: number };
+  maxVoiceNoteDurationSeconds?: number;
 }
 
 export function CaseStudyNewPageClient({
@@ -78,7 +78,7 @@ export function CaseStudyNewPageClient({
   imagingStudies,
   medications,
   voiceNotes,
-  limitCheck,
+  maxVoiceNoteDurationSeconds,
 }: CaseStudyNewPageClientProps) {
   const { t } = useLocale();
   const router = useRouter();
@@ -120,45 +120,6 @@ export function CaseStudyNewPageClient({
     }
   };
 
-  // If limit reached, show alert
-  if (!limitCheck.allowed) {
-    return (
-      <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboard/case-studies">
-              <IconArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-              <span className="sr-only">{t("common.back")}</span>
-            </Link>
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <IconFolder className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold">{t("caseStudyNew.title")}</h1>
-              <p className="text-sm text-muted-foreground">{t("caseStudyNew.subtitle")}</p>
-            </div>
-          </div>
-        </div>
-        <Alert variant="destructive">
-          <AlertTitle>{t("caseStudyNew.limitReached") || "Limit Reached"}</AlertTitle>
-          <AlertDescription>
-            {`You have reached your case study limit (${limitCheck.current}/${limitCheck.max}). Please upgrade your plan.`}
-          </AlertDescription>
-        </Alert>
-        <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link href="/dashboard/case-studies">{t("common.back")}</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/dashboard/settings/billing">{t("shareNew.upgradePlan") || "Upgrade Plan"}</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
@@ -191,6 +152,7 @@ export function CaseStudyNewPageClient({
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
         mode="create"
+        maxVoiceNoteDurationSeconds={maxVoiceNoteDurationSeconds}
       />
     </div>
   );

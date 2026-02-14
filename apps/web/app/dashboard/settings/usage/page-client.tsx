@@ -14,7 +14,10 @@ import { Button } from "@workspace/ui/components/button";
 import {
   IconSparkles,
   IconCloud,
-  IconFiles,
+  IconFile,
+  IconDeviceDesktopAnalytics,
+  IconMicrophone,
+  IconPill,
   IconFolders,
   IconShare,
   IconUsers,
@@ -27,7 +30,10 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { useOverLimit } from "@/components/providers/over-limit-provider";
 
 interface UsageSummary {
-  records: LimitCheckResult;
+  documents: LimitCheckResult;
+  imaging: LimitCheckResult;
+  voiceNotes: LimitCheckResult;
+  medications: LimitCheckResult;
   caseStudies: LimitCheckResult;
   shares: LimitCheckResult;
   profiles: LimitCheckResult;
@@ -239,14 +245,44 @@ export function UsagePageClient({
       {usageSummary && (
         <div className="grid gap-4 sm:grid-cols-2">
           <UsageCard
-            icon={<IconFiles className="h-5 w-5 text-primary" />}
-            title={t("settings.usagePage.records")}
-            description={t("settings.usagePage.recordsDesc")}
-            current={usageSummary.records.current}
-            max={usageSummary.records.max}
-            label={`${usageSummary.records.current} ${t("settings.usagePage.of")} ${usageSummary.records.max} ${t("settings.usagePage.used")}`}
-            remaining={getRemainingLabel(usageSummary.records.current, usageSummary.records.max)}
-            isOver={usageSummary.records.current > usageSummary.records.max}
+            icon={<IconFile className="h-5 w-5 text-primary" />}
+            title={t("settings.usagePage.documentsLimit")}
+            description={t("settings.usagePage.documentsLimitDesc")}
+            current={usageSummary.documents.current}
+            max={usageSummary.documents.max}
+            label={`${usageSummary.documents.current} ${t("settings.usagePage.of")} ${usageSummary.documents.max} ${t("settings.usagePage.used")}`}
+            remaining={getRemainingLabel(usageSummary.documents.current, usageSummary.documents.max)}
+            isOver={usageSummary.documents.current > usageSummary.documents.max}
+          />
+          <UsageCard
+            icon={<IconDeviceDesktopAnalytics className="h-5 w-5 text-primary" />}
+            title={t("settings.usagePage.imagingLimit")}
+            description={t("settings.usagePage.imagingLimitDesc")}
+            current={usageSummary.imaging.current}
+            max={usageSummary.imaging.max}
+            label={`${usageSummary.imaging.current} ${t("settings.usagePage.of")} ${usageSummary.imaging.max} ${t("settings.usagePage.used")}`}
+            remaining={getRemainingLabel(usageSummary.imaging.current, usageSummary.imaging.max)}
+            isOver={usageSummary.imaging.current > usageSummary.imaging.max}
+          />
+          <UsageCard
+            icon={<IconMicrophone className="h-5 w-5 text-primary" />}
+            title={t("settings.usagePage.voiceNotesLimit")}
+            description={t("settings.usagePage.voiceNotesLimitDesc")}
+            current={usageSummary.voiceNotes.current}
+            max={usageSummary.voiceNotes.max}
+            label={`${usageSummary.voiceNotes.current} ${t("settings.usagePage.of")} ${usageSummary.voiceNotes.max} ${t("settings.usagePage.used")}`}
+            remaining={getRemainingLabel(usageSummary.voiceNotes.current, usageSummary.voiceNotes.max)}
+            isOver={usageSummary.voiceNotes.current > usageSummary.voiceNotes.max}
+          />
+          <UsageCard
+            icon={<IconPill className="h-5 w-5 text-primary" />}
+            title={t("settings.usagePage.medicationsLimit")}
+            description={t("settings.usagePage.medicationsLimitDesc")}
+            current={usageSummary.medications.current}
+            max={usageSummary.medications.max}
+            label={`${usageSummary.medications.current} ${t("settings.usagePage.of")} ${usageSummary.medications.max} ${t("settings.usagePage.used")}`}
+            remaining={getRemainingLabel(usageSummary.medications.current, usageSummary.medications.max)}
+            isOver={usageSummary.medications.current > usageSummary.medications.max}
           />
           <UsageCard
             icon={<IconFolders className="h-5 w-5 text-primary" />}

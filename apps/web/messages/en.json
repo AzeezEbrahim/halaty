@@ -439,7 +439,8 @@
     "bulkDeletePartial": "Some voice notes could not be deleted",
     "bulkDeleteConfirm": "Are you sure you want to delete {count} voice notes? This action cannot be undone.",
     "startRecording": "Start Recording",
-    "readyToPlay": "Ready to Play"
+    "readyToPlay": "Ready to Play",
+    "maxDuration": "Max: {duration}"
   },
   "family": {
     "title": "Family Profiles",
@@ -735,6 +736,8 @@
     "checkoutSuccess": {
       "processing": "Processing your payment...",
       "activated": "Your plan has been activated!",
+      "almostReady": "Almost ready!",
+      "takingLonger": "Your payment was received but activation is taking a bit longer than usual. Your plan will be active shortly.",
       "goToBilling": "Go to Billing"
     },
     "usagePage": {
@@ -748,8 +751,14 @@
       "storage": "Storage",
       "storageDesc": "Space used by your documents, imaging, and other files",
       "of": "of",
-      "records": "Records",
-      "recordsDesc": "Documents, imaging studies, voice notes, and medications",
+      "documentsLimit": "Documents",
+      "documentsLimitDesc": "Medical documents uploaded to your account",
+      "imagingLimit": "Imaging Studies",
+      "imagingLimitDesc": "DICOM imaging studies uploaded to your account",
+      "voiceNotesLimit": "Voice Notes",
+      "voiceNotesLimitDesc": "Audio recordings attached to your profiles",
+      "medicationsLimit": "Medications",
+      "medicationsLimitDesc": "Medication records tracked under your profiles",
       "caseStudies": "Case Studies",
       "caseStudiesDesc": "Medical case study reports you have created",
       "shares": "Shares",
@@ -1766,18 +1775,38 @@
       "upgrade": "Upgrade Plan",
       "dismiss": "Dismiss",
       "categoryProfiles": "profiles",
-      "categoryRecords": "records",
+      "categoryDocuments": "documents",
+      "categoryImaging": "imaging",
+      "categoryVoiceNotes": "voice notes",
+      "categoryMedications": "medications",
       "categoryCaseStudies": "case studies",
       "categoryShares": "shares",
       "categoryStorage": "storage"
+    },
+    "sidebar": {
+      "title": "Over plan limits",
+      "description": "Review usage",
+      "viewUsage": "View Usage"
     },
     "profileRestricted": {
       "title": "Read-only profile",
       "description": "This profile is read-only on your current plan. You can view existing records but cannot add new ones. Upgrade your plan to restore full access."
     },
-    "records": {
-      "title": "Record limit exceeded",
-      "description": "You've reached your record limit ({current}/{max}). Upgrade your plan to add more records."
+    "documents": {
+      "title": "Document limit exceeded",
+      "description": "You've reached your document limit ({current}/{max}). Upgrade your plan to add more documents."
+    },
+    "imaging": {
+      "title": "Imaging limit exceeded",
+      "description": "You've reached your imaging study limit ({current}/{max}). Upgrade your plan to add more."
+    },
+    "voiceNotes": {
+      "title": "Voice note limit exceeded",
+      "description": "You've reached your voice note limit ({current}/{max}). Upgrade your plan to add more."
+    },
+    "medications": {
+      "title": "Medication limit exceeded",
+      "description": "You've reached your medication limit ({current}/{max}). Upgrade your plan to add more."
     },
     "caseStudies": {
       "title": "Case study limit exceeded",

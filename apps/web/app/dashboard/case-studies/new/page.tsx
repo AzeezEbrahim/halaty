@@ -4,7 +4,6 @@ import { getDocuments } from "@/lib/queries/documents";
 import { getImagingStudies } from "@/lib/queries/imaging";
 import { getMedications } from "@/lib/queries/medications";
 import { getVoiceNotes } from "@/lib/queries/voice-notes";
-import { checkCaseStudyLimit } from "@/lib/queries/case-studies";
 import { CaseStudyNewPageClient } from "./page-client";
 
 export default async function CaseStudyNewPage() {
@@ -19,9 +18,6 @@ export default async function CaseStudyNewPage() {
   if (!activeProfile) {
     redirect("/dashboard");
   }
-
-  // Check case study limit using auth user ID
-  const limitCheck = await checkCaseStudyLimit(currentUser.user.external_auth_id);
 
   // Fetch all data for the active profile in parallel
   const [documents, imagingStudies, medications, voiceNotes] = await Promise.all([
@@ -39,7 +35,7 @@ export default async function CaseStudyNewPage() {
       imagingStudies={imagingStudies}
       medications={medications}
       voiceNotes={voiceNotes}
-      limitCheck={limitCheck}
+      maxVoiceNoteDurationSeconds={currentUser.subscription?.max_voice_note_duration_seconds ?? 300}
     />
   );
 }

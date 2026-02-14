@@ -2,12 +2,10 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useTheme } from 'next-themes';
 
 export function NavigationProgress() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { resolvedTheme } = useTheme();
   const [isNavigating, setIsNavigating] = useState(false);
   const [progress, setProgress] = useState(0);
   const isStartedRef = useRef(false);
@@ -95,15 +93,10 @@ export function NavigationProgress() {
 
   if (!isNavigating && progress === 0) return null;
 
-  // Dark theme = light progress bar, Light theme = dark progress bar
-  const barColor = resolvedTheme === 'dark'
-    ? 'bg-white/80'
-    : 'bg-black/80';
-
   return (
     <div className="absolute start-0 end-0 top-full h-0.5 overflow-hidden bg-transparent z-50">
       <div
-        className={`h-full ${barColor} transition-all duration-200 ease-out`}
+        className="h-full bg-black/80 dark:bg-white/80 transition-all duration-200 ease-out"
         style={{
           width: `${progress}%`,
           opacity: isNavigating || progress > 0 ? 1 : 0,

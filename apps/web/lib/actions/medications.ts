@@ -21,7 +21,7 @@ import {
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 import { getHumanReadableLimit, STORAGE_BUCKETS } from '@workspace/supabase/storage';
 import { getMedicationPath } from '@workspace/supabase/storage';
-import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
+import { checkMedicationLimit, checkStorageLimit, checkProfileRestriction } from '@/lib/queries/limits';
 
 type MedicationActionResult = ActionResult<{ medicationId: string }>;
 
@@ -79,27 +79,33 @@ export async function createMedication(
     };
   }
 
-  // Verify profile belongs to user
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, result.data.profileId);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
+  // Verify profile belongs to user (RLS enforces ownership; this is defense-in-depth)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: profile, error: profileError } = await (supabase as any)
     .from('profiles')
-    .select('user_id')
+    .select('id')
     .eq('id', result.data.profileId)
     .single();
 
   if (profileError || !profile) {
     return {
       success: false,
-      error: { _form: ['Profile not found'] },
+      error: { _form: ['Profile not found or access denied'] },
     };
   }
 
-  // Check record limit
-  const recordCheck = await checkRecordLimit(authUser.id);
-  if (!recordCheck.allowed) {
+  // Check medication limit
+  const limitCheck = await checkMedicationLimit(authUser.id);
+  if (!limitCheck.allowed) {
     return {
       success: false,
-      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
+      error: { _form: [`Medication limit reached (${limitCheck.current}/${limitCheck.max}). Upgrade your plan to add more medications.`] },
     };
   }
 
@@ -422,6 +428,12 @@ export async function uploadMedicationPhoto(
       success: false,
       error: { _form: ['Medication not found'] },
     };
+  }
+
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, medication.profile_id);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
   }
 
   // Check storage limit before upload

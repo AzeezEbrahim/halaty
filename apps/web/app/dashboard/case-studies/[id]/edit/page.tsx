@@ -72,6 +72,7 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
       imagingStudies={imagingStudies}
       medications={medications}
       voiceNotes={voiceNotes}
+      maxVoiceNoteDurationSeconds={currentUser.subscription?.max_voice_note_duration_seconds ?? 300}
       initialData={{
         title: caseStudy.title,
         notes: caseStudy.description || "",

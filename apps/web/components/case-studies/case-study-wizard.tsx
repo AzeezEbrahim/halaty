@@ -108,6 +108,7 @@ interface CaseStudyWizardProps {
   }) => Promise<void>;
   isSubmitting: boolean;
   mode: "create" | "edit";
+  maxVoiceNoteDurationSeconds?: number;
 }
 
 export function CaseStudyWizard({
@@ -121,6 +122,7 @@ export function CaseStudyWizard({
   onSubmit,
   isSubmitting,
   mode,
+  maxVoiceNoteDurationSeconds,
 }: CaseStudyWizardProps) {
   const { t } = useLocale();
 
@@ -315,6 +317,7 @@ export function CaseStudyWizard({
                 onSelect={setSelectedVoiceNoteId}
                 onVoiceNoteCreated={handleVoiceNoteCreated}
                 profileId={profileId}
+                maxDurationSeconds={maxVoiceNoteDurationSeconds}
               />
             )}
             {currentStep === 4 && (

@@ -383,6 +383,7 @@ export function ImagingUploadDialog({
       const limitCheck = await checkUploadLimits({
         fileSizeBytes: actualBytes,
         recordCount: newRecordCount,
+        type: 'imaging',
       });
 
       if (!limitCheck.canUpload) {
@@ -552,7 +553,13 @@ export function ImagingUploadDialog({
           .filter((i): i is NonNullable<typeof i> => i !== null),
       }));
 
-      await createImagingSeriesAndInstances(scanResult.data.studyId, seriesData);
+      const seriesResult = await createImagingSeriesAndInstances(scanResult.data.studyId, seriesData);
+      if (!seriesResult.success) {
+        const errorMsg = seriesResult.error?._form?.[0] ?? 'Failed to create series/instances';
+        console.error(`Failed to create series for: ${title}`, errorMsg);
+        toast.error(`${title}: ${errorMsg}`);
+        continue;
+      }
       successCount++;
       if (isDuplicate && replaceExisting) {
         replacedCount++;

@@ -74,15 +74,16 @@ export async function updateSubscriptionTier(
     .update({
       tier,
       max_profiles: limits.max_profiles,
-      max_records: limits.max_records,
       max_storage_bytes: limits.max_storage_bytes,
       max_case_studies: limits.max_case_studies,
       max_shares: limits.max_shares,
       max_documents: limits.max_documents,
       max_dicom_studies: limits.max_dicom_studies,
       max_ocr_pages_monthly: limits.max_ocr_pages_monthly,
-      max_voice_minutes_monthly: limits.max_voice_minutes_monthly,
+      max_voice_note_duration_seconds: limits.max_voice_note_duration_seconds,
       max_case_study_records: limits.max_case_study_records,
+      max_voice_notes: limits.max_voice_notes,
+      max_medications: limits.max_medications,
     })
     .eq('user_id', userId);
 

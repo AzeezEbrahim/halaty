@@ -21,10 +21,15 @@ export default async function SharesPage({ searchParams }: SharesPageProps) {
     redirect("/signup");
   }
 
+  const { activeProfile } = currentUser;
   const params = await searchParams;
 
-  // Build filters from search params
+  // Build filters from search params - scope to active profile
   const filters: ShareFilters = {};
+
+  if (activeProfile) {
+    filters.profileId = activeProfile.id;
+  }
 
   if (params.status && params.status !== "all") {
     filters.status = params.status as ShareFilters["status"];
@@ -46,10 +51,10 @@ export default async function SharesPage({ searchParams }: SharesPageProps) {
     filters.dateTo = params.dateTo;
   }
 
-  // Fetch shares and stats in parallel
+  // Fetch shares and stats in parallel (scoped to active profile)
   const [shares, stats, caseStudies] = await Promise.all([
     getShares(filters),
-    getShareStats(),
+    getShareStats(activeProfile?.id),
     getCaseStudies(), // For the case study filter dropdown
   ]);
 

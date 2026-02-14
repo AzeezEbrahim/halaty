@@ -13,7 +13,7 @@ import type { ActionResult } from '@workspace/types/schemas';
 import { processDocumentWithOCR } from './process-document';
 import { isAIAvailable } from '@/lib/ai';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
-import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
+import { checkDocumentLimit, checkStorageLimit, checkProfileRestriction } from '@/lib/queries/limits';
 import { getDocumentSignedUrl } from '@/lib/queries/documents';
 
 type DocumentActionResult = ActionResult<{ documentId: string }>;
@@ -37,6 +37,10 @@ export async function checkDuplicateDocuments(
   fileNames: string[]
 ): Promise<Record<string, DuplicateDocumentInfo>> {
   const supabase = await createServerClient();
+
+  // Verify caller is authenticated (RLS also enforces ownership)
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) return {};
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
@@ -96,12 +100,18 @@ export async function createDocuments(input: {
     };
   }
 
-  // Check record limit
-  const recordCheck = await checkRecordLimit(authUser.id);
-  if (recordCheck.current + input.files.length > recordCheck.max) {
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, input.profileId);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
+  // Check document limit
+  const limitCheck = await checkDocumentLimit(authUser.id);
+  if (limitCheck.current + input.files.length > limitCheck.max) {
     return {
       success: false,
-      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
+      error: { _form: [`Document limit reached (${limitCheck.current}/${limitCheck.max}). Upgrade your plan to add more documents.`] },
     };
   }
 
@@ -226,12 +236,12 @@ export async function createDocument(
     };
   }
 
-  // Check record limit
-  const recordCheck = await checkRecordLimit(authUser.id);
-  if (!recordCheck.allowed) {
+  // Check document limit
+  const limitCheck = await checkDocumentLimit(authUser.id);
+  if (!limitCheck.allowed) {
     return {
       success: false,
-      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
+      error: { _form: [`Document limit reached (${limitCheck.current}/${limitCheck.max}). Upgrade your plan to add more documents.`] },
     };
   }
 
@@ -271,6 +281,20 @@ export async function createDocument(
       success: false,
       error: fieldErrors,
     };
+  }
+
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, result.data.profileId);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
+  // Check storage limit
+  if (result.data.fileSizeBytes) {
+    const storageCheck = await checkStorageLimit(authUser.id, result.data.fileSizeBytes);
+    if (!storageCheck.allowed) {
+      return { success: false, error: { _form: ['Storage limit reached. Upgrade your plan for more storage.'] } };
+    }
   }
 
   // Verify profile belongs to user
@@ -557,6 +581,12 @@ export async function getDocumentDeletionImpact(
 ): Promise<DocumentDeletionImpact> {
   const supabase = await createServerClient();
 
+  // Verify caller is authenticated (RLS also enforces ownership)
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
+    return { labResultsCount: 0, caseStudiesAffected: [] };
+  }
+
   // Count lab results associated with this document
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { count: labResultsCount } = await (supabase as any)
@@ -677,9 +707,25 @@ export async function deleteDocument(documentId: string): Promise<ActionResult<v
 /**
  * Get a signed URL for a document file.
  * Client-callable server action wrapping the query function.
+ * Validates the caller owns the document before generating a signed URL.
  */
 export async function getDocumentSignedUrlAction(
   filePath: string
 ): Promise<string | null> {
+  const supabase = await createServerClient();
+
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return null;
+  }
+
+  // Verify the file path belongs to the current user
+  if (!filePath.startsWith(`${authUser.id}/`)) {
+    return null;
+  }
+
   return getDocumentSignedUrl(filePath);
 }

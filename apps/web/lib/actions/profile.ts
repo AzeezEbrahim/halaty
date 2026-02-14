@@ -175,6 +175,21 @@ export async function updateProfile(
     };
   }
 
+  // Verify profile belongs to current user (defense-in-depth, RLS also enforces this)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profileCheck, error: profileCheckError } = await (supabase as any)
+    .from('profiles')
+    .select('id')
+    .eq('id', profileId)
+    .single();
+
+  if (profileCheckError || !profileCheck) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found or access denied'] },
+    };
+  }
+
   // Parse form data
   const rawData: Record<string, unknown> = {};
 
@@ -295,7 +310,7 @@ export async function deleteProfile(profileId: string): Promise<ActionResult<voi
     };
   }
 
-  // Check if this is the owner profile
+  // Verify profile exists and belongs to current user (RLS enforces this, defense-in-depth)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: profile, error: fetchError } = await (supabase as any)
     .from('profiles')
@@ -306,7 +321,7 @@ export async function deleteProfile(profileId: string): Promise<ActionResult<voi
   if (fetchError || !profile) {
     return {
       success: false,
-      error: { _form: ['Profile not found'] },
+      error: { _form: ['Profile not found or access denied'] },
     };
   }
 
@@ -431,6 +446,21 @@ export async function uploadAvatar(
     };
   }
 
+  // Verify profile belongs to current user (RLS enforces this, defense-in-depth)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profileOwnerCheck, error: profileOwnerError } = await (supabase as any)
+    .from('profiles')
+    .select('id')
+    .eq('id', profileId)
+    .single();
+
+  if (profileOwnerError || !profileOwnerCheck) {
+    return {
+      success: false,
+      error: { _form: ['Profile not found or access denied'] },
+    };
+  }
+
   const file = formData.get('avatar') as File | null;
   if (!file || file.size === 0) {
     return {
@@ -528,7 +558,7 @@ export async function removeAvatar(profileId: string): Promise<ActionResult<void
   if (fetchError || !profile) {
     return {
       success: false,
-      error: { _form: ['Profile not found'] },
+      error: { _form: ['Profile not found or access denied'] },
     };
   }
 

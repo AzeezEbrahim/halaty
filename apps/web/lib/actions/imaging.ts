@@ -11,7 +11,7 @@ import { imagingStudyInsertSchema, imagingStudyUpdateSchema } from '@workspace/t
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
-import { checkRecordLimit } from '@/lib/queries/limits';
+import { checkImagingLimit, checkStorageLimit, checkProfileRestriction } from '@/lib/queries/limits';
 
 type ImagingActionResult = ActionResult<{ studyId: string }>;
 
@@ -36,18 +36,26 @@ export async function createImagingStudy(
     };
   }
 
-  // Check record limit
-  const recordCheck = await checkRecordLimit(authUser.id);
-  if (!recordCheck.allowed) {
+  // Check imaging limit
+  const limitCheck = await checkImagingLimit(authUser.id);
+  if (!limitCheck.allowed) {
     return {
       success: false,
-      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
+      error: { _form: [`Imaging study limit reached (${limitCheck.current}/${limitCheck.max}). Upgrade your plan to add more imaging studies.`] },
     };
   }
 
-  // Parse form data
+  // Parse form data (need profileId early for restriction check)
+  const rawProfileId = formData.get('profileId') as string;
+  if (rawProfileId) {
+    const restriction = await checkProfileRestriction(authUser.id, rawProfileId);
+    if (restriction.restricted) {
+      return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+    }
+  }
+
   const rawData = {
-    profileId: formData.get('profileId'),
+    profileId: rawProfileId,
     title: formData.get('title'),
     studyInstanceUid: formData.get('studyInstanceUid') ?? `1.2.3.${Date.now()}`,
     studyDate: formData.get('studyDate') || null,
@@ -259,10 +267,41 @@ export async function uploadImagingInstance(
     };
   }
 
+  // Fetch study to get profile_id for restriction + limit checks
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: study, error: studyError } = await (supabase as any)
+    .from('imaging_studies')
+    .select('id, profile_id')
+    .eq('id', studyId)
+    .single();
+
+  if (studyError || !study) {
+    return { success: false, error: { _form: ['Imaging study not found'] } };
+  }
+
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, study.profile_id);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
+  // Check imaging limit
+  const imagingLimitCheck = await checkImagingLimit(authUser.id);
+  if (!imagingLimitCheck.allowed) {
+    return { success: false, error: { _form: [`Imaging study limit reached (${imagingLimitCheck.current}/${imagingLimitCheck.max}). Upgrade your plan.`] } };
+  }
+
   const seriesNumber = Number(formData.get('seriesNumber')) || 1;
   const instanceNumber = Number(formData.get('instanceNumber')) || 1;
   const sopInstanceUid = String(formData.get('sopInstanceUid') ?? `1.2.3.${Date.now()}.${instanceNumber}`);
   const filePath = String(formData.get('filePath'));
+
+  // Check storage limit
+  const fileSizeBytes = Number(formData.get('fileSizeBytes')) || 0;
+  const storageCheck = await checkStorageLimit(authUser.id, fileSizeBytes);
+  if (!storageCheck.allowed) {
+    return { success: false, error: { _form: ['Storage limit reached. Upgrade your plan for more storage.'] } };
+  }
 
   // Get or create series
   // eslint-disable-next-line @typescript-eslint/no-explicit-any, prefer-const
@@ -456,6 +495,10 @@ export async function checkDuplicateStudyAction(
 ): Promise<DuplicateStudyInfo | null> {
   const supabase = await createServerClient();
 
+  // Verify caller is authenticated (RLS also enforces ownership)
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) return null;
+
   // Check within the same profile (constraint is now per-profile unique)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
@@ -489,6 +532,42 @@ export async function createImagingSeriesAndInstances(
       success: false,
       error: { _form: ['You must be logged in'] },
     };
+  }
+
+  // Fetch study to get profile_id for restriction check
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: studyRow, error: studyFetchError } = await (supabase as any)
+    .from('imaging_studies')
+    .select('id, profile_id')
+    .eq('id', studyId)
+    .single();
+
+  if (studyFetchError || !studyRow) {
+    return { success: false, error: { _form: ['Imaging study not found'] } };
+  }
+
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, studyRow.profile_id);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
+  // Note: No imaging study limit check here — the study already exists at this point.
+  // The limit is enforced in createImagingStudy, not during series/instances creation.
+
+  // Validate file paths belong to the authenticated user
+  for (const series of seriesData) {
+    for (const instance of series.instances) {
+      if (!instance.filePath.startsWith(`${authUser.id}/`)) {
+        return { success: false, error: { _form: ['Invalid file path detected'] } };
+      }
+    }
+  }
+
+  // Check storage limit (files already uploaded, but prevent record creation if over limit)
+  const storageCheck = await checkStorageLimit(authUser.id, 0);
+  if (!storageCheck.allowed) {
+    return { success: false, error: { _form: ['Storage limit reached. Upgrade your plan for more storage.'] } };
   }
 
   let totalSeriesCount = 0;

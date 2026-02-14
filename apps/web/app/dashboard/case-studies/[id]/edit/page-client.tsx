@@ -58,6 +58,7 @@ interface CaseStudyEditPageClientProps {
       showImportantNotes: boolean;
     };
   };
+  maxVoiceNoteDurationSeconds?: number;
 }
 
 export function CaseStudyEditPageClient({
@@ -69,6 +70,7 @@ export function CaseStudyEditPageClient({
   medications,
   voiceNotes,
   initialData,
+  maxVoiceNoteDurationSeconds,
 }: CaseStudyEditPageClientProps) {
   const { t } = useLocale();
   const router = useRouter();
@@ -136,6 +138,7 @@ export function CaseStudyEditPageClient({
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
         mode="edit"
+        maxVoiceNoteDurationSeconds={maxVoiceNoteDurationSeconds}
       />
     </div>
   );

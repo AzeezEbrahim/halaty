@@ -10,6 +10,7 @@ export interface ShareFilters {
   status?: 'all' | 'active' | 'expired' | 'revoked';
   search?: string;
   caseStudyId?: string;
+  profileId?: string;
   dateFrom?: string;
   dateTo?: string;
   limit?: number;
@@ -53,12 +54,18 @@ await (supabase as any)
 
   const internalUserId = internalUser.id;
 
-  // First get user's case study IDs
-  const { data: caseStudies, error: csError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
-await (supabase as any)
+  // First get user's case study IDs (optionally scoped to a profile)
+  let csQuery = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+(supabase as any)
     .from('case_studies')
     .select('id')
     .eq('created_by_user_id', internalUserId);
+
+  if (filters?.profileId) {
+    csQuery = csQuery.eq('profile_id', filters.profileId);
+  }
+
+  const { data: caseStudies, error: csError } = await csQuery;
 
   if (csError || !caseStudies || caseStudies.length === 0) {
     return [];
@@ -436,7 +443,7 @@ export interface ShareStats {
   revoked: number;
 }
 
-export async function getShareStats(): Promise<ShareStats> {
+export async function getShareStats(profileId?: string): Promise<ShareStats> {
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -461,12 +468,18 @@ await (supabase as any)
 
   const internalUserId = internalUser.id;
 
-  // Get user's case study IDs
-  const { data: caseStudies, error: csError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
-await (supabase as any)
+  // Get user's case study IDs (optionally scoped to a profile)
+  let csQuery = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+(supabase as any)
     .from('case_studies')
     .select('id')
     .eq('created_by_user_id', internalUserId);
+
+  if (profileId) {
+    csQuery = csQuery.eq('profile_id', profileId);
+  }
+
+  const { data: caseStudies, error: csError } = await csQuery;
 
   if (csError || !caseStudies || caseStudies.length === 0) {
     return { total: 0, active: 0, expired: 0, revoked: 0 };

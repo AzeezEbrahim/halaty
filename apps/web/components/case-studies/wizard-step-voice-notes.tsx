@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { toast } from "sonner";
 import { IconSearch, IconMicrophone, IconPlayerPlay, IconPlayerPause, IconPlus } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
 import { Badge } from "@workspace/ui/components/badge";
@@ -38,6 +39,7 @@ interface WizardStepVoiceNotesProps {
   onSelect: (id: string | null) => void;
   onVoiceNoteCreated: (id: string) => void;
   profileId: string;
+  maxDurationSeconds?: number;
 }
 
 function formatDuration(seconds: number | null): string {
@@ -69,6 +71,7 @@ function WizardStepVoiceNotesInner({
   onSelect,
   onVoiceNoteCreated,
   profileId,
+  maxDurationSeconds,
 }: WizardStepVoiceNotesProps) {
   const { t, locale } = useLocale();
   const player = useAudioPlayer();
@@ -168,9 +171,12 @@ function WizardStepVoiceNotesInner({
         setRecordDialogOpen(false);
         setRecordTitle("");
         setRecordBlob(null);
+      } else if (!result.success) {
+        const errorMsg = result.error?._form?.[0] ?? t("voiceNotes.createFailed");
+        toast.error(errorMsg);
       }
     } catch {
-      // Error handled silently
+      toast.error(t("voiceNotes.createFailed"));
     } finally {
       setIsSaving(false);
     }
@@ -286,6 +292,7 @@ function WizardStepVoiceNotesInner({
                 <VoiceRecorder
                   onRecordingComplete={handleRecordingComplete}
                   onRecordingRemoved={handleRecordingRemoved}
+                  maxDurationSeconds={maxDurationSeconds}
                 />
               </div>
             </div>

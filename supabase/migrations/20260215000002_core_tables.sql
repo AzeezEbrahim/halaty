@@ -406,7 +406,6 @@ CREATE TABLE public.subscriptions (
     status public.subscription_status DEFAULT 'active'::public.subscription_status NOT NULL,
     polar_subscription_id text,
     max_profiles integer NOT NULL,
-    max_records integer NOT NULL,
     max_storage_bytes bigint NOT NULL,
     max_case_studies integer NOT NULL,
     max_shares integer NOT NULL,
@@ -416,22 +415,26 @@ CREATE TABLE public.subscriptions (
     updated_at timestamptz DEFAULT now() NOT NULL,
     polar_customer_id text,
     max_documents integer DEFAULT 50 NOT NULL,
-    max_dicom_studies integer DEFAULT 1 NOT NULL,
+    max_dicom_studies integer DEFAULT 5 NOT NULL,
     max_ocr_pages_monthly integer DEFAULT 20 NOT NULL,
-    max_voice_minutes_monthly integer DEFAULT 5 NOT NULL,
+    max_voice_note_duration_seconds integer DEFAULT 300 NOT NULL,
     max_case_study_records integer DEFAULT 5 NOT NULL,
+    max_voice_notes integer DEFAULT 10 NOT NULL,
+    max_medications integer DEFAULT 50 NOT NULL,
     downgraded_at timestamptz,
     CONSTRAINT subscriptions_pkey PRIMARY KEY (id),
     CONSTRAINT subscriptions_user_id_key UNIQUE (user_id),
-    CONSTRAINT subscriptions_limits_positive CHECK (max_profiles > 0 AND max_records > 0 AND max_storage_bytes > 0 AND max_case_studies > 0 AND max_shares > 0)
+    CONSTRAINT subscriptions_limits_positive CHECK (max_profiles > 0 AND max_storage_bytes > 0 AND max_case_studies > 0 AND max_shares > 0)
 );
 COMMENT ON TABLE public.subscriptions IS 'User subscription tier and resource limits';
 COMMENT ON COLUMN public.subscriptions.polar_customer_id IS 'Polar.sh customer ID for portal access';
 COMMENT ON COLUMN public.subscriptions.max_documents IS 'Maximum number of document uploads';
 COMMENT ON COLUMN public.subscriptions.max_dicom_studies IS 'Maximum number of DICOM imaging studies';
 COMMENT ON COLUMN public.subscriptions.max_ocr_pages_monthly IS 'Maximum OCR pages per month';
-COMMENT ON COLUMN public.subscriptions.max_voice_minutes_monthly IS 'Maximum voice transcription minutes per month';
+COMMENT ON COLUMN public.subscriptions.max_voice_note_duration_seconds IS 'Maximum duration per voice recording in seconds';
 COMMENT ON COLUMN public.subscriptions.max_case_study_records IS 'Maximum records per case study';
+COMMENT ON COLUMN public.subscriptions.max_voice_notes IS 'Maximum number of voice notes';
+COMMENT ON COLUMN public.subscriptions.max_medications IS 'Maximum number of medications';
 COMMENT ON COLUMN public.subscriptions.downgraded_at IS 'Timestamp when the user was downgraded to free tier. Used for 30-day share grace period. Cleared on re-upgrade.';
 
 CREATE INDEX idx_subscriptions_user_id ON public.subscriptions USING btree (user_id);

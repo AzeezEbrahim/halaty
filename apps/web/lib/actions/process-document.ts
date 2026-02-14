@@ -67,12 +67,29 @@ async function getDocumentContext(
  *
  * Downloads the file from storage, runs OCR, and updates the document record.
  */
+/**
+ * Process a document with AI OCR.
+ *
+ * This function is exported for use by other server actions (e.g. documents.ts)
+ * but should NOT be called directly from the client. It uses an admin client
+ * to bypass RLS for background processing. The callers (createDocuments,
+ * createDocument, retryDocumentProcessing) are responsible for auth verification.
+ *
+ * @internal - Only call from other authenticated server actions
+ */
 export async function processDocumentWithOCR(documentId: string): Promise<ProcessResult> {
   if (!isAIAvailable()) {
     return {
       success: false,
       error: 'AI service not configured. Set GLM_API_KEY or OPENAI_API_KEY.',
     };
+  }
+
+  // Verify caller is authenticated (defense-in-depth against direct client calls)
+  const authClient = await createServerClient();
+  const { data: { user: caller } } = await authClient.auth.getUser();
+  if (!caller) {
+    return { success: false, error: 'Authentication required' };
   }
 
   const supabase = await createAdminClient();

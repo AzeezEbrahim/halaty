@@ -583,6 +583,79 @@ await (supabase as any)
 }
 
 /**
+ * Proactively deactivate excess shares after the grace period expires.
+ * Called from the dashboard layout for affected users. Idempotent.
+ */
+export async function deactivateExcessShares(
+  internalUserId: string
+): Promise<{ deactivated: number }> {
+  const supabase = await createAdminClient();
+
+  // Get subscription limits and downgrade info
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: subscription } = await (supabase as any)
+    .from('subscriptions')
+    .select('max_shares, downgraded_at')
+    .eq('user_id', internalUserId)
+    .single();
+
+  if (!subscription?.downgraded_at) {
+    return { deactivated: 0 };
+  }
+
+  // Check if grace period (30 days) has expired
+  const gracePeriodEnd = new Date(subscription.downgraded_at);
+  gracePeriodEnd.setDate(gracePeriodEnd.getDate() + 30);
+  if (new Date() < gracePeriodEnd) {
+    return { deactivated: 0 };
+  }
+
+  // Get all active shares for user's case studies, ordered by created_at desc (keep newest)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: caseStudies } = await (supabase as any)
+    .from('case_studies')
+    .select('id')
+    .eq('created_by_user_id', internalUserId);
+
+  const caseStudyIds = (caseStudies ?? []).map((cs: { id: string }) => cs.id);
+  if (caseStudyIds.length === 0) {
+    return { deactivated: 0 };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: activeShares } = await (supabase as any)
+    .from('shares')
+    .select('id')
+    .in('case_study_id', caseStudyIds)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false });
+
+  if (!activeShares || activeShares.length <= subscription.max_shares) {
+    return { deactivated: 0 };
+  }
+
+  // Shares beyond the limit should be revoked (keep the newest max_shares)
+  const sharesToRevoke = activeShares.slice(subscription.max_shares).map((s: { id: string }) => s.id);
+
+  if (sharesToRevoke.length === 0) {
+    return { deactivated: 0 };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any)
+    .from('shares')
+    .update({ status: 'revoked' })
+    .in('id', sharesToRevoke);
+
+  if (error) {
+    console.error('Error deactivating excess shares:', error);
+    return { deactivated: 0 };
+  }
+
+  return { deactivated: sharesToRevoke.length };
+}
+
+/**
  * Verify share password (public - no auth required).
  * Uses admin client to bypass RLS.
  */

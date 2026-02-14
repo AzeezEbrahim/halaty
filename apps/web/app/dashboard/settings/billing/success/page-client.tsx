@@ -24,6 +24,7 @@ export function CheckoutSuccessClient({ currentTier }: CheckoutSuccessClientProp
     currentTier === null || (currentTier !== "free")
   );
   const confettiFired = React.useRef(false);
+  const [timedOut, setTimedOut] = React.useState(false);
 
   // Poll for tier change by refreshing server component data
   React.useEffect(() => {
@@ -33,7 +34,15 @@ export function CheckoutSuccessClient({ currentTier }: CheckoutSuccessClientProp
       router.refresh();
     }, 2000);
 
-    return () => clearInterval(interval);
+    // Stop polling after 60 seconds and show a fallback
+    const timeout = setTimeout(() => {
+      setTimedOut(true);
+    }, 60_000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
   }, [isActivated, router]);
 
   // Detect when tier changes from the initial value
@@ -72,6 +81,21 @@ export function CheckoutSuccessClient({ currentTier }: CheckoutSuccessClientProp
             <CardTitle>{t("settings.checkoutSuccess.activated")}</CardTitle>
             <CardDescription>
               {t("settings.checkoutSuccess.processing")}
+            </CardDescription>
+            <Button className="w-full" onClick={() => router.push("/dashboard/settings/billing")}>
+              {t("settings.checkoutSuccess.goToBilling")}
+            </Button>
+          </CardContent>
+        </Card>
+      ) : timedOut ? (
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-6 text-center space-y-4">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400">
+              <IconCheck className="h-8 w-8" />
+            </div>
+            <CardTitle>{t("settings.checkoutSuccess.almostReady")}</CardTitle>
+            <CardDescription>
+              {t("settings.checkoutSuccess.takingLonger")}
             </CardDescription>
             <Button className="w-full" onClick={() => router.push("/dashboard/settings/billing")}>
               {t("settings.checkoutSuccess.goToBilling")}

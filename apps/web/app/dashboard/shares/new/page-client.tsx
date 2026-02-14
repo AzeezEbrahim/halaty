@@ -33,7 +33,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
 import { createShare } from "@/lib/actions/shares";
 import { trackEvent } from "@/lib/analytics";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -43,7 +42,6 @@ import { SHARE_EXPIRATION_OPTIONS, getExpirationDate } from "@/lib/constants/sha
 interface ShareCreatePageClientProps {
   caseStudies: CaseStudyWithShareInfo[];
   preselectedCaseStudyId?: string;
-  limitCheck: { allowed: boolean; current: number; max: number };
 }
 
 type WizardStep = "select" | "configure" | "ready";
@@ -60,7 +58,6 @@ function formatDate(dateString: string | null, locale: string = "en"): string {
 export function ShareCreatePageClient({
   caseStudies,
   preselectedCaseStudyId,
-  limitCheck,
 }: ShareCreatePageClientProps) {
   const { t, locale } = useLocale();
   const { resolvedTheme } = useTheme();
@@ -167,46 +164,6 @@ export function ShareCreatePageClient({
     const date = getExpirationDate(expiration);
     return date ? date.toISOString() : null;
   };
-
-  // If limit reached, show alert
-  if (!limitCheck.allowed) {
-    return (
-      <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboard/shares">
-              <IconArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-              <span className="sr-only">{t("common.back")}</span>
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-xl font-semibold">{t("shareNew.title")}</h1>
-            <p className="text-sm text-muted-foreground">
-              {t("shareNew.subtitle")}
-            </p>
-          </div>
-        </div>
-
-        <Alert variant="destructive">
-          <AlertTitle>{t("shareNew.limitReached")}</AlertTitle>
-          <AlertDescription>
-            {t("shareNew.limitReachedDesc")
-              .replace("{current}", String(limitCheck.current))
-              .replace("{max}", String(limitCheck.max))}
-          </AlertDescription>
-        </Alert>
-
-        <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link href="/dashboard/shares">{t("shareNew.backToShares")}</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/dashboard/settings/billing">{t("shareNew.upgradePlan")}</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -575,8 +532,16 @@ export function ShareCreatePageClient({
             <Button variant="outline" asChild>
               <Link href="/dashboard/shares">{t("shareNew.backToShares")}</Link>
             </Button>
-            <Button asChild>
-              <Link href="/dashboard/shares/new">{t("shareNew.step3.createAnother")}</Link>
+            <Button onClick={() => {
+              setStep("select");
+              setSelectedCaseStudyId(null);
+              setShareResult(null);
+              setAccessType("public");
+              setPassword("");
+              setExpiration("7d");
+              setSearchQuery("");
+            }}>
+              {t("shareNew.step3.createAnother")}
             </Button>
           </div>
         </div>

@@ -27,7 +27,10 @@ export interface OverLimitStorageCategory {
 export interface OverLimitStatus {
   isOverAnyLimit: boolean;
   profiles: OverLimitCategory;
-  records: OverLimitCategory;
+  documents: OverLimitCategory;
+  imaging: OverLimitCategory;
+  voiceNotes: OverLimitCategory;
+  medications: OverLimitCategory;
   caseStudies: OverLimitCategory;
   shares: OverLimitShareCategory;
   storage: OverLimitStorageCategory;
@@ -42,7 +45,10 @@ const GRACE_PERIOD_DAYS = 30;
  */
 export function getOverLimitStatus(
   usageSummary: {
-    records: LimitCheckResult;
+    documents: LimitCheckResult;
+    imaging: LimitCheckResult;
+    voiceNotes: LimitCheckResult;
+    medications: LimitCheckResult;
     caseStudies: LimitCheckResult;
     shares: LimitCheckResult;
     profiles: LimitCheckResult;
@@ -56,10 +62,28 @@ export function getOverLimitStatus(
     max: usageSummary.profiles.max,
   };
 
-  const records: OverLimitCategory = {
-    isOver: usageSummary.records.current > usageSummary.records.max,
-    current: usageSummary.records.current,
-    max: usageSummary.records.max,
+  const documents: OverLimitCategory = {
+    isOver: usageSummary.documents.current > usageSummary.documents.max,
+    current: usageSummary.documents.current,
+    max: usageSummary.documents.max,
+  };
+
+  const imaging: OverLimitCategory = {
+    isOver: usageSummary.imaging.current > usageSummary.imaging.max,
+    current: usageSummary.imaging.current,
+    max: usageSummary.imaging.max,
+  };
+
+  const voiceNotes: OverLimitCategory = {
+    isOver: usageSummary.voiceNotes.current > usageSummary.voiceNotes.max,
+    current: usageSummary.voiceNotes.current,
+    max: usageSummary.voiceNotes.max,
+  };
+
+  const medications: OverLimitCategory = {
+    isOver: usageSummary.medications.current > usageSummary.medications.max,
+    current: usageSummary.medications.current,
+    max: usageSummary.medications.max,
   };
 
   const caseStudies: OverLimitCategory = {
@@ -93,7 +117,10 @@ export function getOverLimitStatus(
 
   const overLimitCategories: string[] = [];
   if (profiles.isOver) overLimitCategories.push('profiles');
-  if (records.isOver) overLimitCategories.push('records');
+  if (documents.isOver) overLimitCategories.push('documents');
+  if (imaging.isOver) overLimitCategories.push('imaging');
+  if (voiceNotes.isOver) overLimitCategories.push('voiceNotes');
+  if (medications.isOver) overLimitCategories.push('medications');
   if (caseStudies.isOver) overLimitCategories.push('caseStudies');
   if (shares.isOver) overLimitCategories.push('shares');
   if (storage.isOver) overLimitCategories.push('storage');
@@ -101,7 +128,10 @@ export function getOverLimitStatus(
   return {
     isOverAnyLimit: overLimitCategories.length > 0,
     profiles,
-    records,
+    documents,
+    imaging,
+    voiceNotes,
+    medications,
     caseStudies,
     shares,
     storage,

@@ -17,7 +17,7 @@ import {
 import { getHumanReadableLimit, STORAGE_BUCKETS, getVoiceNotePath } from '@workspace/supabase/storage';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 import { getSafeAuthUser } from '@/lib/queries/user';
-import { checkRecordLimit, checkStorageLimit } from '@/lib/queries/limits';
+import { checkVoiceNoteLimit, checkStorageLimit, checkProfileRestriction } from '@/lib/queries/limits';
 
 type VoiceNoteActionResult = ActionResult<{ voiceNoteId: string }>;
 
@@ -86,6 +86,12 @@ export async function createVoiceNote(
     };
   }
 
+  // Check profile restriction
+  const restriction = await checkProfileRestriction(authUser.id, profileId);
+  if (restriction.restricted) {
+    return { success: false, error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] } };
+  }
+
   if (!file || file.size === 0) {
     return {
       success: false,
@@ -113,13 +119,30 @@ export async function createVoiceNote(
     };
   }
 
-  // Check record limit
-  const recordCheck = await checkRecordLimit(authUser.id);
-  if (!recordCheck.allowed) {
+  // Check voice note limit
+  const limitCheck = await checkVoiceNoteLimit(authUser.id);
+  if (!limitCheck.allowed) {
     return {
       success: false,
-      error: { _form: [`Record limit reached (${recordCheck.current}/${recordCheck.max}). Upgrade your plan to add more records.`] },
+      error: { _form: [`Voice note limit reached (${limitCheck.current}/${limitCheck.max}). Upgrade your plan to add more voice notes.`] },
     };
+  }
+
+  // Check voice note duration limit
+  if (durationSeconds !== null && durationSeconds > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: sub } = await (supabase as any)
+      .from('subscriptions')
+      .select('max_voice_note_duration_seconds')
+      .eq('user_id', internalUser.id)
+      .single();
+
+    if (sub && sub.max_voice_note_duration_seconds && durationSeconds > sub.max_voice_note_duration_seconds) {
+      return {
+        success: false,
+        error: { _form: [`Voice note too long (${Math.round(durationSeconds)}s). Maximum duration is ${sub.max_voice_note_duration_seconds}s. Upgrade your plan for longer recordings.`] },
+      };
+    }
   }
 
   // Check storage limit

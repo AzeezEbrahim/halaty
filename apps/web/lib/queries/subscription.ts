@@ -6,11 +6,17 @@ export type Subscription = Tables<'subscriptions'>;
 
 export interface TierLimitsRow {
   max_profiles: number;
-  max_records: number;
   max_storage_bytes: number;
   max_case_studies: number;
   max_shares: number;
   ai_credits_monthly: number;
+  max_documents: number;
+  max_dicom_studies: number;
+  max_ocr_pages_monthly: number;
+  max_voice_note_duration_seconds: number;
+  max_case_study_records: number;
+  max_voice_notes: number;
+  max_medications: number;
 }
 
 const SUBSCRIPTION_TIERS = ['free', 'basic', 'family'] satisfies SubscriptionTier[];
