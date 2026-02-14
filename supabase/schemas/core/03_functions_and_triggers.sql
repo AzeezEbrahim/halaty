@@ -82,11 +82,11 @@ BEGIN
             WHEN 'basic' THEN 1
             WHEN 'family' THEN 5
         END,
-        -- max_records (kept for backward compat, set to documents + dicom combined ceiling)
+        -- max_records (backward compat: documents + dicom combined ceiling)
         CASE tier_name
-            WHEN 'free' THEN 51     -- 50 docs + 1 DICOM
-            WHEN 'basic' THEN 999999
-            WHEN 'family' THEN 999999
+            WHEN 'free' THEN 51      -- 50 docs + 1 DICOM
+            WHEN 'basic' THEN 550    -- 500 docs + 50 DICOM
+            WHEN 'family' THEN 5200  -- 5000 docs + 200 DICOM
         END,
         -- max_storage_bytes
         CASE tier_name
@@ -97,32 +97,32 @@ BEGIN
         -- max_case_studies
         CASE tier_name
             WHEN 'free' THEN 1
-            WHEN 'basic' THEN 999999
-            WHEN 'family' THEN 999999
+            WHEN 'basic' THEN 20
+            WHEN 'family' THEN 100
         END,
         -- max_shares
         CASE tier_name
             WHEN 'free' THEN 1
-            WHEN 'basic' THEN 999999
-            WHEN 'family' THEN 999999
+            WHEN 'basic' THEN 50
+            WHEN 'family' THEN 200
         END,
         -- ai_credits_monthly
         CASE tier_name
             WHEN 'free' THEN 10
-            WHEN 'basic' THEN 999999
-            WHEN 'family' THEN 999999
+            WHEN 'basic' THEN 150
+            WHEN 'family' THEN 500
         END,
         -- max_documents
         CASE tier_name
             WHEN 'free' THEN 50
-            WHEN 'basic' THEN 999999
-            WHEN 'family' THEN 999999
+            WHEN 'basic' THEN 500
+            WHEN 'family' THEN 5000
         END,
         -- max_dicom_studies
         CASE tier_name
             WHEN 'free' THEN 1
-            WHEN 'basic' THEN 999999
-            WHEN 'family' THEN 999999
+            WHEN 'basic' THEN 50
+            WHEN 'family' THEN 200
         END,
         -- max_ocr_pages_monthly
         CASE tier_name
@@ -139,8 +139,8 @@ BEGIN
         -- max_case_study_records
         CASE tier_name
             WHEN 'free' THEN 5
-            WHEN 'basic' THEN 999999
-            WHEN 'family' THEN 999999
+            WHEN 'basic' THEN 50
+            WHEN 'family' THEN 150
         END;
 END;
 $$;

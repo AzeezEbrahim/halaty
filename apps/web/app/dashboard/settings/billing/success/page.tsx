@@ -1,15 +1,13 @@
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
 import { CheckoutSuccessClient } from "./page-client";
 
 export default async function CheckoutSuccessPage() {
-  const currentUser = await getCurrentUser();
+  // Don't redirect to /signup if session is lost — this page is reached
+  // after returning from Polar's external checkout where the refresh token
+  // can become stale. Just show the success UI regardless.
+  const currentUser = await getCurrentUser().catch(() => null);
 
-  if (!currentUser) {
-    redirect("/signup");
-  }
+  const currentTier = currentUser?.subscription?.tier ?? null;
 
-  const { subscription } = currentUser;
-
-  return <CheckoutSuccessClient currentTier={subscription?.tier ?? "free"} />;
+  return <CheckoutSuccessClient currentTier={currentTier} />;
 }

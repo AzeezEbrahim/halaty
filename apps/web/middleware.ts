@@ -5,7 +5,7 @@ const TWO_FACTOR_PENDING_COOKIE = 'halaty-2fa-pending';
 
 const authMiddleware = createAuthMiddleware({
   protectedRoutes: ['/dashboard'],
-  publicRoutes: ['/', '/signup', '/reset-password', '/otp', '/share', '/auth', '/2fa'],
+  publicRoutes: ['/', '/signup', '/reset-password', '/otp', '/share', '/auth', '/2fa', '/dashboard/settings/billing/success'],
   loginRoute: '/signup',
 });
 

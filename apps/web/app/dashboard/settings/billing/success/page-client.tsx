@@ -10,7 +10,7 @@ import confetti from "canvas-confetti";
 import { useLocale } from "@/components/providers/locale-provider";
 
 interface CheckoutSuccessClientProps {
-  currentTier: string;
+  currentTier: string | null;
 }
 
 export function CheckoutSuccessClient({ currentTier }: CheckoutSuccessClientProps) {
@@ -18,7 +18,11 @@ export function CheckoutSuccessClient({ currentTier }: CheckoutSuccessClientProp
   const { t } = useLocale();
   const { resolvedTheme } = useTheme();
   const [initialTier] = React.useState(currentTier);
-  const [isActivated, setIsActivated] = React.useState(currentTier !== "free");
+  // If session was lost (currentTier is null), show activated immediately —
+  // the webhook already processed the subscription, no point polling.
+  const [isActivated, setIsActivated] = React.useState(
+    currentTier === null || (currentTier !== "free")
+  );
   const confettiFired = React.useRef(false);
 
   // Poll for tier change by refreshing server component data
@@ -34,7 +38,7 @@ export function CheckoutSuccessClient({ currentTier }: CheckoutSuccessClientProp
 
   // Detect when tier changes from the initial value
   React.useEffect(() => {
-    if (currentTier !== initialTier && currentTier !== "free") {
+    if (currentTier !== null && currentTier !== initialTier && currentTier !== "free") {
       setIsActivated(true);
     }
   }, [currentTier, initialTier]);
