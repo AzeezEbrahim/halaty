@@ -15,7 +15,7 @@ import {
   IconLoader2,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
-import { getCheckoutUrl, cancelSubscription, uncancelSubscription } from "@/lib/actions/polar";
+import { getCheckoutUrl, cancelSubscription, updateSubscriptionProduct, uncancelSubscription } from "@/lib/actions/polar";
 import type { Subscription } from "@/lib/queries/subscription";
 import { useLocale } from "@/components/providers/locale-provider";
 
@@ -132,9 +132,17 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
           return;
         }
         toast.error(error ?? t("settings.changePlan.changeFailed"));
+      } else if (hasActiveSubscription && !isCancelled) {
+        // Paid→paid upgrade: use API with proration (checkout doesn't prorate)
+        const { success, error } = await updateSubscriptionProduct(selectedTier, billingCycle);
+        if (success) {
+          toast.success(t("settings.changePlan.upgradeSuccess").replace("{planName}", selectedPlan.name));
+          router.push("/dashboard/settings/billing");
+          return;
+        }
+        toast.error(error ?? t("settings.changePlan.changeFailed"));
       } else {
-        // Upgrade or new subscription: go through Polar checkout
-        // This covers both free→paid and paid→higher tier upgrades
+        // Free→paid or cancelled→new plan: go through Polar checkout
         const { url, error } = await getCheckoutUrl(selectedTier, billingCycle);
         if (url) {
           window.location.href = url;
