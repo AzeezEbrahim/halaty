@@ -19,11 +19,16 @@ import {
 import {
   IconCrown,
   IconCreditCard,
+  IconDownload,
   IconLoader2,
+  IconSearch,
 } from "@tabler/icons-react";
-import { getPortalUrl, cancelSubscription, uncancelSubscription } from "@/lib/actions/polar";
+import { Input } from "@workspace/ui/components/input";
+import { getPortalUrl, cancelSubscription, uncancelSubscription, getOrders, getOrderInvoice } from "@/lib/actions/polar";
+import type { OrderItem } from "@/lib/actions/polar";
 import type { Subscription } from "@/lib/queries/subscription";
 import { TIER_PRICING, formatPrice, type SubscriptionTier } from "@/lib/constants/pricing";
+import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 import { useLocale } from "@/components/providers/locale-provider";
 
 interface BillingPageClientProps {
@@ -72,6 +77,11 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [isResuming, setIsResuming] = React.useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
+  const [orders, setOrders] = React.useState<OrderItem[]>([]);
+  const [ordersLoading, setOrdersLoading] = React.useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = React.useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
 
   const currentTier = subscription?.tier ?? "free";
   const isCancelled = subscription?.status === "cancelled";
@@ -84,6 +94,40 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
       toast.error(checkoutError);
     }
   }, [checkoutError]);
+
+  // Fetch orders on mount for paid users
+  React.useEffect(() => {
+    if (currentTier === "free") return;
+    setOrdersLoading(true);
+    getOrders()
+      .then(({ orders: fetched }) => setOrders(fetched))
+      .catch(() => toast.error(t("settings.billingPage.loadOrdersFailed")))
+      .finally(() => setOrdersLoading(false));
+  }, [currentTier, t]);
+
+  const handleDownloadInvoice = async (orderId: string) => {
+    setDownloadingInvoice(orderId);
+    try {
+      const { url, error } = await getOrderInvoice(orderId);
+      if (url) {
+        window.open(url, "_blank");
+      } else {
+        toast.error(error ?? t("errors.generic"));
+      }
+    } catch {
+      toast.error(t("errors.generic"));
+    } finally {
+      setDownloadingInvoice(null);
+    }
+  };
+
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch = searchQuery === "" ||
+      order.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      order.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   const handleUpdatePayment = async () => {
     const { url } = await getPortalUrl();
@@ -197,6 +241,120 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
                 </div>
               </CardContent>
             </Card>
+          </div>
+        </>
+      )}
+
+      {/* Invoices - only for paid users */}
+      {currentTier !== "free" && (
+        <>
+          <Separator />
+          <div>
+            <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.invoices")}</h3>
+            {ordersLoading ? (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-3 text-muted-foreground">
+                    <IconLoader2 className="h-4 w-4 animate-spin" />
+                    <p className="text-sm">{t("settings.billingPage.loadingOrders")}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : orders.length === 0 ? (
+              <Card>
+                <CardContent className="pt-6">
+                  <p className="text-sm text-muted-foreground">{t("settings.billingPage.noInvoices")}</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card>
+                <CardContent className="pt-6 space-y-4">
+                  {/* Search and filter */}
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex-1">
+                      <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder={t("settings.billingPage.searchInvoices")}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="ps-9"
+                      />
+                    </div>
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value)}
+                      className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="all">{t("settings.billingPage.allStatuses")}</option>
+                      <option value="paid">{t("settings.billingPage.orderPaid")}</option>
+                      <option value="pending">{t("settings.billingPage.orderPending")}</option>
+                      <option value="refunded">{t("settings.billingPage.orderRefunded")}</option>
+                    </select>
+                  </div>
+
+                  {/* Table */}
+                  <div className="max-h-64 overflow-y-auto rounded-md border">
+                    <table className="w-full text-sm">
+                      <thead className="sticky top-0 bg-muted/50 backdrop-blur-sm">
+                        <tr className="border-b">
+                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderDate")}</th>
+                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.invoiceProduct")}</th>
+                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderAmount")}</th>
+                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderStatus")}</th>
+                          <th className="p-3 w-10" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredOrders.map((order) => (
+                          <tr key={order.id} className="border-b last:border-0 hover:bg-muted/30">
+                            <td className="p-3 text-muted-foreground">{formatDate(order.createdAt, locale)}</td>
+                            <td className="p-3">{order.productName}</td>
+                            <td className="p-3 font-medium inline-flex items-center gap-1">
+                              {(order.amount / 100).toFixed(2)}
+                              {order.currency.toUpperCase() === "SAR" ? (
+                                <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
+                              ) : (
+                                <span className="text-muted-foreground">{order.currency.toUpperCase()}</span>
+                              )}
+                            </td>
+                            <td className="p-3">
+                              <Badge variant={order.status === "paid" ? "secondary" : "outline"} className="text-xs">
+                                {order.status === "paid" ? t("settings.billingPage.orderPaid")
+                                  : order.status === "pending" ? t("settings.billingPage.orderPending")
+                                  : t("settings.billingPage.orderRefunded")}
+                              </Badge>
+                            </td>
+                            <td className="p-3">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleDownloadInvoice(order.id)}
+                                disabled={downloadingInvoice === order.id}
+                                title={t("settings.billingPage.downloadInvoice")}
+                              >
+                                {downloadingInvoice === order.id ? (
+                                  <IconLoader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <IconDownload className="h-4 w-4" />
+                                )}
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredOrders.length === 0 && (
+                          <tr>
+                            <td colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
+                              {t("settings.billingPage.noInvoices")}
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </>
       )}
