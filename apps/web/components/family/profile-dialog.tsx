@@ -69,7 +69,9 @@ export function ProfileDialog({
   const [firstName, setFirstName] = React.useState(profile?.first_name ?? "");
   const [lastName, setLastName] = React.useState(profile?.last_name ?? "");
   const [dateOfBirth, setDateOfBirth] = React.useState(formatDateForInput(profile?.date_of_birth ?? null));
+  const [gender, setGender] = React.useState(profile?.gender ?? "");
   const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
+  const [validationErrors, setValidationErrors] = React.useState<Record<string, string>>({});
 
   // Update local state when profile changes
   React.useEffect(() => {
@@ -79,14 +81,18 @@ export function ProfileDialog({
       setFirstName(profile.first_name ?? "");
       setLastName(profile.last_name ?? "");
       setDateOfBirth(formatDateForInput(profile.date_of_birth ?? null));
+      setGender(profile.gender ?? "");
       setPendingAvatarBlob(null);
+      setValidationErrors({});
     } else {
       setSelectedAvatarUrl(null);
       setAvatarColor(DEFAULT_AVATAR_COLOR);
       setFirstName("");
       setLastName("");
       setDateOfBirth("");
+      setGender("");
       setPendingAvatarBlob(null);
+      setValidationErrors({});
     }
   }, [profile, open]);
 
@@ -145,6 +151,22 @@ export function ProfileDialog({
 
   const handleAvatarSelect = (blob: Blob | null) => {
     setPendingAvatarBlob(blob);
+  };
+
+  const handleSubmitClick = () => {
+    const errors: Record<string, string> = {};
+    if (!dateOfBirth) {
+      errors.dateOfBirth = t("profileDialog.dateOfBirthRequired") || "Date of birth is required";
+    }
+    if (!gender) {
+      errors.gender = t("profileDialog.genderRequired") || "Gender is required";
+    }
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      return;
+    }
+    setValidationErrors({});
+    formRef.current?.requestSubmit();
   };
 
   return (
@@ -222,13 +244,16 @@ export function ProfileDialog({
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">{t("profileDialog.lastName")}</Label>
+                  <Label htmlFor="lastName">
+                    {t("profileDialog.lastName")} <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     id="lastName"
                     name="lastName"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder={t("profileDialog.lastNamePlaceholder")}
+                    required
                   />
                 </div>
               </div>
@@ -255,14 +280,19 @@ export function ProfileDialog({
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="dateOfBirth">{t("profileDialog.dateOfBirth")}</Label>
+                <Label htmlFor="dateOfBirth">
+                  {t("profileDialog.dateOfBirth")} <span className="text-destructive">*</span>
+                </Label>
                 <DatePicker
                   id="dateOfBirth"
                   name="dateOfBirth"
                   value={dateOfBirth}
-                  onChange={setDateOfBirth}
+                  onChange={(v) => { setDateOfBirth(v); setValidationErrors((e) => { const next = { ...e }; delete next.dateOfBirth; return next; }); }}
                   placeholder={t("profileDialog.selectDate")}
                 />
+                {validationErrors.dateOfBirth && (
+                  <p className="text-sm text-destructive">{validationErrors.dateOfBirth}</p>
+                )}
                 {state && !state.success && state.error?.dateOfBirth && (
                   <p className="text-sm text-destructive">{state.error.dateOfBirth[0]}</p>
                 )}
@@ -272,8 +302,10 @@ export function ProfileDialog({
             {/* Gender + Blood Type */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="gender">{t("profileDialog.gender")}</Label>
-                <Select name="gender" defaultValue={profile?.gender ?? ""}>
+                <Label htmlFor="gender">
+                  {t("profileDialog.gender")} <span className="text-destructive">*</span>
+                </Label>
+                <Select name="gender" value={gender} onValueChange={(v) => { setGender(v); setValidationErrors((e) => { const next = { ...e }; delete next.gender; return next; }); }}>
                   <SelectTrigger>
                     <SelectValue placeholder={t("profileDialog.selectGender")} />
                   </SelectTrigger>
@@ -285,6 +317,9 @@ export function ProfileDialog({
                     ))}
                   </SelectContent>
                 </Select>
+                {validationErrors.gender && (
+                  <p className="text-sm text-destructive">{validationErrors.gender}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="bloodType">{t("profileDialog.bloodType")}</Label>
@@ -306,7 +341,9 @@ export function ProfileDialog({
             {/* Height & Weight */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="heightCm">{t("profileDialog.heightCm")}</Label>
+                <Label htmlFor="heightCm">
+                  {t("profileDialog.heightCm")} <span className="text-destructive">*</span>
+                </Label>
                 <Input
                   id="heightCm"
                   name="heightCm"
@@ -315,10 +352,13 @@ export function ProfileDialog({
                   max={300}
                   placeholder={t("profileDialog.heightPlaceholder")}
                   defaultValue={profile?.height_cm ?? ""}
+                  required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="weightKg">{t("profileDialog.weightKg")}</Label>
+                <Label htmlFor="weightKg">
+                  {t("profileDialog.weightKg")} <span className="text-destructive">*</span>
+                </Label>
                 <Input
                   id="weightKg"
                   name="weightKg"
@@ -328,6 +368,7 @@ export function ProfileDialog({
                   step={0.1}
                   placeholder={t("profileDialog.weightPlaceholder")}
                   defaultValue={profile?.weight_kg ?? ""}
+                  required
                 />
               </div>
             </div>
@@ -392,7 +433,7 @@ export function ProfileDialog({
               type="submit"
               disabled={isPending}
               className="flex-1 sm:flex-none"
-              onClick={() => formRef.current?.requestSubmit()}
+              onClick={handleSubmitClick}
             >
               {isPending ? (
                 t("profileDialog.saving")

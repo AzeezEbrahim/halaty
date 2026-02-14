@@ -74,7 +74,7 @@ export async function createProfile(
     firstName: formData.get('firstName'),
     lastName: formData.get('lastName') ?? '',
     dateOfBirth: formData.get('dateOfBirth') || null,
-    gender: formData.get('gender') ?? 'prefer_not_to_say',
+    gender: formData.get('gender') || null,
     avatarUrl: formData.get('avatarUrl') || null,
     avatarColor: formData.get('avatarColor') || null,
     // Health info (now available on create too)
@@ -405,7 +405,7 @@ export async function switchProfile(profileId: string): Promise<ActionResult<voi
     };
   }
 
-  revalidatePath('/dashboard');
+  revalidatePath('/dashboard', 'layout');
   return { success: true };
 }
 

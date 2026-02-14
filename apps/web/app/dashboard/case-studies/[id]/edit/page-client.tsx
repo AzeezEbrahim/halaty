@@ -15,9 +15,24 @@ interface Document { id: string; title: string; document_date: string | null; ho
 interface Medication { id: string; name: string; dosage_amount: number | null; dosage_unit: string | null; frequency: string | null; is_active: boolean; photo_path: string | null; }
 interface VoiceNoteItem { id: string; title: string; duration_seconds: number | null; file_path: string; created_at: string; }
 
+interface ProfileData {
+  first_name: string;
+  last_name: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  avatar_url: string | null;
+  blood_type: string | null;
+  allergies: string[] | null;
+  chronic_conditions: string[] | null;
+  important_notes: string | null;
+}
+
 interface CaseStudyEditPageClientProps {
   caseStudyId: string;
   profileId: string;
+  profile: ProfileData;
   documents: Document[];
   imagingStudies: ImagingStudy[];
   medications: Medication[];
@@ -48,6 +63,7 @@ interface CaseStudyEditPageClientProps {
 export function CaseStudyEditPageClient({
   caseStudyId,
   profileId,
+  profile,
   documents,
   imagingStudies,
   medications,
@@ -111,6 +127,7 @@ export function CaseStudyEditPageClient({
       {/* Wizard in edit mode */}
       <CaseStudyWizard
         profileId={profileId}
+        profile={profile}
         imagingStudies={imagingStudies}
         documents={documents}
         medications={medications}

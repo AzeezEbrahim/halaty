@@ -47,8 +47,23 @@ interface VoiceNoteItem {
   created_at: string;
 }
 
+interface ProfileData {
+  first_name: string;
+  last_name: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  avatar_url: string | null;
+  blood_type: string | null;
+  allergies: string[] | null;
+  chronic_conditions: string[] | null;
+  important_notes: string | null;
+}
+
 interface CaseStudyNewPageClientProps {
   profileId: string;
+  profile: ProfileData;
   documents: Document[];
   imagingStudies: ImagingStudy[];
   medications: Medication[];
@@ -58,6 +73,7 @@ interface CaseStudyNewPageClientProps {
 
 export function CaseStudyNewPageClient({
   profileId,
+  profile,
   documents,
   imagingStudies,
   medications,
@@ -167,6 +183,7 @@ export function CaseStudyNewPageClient({
       {/* Wizard */}
       <CaseStudyWizard
         profileId={profileId}
+        profile={profile}
         imagingStudies={imagingStudies}
         documents={documents}
         medications={medications}

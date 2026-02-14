@@ -822,6 +822,23 @@ export async function signUpWithName(
     };
   }
 
+  // Validate phone number
+  const phone = formData.get('phone')?.toString().trim();
+  if (!phone) {
+    return {
+      success: false,
+      error: { phone: ['Phone number is required'] },
+    };
+  }
+
+  const { isValidPhoneNumber } = await import('libphonenumber-js');
+  if (!isValidPhoneNumber(phone)) {
+    return {
+      success: false,
+      error: { phone: ['Please enter a valid phone number'] },
+    };
+  }
+
   const supabase = await createServerClient();
 
   const { data, error } = await supabase.auth.signUp({
@@ -863,7 +880,7 @@ export async function signUpWithName(
     };
   }
 
-  // Update the user's name in the users table if we have a user
+  // Update the user's name and phone in the users table if we have a user
   if (data.user) {
     const adminClient = await createAdminClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -872,6 +889,7 @@ export async function signUpWithName(
       .update({
         first_name: firstName,
         last_name: lastName,
+        phone,
       })
       .eq('external_auth_id', data.user.id);
   }

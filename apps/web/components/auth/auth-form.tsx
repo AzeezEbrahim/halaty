@@ -24,6 +24,8 @@ import Link from 'next/link';
 import { ChevronLeftIcon, Loader2Icon } from 'lucide-react';
 import { useLocale } from '@/components/providers/locale-provider';
 import { toast } from 'sonner';
+import { PhoneInput } from '@/components/phone-input';
+import type { Value as PhoneValue } from 'react-phone-number-input';
 
 type AuthStep = 'email' | 'signup' | 'login' | 'forgot-password' | 'forgot-password-sent';
 
@@ -352,6 +354,8 @@ function SignupStep({
   onBack: () => void;
   t: (key: string) => string;
 }) {
+  const [phone, setPhone] = React.useState<PhoneValue | undefined>(undefined);
+
   return (
     <>
       <div className="flex flex-col space-y-1">
@@ -383,7 +387,7 @@ function SignupStep({
         <FieldGroup>
           <div className="grid grid-cols-2 gap-4">
             <Field>
-              <FieldLabel htmlFor="firstName">{t('auth.signupStep.firstName')}</FieldLabel>
+              <FieldLabel htmlFor="firstName">{t('auth.signupStep.firstName')} <span className="text-destructive">*</span></FieldLabel>
               <Input
                 id="firstName"
                 name="firstName"
@@ -398,7 +402,7 @@ function SignupStep({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="lastName">{t('auth.signupStep.lastName')}</FieldLabel>
+              <FieldLabel htmlFor="lastName">{t('auth.signupStep.lastName')} <span className="text-destructive">*</span></FieldLabel>
               <Input
                 id="lastName"
                 name="lastName"
@@ -412,6 +416,24 @@ function SignupStep({
               )}
             </Field>
           </div>
+
+          <Field>
+            <FieldLabel htmlFor="phone">
+              {t('auth.signupStep.phoneNumber')} <span className="text-destructive">*</span>
+            </FieldLabel>
+            <PhoneInput
+              id="phone"
+              name="phone"
+              value={phone}
+              onChange={(value) => setPhone(value)}
+              defaultCountry="SA"
+              placeholder={t('auth.signupStep.phonePlaceholder')}
+              disabled={isPending}
+            />
+            {state?.success === false && state.error?.phone && (
+              <FieldError>{state.error.phone[0]}</FieldError>
+            )}
+          </Field>
 
           <Field>
             <FieldLabel htmlFor="password">{t('auth.password')}</FieldLabel>

@@ -14,6 +14,7 @@ import { getProfiles } from "@/lib/queries/profile";
 import { getUserSubscription } from "@/lib/queries/subscription";
 import { getNotifications, getUnreadNotificationCount } from "@/lib/queries/notifications";
 import { getAvatarUrl } from "@/lib/utils/avatar";
+import { getProfileCompletion } from "@/lib/utils/profile-completion";
 
 export default async function DashboardLayout({
   children,
@@ -44,11 +45,18 @@ export default async function DashboardLayout({
 
   const emailUsername = user.email.split("@")[0] ?? "User";
 
+  const profileCompletion = activeProfile
+    ? getProfileCompletion(activeProfile).percentage
+    : 0;
+
   const sidebarUser = {
     name: profileName || emailUsername,
     email: user.email,
     avatar: getAvatarUrl(activeProfile?.avatar_url, activeProfile?.id ?? user.email),
     plan: subscription?.tier ?? 'free',
+    profileCompletion,
+    avatarColor: activeProfile?.avatar_color ?? undefined,
+    isFamilyMember: activeProfile?.relationship !== 'self',
   };
 
   return (

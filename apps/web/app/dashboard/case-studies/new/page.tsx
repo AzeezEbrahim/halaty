@@ -34,6 +34,7 @@ export default async function CaseStudyNewPage() {
   return (
     <CaseStudyNewPageClient
       profileId={activeProfile.id}
+      profile={activeProfile}
       documents={documents}
       imagingStudies={imagingStudies}
       medications={medications}

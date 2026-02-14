@@ -67,6 +67,7 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
     <CaseStudyEditPageClient
       caseStudyId={caseStudy.id}
       profileId={caseStudy.profile_id}
+      profile={activeProfile}
       documents={documents}
       imagingStudies={imagingStudies}
       medications={medications}

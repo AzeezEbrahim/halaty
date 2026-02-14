@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/queries/user";
 import { ProfileSettingsForm } from "@/components/settings/profile-settings-form";
 import { getTranslations } from "@/lib/i18n/server";
+import { getProfileCompletion } from "@/lib/utils/profile-completion";
 import {
   Card,
   CardContent,
@@ -49,7 +50,7 @@ export default async function ProfileSettingsPage() {
         </p>
       </div>
 
-      <ProfileSettingsForm profile={activeProfile} />
+      <ProfileSettingsForm key={activeProfile.id} profile={activeProfile} completion={getProfileCompletion(activeProfile)} />
     </div>
   );
 }

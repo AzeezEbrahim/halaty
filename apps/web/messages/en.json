@@ -75,6 +75,19 @@
     "basic": "Basic",
     "family": "Family"
   },
+  "profileCompletion": {
+    "completeYourProfile": "Complete your profile",
+    "percentage": "{percentage}% complete",
+    "notFilled": "Not filled",
+    "fields": {
+      "first_name": "First Name",
+      "last_name": "Last Name",
+      "date_of_birth": "Date of Birth",
+      "gender": "Gender",
+      "height_cm": "Height",
+      "weight_kg": "Weight"
+    }
+  },
   "profileForm": {
     "personalInfo": "Personal Information",
     "personalInfoDesc": "Basic details and physical measurements",
@@ -153,6 +166,10 @@
       "passwordHint": "Must be at least 8 characters long",
       "confirmPassword": "Confirm Password",
       "confirmPasswordPlaceholder": "Confirm your password",
+      "phoneNumber": "Phone Number",
+      "phonePlaceholder": "Enter your phone number",
+      "phoneRequired": "Phone number is required",
+      "phoneInvalid": "Please enter a valid phone number",
       "creatingAccount": "Creating account...",
       "createAccount": "Create Account"
     },
@@ -1665,7 +1682,9 @@
       "male": "Male",
       "female": "Female",
       "other": "Other"
-    }
+    },
+    "dateOfBirthRequired": "Date of birth is required",
+    "genderRequired": "Gender is required"
   },
   "breadcrumb": {
     "myRecords": "My Records",

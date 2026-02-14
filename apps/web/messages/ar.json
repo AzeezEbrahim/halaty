@@ -75,6 +75,19 @@
     "basic": "أساسي",
     "family": "عائلي"
   },
+  "profileCompletion": {
+    "completeYourProfile": "أكمل ملفك الشخصي",
+    "percentage": "مكتمل {percentage}%",
+    "notFilled": "غير مُعبأ",
+    "fields": {
+      "first_name": "الاسم الأول",
+      "last_name": "اسم العائلة",
+      "date_of_birth": "تاريخ الميلاد",
+      "gender": "الجنس",
+      "height_cm": "الطول",
+      "weight_kg": "الوزن"
+    }
+  },
   "profileForm": {
     "personalInfo": "المعلومات الشخصية",
     "personalInfoDesc": "التفاصيل الأساسية والقياسات الجسدية",
@@ -153,6 +166,10 @@
       "passwordHint": "يجب أن تكون 8 أحرف على الأقل",
       "confirmPassword": "تأكيد كلمة المرور",
       "confirmPasswordPlaceholder": "تأكيد كلمة المرور",
+      "phoneNumber": "رقم الهاتف",
+      "phonePlaceholder": "أدخل رقم هاتفك",
+      "phoneRequired": "رقم الهاتف مطلوب",
+      "phoneInvalid": "يرجى إدخال رقم هاتف صحيح",
       "creatingAccount": "جاري إنشاء الحساب...",
       "createAccount": "إنشاء الحساب"
     },
@@ -1665,7 +1682,9 @@
       "male": "ذكر",
       "female": "أنثى",
       "other": "آخر"
-    }
+    },
+    "dateOfBirthRequired": "تاريخ الميلاد مطلوب",
+    "genderRequired": "الجنس مطلوب"
   },
   "breadcrumb": {
     "myRecords": "سجلاتي",

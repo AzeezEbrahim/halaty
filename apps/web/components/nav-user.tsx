@@ -41,6 +41,70 @@ import { useLocale } from '@/components/providers/locale-provider';
 import { locales, localeNames } from '@/lib/i18n/config';
 import { getAvatarUrl, getInitials } from '@/lib/utils/avatar';
 
+function AvatarWithProgress({
+  src,
+  alt,
+  initials,
+  percentage,
+  color,
+}: {
+  src: string;
+  alt: string;
+  initials: string;
+  percentage: number;
+  color?: string;
+}) {
+  const isComplete = percentage >= 100;
+  const showRing = !isComplete || !!color;
+  // SVG circle params for a 36x36 container (h-9 w-9)
+  const size = 36;
+  const strokeWidth = 2.5;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = isComplete ? 0 : circumference - (percentage / 100) * circumference;
+
+  return (
+    <div className="relative h-9 w-9 shrink-0">
+      {showRing && (
+        <svg
+          className="absolute inset-0 -rotate-90"
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+        >
+          {/* Background track */}
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            className="text-muted-foreground/20"
+          />
+          {/* Progress arc or full color ring */}
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={color || "currentColor"}
+            strokeWidth={strokeWidth}
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            strokeLinecap="round"
+            className={color ? "transition-all duration-300" : "text-amber-500 transition-all duration-300"}
+          />
+        </svg>
+      )}
+      <Avatar className="h-8 w-8 rounded-full absolute top-0.5 start-0.5">
+        <AvatarImage src={src} alt={alt} />
+        <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
+      </Avatar>
+    </div>
+  );
+}
+
 export function NavUser({
   user,
 }: {
@@ -49,6 +113,9 @@ export function NavUser({
     email: string;
     avatar: string;
     plan: string;
+    profileCompletion: number;
+    avatarColor?: string;
+    isFamilyMember?: boolean;
   };
 }) {
   const { isMobile } = useSidebar();
@@ -74,20 +141,33 @@ export function NavUser({
   // Use DiceBear Lorelei as fallback when no avatar is provided
   const avatarUrl = getAvatarUrl(user.avatar, user.email || user.name);
   const initials = getInitials(user.name.split(' ')[0] ?? user.name, user.name.split(' ')[1]);
+  const isProfileComplete = user.profileCompletion >= 100;
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
+        {/* "Complete your profile" link above the user button */}
+        {!isProfileComplete && (
+          <Link
+            href="/dashboard/settings/profile"
+            className="flex items-center justify-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:underline mb-1 px-2"
+          >
+            {t("profileCompletion.completeYourProfile")}
+          </Link>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarImage src={avatarUrl} alt={user.name} />
-                <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
-              </Avatar>
+              <AvatarWithProgress
+                src={avatarUrl}
+                alt={user.name}
+                initials={initials}
+                percentage={user.profileCompletion}
+                color={user.isFamilyMember ? user.avatarColor : undefined}
+              />
               <div className="grid flex-1 text-start text-sm leading-tight">
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium">{user.name}</span>
@@ -110,9 +190,9 @@ export function NavUser({
           >
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                <Avatar className="h-8 w-8 rounded-lg">
+                <Avatar className="h-8 w-8 rounded-full" style={user.isFamilyMember && user.avatarColor ? { boxShadow: `0 0 0 2px ${user.avatarColor}` } : undefined}>
                   <AvatarImage src={avatarUrl} alt={user.name} />
-                  <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
+                  <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-start text-sm leading-tight">
                   <div className="flex items-center gap-2">

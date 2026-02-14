@@ -65,8 +65,23 @@ const DEFAULT_VISIBILITY: ProfileVisibility = {
   showImportantNotes: true,
 };
 
+interface ProfileData {
+  first_name: string;
+  last_name: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  avatar_url: string | null;
+  blood_type: string | null;
+  allergies: string[] | null;
+  chronic_conditions: string[] | null;
+  important_notes: string | null;
+}
+
 interface CaseStudyWizardProps {
   profileId: string;
+  profile?: ProfileData;
   imagingStudies: ImagingStudy[];
   documents: Document[];
   medications: Medication[];
@@ -97,6 +112,7 @@ interface CaseStudyWizardProps {
 
 export function CaseStudyWizard({
   profileId,
+  profile,
   imagingStudies,
   documents,
   medications,
@@ -136,6 +152,31 @@ export function CaseStudyWizard({
   const [documentImagingLinks, setDocumentImagingLinks] = React.useState<
     Record<string, string>
   >(() => initialData?.documentImagingLinks ?? {});
+
+  // Auto-disable visibility for unfilled profile fields on new case studies
+  React.useEffect(() => {
+    if (mode !== "create" || !profile || initialData?.profileVisibility) return;
+    const FIELD_FILLED_CHECK: Record<string, boolean> = {
+      showProfileImage: !!profile.avatar_url,
+      showName: !!profile.first_name,
+      showContactInfo: true,
+      showDateOfBirth: !!profile.date_of_birth,
+      showGender: !!profile.gender && profile.gender !== "prefer_not_to_say",
+      showBloodType: !!profile.blood_type,
+      showAllergies: (profile.allergies?.length ?? 0) > 0,
+      showChronicConditions: (profile.chronic_conditions?.length ?? 0) > 0,
+      showMeasurements: profile.height_cm != null || profile.weight_kg != null,
+      showImportantNotes: !!profile.important_notes?.trim(),
+    };
+    const updated = { ...DEFAULT_VISIBILITY };
+    for (const [key, isFilled] of Object.entries(FIELD_FILLED_CHECK)) {
+      if (!isFilled) {
+        updated[key as keyof ProfileVisibility] = false;
+      }
+    }
+    setProfileVisibility(updated);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const TOTAL_STEPS = WIZARD_STEPS.length; // 6
   const LAST_STEP = TOTAL_STEPS - 1; // 5
@@ -280,6 +321,7 @@ export function CaseStudyWizard({
               <WizardStepProfileVisibility
                 visibility={profileVisibility}
                 onVisibilityChange={setProfileVisibility}
+                profile={profile}
               />
             )}
           </div>

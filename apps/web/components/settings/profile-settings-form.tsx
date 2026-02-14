@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useActionState } from "react";
 import { toast } from "sonner";
-import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { DatePicker } from "@workspace/ui/components/date-picker";
@@ -26,18 +25,29 @@ import { updateProfile, uploadAvatar } from "@/lib/actions/profile";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { Tables } from "@workspace/supabase/types";
 import { BLOOD_TYPE_OPTIONS, GENDER_OPTIONS } from "@/lib/constants/profile";
+import { Progress } from "@workspace/ui/components/progress";
+import { Badge } from "@workspace/ui/components/badge";
 import { AvatarUploadNew } from "@/components/family/avatar-upload-new";
 import { AvatarPicker } from "@/components/family/avatar-picker";
 
 type Profile = Tables<"profiles">;
 
+interface ProfileCompletion {
+  percentage: number;
+  completed: number;
+  total: number;
+  missingFields: string[];
+  isComplete: boolean;
+}
+
 interface ProfileSettingsFormProps {
   profile: Profile;
+  completion: ProfileCompletion;
 }
 
 const bloodTypes = BLOOD_TYPE_OPTIONS.map((value) => ({ value, label: value }));
 
-export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
+export function ProfileSettingsForm({ profile, completion }: ProfileSettingsFormProps) {
   const { t } = useLocale();
   const updateProfileWithId = updateProfile.bind(null, profile.id);
 
@@ -45,6 +55,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
   const [dateOfBirth, setDateOfBirth] = React.useState(profile.date_of_birth ?? "");
   const [selectedAvatarUrl, setSelectedAvatarUrl] = React.useState<string | null>(null);
   const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
+  const formRef = React.useRef<HTMLFormElement>(null);
 
   // Update date when profile changes
   React.useEffect(() => {
@@ -73,6 +84,16 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
     }
   }, [state, t, pendingAvatarBlob, profile.id]);
 
+  // Auto-submit form
+  const autoSave = React.useCallback(() => {
+    formRef.current?.requestSubmit();
+  }, []);
+
+  // Debounced auto-save for text inputs (on blur)
+  const handleBlurSave = React.useCallback(() => {
+    autoSave();
+  }, [autoSave]);
+
   // Get translated gender options
   const getGenderLabel = (value: string) => {
     const key = `profileForm.genderOptions.${value}` as const;
@@ -80,7 +101,29 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
   };
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form ref={formRef} action={formAction} className="space-y-4">
+      {/* Profile Completion Card */}
+      {!completion.isComplete && (
+        <Card className="border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20">
+          <CardContent className="pt-6 space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium">{t("profileCompletion.completeYourProfile")}</span>
+              <span className="text-muted-foreground">
+                {t("profileCompletion.percentage").replace("{percentage}", String(completion.percentage))}
+              </span>
+            </div>
+            <Progress value={completion.percentage} className="h-2" />
+            <div className="flex flex-wrap gap-2">
+              {completion.missingFields.map((field) => (
+                <Badge key={field} variant="outline" className="text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700">
+                  {t(`profileCompletion.fields.${field}`)}
+                </Badge>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Personal & Physical Info - Combined Card */}
       <Card>
         <CardHeader className="pb-4">
@@ -104,7 +147,10 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
               value={selectedAvatarUrl}
               profileId={profile.id}
               name={profile.first_name ?? ""}
-              onChange={setSelectedAvatarUrl}
+              onChange={(url) => {
+                setSelectedAvatarUrl(url);
+                setTimeout(autoSave, 0);
+              }}
               editMode
             />
           </div>
@@ -118,6 +164,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 name="firstName"
                 defaultValue={profile.first_name}
                 required
+                onBlur={handleBlurSave}
               />
               {state && !state.success && state.error?.firstName && (
                 <p className="text-sm text-destructive">
@@ -131,6 +178,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 id="lastName"
                 name="lastName"
                 defaultValue={profile.last_name}
+                onBlur={handleBlurSave}
               />
             </div>
           </div>
@@ -143,13 +191,21 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 id="dateOfBirth"
                 name="dateOfBirth"
                 value={dateOfBirth}
-                onChange={setDateOfBirth}
+                onChange={(v) => {
+                  setDateOfBirth(v);
+                  // Auto-save after a tick so state is updated
+                  setTimeout(autoSave, 0);
+                }}
                 placeholder={t("profileForm.selectDate")}
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="gender">{t("profileForm.gender")}</Label>
-              <Select name="gender" defaultValue={profile.gender}>
+              <Select
+                name="gender"
+                defaultValue={profile.gender && profile.gender !== "prefer_not_to_say" ? profile.gender : ""}
+                onValueChange={() => setTimeout(autoSave, 0)}
+              >
                 <SelectTrigger id="gender">
                   <SelectValue placeholder={t("profileForm.select")} />
                 </SelectTrigger>
@@ -164,7 +220,11 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="bloodType">{t("profileForm.bloodType")}</Label>
-              <Select name="bloodType" defaultValue={profile.blood_type ?? ""}>
+              <Select
+                name="bloodType"
+                defaultValue={profile.blood_type ?? ""}
+                onValueChange={() => setTimeout(autoSave, 0)}
+              >
                 <SelectTrigger id="bloodType">
                   <SelectValue placeholder={t("profileForm.select")} />
                 </SelectTrigger>
@@ -191,6 +251,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 max="300"
                 defaultValue={profile.height_cm ?? ""}
                 placeholder={t("profileForm.heightPlaceholder")}
+                onBlur={handleBlurSave}
               />
             </div>
             <div className="space-y-1.5">
@@ -204,6 +265,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 step="0.1"
                 defaultValue={profile.weight_kg ?? ""}
                 placeholder={t("profileForm.weightPlaceholder")}
+                onBlur={handleBlurSave}
               />
             </div>
           </div>
@@ -227,6 +289,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 name="allergies"
                 defaultValue={profile.allergies?.join(", ") ?? ""}
                 placeholder={t("profileForm.allergiesPlaceholder")}
+                onBlur={handleBlurSave}
               />
               <p className="text-xs text-muted-foreground">
                 {t("profileForm.separateWithCommas")}
@@ -239,6 +302,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                 name="chronicConditions"
                 defaultValue={profile.chronic_conditions?.join(", ") ?? ""}
                 placeholder={t("profileForm.chronicConditionsPlaceholder")}
+                onBlur={handleBlurSave}
               />
               <p className="text-xs text-muted-foreground">
                 {t("profileForm.separateWithCommas")}
@@ -254,17 +318,11 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
               defaultValue={profile.important_notes}
               placeholder={t("profileForm.importantNotesPlaceholder")}
               rows={3}
+              onBlur={handleBlurSave}
             />
           </div>
         </CardContent>
       </Card>
-
-      {/* Submit */}
-      <div className="flex justify-end">
-        <Button type="submit" disabled={isPending}>
-          {isPending ? t("profileForm.saving") : t("profileForm.saveChanges")}
-        </Button>
-      </div>
     </form>
   );
 }

@@ -36,6 +36,9 @@ export interface AppSidebarUser {
   email: string;
   avatar: string;
   plan: string;
+  profileCompletion: number;
+  avatarColor?: string;
+  isFamilyMember?: boolean;
 }
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
