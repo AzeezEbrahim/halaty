@@ -55,8 +55,8 @@ export default async function DashboardLayout({
     avatar: getAvatarUrl(activeProfile?.avatar_url, activeProfile?.id ?? user.email),
     plan: subscription?.tier ?? 'free',
     profileCompletion,
-    avatarColor: activeProfile?.avatar_color ?? undefined,
-    isFamilyMember: activeProfile?.relationship !== 'self',
+    avatarColor: activeProfile?.avatar_color || '#3b82f6',
+    isFamilyMember: !!activeProfile && activeProfile.relationship !== 'self',
   };
 
   return (

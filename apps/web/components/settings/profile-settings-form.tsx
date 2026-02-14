@@ -29,6 +29,7 @@ import { Progress } from "@workspace/ui/components/progress";
 import { Badge } from "@workspace/ui/components/badge";
 import { AvatarUploadNew } from "@/components/family/avatar-upload-new";
 import { AvatarPicker } from "@/components/family/avatar-picker";
+import { ColorPicker } from "@/components/family/color-picker";
 
 type Profile = Tables<"profiles">;
 
@@ -55,7 +56,9 @@ export function ProfileSettingsForm({ profile, completion }: ProfileSettingsForm
   const [dateOfBirth, setDateOfBirth] = React.useState(profile.date_of_birth ?? "");
   const [selectedAvatarUrl, setSelectedAvatarUrl] = React.useState<string | null>(null);
   const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
+  const [avatarColor, setAvatarColor] = React.useState(profile.avatar_color ?? "");
   const formRef = React.useRef<HTMLFormElement>(null);
+  const isFamilyMember = profile.relationship !== "self";
 
   // Update date when profile changes
   React.useEffect(() => {
@@ -142,6 +145,15 @@ export function ProfileSettingsForm({ profile, completion }: ProfileSettingsForm
                 profileId={profile.id}
                 size="lg"
               />
+              {isFamilyMember && (
+                <ColorPicker
+                  value={avatarColor}
+                  onChange={(color) => {
+                    setAvatarColor(color);
+                    setTimeout(autoSave, 0);
+                  }}
+                />
+              )}
             </div>
             <AvatarPicker
               value={selectedAvatarUrl}
