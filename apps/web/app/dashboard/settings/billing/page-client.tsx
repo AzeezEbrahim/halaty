@@ -82,6 +82,7 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
   const [downloadingInvoice, setDownloadingInvoice] = React.useState<string | null>(null);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [dateFilter, setDateFilter] = React.useState<string>("all");
 
   const currentTier = subscription?.tier ?? "free";
   const isCancelled = subscription?.status === "cancelled";
@@ -121,12 +122,26 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
     }
   };
 
+  // Build unique month options from orders (e.g. "2026-02")
+  const dateOptions = React.useMemo(() => {
+    const months = new Set<string>();
+    for (const order of orders) {
+      const d = new Date(order.createdAt);
+      months.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+    return Array.from(months).sort().reverse();
+  }, [orders]);
+
   const filteredOrders = orders.filter((order) => {
     const matchesSearch = searchQuery === "" ||
       order.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       order.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === "all" || order.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesDate = dateFilter === "all" || (() => {
+      const d = new Date(order.createdAt);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` === dateFilter;
+    })();
+    return matchesSearch && matchesStatus && matchesDate;
   });
 
   const handleUpdatePayment = async () => {
@@ -280,6 +295,21 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
                         className="ps-9"
                       />
                     </div>
+                    <select
+                      value={dateFilter}
+                      onChange={(e) => setDateFilter(e.target.value)}
+                      className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="all">{t("settings.billingPage.allDates")}</option>
+                      {dateOptions.map((month) => {
+                        const [y, m] = month.split("-");
+                        const label = new Date(Number(y), Number(m) - 1).toLocaleDateString(
+                          locale === "ar" ? "ar-SA-u-nu-latn" : "en-US",
+                          { month: "short", year: "numeric" }
+                        );
+                        return <option key={month} value={month}>{label}</option>;
+                      })}
+                    </select>
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}

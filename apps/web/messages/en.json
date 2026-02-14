@@ -710,6 +710,7 @@
       "loadOrdersFailed": "Failed to load order history",
       "searchInvoices": "Search invoices...",
       "allStatuses": "All statuses",
+      "allDates": "All dates",
       "invoiceProduct": "Product",
       "cancellation": "Cancellation",
       "cancelSubscription": "Cancel subscription",
