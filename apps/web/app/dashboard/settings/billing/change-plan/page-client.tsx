@@ -15,7 +15,7 @@ import {
   IconLoader2,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
-import { getCheckoutUrl, cancelSubscription, updateSubscriptionProduct, uncancelSubscription } from "@/lib/actions/polar";
+import { getCheckoutUrl, cancelSubscription, getPortalUrl, uncancelSubscription } from "@/lib/actions/polar";
 import type { Subscription } from "@/lib/queries/subscription";
 import { useLocale } from "@/components/providers/locale-provider";
 
@@ -130,11 +130,11 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
         }
         toast.error(error ?? t("settings.changePlan.changeFailed"));
       } else if (hasActiveSubscription && !isCancelled) {
-        // Active subscriber: update product via Polar admin API (checkout would fail)
-        const { success, error } = await updateSubscriptionProduct(selectedTier, billingCycle);
-        if (success) {
-          toast.success(t("settings.changePlan.upgradeSuccess").replace("{planName}", selectedPlan.name));
-          router.push("/dashboard/settings/billing");
+        // Active subscriber wanting to change plan → redirect to Polar Customer Portal
+        // Portal shows proration details and handles payment confirmation
+        const { url, error } = await getPortalUrl();
+        if (url) {
+          window.location.href = url;
           return;
         }
         toast.error(error ?? t("settings.changePlan.changeFailed"));
@@ -183,8 +183,8 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
         <h2 className="text-2xl font-semibold tracking-tight">{pageTitle}</h2>
       </div>
 
-      {/* Billing Cycle Toggle - only show if not on yearly (yearly users can only upgrade tier or cancel) */}
-      {selectedTier !== "free" && currentBillingCycle !== "yearly" && (
+      {/* Billing Cycle Toggle */}
+      {selectedTier !== "free" && (
         <div className="flex gap-3">
           <button
             onClick={() => setBillingCycle("monthly")}
@@ -253,7 +253,7 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
               selectedTier === plan.tier
                 ? "border-primary bg-primary/5"
                 : "border-muted hover:border-muted-foreground/50",
-              plan.tier === currentTier && "ring-1 ring-muted-foreground/20"
+              plan.tier === currentTier && billingCycle === currentBillingCycle && "ring-1 ring-muted-foreground/20"
             )}
           >
             <div className="flex items-center justify-between">
@@ -273,7 +273,7 @@ export function ChangePlanPageClient({ subscription }: ChangePlanPageClientProps
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{plan.name}</span>
-                    {plan.tier === currentTier && (
+                    {plan.tier === currentTier && billingCycle === currentBillingCycle && (
                       <Badge variant={isCancelled ? "destructive" : "outline"} className="text-xs">
                         {isCancelled ? t("settings.changePlan.cancelling") : t("settings.changePlan.current")}
                       </Badge>

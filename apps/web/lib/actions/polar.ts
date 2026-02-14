@@ -98,11 +98,50 @@ export async function getCheckoutUrl(
 
 /**
  * Get the Polar customer portal URL.
- * Only used for payment method management (requires Stripe confirmation tokens).
+ * Calls Polar's API directly from the server action — avoids routing
+ * through /api/polar/portal which can lose the auth session due to
+ * middleware token rotation during the redirect chain.
  */
 export async function getPortalUrl(): Promise<{ url: string | null; error?: string }> {
+  const supabase = await createServerClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { url: null, error: 'Not authenticated' };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: userId } = await (supabase.rpc as any)('get_current_user_id');
+  if (!userId) {
+    return { url: null, error: 'User not found' };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: subscription } = await (supabase as any)
+    .from('subscriptions')
+    .select('polar_customer_id')
+    .eq('user_id', userId)
+    .single();
+
+  if (!subscription?.polar_customer_id) {
+    return { url: null, error: 'No active subscription found' };
+  }
+
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
-  return { url: `${baseUrl}/api/polar/portal` };
+
+  try {
+    const session = await getPolar().customerSessions.create({
+      customerId: subscription.polar_customer_id,
+      returnUrl: `${baseUrl}/dashboard/settings/billing`,
+    });
+
+    return { url: session.customerPortalUrl };
+  } catch (error) {
+    console.error('[Polar] Failed to create customer session:', error);
+    return { url: null, error: 'Failed to open customer portal' };
+  }
 }
 
 /**
@@ -261,6 +300,7 @@ export async function updateSubscriptionProduct(
       id: subscription.polar_subscription_id as string,
       subscriptionUpdate: {
         productId,
+        prorationBehavior: 'invoice',
       },
     });
     return { success: true };
