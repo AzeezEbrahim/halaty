@@ -16,7 +16,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from '@workspace/ui/components/avatar';
-import { Badge } from '@workspace/ui/components/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,15 +55,15 @@ function AvatarWithProgress({
 }) {
   const isComplete = percentage >= 100;
   const showRing = !isComplete || !!color;
-  // SVG circle params for a 36x36 container (h-9 w-9)
-  const size = 36;
+  // SVG circle params for a 44x44 container (h-11 w-11)
+  const size = 44;
   const strokeWidth = 2.5;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = isComplete ? 0 : circumference - (percentage / 100) * circumference;
 
   return (
-    <div className="relative h-9 w-9 shrink-0">
+    <div className="relative h-11 w-11 shrink-0">
       {showRing && (
         <svg
           className="absolute inset-0 -rotate-90"
@@ -97,7 +96,7 @@ function AvatarWithProgress({
           />
         </svg>
       )}
-      <Avatar className="h-8 w-8 rounded-full absolute top-0.5 start-0.5">
+      <Avatar className="h-10 w-10 rounded-full absolute top-0.5 start-0.5">
         <AvatarImage src={src} alt={alt} />
         <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
       </Avatar>
@@ -127,10 +126,15 @@ export function NavUser({
     return t(key) || plan;
   };
 
-  const getPlanVariant = (plan: string) => {
-    if (plan === 'family') return 'default';
-    if (plan === 'basic') return 'secondary';
-    return 'outline';
+  const getPlanBadgeClass = (plan: string) => {
+    switch (plan) {
+      case 'family':
+        return 'bg-gradient-to-r from-violet-500/15 to-purple-500/15 text-violet-700 dark:text-violet-300 border-violet-300/40 dark:border-violet-500/30';
+      case 'basic':
+        return 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-300/40 dark:border-sky-500/30';
+      default: // free
+        return 'bg-muted/50 text-muted-foreground border-border/50';
+    }
   };
 
   const handleSignOut = async () => {
@@ -169,11 +173,11 @@ export function NavUser({
                 color={user.isFamilyMember ? user.avatarColor : undefined}
               />
               <div className="grid flex-1 text-start text-sm leading-tight">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <span className="truncate font-medium">{user.name}</span>
-                  <Badge variant={getPlanVariant(user.plan)} className="text-xs">
+                  <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none ${getPlanBadgeClass(user.plan)}`}>
                     {getPlanLabel(user.plan)}
-                  </Badge>
+                  </span>
                 </div>
                 <span className="text-muted-foreground truncate text-xs">
                   {user.email}
@@ -189,23 +193,26 @@ export function NavUser({
             sideOffset={4}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                <Avatar className="h-8 w-8 rounded-full" style={user.isFamilyMember && user.avatarColor ? { boxShadow: `0 0 0 2px ${user.avatarColor}` } : undefined}>
+              <Link
+                href="/dashboard/settings/profile"
+                className="flex items-center gap-2 px-1 py-1.5 text-start text-sm rounded-sm hover:bg-accent transition-colors"
+              >
+                <Avatar className="h-10 w-10 rounded-full" style={user.isFamilyMember && user.avatarColor ? { boxShadow: `0 0 0 2px ${user.avatarColor}` } : undefined}>
                   <AvatarImage src={avatarUrl} alt={user.name} />
                   <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-start text-sm leading-tight">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <span className="truncate font-medium">{user.name}</span>
-                    <Badge variant={getPlanVariant(user.plan)} className="text-xs">
+                    <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none ${getPlanBadgeClass(user.plan)}`}>
                       {getPlanLabel(user.plan)}
-                    </Badge>
+                    </span>
                   </div>
                   <span className="text-muted-foreground truncate text-xs">
                     {user.email}
                   </span>
                 </div>
-              </div>
+              </Link>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
