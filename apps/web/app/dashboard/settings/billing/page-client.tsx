@@ -24,6 +24,13 @@ import {
   IconSearch,
 } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
 import { getPortalUrl, cancelSubscription, uncancelSubscription, getOrders, getOrderInvoice } from "@/lib/actions/polar";
 import type { OrderItem } from "@/lib/actions/polar";
 import type { Subscription } from "@/lib/queries/subscription";
@@ -295,31 +302,33 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
                         className="ps-9"
                       />
                     </div>
-                    <select
-                      value={dateFilter}
-                      onChange={(e) => setDateFilter(e.target.value)}
-                      className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                      <option value="all">{t("settings.billingPage.allDates")}</option>
-                      {dateOptions.map((month) => {
-                        const [y, m] = month.split("-");
-                        const label = new Date(Number(y), Number(m) - 1).toLocaleDateString(
-                          locale === "ar" ? "ar-SA-u-nu-latn" : "en-US",
-                          { month: "short", year: "numeric" }
-                        );
-                        return <option key={month} value={month}>{label}</option>;
-                      })}
-                    </select>
-                    <select
-                      value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value)}
-                      className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                      <option value="all">{t("settings.billingPage.allStatuses")}</option>
-                      <option value="paid">{t("settings.billingPage.orderPaid")}</option>
-                      <option value="pending">{t("settings.billingPage.orderPending")}</option>
-                      <option value="refunded">{t("settings.billingPage.orderRefunded")}</option>
-                    </select>
+                    <Select value={dateFilter} onValueChange={setDateFilter}>
+                      <SelectTrigger size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("settings.billingPage.allDates")}</SelectItem>
+                        {dateOptions.map((month) => {
+                          const [y, m] = month.split("-");
+                          const label = new Date(Number(y), Number(m) - 1).toLocaleDateString(
+                            locale === "ar" ? "ar-SA-u-nu-latn" : "en-US",
+                            { month: "short", year: "numeric" }
+                          );
+                          return <SelectItem key={month} value={month}>{label}</SelectItem>;
+                        })}
+                      </SelectContent>
+                    </Select>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                      <SelectTrigger size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("settings.billingPage.allStatuses")}</SelectItem>
+                        <SelectItem value="paid">{t("settings.billingPage.orderPaid")}</SelectItem>
+                        <SelectItem value="pending">{t("settings.billingPage.orderPending")}</SelectItem>
+                        <SelectItem value="refunded">{t("settings.billingPage.orderRefunded")}</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   {/* Table */}
