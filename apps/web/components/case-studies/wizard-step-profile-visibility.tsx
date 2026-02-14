@@ -64,7 +64,7 @@ function getFieldFilledCheck(profile: ProfileData): Record<keyof ProfileVisibili
     showName: !!profile.first_name,
     showContactInfo: true,
     showDateOfBirth: !!profile.date_of_birth,
-    showGender: !!profile.gender && profile.gender !== "prefer_not_to_say",
+    showGender: !!profile.gender,
     showBloodType: !!profile.blood_type,
     showAllergies: (profile.allergies?.length ?? 0) > 0,
     showChronicConditions: (profile.chronic_conditions?.length ?? 0) > 0,

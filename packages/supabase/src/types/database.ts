@@ -1077,6 +1077,7 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
+          downgraded_at: string | null
           id: string
           max_case_studies: number
           max_case_study_records: number
@@ -1099,6 +1100,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          downgraded_at?: string | null
           id?: string
           max_case_studies: number
           max_case_study_records?: number
@@ -1121,6 +1123,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          downgraded_at?: string | null
           id?: string
           max_case_studies?: number
           max_case_study_records?: number
@@ -1382,7 +1385,7 @@ export type Database = {
         | "tif"
         | "gif"
         | "bmp"
-      gender: "male" | "female" | "other" | "prefer_not_to_say"
+      gender: "male" | "female"
       imaging_modality: "CT" | "MRI" | "XRAY" | "US" | "PET" | "MAMMO" | "OTHER"
       notification_priority: "low" | "normal" | "high"
       notification_type: "system" | "upload" | "share" | "subscription" | "ai"
@@ -1537,7 +1540,7 @@ export const Constants = {
         "gif",
         "bmp",
       ],
-      gender: ["male", "female", "other", "prefer_not_to_say"],
+      gender: ["male", "female"],
       imaging_modality: ["CT", "MRI", "XRAY", "US", "PET", "MAMMO", "OTHER"],
       notification_priority: ["low", "normal", "high"],
       notification_type: ["system", "upload", "share", "subscription", "ai"],

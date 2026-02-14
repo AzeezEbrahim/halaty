@@ -26,7 +26,7 @@ const REQUIRED_FIELDS: { key: ProfileField; check: (p: ProfileLike) => boolean }
   { key: "first_name", check: (p) => !!p.first_name?.trim() },
   { key: "last_name", check: (p) => !!p.last_name?.trim() },
   { key: "date_of_birth", check: (p) => !!p.date_of_birth },
-  { key: "gender", check: (p) => !!p.gender && p.gender !== "prefer_not_to_say" },
+  { key: "gender", check: (p) => !!p.gender },
   { key: "height_cm", check: (p) => p.height_cm != null },
   { key: "weight_kg", check: (p) => p.weight_kg != null },
 ];

@@ -22,6 +22,9 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:generate": "supabase gen types typescript --local > packages/supabase/src/types/database.ts",
+    "db:build": "bash supabase/scripts/build-migrations.sh",
+    "db:push": "supabase db push",
+    "db:diff": "supabase db diff",
     "db:status": "supabase status",
     "tunnel": "ngrok http 3000"
   },

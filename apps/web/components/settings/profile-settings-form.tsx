@@ -215,7 +215,7 @@ export function ProfileSettingsForm({ profile, completion }: ProfileSettingsForm
               <Label htmlFor="gender">{t("profileForm.gender")}</Label>
               <Select
                 name="gender"
-                defaultValue={profile.gender && profile.gender !== "prefer_not_to_say" ? profile.gender : ""}
+                defaultValue={profile.gender ?? ""}
                 onValueChange={() => setTimeout(autoSave, 0)}
               >
                 <SelectTrigger id="gender">

@@ -25,6 +25,7 @@ import { ChevronLeftIcon, Loader2Icon } from 'lucide-react';
 import { useLocale } from '@/components/providers/locale-provider';
 import { toast } from 'sonner';
 import { PhoneInput } from '@/components/phone-input';
+import { BrandLogo } from '@/components/brand-logo';
 import type { Value as PhoneValue } from 'react-phone-number-input';
 
 type AuthStep = 'email' | 'signup' | 'login' | 'forgot-password' | 'forgot-password-sent';
@@ -148,6 +149,10 @@ export function AuthForm({ className, initialError }: { className?: string; init
       {/* Left panel with background animation */}
       <div className="relative hidden h-full flex-col border-e bg-secondary p-10 lg:flex dark:bg-secondary/20">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
+
+        <div className="z-10">
+          <BrandLogo height={28} />
+        </div>
 
         <div className="z-10 mt-auto">
           <blockquote className="space-y-2">
