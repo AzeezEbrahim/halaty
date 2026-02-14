@@ -12,7 +12,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 
 interface ImagingStudy { id: string; title: string; modality: string; study_date: string | null; body_part: string | null; }
 interface Document { id: string; title: string; document_date: string | null; hospital_name: string | null; doctor_name: string | null; file_format: string; }
-interface Medication { id: string; name: string; dosage_amount: number | null; dosage_unit: string | null; frequency: string | null; is_active: boolean; }
+interface Medication { id: string; name: string; dosage_amount: number | null; dosage_unit: string | null; frequency: string | null; is_active: boolean; photo_path: string | null; }
 interface VoiceNoteItem { id: string; title: string; duration_seconds: number | null; file_path: string; created_at: string; }
 
 interface CaseStudyEditPageClientProps {

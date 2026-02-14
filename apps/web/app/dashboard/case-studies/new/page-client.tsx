@@ -36,6 +36,7 @@ interface Medication {
   dosage_unit: string | null;
   frequency: string | null;
   is_active: boolean;
+  photo_path: string | null;
 }
 
 interface VoiceNoteItem {

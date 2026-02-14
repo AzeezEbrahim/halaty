@@ -45,7 +45,7 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
   const selectedDoc = documents.find((d) => d.id === selectedDocId);
 
   return (
-    <div className="rounded-lg border bg-card">
+    <div id="documents-section" className="rounded-lg border bg-card">
       <div className="p-6">
         <div className="flex flex-col lg:flex-row gap-4">
           {/* Left: Document list (narrow sidebar) */}
@@ -58,6 +58,7 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
                   <Tooltip key={doc.id}>
                     <TooltipTrigger asChild>
                       <button
+                        data-doc-id={doc.id}
                         onClick={() => setSelectedDocId(doc.id)}
                         className={cn(
                           "w-full rounded-lg text-start transition-colors p-2.5",

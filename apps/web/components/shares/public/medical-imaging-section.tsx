@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconRadioactive, IconAlertCircle, IconMaximize } from "@tabler/icons-react";
+import { IconRadioactive, IconAlertCircle, IconMaximize, IconFileText } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -199,9 +199,32 @@ export function MedicalImagingSection({
             </div>
           </div>
 
-          {/* Right: Linked Document (Report) */}
+          {/* Mobile: Link to scroll to documents section */}
           {hasLinkedDocs && activeLinkedDoc && (
-            <div className="rounded-lg border bg-card overflow-hidden lg:flex-[2] lg:min-w-0 flex flex-col">
+            <button
+              className="lg:hidden flex items-center gap-3 px-4 py-3 rounded-lg border bg-card text-sm font-medium hover:bg-accent transition-colors w-full text-start"
+              onClick={() => {
+                const section = document.getElementById("documents-section");
+                if (section) {
+                  section.scrollIntoView({ behavior: "smooth" });
+                  setTimeout(() => {
+                    const docBtn = section.querySelector(`[data-doc-id="${activeLinkedDoc.id}"]`);
+                    if (docBtn instanceof HTMLElement) docBtn.click();
+                  }, 500);
+                }
+              }}
+            >
+              <IconFileText className="h-5 w-5 text-primary shrink-0" />
+              <div className="min-w-0">
+                <p className="text-primary">View Linked Report</p>
+                <p className="text-xs text-muted-foreground truncate">{activeLinkedDoc.title}</p>
+              </div>
+            </button>
+          )}
+
+          {/* Right: Linked Document (Report) — desktop only */}
+          {hasLinkedDocs && activeLinkedDoc && (
+            <div className="hidden lg:flex rounded-lg border bg-card overflow-hidden lg:flex-[2] lg:min-w-0 flex-col">
               {/* Document header with report label */}
               <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/30">
                 <span className="font-medium text-sm">Report</span>

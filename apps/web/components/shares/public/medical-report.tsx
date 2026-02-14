@@ -671,7 +671,7 @@ export function MedicalReport({
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b print:hidden">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <BrandLogo height={28} />
           </div>
@@ -695,12 +695,12 @@ export function MedicalReport({
       {/* Main Content */}
       <main className="print:py-0 print:max-w-none">
         {/* Print-only QR header (hidden on screen) */}
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
           <PrintQRHeader title={caseStudy.title} />
         </div>
 
         {/* Report Title — screen only (print shows it inside QR header) */}
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4 print:hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4 print:hidden">
           <h1 className="text-2xl font-bold">{caseStudy.title}</h1>
         </div>
 
@@ -713,7 +713,7 @@ export function MedicalReport({
             )}
 
             {/* Section content — page break before each section after patient info */}
-            <div className={`max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6${idx > 0 ? " print-page-break" : ""}`}>
+            <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6${idx > 0 ? " print-page-break" : ""}`}>
               {section.content}
             </div>
           </React.Fragment>
@@ -721,7 +721,7 @@ export function MedicalReport({
 
         {/* Additional notes */}
         {caseStudy.description && (
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                 <IconFileText className="h-4 w-4 text-primary" />
@@ -737,7 +737,7 @@ export function MedicalReport({
         )}
 
         {/* Footer */}
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
           <ReportFooter shortCode={shortCode} />
         </div>
       </main>

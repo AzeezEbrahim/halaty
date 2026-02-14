@@ -17,6 +17,7 @@ interface Medication {
   dosage_unit: string | null;
   frequency: string | null;
   is_active: boolean;
+  photo_path: string | null;
 }
 
 interface WizardStepMedicationsProps {
@@ -80,7 +81,15 @@ export function WizardStepMedications({ medications, selectedIds, onToggle }: Wi
                   key={med.id}
                   isSelected={selectedIds.has(med.id)}
                   onToggle={() => onToggle(med.id)}
-                  icon={<FileTypeIcon type="medication" size="xs" />}
+                  icon={med.photo_path ? (
+                    <img
+                      src={`/api/medications/${med.id}/photo`}
+                      alt={med.name}
+                      className="h-8 w-8 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <FileTypeIcon type="medication" size="xs" />
+                  )}
                   title={med.name}
                   subtitle={[formatDosage(med), formatFrequency(med.frequency)].filter(Boolean).join(" - ")}
                   badge={med.is_active ? "Active" : "Inactive"}

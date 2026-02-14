@@ -396,8 +396,9 @@ export const LiveWaveform = ({
             historyRef.current.push(Math.min(1, Math.max(0.05, average)))
             lastActiveDataRef.current = [...historyRef.current]
 
-            // Maintain history size
-            if (historyRef.current.length > historySize) {
+            // Maintain history size based on visible bar count so waveform fills container
+            const maxVisible = Math.max(historySize, Math.floor(rect.width / (barWidth + barGap)))
+            if (historyRef.current.length > maxVisible) {
               historyRef.current.shift()
             }
           }
