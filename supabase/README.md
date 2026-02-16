@@ -42,6 +42,8 @@ pnpm db:push        # Push pending migrations to linked remote project
 pnpm db:diff        # Diff local DB against migration state
 ```
 
+These commands use `pnpm dlx supabase@2` under the hood, so they work on both macOS and Ubuntu without installing Supabase CLI globally.
+
 ## Workflows
 
 ### Pre-Production (Current)
@@ -66,7 +68,7 @@ Once there are real users, you can no longer `db:reset` the production database 
 
 ```bash
 # 1. Create an incremental migration
-supabase migration new add_appointments_table
+pnpm dlx supabase@2 migration new add_appointments_table
 
 # 2. Write your SQL in the new migration file
 #    supabase/migrations/20260601120000_add_appointments_table.sql
@@ -123,7 +125,7 @@ import { createServerClient } from '@workspace/supabase/server';
 
 **Migration failed on reset:**
 ```bash
-supabase db reset --debug    # shows detailed SQL errors
+pnpm dlx supabase@2 db reset --debug    # shows detailed SQL errors
 ```
 
 **Types not generating:**
@@ -134,8 +136,15 @@ pnpm db:generate             # retry
 
 **Port already in use:**
 ```bash
-supabase stop                # stop existing instance
+pnpm db:stop                 # stop existing instance
 pnpm db:start                # restart
+```
+
+**Docker permission denied on Ubuntu:**
+```bash
+sudo usermod -aG docker $USER
+# Log out and log back in, then verify:
+docker ps
 ```
 
 ## Auth Architecture

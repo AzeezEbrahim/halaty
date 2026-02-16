@@ -8,8 +8,7 @@ Before starting, ensure you have installed:
 
 - [ ] **Node.js 20+** - Check: `node --version`
 - [ ] **pnpm 10+** - Check: `pnpm --version` (Install: `npm install -g pnpm`)
-- [ ] **Docker Desktop** - Must be running (required for Supabase)
-- [ ] **Supabase CLI** - Check: `supabase --version` (Install: `brew install supabase/tap/supabase`)
+- [ ] **Docker** - Must be running (Docker Desktop on macOS, Docker Engine/Desktop on Ubuntu)
 
 ## Setup Steps
 
@@ -24,17 +23,20 @@ pnpm install
 ### 2. Configure Environment
 
 ```bash
-# Copy environment template
+# Supabase CLI environment (root)
+cp .env.example .env
+
+# Web app environment
 cp apps/web/.env.local.example apps/web/.env.local
 ```
 
-The default values work with Supabase local development - no changes needed.
+Set values in `.env` as needed for Supabase Auth providers and optional Studio AI.
+The defaults in `apps/web/.env.local` work for local Supabase.
 
 ### 3. Start Supabase
 
 ```bash
-cd supabase
-supabase start
+pnpm db:start
 ```
 
 First run downloads Docker images (~2 minutes). Expected output:
@@ -49,8 +51,7 @@ Started supabase local development setup.
 ### 4. Apply Migrations
 
 ```bash
-cd supabase
-supabase db reset
+pnpm db:reset
 ```
 
 This creates all database tables, enables RLS, and runs seed data.
@@ -58,8 +59,7 @@ This creates all database tables, enables RLS, and runs seed data.
 ### 5. Generate Types
 
 ```bash
-cd supabase
-supabase gen types typescript --local > packages/supabase/src/types/database.ts
+pnpm db:generate
 ```
 
 Creates TypeScript types in `packages/supabase/src/types/database.ts`.
@@ -110,7 +110,7 @@ After setup, verify:
 
 **Error**: `Cannot connect to Docker daemon`
 
-**Fix**: Start Docker Desktop and wait for it to fully load.
+**Fix**: Start Docker Desktop (macOS) or start Docker service/Desktop on Ubuntu, then retry.
 
 ### Port already in use
 
@@ -118,7 +118,7 @@ After setup, verify:
 
 **Fix**:
 ```bash
-supabase stop
+pnpm db:stop
 # Or kill the process:
 lsof -i :54321 | grep LISTEN | awk '{print $2}' | xargs kill
 ```
@@ -127,7 +127,7 @@ lsof -i :54321 | grep LISTEN | awk '{print $2}' | xargs kill
 
 **Fix**:
 ```bash
-supabase db logs  # Check error details
+pnpm dlx supabase@2 db reset --debug  # Check detailed SQL errors
 # Fix the issue, then:
 pnpm db:reset
 ```
@@ -139,6 +139,23 @@ pnpm db:reset
 pnpm db:status    # Ensure Supabase is running
 pnpm db:generate  # Retry
 ```
+
+### Docker permission denied on Ubuntu
+
+**Error**: `permission denied while trying to connect to the Docker daemon socket`
+
+**Fix**:
+```bash
+sudo usermod -aG docker $USER
+# Log out and log back in (or reboot), then verify:
+id -nG | tr ' ' '\n' | grep docker
+docker ps
+```
+
+### macOS/Ubuntu CLI differences
+
+This repo avoids global Supabase CLI installation by using `pnpm db:*` scripts that call `pnpm dlx supabase@2`.
+Use those scripts on both macOS and Ubuntu for consistent behavior.
 
 ### Build fails with type errors
 
@@ -179,5 +196,5 @@ halaty/
 ## Need Help?
 
 - Check `supabase/README.md` for database documentation
-- Run `supabase db logs` for migration errors
-- Ensure Docker Desktop is running and healthy
+- Run `pnpm dlx supabase@2 db reset --debug` for migration errors
+- Ensure Docker is running and healthy
