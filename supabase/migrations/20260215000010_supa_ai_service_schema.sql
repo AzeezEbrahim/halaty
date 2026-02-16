@@ -1,6 +1,6 @@
 -- Migration: AI Service Schema
 -- Adds tables, columns, RPC functions, and RLS policies needed by the Python AI service.
--- Depends on: 20260215000002_core_tables.sql (base schema)
+-- Depends on: 02_tables.sql, 03_functions_and_triggers.sql, 04_auth_helper_functions.sql
 
 -- ============================================================================
 -- 1A. Enable pgvector extension
