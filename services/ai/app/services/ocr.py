@@ -11,6 +11,19 @@ logger = structlog.get_logger()
 
 OCR_TIMEOUT = 180.0
 
+# Gemini MIME types supported for vision
+_GEMINI_SUPPORTED_MIME = {
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+    "image/tiff",
+    "image/gif",
+    "image/bmp",
+}
+
 
 class LayoutElement(BaseModel):
     """Single element from GLM-OCR layout_details."""
@@ -112,6 +125,51 @@ async def run_glm_ocr_zai(file_bytes: bytes, mime_type: str, api_key: str) -> OC
         )
 
     return _parse_native_response(data)
+
+
+async def run_gemini_ocr(file_bytes: bytes, mime_type: str) -> OCRResult:
+    """Fallback OCR using Gemini Vision API.
+
+    Gemini 2.0 Flash handles document/image OCR well and is very cheap.
+    No bounding box data — returns text-only OCRResult.
+    """
+    from google import genai
+
+    if not settings.gemini_api_key:
+        raise RuntimeError("Gemini API key not configured")
+
+    if mime_type not in _GEMINI_SUPPORTED_MIME:
+        raise RuntimeError(f"Gemini OCR does not support MIME type: {mime_type}")
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+
+    # Upload inline data
+    part = genai.types.Part.from_bytes(data=file_bytes, mime_type=mime_type)
+
+    response = await client.aio.models.generate_content(
+        model="gemini-2.0-flash",
+        contents=[
+            genai.types.Content(
+                parts=[
+                    part,
+                    genai.types.Part.from_text(
+                        "Extract ALL text from this medical document. "
+                        "Preserve the original structure, tables, and formatting as markdown. "
+                        "Include all numbers, units, reference ranges, dates, and names exactly as shown. "
+                        "Do not summarize or interpret — output the raw text content only."
+                    ),
+                ]
+            )
+        ],
+    )
+
+    text = response.text or ""
+    # Estimate page count from text length (rough heuristic)
+    num_pages = max(1, len(text) // 3000)
+
+    logger.info("gemini_ocr_complete", text_length=len(text), num_pages=num_pages)
+
+    return OCRResult(md_results=text, num_pages=num_pages)
 
 
 def _parse_native_response(data: dict) -> OCRResult:

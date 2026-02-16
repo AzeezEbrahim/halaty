@@ -14,7 +14,7 @@ from app.services.extraction.confidence import apply_confidence_policy
 from app.services.extraction.flow_a import FlowA
 from app.services.extraction.flow_b import FlowB
 from app.services.normalization.normalizer import normalize_extraction
-from app.services.ocr import run_glm_ocr, run_glm_ocr_zai
+from app.services.ocr import run_gemini_ocr, run_glm_ocr, run_glm_ocr_zai
 from app.services.supabase_client import SupabaseClient
 
 logger = structlog.get_logger()
@@ -70,16 +70,29 @@ async def run_extraction_pipeline(
         if job_id:
             await db.update_processing_job(job_id, {"progress_percent": 20})
 
-        # 3. Run OCR
+        # 3. Run OCR (self-hosted → Z.AI → Gemini fallback chain)
+        ocr_result = None
         try:
             ocr_result = await run_glm_ocr(file_bytes, mime_type)
-        except Exception:
-            # Fallback to Z.AI hosted API
-            if settings.glm_api_key:
+        except Exception as e:
+            logger.warning("ocr_glm_self_hosted_failed", document_id=document_id, error=str(e))
+
+        if ocr_result is None and settings.glm_api_key:
+            try:
                 logger.info("ocr_fallback_zai", document_id=document_id)
                 ocr_result = await run_glm_ocr_zai(file_bytes, mime_type, settings.glm_api_key)
-            else:
-                raise
+            except Exception as e:
+                logger.warning("ocr_zai_failed", document_id=document_id, error=str(e))
+
+        if ocr_result is None and settings.gemini_api_key:
+            try:
+                logger.info("ocr_fallback_gemini", document_id=document_id)
+                ocr_result = await run_gemini_ocr(file_bytes, mime_type)
+            except Exception as e:
+                logger.warning("ocr_gemini_failed", document_id=document_id, error=str(e))
+
+        if ocr_result is None:
+            raise RuntimeError("All OCR providers failed")
 
         if job_id:
             await db.update_processing_job(job_id, {"progress_percent": 50})
