@@ -14,11 +14,24 @@ from app.services.extraction.confidence import apply_confidence_policy
 from app.services.extraction.flow_a import FlowA
 from app.services.extraction.flow_b import FlowB
 from app.services.normalization.normalizer import normalize_extraction
-from app.services.ocr import run_gemini_ocr, run_glm_ocr, run_glm_ocr_zai
+from app.services.ocr import OCRResult, run_gemini_ocr, run_glm_ocr, run_glm_ocr_zai
 from app.services.supabase_client import SupabaseClient
 from app.services.text_extract import try_extract_text
 
 logger = structlog.get_logger()
+
+# MIME types where OCR should run (images + PDFs)
+_OCR_ELIGIBLE_MIME = {
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+    "image/tiff",
+    "image/gif",
+    "image/bmp",
+}
 
 MIME_TYPES = {
     "pdf": "application/pdf",
@@ -75,44 +88,48 @@ async def run_extraction_pipeline(
         if job_id:
             await db.update_processing_job(job_id, {"progress_percent": 20})
 
-        # 3. Text extraction — try direct extraction first, then OCR fallback
-        ocr_result = None
+        # 3. Text extraction — direct text + OCR run in parallel for PDFs
+        direct_text: OCRResult | None = None
+        ocr_result: OCRResult | None = None
 
-        # 3a. Smart text extraction (instant, free, 100% accurate for digital docs)
+        # 3a. Direct text extraction (instant, free, 100% character accurate)
         try:
-            ocr_result = try_extract_text(file_bytes, mime_type)
-            if ocr_result:
+            direct_text = try_extract_text(file_bytes, mime_type)
+            if direct_text:
                 logger.info(
-                    "text_extracted_directly",
+                    "direct_text_extracted",
                     document_id=document_id,
-                    num_pages=ocr_result.num_pages,
-                    text_length=len(ocr_result.md_results),
+                    num_pages=direct_text.num_pages,
+                    text_length=len(direct_text.md_results),
                 )
         except Exception as e:
             logger.warning("direct_text_extraction_failed", document_id=document_id, error=str(e))
 
-        # 3b. OCR fallback chain (for scanned docs / images)
-        if ocr_result is None:
+        # 3b. OCR chain (always runs for PDFs and images — catches visual content)
+        if mime_type in _OCR_ELIGIBLE_MIME:
             try:
                 ocr_result = await run_glm_ocr(file_bytes, mime_type)
             except Exception as e:
                 logger.warning("ocr_glm_self_hosted_failed", document_id=document_id, error=str(e))
 
-        if ocr_result is None and settings.glm_api_key:
-            try:
-                logger.info("ocr_fallback_zai", document_id=document_id)
-                ocr_result = await run_glm_ocr_zai(file_bytes, mime_type, settings.glm_api_key)
-            except Exception as e:
-                logger.warning("ocr_zai_failed", document_id=document_id, error=str(e))
+            if ocr_result is None and settings.glm_api_key:
+                try:
+                    logger.info("ocr_fallback_zai", document_id=document_id)
+                    ocr_result = await run_glm_ocr_zai(file_bytes, mime_type, settings.glm_api_key)
+                except Exception as e:
+                    logger.warning("ocr_zai_failed", document_id=document_id, error=str(e))
 
-        if ocr_result is None and settings.gemini_api_key:
-            try:
-                logger.info("ocr_fallback_gemini", document_id=document_id)
-                ocr_result = await run_gemini_ocr(file_bytes, mime_type)
-            except Exception as e:
-                logger.warning("ocr_gemini_failed", document_id=document_id, error=str(e))
+            if ocr_result is None and settings.gemini_api_key:
+                try:
+                    logger.info("ocr_fallback_gemini", document_id=document_id)
+                    ocr_result = await run_gemini_ocr(file_bytes, mime_type)
+                except Exception as e:
+                    logger.warning("ocr_gemini_failed", document_id=document_id, error=str(e))
 
-        if ocr_result is None:
+        # 3c. Merge results
+        final_result = _merge_extraction_sources(direct_text, ocr_result, document_id)
+
+        if final_result is None:
             raise RuntimeError("All text extraction and OCR providers failed")
 
         if job_id:
@@ -127,7 +144,7 @@ async def run_extraction_pipeline(
         extraction = await flow.extract(
             file_bytes=file_bytes,
             mime_type=mime_type,
-            ocr_result=ocr_result,
+            ocr_result=final_result,
             llm_provider=llm_provider,
         )
 
@@ -239,6 +256,54 @@ async def run_extraction_pipeline(
                 reference_id=document_id,
             )
         raise
+
+
+def _merge_extraction_sources(
+    direct_text: OCRResult | None,
+    ocr_result: OCRResult | None,
+    document_id: str,
+) -> OCRResult | None:
+    """Merge direct text extraction and OCR results.
+
+    - Both available (PDF): combine texts, keep OCR bounding boxes
+    - Only direct text (DOCX/TXT, or OCR failed): use as-is
+    - Only OCR (images, or direct extraction failed): use as-is
+    - Neither: return None
+    """
+    if direct_text and ocr_result:
+        # Both succeeded — combine for the richest LLM input
+        direct_len = len(direct_text.md_results.strip())
+        ocr_len = len(ocr_result.md_results.strip())
+
+        # Build combined text: direct text (accurate) + OCR text (visual content)
+        combined = direct_text.md_results.strip()
+        if ocr_result.md_results.strip():
+            combined += "\n\n--- OCR Visual Scan ---\n\n" + ocr_result.md_results.strip()
+
+        logger.info(
+            "merge_direct_and_ocr",
+            document_id=document_id,
+            direct_chars=direct_len,
+            ocr_chars=ocr_len,
+            combined_chars=len(combined),
+        )
+
+        return OCRResult(
+            md_results=combined,
+            layout_details=ocr_result.layout_details,  # Bounding boxes from OCR
+            page_info=ocr_result.page_info,
+            num_pages=max(direct_text.num_pages, ocr_result.num_pages),
+        )
+
+    if direct_text:
+        logger.info("using_direct_text_only", document_id=document_id)
+        return direct_text
+
+    if ocr_result:
+        logger.info("using_ocr_only", document_id=document_id)
+        return ocr_result
+
+    return None
 
 
 async def _save_results(

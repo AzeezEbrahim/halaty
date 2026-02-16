@@ -1,12 +1,16 @@
-"""Direct text extraction for digital documents (no OCR needed).
+"""Direct text extraction for documents with embedded text.
 
 Handles:
-- Digital PDFs (with embedded/selectable text) via PyMuPDF
+- PDFs (with embedded/selectable text) via PyMuPDF
 - DOCX files via python-docx
 - Plain text files (TXT, CSV, etc.)
 
-Returns None if the document is a scanned image (no extractable text),
-signalling the caller to fall back to OCR.
+This runs alongside OCR, not instead of it. For PDFs, both direct text
+extraction and OCR run — the results are merged in the pipeline. Direct
+text gives 100% character accuracy; OCR catches visual content (images,
+charts, scanned sections within the PDF).
+
+Returns None only if no text could be extracted at all (pure image, etc.).
 """
 
 import structlog
@@ -15,16 +19,13 @@ from app.services.ocr import OCRResult
 
 logger = structlog.get_logger()
 
-# Minimum characters per page to consider it a "digital" (text-based) PDF.
-# Below this threshold, the page is likely a scanned image.
-_MIN_CHARS_PER_PAGE = 50
-
 
 def try_extract_pdf_text(file_bytes: bytes) -> OCRResult | None:
-    """Try to extract text directly from a PDF using PyMuPDF.
+    """Extract embedded text from a PDF using PyMuPDF.
 
-    Returns OCRResult if the PDF has meaningful embedded text.
-    Returns None if the PDF is scanned/image-only (needs OCR).
+    Returns whatever text is found — even partial. The pipeline merges
+    this with OCR results, so we never discard content.
+    Returns None only if the PDF has zero pages or zero text.
     """
     import fitz  # pymupdf
 
@@ -36,30 +37,20 @@ def try_extract_pdf_text(file_bytes: bytes) -> OCRResult | None:
         return None
 
     page_texts: list[str] = []
-    text_pages = 0
-
     for page in doc:
-        text = page.get_text("text").strip()
-        page_texts.append(text)
-        if len(text) >= _MIN_CHARS_PER_PAGE:
-            text_pages += 1
+        page_texts.append(page.get_text("text").strip())
 
     doc.close()
 
-    # If less than half the pages have meaningful text, it's likely scanned
-    if text_pages < (num_pages / 2):
-        logger.info(
-            "pdf_text_extraction_insufficient",
-            num_pages=num_pages,
-            text_pages=text_pages,
-        )
+    total_chars = sum(len(t) for t in page_texts)
+    if total_chars == 0:
+        logger.info("pdf_no_embedded_text", num_pages=num_pages)
         return None
 
     combined = "\n\n---\n\n".join(page_texts)
-    total_chars = sum(len(t) for t in page_texts)
 
     logger.info(
-        "pdf_text_extracted_directly",
+        "pdf_text_extracted",
         num_pages=num_pages,
         total_chars=total_chars,
     )

@@ -67,19 +67,19 @@ services/ai/
 |   |   +-- extraction.py       # ExtractionRequest/Response
 |   |   +-- chat.py             # ChatRequest/Response, Conversation, Message
 |   +-- services/
-|   |   +-- text_extract.py     # Smart text extraction (PDF, DOCX, TXT — no OCR needed)
-|   |   +-- ocr.py              # OCR fallback chain (vLLM → Z.AI → Gemini)
+|   |   +-- text_extract.py     # Direct text extraction (PDF via PyMuPDF, DOCX, TXT)
+|   |   +-- ocr.py              # OCR chain (vLLM → Z.AI → Gemini)
 |   |   +-- llm_client.py       # Multi-LLM client (GLM, OpenAI, Kimi)
 |   |   +-- supabase_client.py  # Supabase REST client (service_role_key)
 |   |   +-- chat_service.py     # RAG: embed query -> vector search -> LLM
 |   |   +-- embedding_service.py# Text chunking + embedding generation
 |   |   +-- extraction/
 |   |   |   +-- base.py         # Abstract ExtractionPipeline
-|   |   |   +-- flow_a.py       # GLM-OCR -> LLM structured JSON extraction
-|   |   |   +-- flow_b.py       # GLM-OCR -> langextract (Gemini)
+|   |   |   +-- flow_a.py       # Text -> LLM structured JSON extraction
+|   |   |   +-- flow_b.py       # Text -> langextract (Gemini) + evidence fusion
 |   |   |   +-- evidence_map.py # Text offset -> page bbox mapping
 |   |   |   +-- confidence.py   # Confidence scoring + review policy
-|   |   |   +-- pipeline.py     # Orchestrator (OCR -> extract -> normalize -> save)
+|   |   |   +-- pipeline.py     # Orchestrator (text+OCR -> extract -> normalize -> save)
 |   |   +-- normalization/
 |   |       +-- mapper.py       # Static canonical catalog lookup (O(1))
 |   |       +-- unit_converter.py# Unit conversion (g/L->g/dL, mmol/L->mg/dL)
@@ -105,51 +105,55 @@ services/ai/
         +-- test_normalization.py
 ```
 
-## Smart Text Extraction
+## Text Extraction Strategy
 
-Before running OCR, the pipeline checks whether the document already contains extractable text. This is faster, free, and more accurate than OCR for digital documents.
+For PDFs, **both** direct text extraction and OCR run in parallel. This ensures the LLM gets the richest possible input — accurate embedded text from PyMuPDF PLUS visual content (images, charts, scanned sections) from OCR.
 
 ```
-Document arrives
+PDF arrives
   |
-  +-- PyMuPDF extracts text from each page (PDF)
-  |   or python-docx reads paragraphs + tables (DOCX)
-  |   or decode as UTF-8 (TXT, CSV)
-  |
-  +-- IF >= 50 chars/page on majority of pages
-  |     -> Digital document -> use extracted text directly (skip OCR)
-  |
-  +-- IF little/no text found
-        -> Scanned/image document -> run OCR fallback chain
+  +-- PyMuPDF: extracts embedded/selectable text (instant, free, 100% accurate)
+  +-- OCR chain: scans page images (GLM-OCR -> Z.AI -> Gemini)
   |
   v
-Both paths -> LLM extraction (Flow A or Flow B)
+Merge both -> combined text + bounding boxes -> LLM / langextract
 ```
 
-### Why this matters for medical documents
+### Why both?
 
-- **100% character accuracy** -- Direct text extraction never misreads "1.7" as "1.1" or "17". For lab values, units, and reference ranges, this is critical.
-- **Instant** -- PyMuPDF extracts text in milliseconds vs. OCR taking 5-30 seconds per page.
-- **Free** -- No GPU time, no API credits burned.
-- **GPU freed up** -- The RTX 3060 only handles 16 concurrent sequences. Digital PDFs don't need to compete for GPU resources.
+A PDF can contain:
+- **Selectable text** -- PyMuPDF extracts this perfectly. OCR might misread characters.
+- **Embedded images** -- Charts, stamps, scanned sections within an otherwise digital PDF. PyMuPDF can't read these. OCR can.
+- **Tables as images** -- Some hospital systems render lab tables as images. Only OCR catches these.
 
-### Supported file formats
+Running both is strictly better than either alone. The LLM naturally deduplicates any overlap.
 
-| Format | Method | Requires OCR? |
-|--------|--------|---------------|
-| PDF (digital) | PyMuPDF text extraction | No |
-| PDF (scanned) | OCR fallback chain | Yes |
-| DOCX | python-docx paragraphs + tables | No |
-| TXT, CSV | UTF-8 decode | No |
-| Images (JPEG, PNG, etc.) | OCR fallback chain | Yes |
+### File type routing
+
+| Format | Direct Text | OCR | Why |
+|--------|:-----------:|:---:|-----|
+| **PDF** | PyMuPDF | OCR chain | Both -- images in PDFs need OCR, text needs accuracy |
+| **Image** (JPEG, PNG...) | -- | OCR chain | No embedded text to extract |
+| **DOCX** | python-docx | -- | Binary format, OCR doesn't apply |
+| **TXT, CSV** | UTF-8 decode | -- | Already plain text |
+
+### Merge logic
+
+When both direct text and OCR succeed (PDFs), they are merged into a single `OCRResult`:
+- `md_results` = direct text + `--- OCR Visual Scan ---` + OCR text
+- `layout_details` = from OCR (bounding boxes for source referencing)
+- `page_info` = from OCR (page dimensions)
+
+If OCR fails (all providers down), direct text alone is still used — strictly better than failing entirely.
 
 ## Extraction Pipelines
 
 ### Flow A: Text -> LLM Structured Analysis
 
 1. Download document from Supabase Storage
-2. Extract text (smart extraction for digital docs, OCR for scanned/images)
-3. Build evidence map (character offsets -> page bboxes) when OCR provides layout data
+2. Extract text (direct + OCR in parallel for PDFs, OCR for images, direct for DOCX/TXT)
+3. Merge results into combined text + bounding boxes
+4. Build evidence map (character offsets -> page bboxes) when OCR provides layout data
 4. Send text to LLM with structured JSON prompt requesting all health entities
 5. Parse JSON response into `HealthDataExtraction` model
 6. Fuzzy-match each entity's `source_text` against OCR text to find char offset, resolve to page bbox via evidence map
@@ -563,9 +567,9 @@ The worker runs as a separate process (`python -m app.worker`) and processes ext
 
 The pipeline uses a tiered strategy to get text from documents as cheaply and accurately as possible:
 
-### Tier 0: Direct Text Extraction (no OCR)
+### Direct Text Extraction (runs alongside OCR)
 
-Handled by `text_extract.py`. Runs first for all documents.
+Handled by `text_extract.py`. Runs for all documents that have embedded text.
 
 | Format | Library | Speed | Accuracy | Cost |
 |--------|---------|-------|----------|------|
@@ -573,11 +577,11 @@ Handled by `text_extract.py`. Runs first for all documents.
 | DOCX | python-docx | ~5ms | 100% | Free |
 | TXT/CSV | stdlib | ~1ms | 100% | Free |
 
-If the PDF has selectable text (>= 50 chars on majority of pages), this is used and OCR is skipped entirely. For the user's sample MRI report (2-page digital PDF), text was extracted in <1ms with perfect accuracy.
+For PDFs, this runs **in parallel** with OCR — not instead of it. Both results are merged.
 
-### Tier 1-3: OCR Fallback Chain (for scanned docs and images)
+### OCR Chain (runs for PDFs and images)
 
-Only runs when Tier 0 returns no text (scanned PDFs, photos, image files).
+Always runs for PDFs (to catch images/charts) and images (the only option).
 
 | Priority | Provider | Endpoint | Cost | Bounding Boxes |
 |----------|----------|----------|------|----------------|
