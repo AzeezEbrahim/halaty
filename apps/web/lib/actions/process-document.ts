@@ -2,7 +2,8 @@
 
 import { createAdminClient, createServerClient } from '@workspace/supabase/server';
 import { performOCR, getMimeType, isAIAvailable, type Biomarker } from '@/lib/ai';
-import { AI_CREDITS_PER_OCR, AI_OPERATION_OCR } from '@/lib/constants/ai';
+import { triggerExtraction, getExtractionStatus, isAIServiceConfigured } from '@/lib/ai';
+import { AI_CREDITS_PER_EXTRACTION, AI_OPERATION_OCR } from '@/lib/constants/ai';
 import { createNotificationForUser } from './notifications';
 import { deductAiCredits } from './ai-credits';
 import { createProcessingJob, updateProcessingJob } from './processing-jobs';
@@ -195,7 +196,7 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
     // Deduct AI credits only after successful OCR
     const creditResult = await deductAiCredits({
       userId: context.userId,
-      credits: AI_CREDITS_PER_OCR,
+      credits: AI_CREDITS_PER_EXTRACTION,
       operation: AI_OPERATION_OCR,
       referenceType: 'document',
       referenceId: documentId,
@@ -382,5 +383,70 @@ export async function retryDocumentProcessing(documentId: string): Promise<Proce
     return { success: false, error: 'Document is already being processed' };
   }
 
+  // Use Python AI service if configured, otherwise fall back to direct OCR
+  if (isAIServiceConfigured()) {
+    return processDocumentViaPythonService(documentId);
+  }
   return processDocumentWithOCR(documentId);
+}
+
+/**
+ * Process a document via the Python AI service (async job-based).
+ *
+ * Creates a job on the Python service, then polls for completion.
+ * The Python worker handles OCR, extraction, normalization, and embeddings.
+ * Credit deduction happens on the Python side.
+ */
+export async function processDocumentViaPythonService(
+  documentId: string,
+  options?: { extractionFlow?: string; llmProvider?: string }
+): Promise<ProcessResult> {
+  // Verify caller is authenticated
+  const authClient = await createServerClient();
+  const { data: { user: caller } } = await authClient.auth.getUser();
+  if (!caller) {
+    return { success: false, error: 'Authentication required' };
+  }
+
+  try {
+    const { job_id } = await triggerExtraction(documentId, options);
+
+    // Poll for completion (max 5 minutes, every 5 seconds)
+    const maxAttempts = 60;
+    for (let i = 0; i < maxAttempts; i++) {
+      await new Promise(r => setTimeout(r, 5000));
+
+      try {
+        const status = await getExtractionStatus(job_id);
+
+        if (status.status === 'completed') {
+          const { revalidatePath } = await import('next/cache');
+          revalidatePath(`/dashboard/documents/${documentId}`);
+          return {
+            success: true,
+            extractedText: undefined,
+            summary: undefined,
+            biomarkersCount: (status.result as Record<string, number> | null)?.lab_results_count ?? 0,
+            pagesProcessed: (status.result as Record<string, number> | null)?.pages_processed ?? 1,
+          };
+        }
+
+        if (status.status === 'failed') {
+          return {
+            success: false,
+            error: status.error ?? 'Extraction failed',
+          };
+        }
+      } catch {
+        // Status check failed — keep polling
+      }
+    }
+
+    return { success: false, error: 'Processing timeout — check back shortly' };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to trigger extraction',
+    };
+  }
 }

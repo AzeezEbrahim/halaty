@@ -65,7 +65,7 @@ export type AiCreditTransaction = AiCreditTransactionsTable['Row'];
 export type AiCreditTransactionInsert = AiCreditTransactionsTable['Insert'];
 
 /** AI credit operations */
-export const AI_OPERATIONS = ['ocr', 'summary', 'analysis', 'translation'] as const;
+export const AI_OPERATIONS = ['ocr', 'chat', 'summary', 'analysis', 'translation'] as const;
 export type AiOperation = (typeof AI_OPERATIONS)[number];
 
 /** AI credits usage summary */

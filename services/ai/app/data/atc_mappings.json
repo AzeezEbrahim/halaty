@@ -1,0 +1,626 @@
+[
+  {
+    "name": "Aspirin",
+    "atc_code": "B01AC06",
+    "category": "Cardiovascular",
+    "synonyms": ["Acetylsalicylic Acid", "ASA", "Ecotrin", "Bayer Aspirin", "Disprin"]
+  },
+  {
+    "name": "Atorvastatin",
+    "atc_code": "C10AA05",
+    "category": "Cardiovascular",
+    "synonyms": ["Lipitor", "Atorva", "Torvast"]
+  },
+  {
+    "name": "Rosuvastatin",
+    "atc_code": "C10AA07",
+    "category": "Cardiovascular",
+    "synonyms": ["Crestor", "Rosuvas", "Rosulip"]
+  },
+  {
+    "name": "Lisinopril",
+    "atc_code": "C09AA03",
+    "category": "Cardiovascular",
+    "synonyms": ["Zestril", "Prinivil", "Lisodur"]
+  },
+  {
+    "name": "Amlodipine",
+    "atc_code": "C08CA01",
+    "category": "Cardiovascular",
+    "synonyms": ["Norvasc", "Amlor", "Istin"]
+  },
+  {
+    "name": "Metoprolol",
+    "atc_code": "C07AB02",
+    "category": "Cardiovascular",
+    "synonyms": ["Lopressor", "Toprol-XL", "Betaloc"]
+  },
+  {
+    "name": "Losartan",
+    "atc_code": "C09CA01",
+    "category": "Cardiovascular",
+    "synonyms": ["Cozaar", "Losacar", "Losar"]
+  },
+  {
+    "name": "Warfarin",
+    "atc_code": "B01AA03",
+    "category": "Cardiovascular",
+    "synonyms": ["Coumadin", "Jantoven", "Marevan"]
+  },
+  {
+    "name": "Clopidogrel",
+    "atc_code": "B01AC04",
+    "category": "Cardiovascular",
+    "synonyms": ["Plavix", "Clopilet", "Plagril"]
+  },
+  {
+    "name": "Enalapril",
+    "atc_code": "C09AA02",
+    "category": "Cardiovascular",
+    "synonyms": ["Vasotec", "Renitec", "Enacard"]
+  },
+  {
+    "name": "Valsartan",
+    "atc_code": "C09CA03",
+    "category": "Cardiovascular",
+    "synonyms": ["Diovan", "Valtan", "Valsacor"]
+  },
+  {
+    "name": "Hydrochlorothiazide",
+    "atc_code": "C03AA03",
+    "category": "Cardiovascular",
+    "synonyms": ["HCTZ", "Microzide", "HydroDiuril", "Esidrix"]
+  },
+  {
+    "name": "Furosemide",
+    "atc_code": "C03CA01",
+    "category": "Cardiovascular",
+    "synonyms": ["Lasix", "Frusemide", "Frusol"]
+  },
+  {
+    "name": "Nifedipine",
+    "atc_code": "C08CA05",
+    "category": "Cardiovascular",
+    "synonyms": ["Procardia", "Adalat", "Nifedical"]
+  },
+  {
+    "name": "Diltiazem",
+    "atc_code": "C08DB01",
+    "category": "Cardiovascular",
+    "synonyms": ["Cardizem", "Tiazac", "Dilacor"]
+  },
+  {
+    "name": "Bisoprolol",
+    "atc_code": "C07AB07",
+    "category": "Cardiovascular",
+    "synonyms": ["Zebeta", "Concor", "Bisoprolol Fumarate"]
+  },
+  {
+    "name": "Spironolactone",
+    "atc_code": "C03DA01",
+    "category": "Cardiovascular",
+    "synonyms": ["Aldactone", "CaroSpir", "Spiractin"]
+  },
+  {
+    "name": "Digoxin",
+    "atc_code": "C01AA05",
+    "category": "Cardiovascular",
+    "synonyms": ["Lanoxin", "Digitek", "Digox"]
+  },
+  {
+    "name": "Metformin",
+    "atc_code": "A10BA02",
+    "category": "Diabetes",
+    "synonyms": ["Glucophage", "Fortamet", "Glumetza", "Riomet"]
+  },
+  {
+    "name": "Glimepiride",
+    "atc_code": "A10BB12",
+    "category": "Diabetes",
+    "synonyms": ["Amaryl", "Glimepride", "Glimy"]
+  },
+  {
+    "name": "Insulin Glargine",
+    "atc_code": "A10AE04",
+    "category": "Diabetes",
+    "synonyms": ["Lantus", "Basaglar", "Toujeo", "Semglee"]
+  },
+  {
+    "name": "Sitagliptin",
+    "atc_code": "A10BH01",
+    "category": "Diabetes",
+    "synonyms": ["Januvia", "Sitagliptin Phosphate"]
+  },
+  {
+    "name": "Empagliflozin",
+    "atc_code": "A10BK03",
+    "category": "Diabetes",
+    "synonyms": ["Jardiance", "Empa"]
+  },
+  {
+    "name": "Liraglutide",
+    "atc_code": "A10BJ02",
+    "category": "Diabetes",
+    "synonyms": ["Victoza", "Saxenda"]
+  },
+  {
+    "name": "Pioglitazone",
+    "atc_code": "A10BG03",
+    "category": "Diabetes",
+    "synonyms": ["Actos", "Pioz", "Piozone"]
+  },
+  {
+    "name": "Gliclazide",
+    "atc_code": "A10BB09",
+    "category": "Diabetes",
+    "synonyms": ["Diamicron", "Glizid", "Gliclazide MR"]
+  },
+  {
+    "name": "Insulin Aspart",
+    "atc_code": "A10AB05",
+    "category": "Diabetes",
+    "synonyms": ["NovoRapid", "NovoLog", "Fiasp"]
+  },
+  {
+    "name": "Dapagliflozin",
+    "atc_code": "A10BK01",
+    "category": "Diabetes",
+    "synonyms": ["Farxiga", "Forxiga"]
+  },
+  {
+    "name": "Ibuprofen",
+    "atc_code": "M01AE01",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Advil", "Motrin", "Nurofen", "Brufen"]
+  },
+  {
+    "name": "Acetaminophen",
+    "atc_code": "N02BE01",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Paracetamol", "Tylenol", "Panadol", "Calpol", "APAP"]
+  },
+  {
+    "name": "Diclofenac",
+    "atc_code": "M01AB05",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Voltaren", "Cataflam", "Voltarol", "Diclofenac Sodium"]
+  },
+  {
+    "name": "Naproxen",
+    "atc_code": "M01AE02",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Aleve", "Naprosyn", "Naprogesic"]
+  },
+  {
+    "name": "Celecoxib",
+    "atc_code": "M01AH01",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Celebrex", "Celecox"]
+  },
+  {
+    "name": "Tramadol",
+    "atc_code": "N02AX02",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Ultram", "Tramal", "Tramacet", "ConZip"]
+  },
+  {
+    "name": "Morphine",
+    "atc_code": "N02AA01",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["MS Contin", "Morphine Sulfate", "Oramorph", "Kadian"]
+  },
+  {
+    "name": "Codeine",
+    "atc_code": "N02AA59",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Codeine Phosphate", "Codeine Sulfate"]
+  },
+  {
+    "name": "Gabapentin",
+    "atc_code": "N03AX12",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Neurontin", "Gralise", "Gabapin"]
+  },
+  {
+    "name": "Pregabalin",
+    "atc_code": "N03AX16",
+    "category": "Pain/Anti-inflammatory",
+    "synonyms": ["Lyrica", "Pregabalin Capsules"]
+  },
+  {
+    "name": "Amoxicillin",
+    "atc_code": "J01CA04",
+    "category": "Antibiotics",
+    "synonyms": ["Amoxil", "Trimox", "Moxatag", "Amoxicillin Trihydrate"]
+  },
+  {
+    "name": "Azithromycin",
+    "atc_code": "J01FA10",
+    "category": "Antibiotics",
+    "synonyms": ["Zithromax", "Z-Pack", "Azithral", "Zmax"]
+  },
+  {
+    "name": "Ciprofloxacin",
+    "atc_code": "J01MA02",
+    "category": "Antibiotics",
+    "synonyms": ["Cipro", "Ciproxin", "Cifran", "Ciplox"]
+  },
+  {
+    "name": "Metronidazole",
+    "atc_code": "J01XD01",
+    "category": "Antibiotics",
+    "synonyms": ["Flagyl", "Metrogel", "Metro"]
+  },
+  {
+    "name": "Cephalexin",
+    "atc_code": "J01DB01",
+    "category": "Antibiotics",
+    "synonyms": ["Keflex", "Cefalexin", "Cephlexin"]
+  },
+  {
+    "name": "Doxycycline",
+    "atc_code": "J01AA02",
+    "category": "Antibiotics",
+    "synonyms": ["Vibramycin", "Doryx", "Doxy", "Monodox"]
+  },
+  {
+    "name": "Trimethoprim-Sulfamethoxazole",
+    "atc_code": "J01EE01",
+    "category": "Antibiotics",
+    "synonyms": ["Bactrim", "Septrin", "Co-trimoxazole", "TMP-SMX", "Septra"]
+  },
+  {
+    "name": "Amoxicillin-Clavulanate",
+    "atc_code": "J01CR02",
+    "category": "Antibiotics",
+    "synonyms": ["Augmentin", "Co-amoxiclav", "Clavulin"]
+  },
+  {
+    "name": "Levofloxacin",
+    "atc_code": "J01MA12",
+    "category": "Antibiotics",
+    "synonyms": ["Levaquin", "Tavanic", "Levoflox"]
+  },
+  {
+    "name": "Clarithromycin",
+    "atc_code": "J01FA09",
+    "category": "Antibiotics",
+    "synonyms": ["Biaxin", "Klacid", "Claribid"]
+  },
+  {
+    "name": "Fluconazole",
+    "atc_code": "J02AC01",
+    "category": "Antibiotics",
+    "synonyms": ["Diflucan", "Flucon", "Fluka"]
+  },
+  {
+    "name": "Omeprazole",
+    "atc_code": "A02BC01",
+    "category": "Gastrointestinal",
+    "synonyms": ["Prilosec", "Losec", "Omez"]
+  },
+  {
+    "name": "Pantoprazole",
+    "atc_code": "A02BC02",
+    "category": "Gastrointestinal",
+    "synonyms": ["Protonix", "Pantoloc", "Pantop"]
+  },
+  {
+    "name": "Ranitidine",
+    "atc_code": "A02BA02",
+    "category": "Gastrointestinal",
+    "synonyms": ["Zantac", "Rantac", "Ranitidine HCl"]
+  },
+  {
+    "name": "Ondansetron",
+    "atc_code": "A04AA01",
+    "category": "Gastrointestinal",
+    "synonyms": ["Zofran", "Ondansetron HCl", "Emeset"]
+  },
+  {
+    "name": "Loperamide",
+    "atc_code": "A07DA03",
+    "category": "Gastrointestinal",
+    "synonyms": ["Imodium", "Loperamide HCl"]
+  },
+  {
+    "name": "Lactulose",
+    "atc_code": "A06AD11",
+    "category": "Gastrointestinal",
+    "synonyms": ["Duphalac", "Kristalose", "Enulose"]
+  },
+  {
+    "name": "Esomeprazole",
+    "atc_code": "A02BC05",
+    "category": "Gastrointestinal",
+    "synonyms": ["Nexium", "Esomeprazole Magnesium"]
+  },
+  {
+    "name": "Lansoprazole",
+    "atc_code": "A02BC03",
+    "category": "Gastrointestinal",
+    "synonyms": ["Prevacid", "Lansol", "Zoton"]
+  },
+  {
+    "name": "Salbutamol",
+    "atc_code": "R03AC02",
+    "category": "Respiratory",
+    "synonyms": ["Albuterol", "Ventolin", "ProAir", "Proventil", "Salamol"]
+  },
+  {
+    "name": "Fluticasone",
+    "atc_code": "R03BA05",
+    "category": "Respiratory",
+    "synonyms": ["Flixotide", "Flovent", "Flonase", "Fluticasone Propionate"]
+  },
+  {
+    "name": "Montelukast",
+    "atc_code": "R03DC03",
+    "category": "Respiratory",
+    "synonyms": ["Singulair", "Montair", "Montek"]
+  },
+  {
+    "name": "Ipratropium",
+    "atc_code": "R03BB01",
+    "category": "Respiratory",
+    "synonyms": ["Atrovent", "Ipratropium Bromide"]
+  },
+  {
+    "name": "Budesonide",
+    "atc_code": "R03BA02",
+    "category": "Respiratory",
+    "synonyms": ["Pulmicort", "Entocort", "Budesonide Inhaler"]
+  },
+  {
+    "name": "Tiotropium",
+    "atc_code": "R03BB04",
+    "category": "Respiratory",
+    "synonyms": ["Spiriva", "Tiotropium Bromide"]
+  },
+  {
+    "name": "Sertraline",
+    "atc_code": "N06AB06",
+    "category": "Mental Health",
+    "synonyms": ["Zoloft", "Lustral", "Serlift"]
+  },
+  {
+    "name": "Fluoxetine",
+    "atc_code": "N06AB03",
+    "category": "Mental Health",
+    "synonyms": ["Prozac", "Sarafem", "Fluox"]
+  },
+  {
+    "name": "Escitalopram",
+    "atc_code": "N06AB10",
+    "category": "Mental Health",
+    "synonyms": ["Lexapro", "Cipralex", "Escitaloprам"]
+  },
+  {
+    "name": "Duloxetine",
+    "atc_code": "N06AX21",
+    "category": "Mental Health",
+    "synonyms": ["Cymbalta", "Duzela", "Duloxetine HCl"]
+  },
+  {
+    "name": "Venlafaxine",
+    "atc_code": "N06AX16",
+    "category": "Mental Health",
+    "synonyms": ["Effexor", "Effexor XR", "Venlor"]
+  },
+  {
+    "name": "Quetiapine",
+    "atc_code": "N05AH04",
+    "category": "Mental Health",
+    "synonyms": ["Seroquel", "Quetiapine Fumarate"]
+  },
+  {
+    "name": "Risperidone",
+    "atc_code": "N05AX08",
+    "category": "Mental Health",
+    "synonyms": ["Risperdal", "Risperidone Oral", "Risdone"]
+  },
+  {
+    "name": "Diazepam",
+    "atc_code": "N05BA01",
+    "category": "Mental Health",
+    "synonyms": ["Valium", "Diastat", "Diazepam Intensol"]
+  },
+  {
+    "name": "Alprazolam",
+    "atc_code": "N05BA12",
+    "category": "Mental Health",
+    "synonyms": ["Xanax", "Niravam", "Alprazolam Intensol"]
+  },
+  {
+    "name": "Clonazepam",
+    "atc_code": "N03AE01",
+    "category": "Mental Health",
+    "synonyms": ["Klonopin", "Rivotril", "Clonex"]
+  },
+  {
+    "name": "Amitriptyline",
+    "atc_code": "N06AA09",
+    "category": "Mental Health",
+    "synonyms": ["Elavil", "Endep", "Amitriptyline HCl"]
+  },
+  {
+    "name": "Olanzapine",
+    "atc_code": "N05AH03",
+    "category": "Mental Health",
+    "synonyms": ["Zyprexa", "Olanzapine Oral", "Zyprexa Zydis"]
+  },
+  {
+    "name": "Lithium",
+    "atc_code": "N05AN01",
+    "category": "Mental Health",
+    "synonyms": ["Lithium Carbonate", "Eskalith", "Lithobid"]
+  },
+  {
+    "name": "Levothyroxine",
+    "atc_code": "H03AA01",
+    "category": "Thyroid",
+    "synonyms": ["Synthroid", "Levoxyl", "Euthyrox", "Eltroxin", "T4"]
+  },
+  {
+    "name": "Rivaroxaban",
+    "atc_code": "B01AF01",
+    "category": "Anticoagulants",
+    "synonyms": ["Xarelto"]
+  },
+  {
+    "name": "Apixaban",
+    "atc_code": "B01AF02",
+    "category": "Anticoagulants",
+    "synonyms": ["Eliquis"]
+  },
+  {
+    "name": "Enoxaparin",
+    "atc_code": "B01AB05",
+    "category": "Anticoagulants",
+    "synonyms": ["Lovenox", "Clexane", "Enoxaparin Sodium"]
+  },
+  {
+    "name": "Dabigatran",
+    "atc_code": "B01AE07",
+    "category": "Anticoagulants",
+    "synonyms": ["Pradaxa", "Dabigatran Etexilate"]
+  },
+  {
+    "name": "Prednisone",
+    "atc_code": "H02AB07",
+    "category": "Corticosteroids",
+    "synonyms": ["Deltasone", "Rayos", "Prednisone Oral"]
+  },
+  {
+    "name": "Prednisolone",
+    "atc_code": "H02AB06",
+    "category": "Corticosteroids",
+    "synonyms": ["Prelone", "Orapred", "Prednisolone Sodium Phosphate"]
+  },
+  {
+    "name": "Dexamethasone",
+    "atc_code": "H02AB02",
+    "category": "Corticosteroids",
+    "synonyms": ["Decadron", "Dexona", "DexPak"]
+  },
+  {
+    "name": "Allopurinol",
+    "atc_code": "M04AA01",
+    "category": "Antigout",
+    "synonyms": ["Zyloprim", "Lopurin", "Allopurinol Sodium"]
+  },
+  {
+    "name": "Colchicine",
+    "atc_code": "M04AC01",
+    "category": "Antigout",
+    "synonyms": ["Colcrys", "Mitigare"]
+  },
+  {
+    "name": "Folic Acid",
+    "atc_code": "B03BB01",
+    "category": "Vitamins/Supplements",
+    "synonyms": ["Folate", "Vitamin B9", "Folvite"]
+  },
+  {
+    "name": "Cholecalciferol",
+    "atc_code": "A11CC05",
+    "category": "Vitamins/Supplements",
+    "synonyms": ["Vitamin D3", "Vitamin D", "D3"]
+  },
+  {
+    "name": "Ferrous Sulfate",
+    "atc_code": "B03AA07",
+    "category": "Vitamins/Supplements",
+    "synonyms": ["Iron Sulfate", "Feosol", "Fer-In-Sol", "Iron Supplement"]
+  },
+  {
+    "name": "Calcium Carbonate",
+    "atc_code": "A12AA04",
+    "category": "Vitamins/Supplements",
+    "synonyms": ["Tums", "Caltrate", "Os-Cal", "Calcium Supplement"]
+  },
+  {
+    "name": "Cyanocobalamin",
+    "atc_code": "B03BA01",
+    "category": "Vitamins/Supplements",
+    "synonyms": ["Vitamin B12", "B12", "Nascobal"]
+  },
+  {
+    "name": "Methotrexate",
+    "atc_code": "L04AX03",
+    "category": "Immunosuppressants",
+    "synonyms": ["Trexall", "Rheumatrex", "Otrexup", "MTX"]
+  },
+  {
+    "name": "Hydroxychloroquine",
+    "atc_code": "P01BA02",
+    "category": "Immunosuppressants",
+    "synonyms": ["Plaquenil", "HCQ"]
+  },
+  {
+    "name": "Azathioprine",
+    "atc_code": "L04AX01",
+    "category": "Immunosuppressants",
+    "synonyms": ["Imuran", "Azasan"]
+  },
+  {
+    "name": "Carbamazepine",
+    "atc_code": "N03AF01",
+    "category": "Antiepileptics",
+    "synonyms": ["Tegretol", "Carbatrol", "Epitol"]
+  },
+  {
+    "name": "Valproic Acid",
+    "atc_code": "N03AG01",
+    "category": "Antiepileptics",
+    "synonyms": ["Depakote", "Depakene", "Sodium Valproate", "Divalproex"]
+  },
+  {
+    "name": "Levetiracetam",
+    "atc_code": "N03AX14",
+    "category": "Antiepileptics",
+    "synonyms": ["Keppra", "Levetiracetam Oral"]
+  },
+  {
+    "name": "Phenytoin",
+    "atc_code": "N03AB02",
+    "category": "Antiepileptics",
+    "synonyms": ["Dilantin", "Phenytek"]
+  },
+  {
+    "name": "Tamsulosin",
+    "atc_code": "G04CA02",
+    "category": "Urology",
+    "synonyms": ["Flomax", "Tamsulosin HCl"]
+  },
+  {
+    "name": "Sildenafil",
+    "atc_code": "G04BE03",
+    "category": "Urology",
+    "synonyms": ["Viagra", "Revatio"]
+  },
+  {
+    "name": "Cetirizine",
+    "atc_code": "R06AE07",
+    "category": "Antihistamines",
+    "synonyms": ["Zyrtec", "Reactine", "Cetirizine HCl"]
+  },
+  {
+    "name": "Loratadine",
+    "atc_code": "R06AX13",
+    "category": "Antihistamines",
+    "synonyms": ["Claritin", "Alavert", "Loratadine Oral"]
+  },
+  {
+    "name": "Domperidone",
+    "atc_code": "A03FA03",
+    "category": "Gastrointestinal",
+    "synonyms": ["Motilium", "Domperidone Maleate"]
+  },
+  {
+    "name": "Metoclopramide",
+    "atc_code": "A03FA01",
+    "category": "Gastrointestinal",
+    "synonyms": ["Reglan", "Maxolon", "Metoclopramide HCl"]
+  }
+]

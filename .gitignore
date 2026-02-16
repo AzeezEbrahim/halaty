@@ -35,6 +35,16 @@ apps/web/public/ohif/
 # Debug
 npm-debug.log*
 
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+*.egg-info/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+
 # Misc
 .DS_Store
 *.pem

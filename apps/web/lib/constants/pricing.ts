@@ -25,10 +25,11 @@ export interface TierInfo {
 
 /**
  * Pricing data for each subscription tier.
- * - Free: 2GB storage, 50 docs, 1 DICOM, 20 OCR pages, 5 voice min, 10 AI questions
- * - Basic: 50GB storage, unlimited docs/DICOM, 500 OCR, 120 voice min, unlimited AI
- * - Family: 200GB storage, 2000 OCR, 600 voice min, 5 profiles, emergency sharing
+ * - Free: 2GB storage, 50 docs, 1 DICOM, 20 OCR pages, 5 voice min, 20 AI credits
+ * - Basic: 50GB storage, unlimited docs/DICOM, 500 OCR, 120 voice min, 300 AI credits
+ * - Family: 200GB storage, 2000 OCR, 600 voice min, 5 profiles, 1000 AI credits
  *
+ * AI credits: Extraction = 3 credits, Chat = 1 credit
  * Yearly plans include: Higher AI limits, Priority OCR queue, Longer metric retention
  */
 export const TIER_PRICING: Record<SubscriptionTier, TierInfo> = {

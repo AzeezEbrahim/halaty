@@ -5,11 +5,9 @@ import { AIAssistantPageClient } from "./page-client";
 /**
  * AI Assistant Page
  *
- * Planned functionality:
- * - Profile-scoped AI chat (active profile only, not all family)
- * - Access to: documents, medications, personal info, health data/lab results
- * - Backend: GLM (configured in lib/ai/config.ts)
- * - Better than generic ChatGPT because health context is pre-loaded
+ * Profile-scoped AI chat (active profile only, not all family)
+ * Access to: documents, medications, personal info, health data/lab results
+ * Backend: Python AI service with RAG
  */
 export default async function AIAssistantPage() {
   const currentUser = await getCurrentUser();
@@ -18,5 +16,13 @@ export default async function AIAssistantPage() {
     redirect("/signup");
   }
 
-  return <AIAssistantPageClient />;
+  const activeProfile = currentUser.activeProfile
+    ? {
+        id: currentUser.activeProfile.id,
+        firstName: currentUser.activeProfile.first_name,
+        lastName: currentUser.activeProfile.last_name ?? "",
+      }
+    : null;
+
+  return <AIAssistantPageClient activeProfile={activeProfile} />;
 }

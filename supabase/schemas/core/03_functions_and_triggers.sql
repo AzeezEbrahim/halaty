@@ -102,10 +102,12 @@ BEGIN
             WHEN 'family' THEN 200
         END,
         -- ai_credits_monthly
+        -- Extraction = 3 credits, Chat = 1 credit
+        -- Free: ~6 docs + some chats, Basic: ~80 docs + 60 chats, Family: ~250 docs + 250 chats
         CASE tier_name
-            WHEN 'free' THEN 10
-            WHEN 'basic' THEN 150
-            WHEN 'family' THEN 500
+            WHEN 'free' THEN 20
+            WHEN 'basic' THEN 300
+            WHEN 'family' THEN 1000
         END,
         -- max_documents
         CASE tier_name

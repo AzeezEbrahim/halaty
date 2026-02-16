@@ -200,6 +200,10 @@ export function UsagePageClient({
               </div>
               <Progress value={creditsPercentage} className="h-2" />
             </div>
+            <div className="flex gap-3 text-xs text-muted-foreground">
+              <span>{t("settings.usagePage.extractionCost")}</span>
+              <span>{t("settings.usagePage.chatCost")}</span>
+            </div>
             {creditsResetDate && (
               <p className="text-xs text-muted-foreground">
                 {t("settings.usagePage.resetsOn").replace("{date}", formatDate(creditsResetDate, locale))}

@@ -31,9 +31,21 @@ export function getAIConfig(): AIConfig {
 }
 
 /**
- * Check if AI is configured and available
+ * Check if the Python AI service is configured
+ */
+export function isAIServiceConfigured(): boolean {
+  const url = process.env.AI_SERVICE_URL;
+  const key = process.env.AI_SERVICE_API_KEY;
+  return Boolean(url && key && !key.includes("your-"));
+}
+
+/**
+ * Check if AI is configured and available (Python service OR legacy keys)
  */
 export function isAIAvailable(): boolean {
+  if (isAIServiceConfigured()) {
+    return true;
+  }
   try {
     const config = getAIConfig();
     return Boolean(config.apiKey && !config.apiKey.includes("your-"));

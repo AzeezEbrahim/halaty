@@ -744,7 +744,9 @@
       "title": "Usage",
       "subtitle": "Monitor your plan usage across all categories",
       "aiCredits": "AI Credits",
-      "aiCreditsDesc": "Used for document analysis, summaries, and AI-powered features",
+      "aiCreditsDesc": "Used for document extraction and AI chat",
+      "extractionCost": "Extraction: 3 credits",
+      "chatCost": "Chat: 1 credit",
       "used": "used",
       "remaining": "remaining",
       "resetsOn": "Resets on {date}",
@@ -1844,6 +1846,30 @@
       "trends": "Understand your lab result trends",
       "medications": "Review medication interactions",
       "contextual": "Contextual answers using your uploaded records"
+    },
+    "chat": {
+      "placeholder": "Ask about your health records...",
+      "send": "Send",
+      "thinking": "Thinking...",
+      "newConversation": "New Conversation",
+      "conversations": "Conversations",
+      "noConversations": "No conversations yet",
+      "noConversationsDesc": "Start by asking a question about your health records.",
+      "noMessages": "Start a conversation",
+      "noMessagesDesc": "Ask a question about your health records, medications, or lab results.",
+      "errorSending": "Failed to send message. Please try again.",
+      "errorLoading": "Failed to load conversations.",
+      "sources": "Sources",
+      "relevance": "Relevance",
+      "noProfile": "No active profile",
+      "noProfileDesc": "Please select a profile to start chatting.",
+      "welcomeTitle": "Health Assistant",
+      "welcomeDesc": "I can help you understand your health records, lab results, and medications. Ask me anything!",
+      "suggestions": {
+        "labResults": "Summarize my latest lab results",
+        "medications": "What medications am I taking?",
+        "abnormal": "Are any of my results abnormal?"
+      }
     }
   }
 }

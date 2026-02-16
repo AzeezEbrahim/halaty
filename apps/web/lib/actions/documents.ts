@@ -10,8 +10,8 @@ import { createServerClient } from '@workspace/supabase/server';
 import { documentInsertSchema, documentUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
-import { processDocumentWithOCR } from './process-document';
-import { isAIAvailable } from '@/lib/ai';
+import { processDocumentWithOCR, processDocumentViaPythonService } from './process-document';
+import { isAIAvailable, isAIServiceConfigured } from '@/lib/ai';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
 import { checkDocumentLimit, checkStorageLimit, checkProfileRestriction } from '@/lib/queries/limits';
 import { getDocumentSignedUrl } from '@/lib/queries/documents';
@@ -202,10 +202,15 @@ export async function createDocuments(input: {
     };
   }
 
-  // Trigger OCR for each document in the background
+  // Trigger processing for each document in the background
   if (aiAvailable) {
+    const usePythonService = isAIServiceConfigured();
     for (const doc of documents) {
-      processDocumentWithOCR(doc.id).catch(() => {/* background job — errors handled internally */});
+      if (usePythonService) {
+        processDocumentViaPythonService(doc.id).catch(() => {/* background job — errors handled internally */});
+      } else {
+        processDocumentWithOCR(doc.id).catch(() => {/* background job — errors handled internally */});
+      }
     }
   }
 
@@ -364,9 +369,13 @@ export async function createDocument(
     };
   }
 
-  // Trigger OCR processing in the background (don't await)
+  // Trigger processing in the background (don't await)
   if (aiAvailable) {
-    processDocumentWithOCR(document.id).catch(() => {/* background job — errors handled internally */});
+    if (isAIServiceConfigured()) {
+      processDocumentViaPythonService(document.id).catch(() => {/* background job — errors handled internally */});
+    } else {
+      processDocumentWithOCR(document.id).catch(() => {/* background job — errors handled internally */});
+    }
   }
 
   await updateStorageUsageForCurrentUser(supabase);

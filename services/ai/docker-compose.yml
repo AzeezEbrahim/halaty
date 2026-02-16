@@ -1,0 +1,47 @@
+services:
+  ai-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - glm-ocr
+    restart: unless-stopped
+
+  ai-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - glm-ocr
+    restart: unless-stopped
+
+  glm-ocr:
+    build:
+      context: .
+      dockerfile: Dockerfile.ocr
+    runtime: nvidia
+    ports:
+      - "8080:8000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    command: >
+      --model zai-org/GLM-OCR
+      --trust-remote-code
+      --max-model-len 8192
+      --gpu-memory-utilization 0.9
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped

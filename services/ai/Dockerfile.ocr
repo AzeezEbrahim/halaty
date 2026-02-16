@@ -1,0 +1,12 @@
+FROM vllm/vllm-openai:nightly
+
+# Fix CUDA compat libs overriding host's newer CUDA driver (error 803)
+# The compat libs (driver 575.x) conflict with host driver 590.x
+# See: https://github.com/vllm-project/vllm/issues/32373
+RUN rm -f /etc/ld.so.conf.d/*cuda-compat* /etc/ld.so.conf.d/*cuda_compat* && ldconfig
+
+# GLM-OCR requires transformers from git (model type "glm_ocr")
+# See: https://huggingface.co/zai-org/GLM-OCR
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && pip install --no-cache-dir git+https://github.com/huggingface/transformers.git \
+    && apt-get purge -y git && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
