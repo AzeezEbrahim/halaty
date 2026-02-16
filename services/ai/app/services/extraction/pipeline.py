@@ -16,6 +16,7 @@ from app.services.extraction.flow_b import FlowB
 from app.services.normalization.normalizer import normalize_extraction
 from app.services.ocr import run_gemini_ocr, run_glm_ocr, run_glm_ocr_zai
 from app.services.supabase_client import SupabaseClient
+from app.services.text_extract import try_extract_text
 
 logger = structlog.get_logger()
 
@@ -31,6 +32,10 @@ MIME_TYPES = {
     "tif": "image/tiff",
     "gif": "image/gif",
     "bmp": "image/bmp",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "doc": "application/msword",
+    "txt": "text/plain",
+    "csv": "text/csv",
 }
 
 
@@ -70,12 +75,28 @@ async def run_extraction_pipeline(
         if job_id:
             await db.update_processing_job(job_id, {"progress_percent": 20})
 
-        # 3. Run OCR (self-hosted → Z.AI → Gemini fallback chain)
+        # 3. Text extraction — try direct extraction first, then OCR fallback
         ocr_result = None
+
+        # 3a. Smart text extraction (instant, free, 100% accurate for digital docs)
         try:
-            ocr_result = await run_glm_ocr(file_bytes, mime_type)
+            ocr_result = try_extract_text(file_bytes, mime_type)
+            if ocr_result:
+                logger.info(
+                    "text_extracted_directly",
+                    document_id=document_id,
+                    num_pages=ocr_result.num_pages,
+                    text_length=len(ocr_result.md_results),
+                )
         except Exception as e:
-            logger.warning("ocr_glm_self_hosted_failed", document_id=document_id, error=str(e))
+            logger.warning("direct_text_extraction_failed", document_id=document_id, error=str(e))
+
+        # 3b. OCR fallback chain (for scanned docs / images)
+        if ocr_result is None:
+            try:
+                ocr_result = await run_glm_ocr(file_bytes, mime_type)
+            except Exception as e:
+                logger.warning("ocr_glm_self_hosted_failed", document_id=document_id, error=str(e))
 
         if ocr_result is None and settings.glm_api_key:
             try:
@@ -92,7 +113,7 @@ async def run_extraction_pipeline(
                 logger.warning("ocr_gemini_failed", document_id=document_id, error=str(e))
 
         if ocr_result is None:
-            raise RuntimeError("All OCR providers failed")
+            raise RuntimeError("All text extraction and OCR providers failed")
 
         if job_id:
             await db.update_processing_job(job_id, {"progress_percent": 50})

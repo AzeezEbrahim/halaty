@@ -119,12 +119,22 @@ async def run_worker() -> None:
                 while not _shutdown:
                     try:
                         await poll_pending_jobs(conn)
+                    except (
+                        asyncpg.InterfaceError,
+                        asyncpg.ConnectionDoesNotExistError,
+                        OSError,
+                    ):
+                        logger.warning("poll_connection_broken")
+                        break  # Break to outer loop for reconnection
                     except Exception as e:
                         logger.error("poll_error", error=str(e))
                     await asyncio.sleep(settings.worker_poll_interval_seconds)
             finally:
-                await conn.remove_listener("new_extraction_job", _on_notification)
-                await conn.close()
+                try:
+                    await conn.remove_listener("new_extraction_job", _on_notification)
+                    await conn.close()
+                except Exception:
+                    pass  # Connection already closed
         except (asyncpg.ConnectionDoesNotExistError, OSError, Exception) as e:
             if _shutdown:
                 break

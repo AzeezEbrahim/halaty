@@ -296,6 +296,134 @@ export type Database = {
           },
         ]
       }
+      chat_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string | null
+          id: string
+          llm_provider: string | null
+          role: string
+          sources: Json | null
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string | null
+          id?: string
+          llm_provider?: string | null
+          role: string
+          sources?: Json | null
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string | null
+          id?: string
+          llm_provider?: string | null
+          role?: string
+          sources?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string | null
+          id: string
+          profile_id: string
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          profile_id: string
+          title: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          profile_id?: string
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_embeddings: {
+        Row: {
+          chunk_index: number
+          chunk_text: string
+          created_at: string | null
+          document_id: string
+          embedding: string
+          id: string
+          metadata: Json | null
+          profile_id: string
+        }
+        Insert: {
+          chunk_index: number
+          chunk_text: string
+          created_at?: string | null
+          document_id: string
+          embedding: string
+          id?: string
+          metadata?: Json | null
+          profile_id: string
+        }
+        Update: {
+          chunk_index?: number
+          chunk_text?: string
+          created_at?: string | null
+          document_id?: string
+          embedding?: string
+          id?: string
+          metadata?: Json | null
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_embeddings_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_embeddings_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           ai_summary: string | null
@@ -303,12 +431,15 @@ export type Database = {
           doctor_name: string | null
           document_date: string | null
           extracted_text: string | null
+          extraction_flow: string | null
+          extraction_visualization: string | null
           file_format: Database["public"]["Enums"]["document_format"]
           file_name: string
           file_path: string
           file_size_bytes: number
           hospital_name: string | null
           id: string
+          llm_provider: string | null
           notes: string
           processing_status: Database["public"]["Enums"]["processing_status"]
           profile_id: string
@@ -323,12 +454,15 @@ export type Database = {
           doctor_name?: string | null
           document_date?: string | null
           extracted_text?: string | null
+          extraction_flow?: string | null
+          extraction_visualization?: string | null
           file_format: Database["public"]["Enums"]["document_format"]
           file_name: string
           file_path: string
           file_size_bytes: number
           hospital_name?: string | null
           id?: string
+          llm_provider?: string | null
           notes?: string
           processing_status?: Database["public"]["Enums"]["processing_status"]
           profile_id: string
@@ -343,12 +477,15 @@ export type Database = {
           doctor_name?: string | null
           document_date?: string | null
           extracted_text?: string | null
+          extraction_flow?: string | null
+          extraction_visualization?: string | null
           file_format?: Database["public"]["Enums"]["document_format"]
           file_name?: string
           file_path?: string
           file_size_bytes?: number
           hospital_name?: string | null
           id?: string
+          llm_provider?: string | null
           notes?: string
           processing_status?: Database["public"]["Enums"]["processing_status"]
           profile_id?: string
@@ -398,6 +535,54 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      extraction_sources: {
+        Row: {
+          bounding_box: Json | null
+          char_interval: Json | null
+          created_at: string | null
+          document_id: string
+          entity_type: string
+          id: string
+          profile_id: string
+          source_type: string | null
+        }
+        Insert: {
+          bounding_box?: Json | null
+          char_interval?: Json | null
+          created_at?: string | null
+          document_id: string
+          entity_type: string
+          id?: string
+          profile_id: string
+          source_type?: string | null
+        }
+        Update: {
+          bounding_box?: Json | null
+          char_interval?: Json | null
+          created_at?: string | null
+          document_id?: string
+          entity_type?: string
+          id?: string
+          profile_id?: string
+          source_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extraction_sources_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extraction_sources_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -551,13 +736,20 @@ export type Database = {
       }
       lab_results: {
         Row: {
+          canonical_name: string | null
+          canonical_unit: string | null
+          category: string | null
           created_at: string
           document_id: string
           extraction_confidence: number | null
           id: string
           is_abnormal: boolean
           is_critical: boolean
+          mapping_method: string | null
+          needs_review: boolean | null
+          normalized_value: number | null
           profile_id: string
+          raw_value_text: string | null
           reference_max: number | null
           reference_min: number | null
           test_code: string | null
@@ -569,13 +761,20 @@ export type Database = {
           verified_by_user: boolean
         }
         Insert: {
+          canonical_name?: string | null
+          canonical_unit?: string | null
+          category?: string | null
           created_at?: string
           document_id: string
           extraction_confidence?: number | null
           id?: string
           is_abnormal?: boolean
           is_critical?: boolean
+          mapping_method?: string | null
+          needs_review?: boolean | null
+          normalized_value?: number | null
           profile_id: string
+          raw_value_text?: string | null
           reference_max?: number | null
           reference_min?: number | null
           test_code?: string | null
@@ -587,13 +786,20 @@ export type Database = {
           verified_by_user?: boolean
         }
         Update: {
+          canonical_name?: string | null
+          canonical_unit?: string | null
+          category?: string | null
           created_at?: string
           document_id?: string
           extraction_confidence?: number | null
           id?: string
           is_abnormal?: boolean
           is_critical?: boolean
+          mapping_method?: string | null
+          needs_review?: boolean | null
+          normalized_value?: number | null
           profile_id?: string
+          raw_value_text?: string | null
           reference_max?: number | null
           reference_min?: number | null
           test_code?: string | null
@@ -631,6 +837,7 @@ export type Database = {
           id: string
           instructions: string
           is_active: boolean
+          medication_code: string | null
           name: string
           photo_path: string | null
           prescribed_by: string | null
@@ -650,6 +857,7 @@ export type Database = {
           id?: string
           instructions?: string
           is_active?: boolean
+          medication_code?: string | null
           name: string
           photo_path?: string | null
           prescribed_by?: string | null
@@ -669,6 +877,7 @@ export type Database = {
           id?: string
           instructions?: string
           is_active?: boolean
+          medication_code?: string | null
           name?: string
           photo_path?: string | null
           prescribed_by?: string | null
@@ -1155,6 +1364,36 @@ export type Database = {
           },
         ]
       }
+      terminology_cache: {
+        Row: {
+          canonical_code: string | null
+          canonical_name: string | null
+          category: string
+          confidence: number | null
+          created_at: string | null
+          id: string
+          original_term: string
+        }
+        Insert: {
+          canonical_code?: string | null
+          canonical_name?: string | null
+          category: string
+          confidence?: number | null
+          created_at?: string | null
+          id?: string
+          original_term: string
+        }
+        Update: {
+          canonical_code?: string | null
+          canonical_name?: string | null
+          category?: string
+          confidence?: number | null
+          created_at?: string | null
+          id?: string
+          original_term?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           active_profile_id: string | null
@@ -1370,6 +1609,31 @@ export type Database = {
           max_voice_note_duration_seconds: number
           max_voice_notes: number
         }[]
+      }
+      match_document_embeddings: {
+        Args: {
+          match_count?: number
+          p_profile_id: string
+          query_embedding: string
+          threshold?: number
+        }
+        Returns: {
+          chunk_text: string
+          document_id: string
+          id: string
+          metadata: Json
+          similarity: number
+        }[]
+      }
+      save_extraction_results: {
+        Args: {
+          p_document_id: string
+          p_extraction_data: Json
+          p_extraction_flow: string
+          p_llm_provider: string
+          p_profile_id: string
+        }
+        Returns: boolean
       }
       update_user_storage_usage: {
         Args: { user_uuid: string }

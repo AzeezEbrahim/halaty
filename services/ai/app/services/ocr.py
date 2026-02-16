@@ -11,6 +11,16 @@ logger = structlog.get_logger()
 
 OCR_TIMEOUT = 180.0
 
+# MIME types that vLLM can handle directly (images only, not PDFs)
+_VLLM_IMAGE_MIME = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/tiff",
+    "image/gif",
+    "image/bmp",
+}
+
 # Gemini MIME types supported for vision
 _GEMINI_SUPPORTED_MIME = {
     "application/pdf",
@@ -50,52 +60,85 @@ class OCRResult(BaseModel):
     num_pages: int = 1
 
 
-async def run_glm_ocr(file_bytes: bytes, mime_type: str) -> OCRResult:
-    """Call self-hosted GLM-OCR via vLLM OpenAI-compatible API.
+def _pdf_to_png_pages(file_bytes: bytes) -> list[bytes]:
+    """Convert a PDF to a list of PNG images (one per page) using PyMuPDF."""
+    import fitz  # pymupdf
 
-    Sends the file as a base64 image in a chat completion request.
-    Returns text content + layout details with bounding boxes.
-    """
-    b64 = base64.b64encode(file_bytes).decode("utf-8")
+    doc = fitz.open(stream=file_bytes, filetype="pdf")
+    pages: list[bytes] = []
+    for page in doc:
+        # Render at 200 DPI for good OCR quality
+        pix = page.get_pixmap(dpi=200)
+        pages.append(pix.tobytes("png"))
+    doc.close()
+    return pages
+
+
+async def _glm_ocr_single_image(
+    client: httpx.AsyncClient, image_bytes: bytes, mime_type: str = "image/png"
+) -> str:
+    """Send a single image to self-hosted GLM-OCR and return extracted text."""
+    b64 = base64.b64encode(image_bytes).decode("utf-8")
     data_url = f"data:{mime_type};base64,{b64}"
 
-    async with httpx.AsyncClient(timeout=OCR_TIMEOUT) as client:
-        resp = await client.post(
-            f"{settings.glm_ocr_base_url}/chat/completions",
-            json={
-                "model": "zai-org/GLM-OCR",
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "image_url", "image_url": {"url": data_url}},
-                            {"type": "text", "text": "Extract all text from this document."},
-                        ],
-                    }
-                ],
-                "max_tokens": 8192,
-            },
-        )
+    resp = await client.post(
+        f"{settings.glm_ocr_base_url}/chat/completions",
+        json={
+            "model": "zai-org/GLM-OCR",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image_url", "image_url": {"url": data_url}},
+                        {"type": "text", "text": "Extract all text from this document."},
+                    ],
+                }
+            ],
+            "max_tokens": 4096,
+        },
+    )
 
     if resp.status_code != 200:
         raise RuntimeError(f"GLM-OCR error: {resp.status_code} - {resp.text}")
 
     data = resp.json()
 
-    # Parse response — GLM-OCR via Z.AI returns md_results + layout_details at top level
-    # Via vLLM OpenAI-compatible API, text is in choices[0].message.content
-    # and layout data may be in the response metadata or parsed from structured output.
-
-    # Handle Z.AI native format (layout_parsing endpoint)
     if "md_results" in data:
-        return _parse_native_response(data)
+        return data["md_results"]
 
-    # Handle vLLM OpenAI-compatible format
-    text = ""
     if "choices" in data and data["choices"]:
-        text = data["choices"][0].get("message", {}).get("content", "")
+        return data["choices"][0].get("message", {}).get("content", "")
 
-    return OCRResult(md_results=text, num_pages=1)
+    return ""
+
+
+async def run_glm_ocr(file_bytes: bytes, mime_type: str) -> OCRResult:
+    """Call self-hosted GLM-OCR via vLLM OpenAI-compatible API.
+
+    vLLM only accepts images (not PDFs), so PDFs are converted to
+    PNG images page-by-page using PyMuPDF before sending.
+    """
+    async with httpx.AsyncClient(timeout=OCR_TIMEOUT) as client:
+        if mime_type == "application/pdf":
+            # Convert PDF pages to PNG images
+            png_pages = _pdf_to_png_pages(file_bytes)
+            logger.info("glm_ocr_pdf_converted", num_pages=len(png_pages))
+
+            page_texts: list[str] = []
+            for i, png_bytes in enumerate(png_pages):
+                text = await _glm_ocr_single_image(client, png_bytes)
+                page_texts.append(text)
+                logger.info("glm_ocr_page_done", page=i + 1, total=len(png_pages))
+
+            combined = "\n\n---\n\n".join(page_texts)
+            return OCRResult(md_results=combined, num_pages=len(png_pages))
+
+        elif mime_type in _VLLM_IMAGE_MIME:
+            text = await _glm_ocr_single_image(client, file_bytes, mime_type)
+            return OCRResult(md_results=text, num_pages=1)
+
+        else:
+            raise RuntimeError(f"Self-hosted GLM-OCR does not support MIME type: {mime_type}")
 
 
 async def run_glm_ocr_zai(file_bytes: bytes, mime_type: str, api_key: str) -> OCRResult:
@@ -153,7 +196,7 @@ async def run_gemini_ocr(file_bytes: bytes, mime_type: str) -> OCRResult:
                 parts=[
                     part,
                     genai.types.Part.from_text(
-                        "Extract ALL text from this medical document. "
+                        text="Extract ALL text from this medical document. "
                         "Preserve the original structure, tables, and formatting as markdown. "
                         "Include all numbers, units, reference ranges, dates, and names exactly as shown. "
                         "Do not summarize or interpret — output the raw text content only."
