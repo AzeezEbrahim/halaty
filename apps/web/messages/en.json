@@ -68,12 +68,42 @@
     "aiSection": "AI",
     "language": "Language",
     "lightMode": "Light mode",
-    "darkMode": "Dark mode"
+    "darkMode": "Dark mode",
+    "toggleTheme": "Toggle theme",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode"
   },
   "plans": {
     "free": "Free",
     "basic": "Basic",
     "family": "Family"
+  },
+  "tags": {
+    "labTests": "Lab Tests",
+    "medication": "Medication",
+    "vitalSign": "Vital Sign"
+  },
+  "avatarUpload": {
+    "label": "Upload Photo (Optional)",
+    "clickToUpload": "Click to upload a photo",
+    "clickToChange": "Click to change photo"
+  },
+  "avatarPicker": {
+    "label": "Or Choose an Avatar",
+    "description": "Select a preset avatar instead of uploading a photo"
+  },
+  "billing": {
+    "free": "Free",
+    "plans": {
+      "free": "Free Plan",
+      "basic": "Basic Plan",
+      "family": "Family Plan"
+    },
+    "planDescriptions": {
+      "free": "Perfect for getting started",
+      "basic": "For individuals with more needs",
+      "family": "For families managing health together"
+    }
   },
   "profileCompletion": {
     "completeYourProfile": "Complete your profile",
@@ -237,6 +267,7 @@
     "upload": "Upload Document",
     "uploadRecord": "Upload Document",
     "noDocuments": "No documents yet",
+    "emptyDescription": "Upload your first medical document to get started.",
     "addFirst": "Upload your first medical document",
     "searchPlaceholder": "Search documents...",
     "dropToUpload": "Drop file to upload",
@@ -256,6 +287,8 @@
       "byType": "By Type",
       "byDate": "By Date",
       "format": "Format",
+      "allFormats": "All Formats",
+      "allImages": "All Images",
       "hospital": "Hospital/Clinic",
       "doctor": "Doctor",
       "filterByHospital": "Filter by hospital...",
@@ -352,6 +385,7 @@
     "subtitle": "Upload and view your medical imaging studies.",
     "upload": "Upload Imaging",
     "noStudies": "No imaging studies yet",
+    "emptyDescription": "Upload your first DICOM imaging scan to get started.",
     "addFirst": "Upload your first imaging study",
     "searchPlaceholder": "Search imaging studies...",
     "dropToUpload": "Drop DICOM files to upload",
@@ -367,6 +401,7 @@
     "deleteFailed": "Failed to delete {count} records",
     "filter": {
       "modality": "Modality",
+      "allModalities": "All Modalities",
       "filterByDate": "Filter by Date",
       "filterDescription": "Filter studies by study date range."
     },
@@ -382,6 +417,7 @@
     "subtitle": "Track your medications, dosages, and schedules.",
     "add": "Add Medication",
     "noMedications": "No medications yet",
+    "emptyDescription": "Add your first medication to start tracking. You can add dosage, frequency, and even upload a photo.",
     "addFirst": "Add your first medication",
     "searchPlaceholder": "Search medications...",
     "deleteTitle": "Delete medication?",
@@ -398,7 +434,10 @@
       "discontinued": "Discontinued"
     },
     "filter": {
-      "status": "Status"
+      "status": "Status",
+      "all": "All Status",
+      "active": "Active Only",
+      "inactive": "Inactive Only"
     }
   },
   "voiceNotes": {
@@ -835,7 +874,8 @@
   },
   "healthData": {
     "title": "AI Extracted Health Data",
-    "subtitle": "AI-extracted lab results and vital signs",
+    "subtitle": "AI-extracted lab results, medications, diagnoses and vital signs",
+    "totalExtracted": "{count} entities extracted",
     "stats": {
       "labResults": "Lab Results",
       "extractedFromDocs": "Extracted from documents",
@@ -845,7 +885,11 @@
       "vitalSigns": "Vital Signs",
       "typesTracked": "{count} types tracked",
       "testTypes": "Test Types",
-      "differentTests": "Different tests tracked"
+      "differentTests": "Different tests tracked",
+      "medications": "Medications",
+      "diagnoses": "Diagnoses",
+      "aiExtracted": "AI-extracted",
+      "needsReview": "{count} need review"
     },
     "results": "results",
     "clickToView": "Click on a result to view the source document",
@@ -876,6 +920,20 @@
     },
     "vitals": {
       "title": "Recent Vitals"
+    },
+    "medications": {
+      "title": "Extracted Medications",
+      "description": "Medications found in your documents by AI",
+      "empty": "No medications found",
+      "emptyDesc": "Medications will appear here when extracted from prescriptions",
+      "aiSuggested": "AI"
+    },
+    "diagnoses": {
+      "title": "Extracted Diagnoses",
+      "description": "Diagnoses found in your documents by AI",
+      "empty": "No diagnoses found",
+      "emptyDesc": "Diagnoses will appear here when extracted from your documents",
+      "needsReview": "Review"
     }
   },
   "twoFactorPage": {
@@ -1054,6 +1112,15 @@
       "viewAll": "View all notifications",
       "markAsRead": "Mark as read",
       "dismiss": "Dismiss"
+    },
+    "content": {
+      "documentProcessed": "Document Processed",
+      "aiAnalysisComplete": "AI Analysis Complete",
+      "aiAnalysisFailed": "AI Analysis Failed",
+      "extractedEntities": "Extracted {count} entities from your document.",
+      "documentHasBeenProcessed": "\"{title}\" has been processed.",
+      "documentProcessedWithEntities": "\"{title}\" has been processed. Found {count} entities.",
+      "documentProcessingFailed": "Failed to process \"{title}\"."
     }
   },
   "toast": {
@@ -1177,7 +1244,10 @@
     "allSkipped": "All {count} scan was skipped (already uploaded)",
     "allSkippedPlural": "All {count} scans were skipped (already uploaded)",
     "uploadFailed": "Failed to upload scans",
-    "selectAtLeast": "Please select at least one scan to upload"
+    "selectAtLeast": "Please select at least one scan to upload",
+    "supportsMedia": "Works with folders, USB drives, and medical CDs",
+    "medicalDiscDetected": "Medical disc detected — reading index for faster scanning",
+    "medicalDiscNoIndex": "Medical disc detected — scanning files individually"
   },
   "imagingEdit": {
     "title": "Edit Imaging Record",
@@ -1413,11 +1483,11 @@
       "getStarted": "Get started"
     },
     "hero": {
-      "badge": "No more CDs to carry",
-      "title": "Share your health records",
-      "titleHighlight": "with doctors worldwide",
-      "description": "Create your medical case study, upload imaging & reports, and share with any doctor instantly via QR code or link. Get second opinions from specialists anywhere.",
-      "cta": "Create your case study",
+      "badge": "",
+      "title": "DIGITIZE",
+      "titleHighlight": "your health record",
+      "description": "Share your health digital report with doctors around the world",
+      "cta": "Learn more",
       "freeForever": "Free forever for personal use"
     },
     "dicomViewer": {
