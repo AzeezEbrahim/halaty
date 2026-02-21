@@ -1530,7 +1530,16 @@
       "normal": "normal",
       "high": "high",
       "low": "low",
-      "ref": "Ref"
+      "ref": "Ref",
+      "heartRate": "Heart Rate",
+      "bpm": "bpm",
+      "biomarkers": "Biomarkers",
+      "vsRef": "vs Reference",
+      "cholesterolLdl": "Cholesterol & LDL",
+      "janJun": "Jan — Jun 2025",
+      "insightCholesterol": "Cholesterol trending up +7.5% — monitor closely",
+      "insightGlucose": "Glucose stabilized within normal range",
+      "aiInsights": "AI Insights"
     },
     "sharedProfile": {
       "downloadReport": "Download Report",

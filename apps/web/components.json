@@ -10,12 +10,16 @@
     "cssVariables": true
   },
   "iconLibrary": "lucide",
+  "rtl": true,
   "aliases": {
     "components": "@/components",
-    "hooks": "@/hooks",
-    "lib": "@/lib",
     "utils": "@workspace/ui/lib/utils",
-    "ui": "@workspace/ui/components"
+    "ui": "@workspace/ui/components",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
   },
-  "rtl": true
+  "registries": {
+    "@efferd": "https://efferd.com/r/{name}.json",
+    "@bklit-ui": "https://ui.bklit.com/r/{name}.json"
+  }
 }

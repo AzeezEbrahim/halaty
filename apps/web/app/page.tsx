@@ -35,6 +35,7 @@ import {
   IconPhone,
   IconAlertTriangle,
 } from "@tabler/icons-react"
+import { HealthAIShowcase } from "@/components/landing/health-ai-showcase"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLocale } from "@/components/providers/locale-provider"
@@ -191,9 +192,9 @@ const PRODUCT_TOUR_STEPS = [
 ] as const
 
 const PREVIEW_MEDICATIONS = [
-  { name: "Apixaban", dosage: "5mg", frequency: "Twice daily", image: "/images/medication/apixaban.jpeg" },
-  { name: "Astatin", dosage: "40mg", frequency: "Twice daily", image: "/images/medication/astatin.png" },
-  { name: "Exforge", dosage: "10mg", frequency: "Once daily", image: "/images/medication/exforge.webp" },
+  { name: "Apixaban", dosage: "5mg", frequency: "Twice daily", start: "Jan 15, 2025", end: null, image: "/images/medication/apixaban.jpeg" },
+  { name: "Astatin", dosage: "40mg", frequency: "Twice daily", start: "Mar 8, 2024", end: null, image: "/images/medication/astatin.png" },
+  { name: "Exforge", dosage: "10mg", frequency: "Once daily", start: "Jun 20, 2024", end: null, image: "/images/medication/exforge.webp" },
 ] as const
 
 function ProductShowcase({ t }: { t: (key: string) => string }) {
@@ -295,6 +296,10 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
         @keyframes beam-sweep {
           from { -webkit-mask-position: 150% 0; mask-position: 150% 0; }
           to { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+        }
+        @keyframes beam-sweep-rtl {
+          from { -webkit-mask-position: -50% 0; mask-position: -50% 0; }
+          to { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
         }
       `}</style>
       {/* Header */}
@@ -446,7 +451,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           currentTime={voiceTime}
                           duration={voiceDuration}
                           onSeek={() => {}}
-                          height={24}
+                          height={48}
                           barWidth={2}
                           barGap={1.5}
                           barRadius={1.5}
@@ -455,26 +460,57 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                         />
                       </div>
                     </div>
+
+                    {/* AI transcript — types out live as voice plays */}
+                    <div className="mt-2 rounded-xl border border-border bg-card p-3">
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <IconSparkles className="size-3 text-primary" />
+                        <span className="text-[10px] font-medium text-primary">AI Transcript</span>
+                        {scrollStep === 1 && voiceTime > 0 && voiceTime < voiceDuration && (
+                          <span className="ms-auto flex items-center gap-1">
+                            <span className="size-1.5 rounded-full bg-primary animate-pulse" />
+                            <span className="text-[9px] text-primary">Live</span>
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-foreground/80">
+                        {(() => {
+                          const fullText = "Patient reports persistent lower back pain for the past two weeks. Pain intensity rated 6 out of 10. No numbness or tingling in extremities. Currently managing with over-the-counter ibuprofen. Recommended MRI lumbar spine and follow-up in two weeks."
+                          const words = fullText.split(" ")
+                          const progress = voiceTime / voiceDuration
+                          const visibleCount = Math.floor(progress * words.length)
+                          if (scrollStep !== 1 || voiceTime === 0) return <span className="text-muted-foreground/40 italic text-[10px]">Play to transcribe...</span>
+                          return (
+                            <>
+                              <span>{words.slice(0, visibleCount).join(" ")}</span>
+                              {visibleCount < words.length && (
+                                <span className="inline-block w-[3px] h-3 bg-primary/60 animate-pulse ms-0.5 align-middle rounded-full" />
+                              )}
+                            </>
+                          )
+                        })()}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* S2: Medical Imaging */}
+                  {/* S2: Medical Imaging — fills the full preview container */}
                   <div
                     ref={(el) => { spotlightRefs.current[2] = el }}
-                    className={`rounded-2xl transition-all duration-500 cursor-default ${spot(2)}`}
+                    className={`flex flex-col rounded-2xl transition-all duration-500 cursor-default min-h-[calc(45vh-3.5rem)] lg:min-h-[calc(100vh-11rem)] ${spot(2)}`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2 mb-2 shrink-0">
                       <IconRadioactive className="size-3.5 text-muted-foreground" />
                       <h4 className="text-xs font-semibold">{t("landing.sharedProfile.medicalImaging")}</h4>
                       <span className="text-[10px] text-muted-foreground ms-auto">4 {t("landing.sharedProfile.studiesAvailable")}</span>
                     </div>
-                    <div className="rounded-xl border border-border bg-black/95 overflow-hidden">
-                      <div className="flex items-center gap-1 px-2.5 py-1.5 border-b border-white/10 bg-black/50">
+                    <div className="flex flex-col flex-1 rounded-xl border border-border bg-black/95 overflow-hidden">
+                      <div className="flex items-center gap-1 px-2.5 py-1.5 border-b border-white/10 bg-black/50 shrink-0">
                         {[IconZoomIn, IconZoomOut, IconAdjustments, IconGridDots].map((ToolIcon, idx) => (
                           <ToolIcon key={idx} className="size-3 text-white/40" />
                         ))}
                         <span className="text-[9px] text-white/30 ms-1.5">100%</span>
                       </div>
-                      <div className="flex">
+                      <div className="flex flex-1 min-h-0">
                         <div className="w-20 border-e border-white/10 bg-black/30 p-1.5 space-y-1">
                           {IMAGING_STUDIES.map((study, idx) => (
                             <div
@@ -488,13 +524,13 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                             </div>
                           ))}
                         </div>
-                        <div className="flex-1 bg-black relative p-6">
+                        <div className="flex-1 bg-black relative flex items-center justify-center p-6">
                           {IMAGING_STUDIES.map((study, idx) => (
                             <img
                               key={study.name}
                               src={study.src}
                               alt={study.name}
-                              className={`max-w-[70%] mx-auto h-auto rounded object-contain transition-opacity duration-500 ${
+                              className={`max-w-[80%] max-h-full rounded object-contain transition-opacity duration-500 ${
                                 idx === activeStudy ? "opacity-100" : "opacity-0 absolute inset-0 p-6 m-auto"
                               }`}
                             />
@@ -509,28 +545,111 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     ref={(el) => { spotlightRefs.current[3] = el }}
                     className={`rounded-2xl transition-all duration-500 cursor-default ${spot(3)}`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <IconFileText className="size-3.5 text-muted-foreground" />
-                      <h4 className="text-xs font-semibold">{t("landing.sharedProfile.documentsReports")}</h4>
-                      <span className="text-[10px] text-muted-foreground ms-auto">4 {t("landing.sharedProfile.files")}</span>
+                    <div className="flex items-center gap-2 mb-3">
+                      <IconFileText className="size-4 text-muted-foreground" />
+                      <h4 className="text-sm font-semibold">{t("landing.sharedProfile.documentsReports")}</h4>
+                      <span className="text-xs text-muted-foreground ms-auto">6 {t("landing.sharedProfile.files")}</span>
                     </div>
-                    <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
-                      {[
-                        { name: "Blood Test Results", pages: "3 pages" },
-                        { name: "Radiology Report", pages: "2 pages" },
-                        { name: "Prescription", pages: "1 page" },
-                        { name: "Discharge Summary", pages: "5 pages" },
-                      ].map((doc) => (
-                        <div key={doc.name} className="flex items-center gap-2.5 p-2.5">
-                          <div className="size-7 rounded bg-red-500/10 flex items-center justify-center shrink-0">
-                            <IconFileTypePdf className="size-3.5 text-red-500" />
+                    <div className="grid grid-cols-[1fr_1.2fr] gap-0 rounded-xl border border-border bg-card overflow-hidden min-h-[440px]">
+                      {/* File list */}
+                      <div className="flex flex-col divide-y divide-border border-e border-border">
+                        {[
+                          { name: "Blood Test Results", meta: "3 pages · 240 KB", Icon: IconFileTypePdf, type: "PDF", active: true, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
+                          { name: "Radiology Report", meta: "2 pages · 180 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
+                          { name: "Doctor's Notes", meta: "1 page · 95 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
+                          { name: "Prescription", meta: "1 page · 120 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
+                          { name: "Insurance Card", meta: "Scanned · 1.2 MB", Icon: IconPhoto, type: "PNG", active: false, bg: "bg-emerald-100 dark:bg-emerald-900/30", fg: "text-emerald-500 dark:text-emerald-400" },
+                          { name: "Referral Letter", meta: "1 page · 85 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
+                        ].map((doc) => (
+                          <div key={doc.name} className={`flex items-center gap-2.5 px-3 flex-1 ${doc.active ? "bg-muted/60" : ""}`}>
+                            <div className={`size-8 rounded-lg flex items-center justify-center shrink-0 ${doc.bg}`}>
+                              <doc.Icon className={`size-4 ${doc.fg}`} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[11px] font-medium truncate">{doc.name}</p>
+                              <p className="text-[9px] text-muted-foreground">{doc.meta}</p>
+                            </div>
+                            <span className="text-[8px] font-medium text-muted-foreground/40 shrink-0">{doc.type}</span>
                           </div>
-                          <div>
-                            <p className="text-xs font-medium">{doc.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{doc.pages}</p>
+                        ))}
+                      </div>
+                      {/* Preview pane — document reader */}
+                      <div className="flex flex-col">
+                        {/* Reader toolbar */}
+                        <div className="flex items-center justify-between border-b border-border px-2 py-1.5 bg-muted/40">
+                          <div className="flex items-center gap-1">
+                            <div className="size-4 rounded flex items-center justify-center hover:bg-muted">
+                              <IconZoomOut className="size-2.5 text-muted-foreground" />
+                            </div>
+                            <span className="text-[8px] text-muted-foreground tabular-nums">100%</span>
+                            <div className="size-4 rounded flex items-center justify-center hover:bg-muted">
+                              <IconZoomIn className="size-2.5 text-muted-foreground" />
+                            </div>
+                          </div>
+                          <span className="text-[8px] text-muted-foreground tabular-nums">1 / 3</span>
+                        </div>
+                        {/* PDF page preview */}
+                        <div className="flex-1 overflow-hidden bg-muted/30 p-3 flex items-start justify-center">
+                          <div className="w-full bg-background rounded-sm shadow-md border border-border/60 p-4 space-y-3">
+                            {/* Logo / header block */}
+                            <div className="flex items-center gap-2">
+                              <div className="size-5 rounded bg-foreground/[0.07]" />
+                              <div className="space-y-1 flex-1">
+                                <div className="h-1.5 w-[55%] rounded-full bg-foreground/[0.10]" />
+                                <div className="h-1 w-[35%] rounded-full bg-foreground/[0.06]" />
+                              </div>
+                            </div>
+                            <div className="h-px bg-border/60" />
+                            {/* Title + patient info lines */}
+                            <div className="space-y-1.5">
+                              <div className="h-1.5 w-[70%] rounded-full bg-foreground/[0.10]" />
+                              <div className="flex gap-2">
+                                <div className="h-1 w-[25%] rounded-full bg-foreground/[0.06]" />
+                                <div className="h-1 w-[20%] rounded-full bg-foreground/[0.06]" />
+                                <div className="h-1 w-[22%] rounded-full bg-foreground/[0.06]" />
+                              </div>
+                            </div>
+                            {/* Table 1 */}
+                            <div className="space-y-0">
+                              <div className="h-1 w-[30%] rounded-full bg-foreground/[0.08] mb-1.5" />
+                              <div className="rounded border border-border/40 overflow-hidden">
+                                <div className="h-3 bg-muted/50" />
+                                {[0.9, 0.85, 0.95, 0.8].map((w, i) => (
+                                  <div key={i} className="h-3 border-t border-border/30 flex items-center px-1.5 gap-2">
+                                    <div className="h-1 rounded-full bg-foreground/[0.07]" style={{ width: `${w * 20}%` }} />
+                                    <div className="h-1 w-[12%] rounded-full bg-foreground/[0.06]" />
+                                    <div className="h-1 w-[15%] rounded-full bg-foreground/[0.05]" />
+                                    <div className="size-1 rounded-full bg-emerald-500/40 ms-auto" />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                            {/* Table 2 */}
+                            <div className="space-y-0">
+                              <div className="h-1 w-[25%] rounded-full bg-foreground/[0.08] mb-1.5" />
+                              <div className="rounded border border-border/40 overflow-hidden">
+                                <div className="h-3 bg-muted/50" />
+                                {[0.75, 0.6, 0.85, 0.7, 0.9].map((w, i) => (
+                                  <div key={i} className="h-3 border-t border-border/30 flex items-center px-1.5 gap-2">
+                                    <div className="h-1 rounded-full bg-foreground/[0.07]" style={{ width: `${w * 20}%` }} />
+                                    <div className="h-1 w-[14%] rounded-full bg-foreground/[0.06]" />
+                                    <div className="h-1 w-[13%] rounded-full bg-foreground/[0.05]" />
+                                    <div className="size-1 rounded-full bg-emerald-500/40 ms-auto" />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                            {/* Footer lines */}
+                            <div className="pt-1 border-t border-border/40 flex items-center justify-between">
+                              <div className="space-y-1">
+                                <div className="h-1 w-16 rounded-full bg-foreground/[0.06]" />
+                                <div className="h-1 w-12 rounded-full bg-foreground/[0.04]" />
+                              </div>
+                              <div className="h-1 w-8 rounded-full bg-emerald-500/30" />
+                            </div>
                           </div>
                         </div>
-                      ))}
+                      </div>
                     </div>
                   </div>
 
@@ -539,36 +658,40 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     ref={(el) => { spotlightRefs.current[4] = el }}
                     className={`rounded-2xl transition-all duration-500 cursor-default ${spot(4)}`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <IconPill className="size-3.5 text-muted-foreground" />
-                      <h4 className="text-xs font-semibold">{t("medications.title")}</h4>
-                      <span className="text-[10px] text-muted-foreground ms-auto">3 medications</span>
+                    <div className="flex items-center gap-2 mb-3">
+                      <IconPill className="size-4 text-muted-foreground" />
+                      <h4 className="text-sm font-semibold">{t("medications.title")}</h4>
+                      <span className="text-xs text-muted-foreground ms-auto">3 medications</span>
                     </div>
                     <div className="rounded-xl border border-border bg-card overflow-hidden">
-                      <table className="w-full text-[10px]">
+                      <table className="w-full text-xs">
                         <thead>
-                          <tr className="border-b border-border">
-                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">Medication</th>
-                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">Dosage</th>
-                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">Frequency</th>
-                            <th className="text-start text-muted-foreground font-medium px-2.5 py-1.5">End Date</th>
+                          <tr className="border-b border-border bg-muted/30">
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">Medication</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">Dosage</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">Start</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">End</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
                           {PREVIEW_MEDICATIONS.map((med) => (
                             <tr key={med.name}>
-                              <td className="px-2.5 py-2">
-                                <div className="flex items-center gap-2">
-                                  <div className="size-8 rounded-lg bg-muted overflow-hidden shrink-0">
+                              <td className="px-3 py-2.5">
+                                <div className="flex items-center gap-3">
+                                  <div className="size-12 rounded-xl bg-muted overflow-hidden shrink-0">
                                     <img src={med.image} alt={med.name} className="size-full object-cover" />
                                   </div>
-                                  <span className="font-medium text-xs">{med.name.toLowerCase()}</span>
+                                  <span className="font-medium">{med.name.toLowerCase()}</span>
                                 </div>
                               </td>
-                              <td className="px-2.5 py-2 text-muted-foreground">{med.dosage}</td>
-                              <td className="px-2.5 py-2 text-muted-foreground">{med.frequency}</td>
-                              <td className="px-2.5 py-2">
-                                <span className="text-muted-foreground">Ongoing</span>
+                              <td className="px-3 py-2.5 text-muted-foreground">{med.dosage}</td>
+                              <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{med.start}</td>
+                              <td className="px-3 py-2.5">
+                                {med.end ? (
+                                  <span className="text-muted-foreground whitespace-nowrap">{med.end}</span>
+                                ) : (
+                                  <span className="text-[10px] border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded-md font-medium">Ongoing</span>
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -582,44 +705,13 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     ref={(el) => { spotlightRefs.current[5] = el }}
                     className={`rounded-2xl transition-all duration-500 cursor-default ${spot(5)}`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <IconSparkles className="size-3.5 text-muted-foreground" />
-                      <h4 className="text-xs font-semibold">{t("landing.labResults.title")}</h4>
-                      <span className="text-[9px] bg-foreground/10 text-foreground/60 px-1.5 py-0.5 rounded-full font-medium ms-1">AI</span>
+                    <div className="flex items-center gap-2 mb-3">
+                      <IconSparkles className="size-4 text-muted-foreground" />
+                      <h4 className="text-sm font-semibold">{t("landing.labResults.title")}</h4>
+                      <span className="text-[10px] bg-foreground/10 text-foreground/60 px-1.5 py-0.5 rounded-full font-medium ms-1">AI</span>
                     </div>
-                    <div className="rounded-xl border border-border bg-card p-2 lg:p-3">
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5 lg:gap-2">
-                        {[
-                          { name: "Hemoglobin", value: "14.2", unit: "g/dL", status: "normal" },
-                          { name: "Glucose", value: "98", unit: "mg/dL", status: "normal" },
-                          { name: "Cholesterol", value: "215", unit: "mg/dL", status: "high" },
-                          { name: "Creatinine", value: "1.1", unit: "mg/dL", status: "normal" },
-                          { name: "TSH", value: "2.4", unit: "mIU/L", status: "normal" },
-                          { name: "Vitamin D", value: "28", unit: "ng/mL", status: "low" },
-                        ].map((r) => (
-                          <div key={r.name} className="p-1.5 lg:p-2 rounded-lg bg-muted/30 border border-border overflow-hidden">
-                            <div className="flex items-center justify-between mb-0.5 gap-1">
-                              <span className="text-[7px] lg:text-[8px] text-muted-foreground uppercase tracking-wider truncate">{r.name}</span>
-                              <span
-                                className={`text-[6px] lg:text-[7px] px-1 py-0.5 rounded-full font-medium shrink-0 ${
-                                  r.status === "normal"
-                                    ? "bg-green-500/10 text-green-600 dark:text-green-400"
-                                    : r.status === "high"
-                                    ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                                    : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
-                                }`}
-                              >
-                                {t(`landing.labResults.${r.status}`)}
-                              </span>
-                            </div>
-                            <p className="text-xs lg:text-sm font-semibold">
-                              {r.value}
-                              <span className="text-[8px] lg:text-[9px] text-muted-foreground ms-0.5">{r.unit}</span>
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+
+                    <HealthAIShowcase t={t} />
                   </div>
 
                 </div>
@@ -707,13 +799,13 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           width: "calc(50vw + 200%)",
                           top: "-60px",
                           height: "calc(100% + 120px)",
-                          maskImage: "linear-gradient(to right, black 0%, black 65%, transparent 100%)",
-                          WebkitMaskImage: "linear-gradient(to right, black 0%, black 65%, transparent 100%)",
+                          maskImage: `linear-gradient(to ${isRtl ? "left" : "right"}, black 0%, black 65%, transparent 100%)`,
+                          WebkitMaskImage: `linear-gradient(to ${isRtl ? "left" : "right"}, black 0%, black 65%, transparent 100%)`,
                           maskSize: "200% 100%",
                           WebkitMaskSize: "200% 100%",
                           maskRepeat: "no-repeat",
                           WebkitMaskRepeat: "no-repeat",
-                          animation: isActive ? "beam-sweep 2s ease-out forwards" : "none",
+                          animation: isActive ? `${isRtl ? "beam-sweep-rtl" : "beam-sweep"} 2s ease-out forwards` : "none",
                         }}
                       >
                         {/* Inner: soft cone shape mask */}
