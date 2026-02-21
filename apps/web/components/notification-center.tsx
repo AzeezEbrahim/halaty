@@ -44,6 +44,57 @@ const typeIcons: Record<string, React.ElementType> = {
 };
 
 
+/**
+ * Translate known notification titles and messages from the database.
+ * The AI backend stores these in English; we map them client-side.
+ */
+function translateNotificationContent(
+  title: string,
+  message: string,
+  t: (key: string) => string
+): { title: string; message: string } {
+  // Title mapping
+  const titleMap: Record<string, string> = {
+    'Document Processed': t('notifications.content.documentProcessed'),
+    'AI Analysis Complete': t('notifications.content.aiAnalysisComplete'),
+    'AI Analysis Failed': t('notifications.content.aiAnalysisFailed'),
+  };
+  const translatedTitle = titleMap[title] ?? title;
+
+  // Message pattern matching
+  let translatedMessage = message;
+
+  // Pattern: "Extracted N entities from your document."
+  const extractedMatch = message.match(/^Extracted (\d+) entities from your document\.$/);
+  if (extractedMatch?.[1]) {
+    translatedMessage = t('notifications.content.extractedEntities').replace('{count}', extractedMatch[1]);
+  }
+
+  // Pattern: '"Title" has been processed. Found N entities.'
+  const processedWithEntitiesMatch = message.match(/^"(.+)" has been processed\. Found (\d+) entities\.$/);
+  if (processedWithEntitiesMatch?.[1] && processedWithEntitiesMatch[2]) {
+    translatedMessage = t('notifications.content.documentProcessedWithEntities')
+      .replace('{title}', processedWithEntitiesMatch[1])
+      .replace('{count}', processedWithEntitiesMatch[2]);
+  }
+
+  // Pattern: '"Title" has been processed.'
+  const processedMatch = message.match(/^"(.+)" has been processed\.$/);
+  if (processedMatch?.[1] && !processedWithEntitiesMatch) {
+    translatedMessage = t('notifications.content.documentHasBeenProcessed')
+      .replace('{title}', processedMatch[1]);
+  }
+
+  // Pattern: 'Failed to process "Title".'
+  const failedMatch = message.match(/^Failed to process "(.+)"\..*$/);
+  if (failedMatch?.[1]) {
+    translatedMessage = t('notifications.content.documentProcessingFailed')
+      .replace('{title}', failedMatch[1]);
+  }
+
+  return { title: translatedTitle, message: translatedMessage };
+}
+
 function formatTimeAgo(dateString: string, locale: string, t: (key: string) => string): string {
   const date = new Date(dateString);
   const now = new Date();
@@ -74,6 +125,9 @@ function NotificationItem({
 }) {
   const Icon = typeIcons[notification.type] ?? IconBell;
   const isUnread = !notification.read_at;
+  const { title: displayTitle, message: displayMessage } = translateNotificationContent(
+    notification.title, notification.message ?? '', t
+  );
 
   const handleClick = () => {
     if (isUnread) {
@@ -118,10 +172,10 @@ function NotificationItem({
       <div className="flex-1 min-w-0">
         <Link href={href} onClick={handleClick} className="block">
           <p className={cn("text-sm font-medium leading-tight", isUnread && "text-foreground")}>
-            {notification.title}
+            {displayTitle}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-            {notification.message}
+            {displayMessage}
           </p>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-[10px] text-muted-foreground">
@@ -262,8 +316,9 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative" title={t('notifications.center.title')}>
           <IconBell className="h-5 w-5" />
+          <span className="sr-only">{t('notifications.center.title')}</span>
           {localUnreadCount > 0 && (
             <span className="absolute -top-0.5 -end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white">
               {localUnreadCount > 9 ? '9+' : localUnreadCount}

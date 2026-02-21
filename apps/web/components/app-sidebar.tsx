@@ -96,7 +96,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
               className="data-[slot=sidebar-menu-button]:!p-1.5"
             >
               <Link href="/dashboard">
-                <BrandLogo height={22} />
+                <BrandLogo height={28} />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

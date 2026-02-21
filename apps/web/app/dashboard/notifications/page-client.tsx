@@ -62,6 +62,51 @@ const priorityColors: Record<string, string> = {
   high: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
 };
 
+/**
+ * Translate known notification titles and messages from the database.
+ * The AI backend stores these in English; we map them client-side.
+ */
+function translateNotificationContent(
+  title: string,
+  message: string,
+  t: (key: string) => string
+): { title: string; message: string } {
+  const titleMap: Record<string, string> = {
+    'Document Processed': t('notifications.content.documentProcessed'),
+    'AI Analysis Complete': t('notifications.content.aiAnalysisComplete'),
+    'AI Analysis Failed': t('notifications.content.aiAnalysisFailed'),
+  };
+  const translatedTitle = titleMap[title] ?? title;
+
+  let translatedMessage = message;
+
+  const extractedMatch = message.match(/^Extracted (\d+) entities from your document\.$/);
+  if (extractedMatch?.[1]) {
+    translatedMessage = t('notifications.content.extractedEntities').replace('{count}', extractedMatch[1]);
+  }
+
+  const processedWithEntitiesMatch = message.match(/^"(.+)" has been processed\. Found (\d+) entities\.$/);
+  if (processedWithEntitiesMatch?.[1] && processedWithEntitiesMatch[2]) {
+    translatedMessage = t('notifications.content.documentProcessedWithEntities')
+      .replace('{title}', processedWithEntitiesMatch[1])
+      .replace('{count}', processedWithEntitiesMatch[2]);
+  }
+
+  const processedMatch = message.match(/^"(.+)" has been processed\.$/);
+  if (processedMatch?.[1] && !processedWithEntitiesMatch) {
+    translatedMessage = t('notifications.content.documentHasBeenProcessed')
+      .replace('{title}', processedMatch[1]);
+  }
+
+  const failedMatch = message.match(/^Failed to process "(.+)"\..*$/);
+  if (failedMatch?.[1]) {
+    translatedMessage = t('notifications.content.documentProcessingFailed')
+      .replace('{title}', failedMatch[1]);
+  }
+
+  return { title: translatedTitle, message: translatedMessage };
+}
+
 function formatTimeAgo(dateString: string, locale: string, t: (key: string) => string): string {
   const date = new Date(dateString);
   const now = new Date();
@@ -95,6 +140,9 @@ function NotificationRow({
 }) {
   const Icon = typeIcons[notification.type] ?? IconBell;
   const isUnread = !notification.read_at;
+  const { title: displayTitle, message: displayMessage } = translateNotificationContent(
+    notification.title, notification.message ?? '', t
+  );
 
   // Build link based on reference_type
   let href: string | null = null;
@@ -129,14 +177,14 @@ function NotificationRow({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <p className={cn("text-sm font-medium", isUnread && "text-foreground")}>
-              {notification.title}
+              {displayTitle}
             </p>
             {isUnread && (
               <span className="h-2 w-2 rounded-full bg-primary" />
             )}
           </div>
           <p className="text-sm text-muted-foreground line-clamp-2">
-            {notification.message}
+            {displayMessage}
           </p>
           <div className="flex items-center gap-3 mt-2">
             <span className="text-xs text-muted-foreground">
