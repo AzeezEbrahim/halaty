@@ -163,7 +163,8 @@ export async function parseDicomFile(file: File): Promise<DicomMetadata | null> 
       numberOfFrames: getIS(DICOM_TAGS.NUMBER_OF_FRAMES),
     };
   } catch (error) {
-    console.error('Failed to parse DICOM file:', file.name, error);
+    // Expected for non-DICOM files — not an error
+    console.debug('Skipping non-DICOM file:', file.name);
     return null;
   }
 }

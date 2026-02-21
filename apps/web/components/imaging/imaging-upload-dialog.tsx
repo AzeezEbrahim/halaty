@@ -178,9 +178,18 @@ export function ImagingUploadDialog({
 
   const isDicomFile = (file: File): boolean => {
     const name = file.name.toLowerCase();
+    if (name === "dicomdir") return false; // DICOMDIR is an index, not an image
     if (name.endsWith(".dcm") || name.endsWith(".dicom")) return true;
-    if (!name.includes(".")) return true;
-    const nonDicomExts = [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".txt", ".doc", ".zip"];
+    if (!name.includes(".")) return true; // Extensionless files are common in DICOM
+    const nonDicomExts = [
+      ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".tif", ".webp", ".svg", ".ico",
+      ".pdf", ".txt", ".doc", ".docx", ".xls", ".xlsx", ".csv", ".rtf",
+      ".zip", ".rar", ".7z", ".tar", ".gz",
+      ".exe", ".dll", ".bat", ".cmd", ".sh", ".msi", ".com",
+      ".ini", ".inf", ".cfg", ".conf", ".log",
+      ".html", ".htm", ".xml", ".css", ".js", ".json",
+      ".mp3", ".mp4", ".avi", ".mov", ".wav",
+    ];
     return !nonDicomExts.some(ext => name.endsWith(ext));
   };
 
