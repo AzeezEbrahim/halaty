@@ -49,25 +49,28 @@ interface PlanDetail {
   price: string;
 }
 
-// Build plan details from centralized pricing constants
-const PLAN_DETAILS: Record<string, PlanDetail> = Object.fromEntries(
-  (Object.entries(TIER_PRICING) as [SubscriptionTier, typeof TIER_PRICING.free][]).map(
-    ([tier, info]) => [
-      tier,
-      {
-        name: `${info.name} Plan`,
-        description: info.description,
-        price: formatPrice(info.pricing.monthly, "month"),
-      },
-    ]
-  )
-);
-
-const DEFAULT_PLAN: PlanDetail = PLAN_DETAILS.free ?? {
-  name: "Free Plan",
-  description: "Basic access with limited storage and AI credits",
-  price: "Free",
-};
+function usePlanDetails(t: (key: string) => string): { plans: Record<string, PlanDetail>; defaultPlan: PlanDetail } {
+  return React.useMemo(() => {
+    const plans: Record<string, PlanDetail> = Object.fromEntries(
+      (Object.entries(TIER_PRICING) as [SubscriptionTier, typeof TIER_PRICING.free][]).map(
+        ([tier, info]) => [
+          tier,
+          {
+            name: t(`billing.plans.${tier}`),
+            description: t(`billing.planDescriptions.${tier}`),
+            price: info.pricing.monthly === 0 ? t("billing.free") : formatPrice(info.pricing.monthly, "month"),
+          },
+        ]
+      )
+    );
+    const defaultPlan: PlanDetail = plans.free ?? {
+      name: t("billing.plans.free"),
+      description: t("billing.planDescriptions.free"),
+      price: t("billing.free"),
+    };
+    return { plans, defaultPlan };
+  }, [t]);
+}
 
 function formatDate(date: Date | string | null, locale: string = "en"): string {
   if (!date) return "N/A";
@@ -81,6 +84,7 @@ function formatDate(date: Date | string | null, locale: string = "en"): string {
 
 export function BillingPageClient({ subscription, checkoutError }: BillingPageClientProps) {
   const { t, locale } = useLocale();
+  const { plans: PLAN_DETAILS, defaultPlan: DEFAULT_PLAN } = usePlanDetails(t);
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [isResuming, setIsResuming] = React.useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);

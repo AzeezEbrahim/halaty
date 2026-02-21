@@ -5,6 +5,7 @@ import { IconCheck } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Label } from "@workspace/ui/components/label";
 import { getDiceBearAvatar } from "@/lib/utils/avatar";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface AvatarPickerProps {
   value?: string | null;
@@ -32,6 +33,8 @@ export function AvatarPicker({
   className,
   editMode = false,
 }: AvatarPickerProps) {
+  const { t } = useLocale();
+
   // Track if user has explicitly selected an avatar
   const [hasExplicitSelection, setHasExplicitSelection] = React.useState(false);
 
@@ -60,8 +63,8 @@ export function AvatarPicker({
   return (
     <div className={cn("space-y-3", className)}>
       <div>
-        <Label>Or Choose an Avatar</Label>
-        <p className="text-sm text-muted-foreground mt-1">Select a preset avatar instead of uploading a photo</p>
+        <Label>{t("avatarPicker.label")}</Label>
+        <p className="text-sm text-muted-foreground mt-1">{t("avatarPicker.description")}</p>
       </div>
 
       {/* Avatar grid */}

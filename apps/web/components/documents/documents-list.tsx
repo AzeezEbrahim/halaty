@@ -5,6 +5,7 @@ import { IconFileDescription } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import type { ViewMode } from "@/components/view-toggle";
+import { useLocale } from "@/components/providers/locale-provider";
 import { DocumentGridCard, type GridViewSettings } from "@/components/documents/document-grid-card";
 import { DocumentsDataTable } from "@/components/documents/documents-data-table";
 import type { Document } from "@/lib/queries/documents";
@@ -36,6 +37,8 @@ export function DocumentsList({
   onSelectionChange,
   className,
 }: DocumentsListProps) {
+  const { t } = useLocale();
+
   // Use controlled state if provided, otherwise local state
   const [localSelectedIds, setLocalSelectedIds] = React.useState<Set<string>>(new Set());
   const selectedIds = controlledSelectedIds ?? localSelectedIds;
@@ -64,12 +67,12 @@ export function DocumentsList({
     return (
       <EmptyState
         icon={<IconFileDescription className="h-12 w-12" />}
-        title="No documents yet"
-        description="Upload your first medical document to get started."
+        title={t("documents.noDocuments")}
+        description={t("documents.emptyDescription")}
         action={
           onUpload
             ? {
-                label: "Upload Document",
+                label: t("documents.upload"),
                 onClick: onUpload,
               }
             : undefined

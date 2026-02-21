@@ -421,7 +421,7 @@ export function SecurityPageClient({ email, phone: initialPhone, identities, ema
               <div className="flex items-center gap-3">
                 {PhoneFlag}
                 <div>
-                  <p className="text-sm font-medium">{displayPhone}</p>
+                  <p className="text-sm font-medium" dir="ltr">{displayPhone}</p>
                   <p className="text-xs text-muted-foreground">
                     {t("settings.securityAuth.phone.currentPhone")}
                   </p>

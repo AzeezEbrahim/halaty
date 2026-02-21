@@ -7,6 +7,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { getAvatarUrl } from "@/lib/utils/avatar";
+import { useLocale } from "@/components/providers/locale-provider";
 import { ImageCropper } from "./image-cropper";
 import {
   AVATAR_ALLOWED_MIME_TYPES,
@@ -49,6 +50,7 @@ export function AvatarUploadNew({
   size = "md",
   className,
 }: AvatarUploadNewProps) {
+  const { t } = useLocale();
   const acceptTypes = React.useMemo(
     () => AVATAR_ALLOWED_MIME_TYPES.join(","),
     []
@@ -128,7 +130,7 @@ export function AvatarUploadNew({
   return (
     <>
       <div className={cn("space-y-2", className)}>
-        <Label>Upload Photo (Optional)</Label>
+        <Label>{t("avatarUpload.label")}</Label>
         <div className="flex items-center gap-3">
           <div className="relative inline-block">
             <div
@@ -183,7 +185,7 @@ export function AvatarUploadNew({
           </div>
 
           <div className="text-sm text-muted-foreground">
-            {previewUrl || hasCurrentAvatar ? "Click to change photo" : "Click to upload a photo"}
+            {previewUrl || hasCurrentAvatar ? t("avatarUpload.clickToChange") : t("avatarUpload.clickToUpload")}
           </div>
         </div>
       </div>

@@ -8,6 +8,7 @@ import { ImagingDataTable } from "@/components/imaging/imaging-data-table";
 import { EmptyState } from "@/components/empty-state";
 import type { ViewMode } from "@/components/view-toggle";
 import type { ImagingStudy } from "@/lib/queries/imaging";
+import { useLocale } from "@/components/providers/locale-provider";
 
 export interface ImagingGridViewSettings {
   showModality: boolean;
@@ -46,6 +47,8 @@ export function ImagingList({
   onSelectionChange,
   className,
 }: ImagingListProps) {
+  const { t } = useLocale();
+
   // Use controlled state if provided, otherwise local state
   const [localSelectedIds, setLocalSelectedIds] = React.useState<Set<string>>(new Set());
   const selectedIds = controlledSelectedIds ?? localSelectedIds;
@@ -74,12 +77,12 @@ export function ImagingList({
     return (
       <EmptyState
         icon={<IconRadar className="h-12 w-12" />}
-        title="No imaging scans yet"
-        description="Upload your first DICOM imaging scan to get started."
+        title={t("imaging.noStudies")}
+        description={t("imaging.emptyDescription")}
         action={
           onUpload
             ? {
-                label: "Upload Imaging",
+                label: t("imaging.upload"),
                 onClick: onUpload,
               }
             : undefined

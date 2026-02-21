@@ -4,6 +4,7 @@ import * as React from "react";
 import { IconPill } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { useLocale } from "@/components/providers/locale-provider";
 import { MedicationCard } from "./medication-card";
 import { MedicationsDataTable } from "./medications-data-table";
 import type { ViewMode } from "@/components/view-toggle";
@@ -30,6 +31,8 @@ export function MedicationsList({
   onSelectionChange,
   className,
 }: MedicationsListProps) {
+  const { t } = useLocale();
+
   // Use controlled state if provided, otherwise local state
   const [localSelectedIds, setLocalSelectedIds] = React.useState<Set<string>>(new Set());
   const selectedIds = controlledSelectedIds ?? localSelectedIds;
@@ -58,12 +61,12 @@ export function MedicationsList({
     return (
       <EmptyState
         icon={<IconPill className="h-12 w-12" />}
-        title="No medications"
-        description="Add your first medication to start tracking. You can add dosage, frequency, and even upload a photo."
+        title={t("medications.noMedications")}
+        description={t("medications.emptyDescription")}
         action={
           onAddNew
             ? {
-                label: "Add Medication",
+                label: t("medications.add"),
                 onClick: onAddNew,
               }
             : undefined

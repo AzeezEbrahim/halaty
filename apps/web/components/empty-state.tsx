@@ -1,4 +1,5 @@
 import * as React from "react";
+import { IconPlus } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 
@@ -46,7 +47,8 @@ export function EmptyState({
           {isActionElement ? (
             action
           ) : (
-            <Button onClick={(action as { label: string; onClick: () => void }).onClick} variant="default">
+            <Button onClick={(action as { label: string; onClick: () => void }).onClick} variant="default" className="gap-2">
+              <IconPlus className="h-4 w-4" />
               {(action as { label: string; onClick: () => void }).label}
             </Button>
           )}
