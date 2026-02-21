@@ -92,6 +92,10 @@
     "label": "Or Choose an Avatar",
     "description": "Select a preset avatar instead of uploading a photo"
   },
+  "colorPicker": {
+    "label": "Profile Color",
+    "description": "This color will be used to identify this profile in the navbar"
+  },
   "billing": {
     "free": "Free",
     "plans": {

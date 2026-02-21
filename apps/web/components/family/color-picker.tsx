@@ -5,6 +5,7 @@ import { IconCheck } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Label } from "@workspace/ui/components/label";
 import { AVATAR_COLOR_OPTIONS, DEFAULT_AVATAR_COLOR } from "@/lib/constants/profile";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface ColorPickerProps {
   value?: string | null;
@@ -22,13 +23,14 @@ export function ColorPicker({
   onChange,
   className,
 }: ColorPickerProps) {
+  const { t } = useLocale();
   const selectedColor = value || PROFILE_COLORS[0]?.value || DEFAULT_AVATAR_COLOR;
 
   return (
     <div className={cn("space-y-3", className)}>
-      <Label>Profile Color</Label>
+      <Label>{t("colorPicker.label")}</Label>
       <p className="text-sm text-muted-foreground">
-        This color will be used to identify this profile in the navbar
+        {t("colorPicker.description")}
       </p>
 
       {/* Color grid */}
