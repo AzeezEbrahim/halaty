@@ -67,7 +67,8 @@ interface PublicShareData {
       name: string;
       dosageAmount: number | null;
       dosageUnit: string | null;
-      frequency: string | null;
+      frequencyCount: number | null;
+      frequencyUnit: string | null;
       isActive: boolean;
       instructions: string | null;
       prescribedBy: string | null;

@@ -48,12 +48,14 @@ export async function createMedication(
 
   // Parse form data
   const rawDosageAmount = formData.get('dosageAmount');
+  const rawFrequencyCount = formData.get('frequencyCount');
   const rawData = {
     profileId: formData.get('profileId'),
     name: formData.get('name'),
     dosageAmount: rawDosageAmount ? Number(rawDosageAmount) : null,
     dosageUnit: formData.get('dosageUnit') || null,
-    frequency: formData.get('frequency') || null,
+    frequencyCount: rawFrequencyCount ? Number(rawFrequencyCount) : null,
+    frequencyUnit: formData.get('frequencyUnit') || null,
     instructions: formData.get('instructions') || '',
     prescribedBy: formData.get('prescribedBy') || null,
     prescribedFor: formData.get('prescribedFor') || null,
@@ -118,7 +120,8 @@ export async function createMedication(
       name: result.data.name,
       dosage_amount: result.data.dosageAmount ?? null,
       dosage_unit: result.data.dosageUnit ?? null,
-      frequency: result.data.frequency ?? null,
+      frequency_count: result.data.frequencyUnit === 'as_needed' ? null : (result.data.frequencyCount ?? null),
+      frequency_unit: result.data.frequencyUnit ?? null,
       instructions: result.data.instructions,
       prescribed_by: result.data.prescribedBy ?? null,
       prescribed_for: result.data.prescribedFor ?? null,
@@ -178,8 +181,11 @@ export async function updateMedication(
   const dosageUnit = formData.get('dosageUnit');
   if (dosageUnit !== null) rawData.dosageUnit = dosageUnit || null;
 
-  const frequency = formData.get('frequency');
-  if (frequency !== null) rawData.frequency = frequency || null;
+  const frequencyCount = formData.get('frequencyCount');
+  if (frequencyCount !== null) rawData.frequencyCount = frequencyCount ? Number(frequencyCount) : null;
+
+  const frequencyUnit = formData.get('frequencyUnit');
+  if (frequencyUnit !== null) rawData.frequencyUnit = frequencyUnit || null;
 
   const instructions = formData.get('instructions');
   if (instructions !== null) rawData.instructions = instructions;
@@ -223,7 +229,12 @@ export async function updateMedication(
   if (result.data.name !== undefined) updateData.name = result.data.name;
   if (result.data.dosageAmount !== undefined) updateData.dosage_amount = result.data.dosageAmount;
   if (result.data.dosageUnit !== undefined) updateData.dosage_unit = result.data.dosageUnit;
-  if (result.data.frequency !== undefined) updateData.frequency = result.data.frequency;
+  if (result.data.frequencyUnit !== undefined) {
+    updateData.frequency_unit = result.data.frequencyUnit;
+    updateData.frequency_count = result.data.frequencyUnit === 'as_needed' ? null : (result.data.frequencyCount ?? null);
+  } else if (result.data.frequencyCount !== undefined) {
+    updateData.frequency_count = result.data.frequencyCount;
+  }
   if (result.data.instructions !== undefined) updateData.instructions = result.data.instructions;
   if (result.data.prescribedBy !== undefined) updateData.prescribed_by = result.data.prescribedBy;
   if (result.data.prescribedFor !== undefined) updateData.prescribed_for = result.data.prescribedFor;

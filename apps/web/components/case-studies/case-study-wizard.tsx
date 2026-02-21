@@ -39,7 +39,8 @@ interface Medication {
   name: string;
   dosage_amount: number | null;
   dosage_unit: string | null;
-  frequency: string | null;
+  frequency_count: number | null;
+  frequency_unit: string | null;
   is_active: boolean;
   photo_path: string | null;
 }

@@ -418,8 +418,8 @@ export function CaseStudyDetailPageClient({
                                   {medication.dosage_amount != null && medication.dosage_unit
                                     ? `${medication.dosage_amount} ${medication.dosage_unit}`
                                     : ""}
-                                  {medication.frequency
-                                    ? ` - ${medication.frequency}`
+                                  {medication.frequency_unit
+                                    ? ` - ${medication.frequency_unit === "as_needed" ? t("medicationDialog.asNeeded") : (medication.frequency_count && medication.frequency_count === 1 ? t(`medicationDialog.frequencySingular.${medication.frequency_unit}`) : medication.frequency_count ? t("medicationDialog.everyN").replace("{count}", String(medication.frequency_count)).replace("{unit}", t(`medicationDialog.frequencyUnitsPlural.${medication.frequency_unit}`)) : "")}`
                                     : ""}
                                 </p>
                               </div>

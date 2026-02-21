@@ -268,7 +268,8 @@ export async function GET(
           name,
           dosage_amount,
           dosage_unit,
-          frequency,
+          frequency_count,
+          frequency_unit,
           is_active,
           instructions,
           prescribed_by,
@@ -320,7 +321,8 @@ export async function GET(
             name: string;
             dosage_amount: number | null;
             dosage_unit: string | null;
-            frequency: string | null;
+            frequency_count: number | null;
+            frequency_unit: string | null;
             is_active: boolean;
             instructions: string | null;
             prescribed_by: string | null;
@@ -394,7 +396,8 @@ export async function GET(
                   name: item.medication.name,
                   dosageAmount: item.medication.dosage_amount,
                   dosageUnit: item.medication.dosage_unit,
-                  frequency: item.medication.frequency,
+                  frequencyCount: item.medication.frequency_count,
+                  frequencyUnit: item.medication.frequency_unit,
                   isActive: item.medication.is_active,
                   instructions: item.medication.instructions,
                   prescribedBy: item.medication.prescribed_by,

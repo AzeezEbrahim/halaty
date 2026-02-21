@@ -151,7 +151,7 @@ export async function globalSearch(
   if (types.includes('medications')) {
     let medsQuery = supabaseAny
       .from('medications')
-      .select('id, name, dosage_amount, dosage_unit, frequency, prescribed_by, start_date, profile_id')
+      .select('id, name, dosage_amount, dosage_unit, frequency_count, frequency_unit, prescribed_by, start_date, profile_id')
       .in('profile_id', profileIds)
       .or(
         `name.ilike.%${searchQuery}%,prescribed_by.ilike.%${searchQuery}%`
@@ -235,17 +235,27 @@ export async function globalSearch(
           name: string;
           dosage_amount: number | null;
           dosage_unit: string | null;
-          frequency: string | null;
+          frequency_count: number | null;
+          frequency_unit: string | null;
           prescribed_by: string | null;
           start_date: string | null;
           profile_id: string | null;
         }>).map((med) => {
           const dosageStr = med.dosage_amount ? `${med.dosage_amount} ${med.dosage_unit ?? ''}`.trim() : null;
+          let freqStr: string | null = null;
+          if (med.frequency_unit === 'as_needed') freqStr = 'As needed';
+          else if (med.frequency_unit && med.frequency_count) {
+            if (med.frequency_count === 1) {
+              freqStr = { hour: 'Hourly', day: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Yearly' }[med.frequency_unit] ?? med.frequency_unit;
+            } else {
+              freqStr = `Every ${med.frequency_count} ${med.frequency_unit}s`;
+            }
+          }
           return {
             id: med.id,
             type: 'medication' as const,
             title: med.name,
-            subtitle: [dosageStr, med.frequency].filter(Boolean).join(' - ') || undefined,
+            subtitle: [dosageStr, freqStr].filter(Boolean).join(' - ') || undefined,
             date: med.start_date || undefined,
             profileId: med.profile_id || undefined,
           };

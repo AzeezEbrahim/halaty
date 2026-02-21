@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import { cn } from "@workspace/ui/lib/utils";
-import { DOSAGE_UNITS, MEDICATION_FREQUENCIES } from "@workspace/types/medication";
+import { DOSAGE_UNITS, FREQUENCY_UNITS } from "@workspace/types/medication";
 import { createMedication, updateMedication, uploadMedicationPhoto } from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -62,7 +62,9 @@ export function MedicationDialog({
   const [startDate, setStartDate] = React.useState<string>("");
   const [endDate, setEndDate] = React.useState<string>("");
   const [dosageUnit, setDosageUnit] = React.useState<string>("");
-  const [frequency, setFrequency] = React.useState<string>("");
+  const [frequencyCount, setFrequencyCount] = React.useState<string>("");
+  const [frequencyUnit, setFrequencyUnit] = React.useState<string>("");
+  const [isAsNeeded, setIsAsNeeded] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Format date string for input (YYYY-MM-DD)
@@ -81,7 +83,9 @@ export function MedicationDialog({
       setStartDate(formatDateForInput(medication?.start_date ?? null));
       setEndDate(formatDateForInput(medication?.end_date ?? null));
       setDosageUnit(medication?.dosage_unit ?? "");
-      setFrequency(medication?.frequency ?? "");
+      setFrequencyCount(medication?.frequency_count?.toString() ?? "");
+      setFrequencyUnit(medication?.frequency_unit === "as_needed" ? "" : (medication?.frequency_unit ?? ""));
+      setIsAsNeeded(medication?.frequency_unit === "as_needed");
     }
   }, [open, medication]);
 
@@ -299,21 +303,51 @@ export function MedicationDialog({
             </div>
 
             {/* Frequency */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               <Label>{t("medicationDialog.frequencyLabel")}</Label>
-              <Select value={frequency} onValueChange={setFrequency}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("medicationDialog.frequencyPlaceholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {MEDICATION_FREQUENCIES.map((freq) => (
-                    <SelectItem key={freq} value={freq}>
-                      {t(`medicationDialog.frequencies.${freq}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <input type="hidden" name="frequency" value={frequency} />
+              {!isAsNeeded && (
+                <div className="grid gap-2 grid-cols-2">
+                  <Input
+                    id="frequencyCount"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={frequencyCount}
+                    onChange={(e) => setFrequencyCount(e.target.value)}
+                    placeholder={t("medicationDialog.frequencyCountPlaceholder")}
+                  />
+                  <Select value={frequencyUnit} onValueChange={setFrequencyUnit}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={t("medicationDialog.frequencyUnitPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FREQUENCY_UNITS.map((unit) => (
+                        <SelectItem key={unit} value={unit}>
+                          {t(`medicationDialog.frequencyUnits.${unit}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                <Checkbox
+                  id="isAsNeeded"
+                  checked={isAsNeeded}
+                  onCheckedChange={(checked) => {
+                    setIsAsNeeded(checked === true);
+                    if (checked) {
+                      setFrequencyCount("");
+                      setFrequencyUnit("");
+                    }
+                  }}
+                />
+                <Label htmlFor="isAsNeeded" className="text-sm font-normal cursor-pointer">
+                  {t("medicationDialog.asNeeded")}
+                </Label>
+              </div>
+              <input type="hidden" name="frequencyCount" value={isAsNeeded ? "" : frequencyCount} />
+              <input type="hidden" name="frequencyUnit" value={isAsNeeded ? "as_needed" : frequencyUnit} />
             </div>
 
             {/* Instructions */}

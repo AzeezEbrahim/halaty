@@ -184,7 +184,8 @@ interface MedicationItem {
   name: string;
   dosage_amount: number | null;
   dosage_unit: string | null;
-  frequency: string | null;
+  frequency_count: number | null;
+  frequency_unit: string | null;
   is_active: boolean;
   instructions: string | null;
   prescribed_by: string | null;
@@ -419,7 +420,15 @@ function MedicalReportPDF({
                   item.medication?.dosage_amount && item.medication?.dosage_unit
                     ? `${item.medication.dosage_amount} ${item.medication.dosage_unit}`
                     : null,
-                  item.medication?.frequency,
+                  item.medication?.frequency_unit
+                    ? (item.medication.frequency_unit === "as_needed"
+                      ? "As needed"
+                      : item.medication.frequency_count
+                        ? (item.medication.frequency_count === 1
+                          ? ({ hour: "Hourly", day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" }[item.medication.frequency_unit] ?? item.medication.frequency_unit)
+                          : `Every ${item.medication.frequency_count} ${item.medication.frequency_unit}s`)
+                        : null)
+                    : null,
                   item.medication?.is_active ? "Active" : "Inactive",
                   item.medication?.prescribed_by
                     ? `Prescribed by: ${item.medication.prescribed_by}`
@@ -594,7 +603,8 @@ export async function GET(
           name,
           dosage_amount,
           dosage_unit,
-          frequency,
+          frequency_count,
+          frequency_unit,
           is_active,
           instructions,
           prescribed_by

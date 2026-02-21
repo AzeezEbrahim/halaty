@@ -98,7 +98,8 @@ interface CaseStudyItem {
     name: string;
     dosageAmount: number | null;
     dosageUnit: string | null;
-    frequency: string | null;
+    frequencyCount: number | null;
+    frequencyUnit: string | null;
     isActive: boolean;
     instructions: string | null;
     prescribedBy: string | null;
@@ -124,17 +125,17 @@ function formatDate(dateString: string | null): string {
   });
 }
 
-const FREQUENCY_LABELS: Record<string, string> = {
-  once_daily: "Once daily",
-  twice_daily: "Twice daily",
-  three_times_daily: "3 times daily",
-  four_times_daily: "4 times daily",
-  every_other_day: "Every other day",
-  once_weekly: "Once weekly",
-  twice_weekly: "Twice weekly",
-  as_needed: "As needed",
-  other: "Other",
-};
+function formatMedFrequency(unit: string | null, count: number | null): string {
+  if (!unit) return "\u2014";
+  if (unit === "as_needed") return "As needed";
+  if (!count) return "\u2014";
+  if (count === 1) {
+    const labels: Record<string, string> = { hour: "Hourly", day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" };
+    return labels[unit] ?? unit;
+  }
+  const plurals: Record<string, string> = { hour: "hours", day: "days", week: "weeks", month: "months", year: "years" };
+  return `Every ${count} ${plurals[unit] ?? unit}`;
+}
 
 /** Section header with icon, title, count — sits outside the card container */
 function SectionHeader({
@@ -423,9 +424,7 @@ export function MedicalReport({
                               : "\u2014"}
                           </TableCell>
                           <TableCell>
-                            {med.frequency
-                              ? (FREQUENCY_LABELS[med.frequency] || med.frequency)
-                              : "\u2014"}
+                            {formatMedFrequency(med.frequencyUnit, med.frequencyCount)}
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
                             {formatDate(med.startDate)}

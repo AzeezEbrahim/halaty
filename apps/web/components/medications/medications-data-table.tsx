@@ -351,14 +351,21 @@ export function MedicationsDataTable({
         },
       },
       {
-        accessorKey: "frequency",
+        accessorKey: "frequency_unit",
         header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.frequency")}</SortableHeader>,
         cell: ({ row }) => {
-          const freq = row.original.frequency;
-          if (!freq) return "-";
+          const unit = row.original.frequency_unit;
+          if (!unit) return "-";
+          if (unit === "as_needed") return t("medicationDialog.asNeeded");
+          const count = row.original.frequency_count;
+          if (!count) return "-";
+          if (count === 1) {
+            const label = t(`medicationDialog.frequencySingular.${unit}`);
+            if (label) return <span className="truncate max-w-[150px] block">{label}</span>;
+          }
           return (
             <span className="truncate max-w-[150px] block">
-              {t(`medicationDialog.frequencies.${freq}`)}
+              {t("medicationDialog.everyN").replace("{count}", String(count)).replace("{unit}", t(`medicationDialog.frequencyUnitsPlural.${unit}`))}
             </span>
           );
         },

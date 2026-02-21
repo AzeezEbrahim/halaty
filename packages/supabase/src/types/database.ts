@@ -376,6 +376,63 @@ export type Database = {
           },
         ]
       }
+      diagnoses: {
+        Row: {
+          code_system: string | null
+          created_at: string | null
+          diagnosis_code: string | null
+          diagnosis_date: string | null
+          document_id: string
+          extraction_confidence: number | null
+          id: string
+          mapping_method: string | null
+          name: string
+          needs_review: boolean | null
+          profile_id: string
+        }
+        Insert: {
+          code_system?: string | null
+          created_at?: string | null
+          diagnosis_code?: string | null
+          diagnosis_date?: string | null
+          document_id: string
+          extraction_confidence?: number | null
+          id?: string
+          mapping_method?: string | null
+          name: string
+          needs_review?: boolean | null
+          profile_id: string
+        }
+        Update: {
+          code_system?: string | null
+          created_at?: string | null
+          diagnosis_code?: string | null
+          diagnosis_date?: string | null
+          document_id?: string
+          extraction_confidence?: number | null
+          id?: string
+          mapping_method?: string | null
+          name?: string
+          needs_review?: boolean | null
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diagnoses_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diagnoses_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_embeddings: {
         Row: {
           chunk_index: number
@@ -426,13 +483,13 @@ export type Database = {
       }
       documents: {
         Row: {
+          ai_metadata: Json | null
+          ai_suggestions: Json | null
           ai_summary: string | null
           created_at: string
           doctor_name: string | null
           document_date: string | null
           extracted_text: string | null
-          extraction_flow: string | null
-          extraction_visualization: string | null
           file_format: Database["public"]["Enums"]["document_format"]
           file_name: string
           file_path: string
@@ -449,13 +506,13 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          ai_metadata?: Json | null
+          ai_suggestions?: Json | null
           ai_summary?: string | null
           created_at?: string
           doctor_name?: string | null
           document_date?: string | null
           extracted_text?: string | null
-          extraction_flow?: string | null
-          extraction_visualization?: string | null
           file_format: Database["public"]["Enums"]["document_format"]
           file_name: string
           file_path: string
@@ -472,13 +529,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_metadata?: Json | null
+          ai_suggestions?: Json | null
           ai_summary?: string | null
           created_at?: string
           doctor_name?: string | null
           document_date?: string | null
           extracted_text?: string | null
-          extraction_flow?: string | null
-          extraction_visualization?: string | null
           file_format?: Database["public"]["Enums"]["document_format"]
           file_name?: string
           file_path?: string
@@ -543,31 +600,46 @@ export type Database = {
         Row: {
           bounding_box: Json | null
           char_interval: Json | null
+          confidence: number | null
           created_at: string | null
           document_id: string
+          entity_id: string | null
+          entity_table: string | null
           entity_type: string
           id: string
+          page_number: number | null
           profile_id: string
+          raw_text: string | null
           source_type: string | null
         }
         Insert: {
           bounding_box?: Json | null
           char_interval?: Json | null
+          confidence?: number | null
           created_at?: string | null
           document_id: string
+          entity_id?: string | null
+          entity_table?: string | null
           entity_type: string
           id?: string
+          page_number?: number | null
           profile_id: string
+          raw_text?: string | null
           source_type?: string | null
         }
         Update: {
           bounding_box?: Json | null
           char_interval?: Json | null
+          confidence?: number | null
           created_at?: string | null
           document_id?: string
+          entity_id?: string | null
+          entity_table?: string | null
           entity_type?: string
           id?: string
+          page_number?: number | null
           profile_id?: string
+          raw_text?: string | null
           source_type?: string | null
         }
         Relationships: [
@@ -829,11 +901,13 @@ export type Database = {
       }
       medications: {
         Row: {
+          ai_suggested: boolean | null
           created_at: string
           dosage_amount: number | null
           dosage_unit: string | null
           end_date: string | null
-          frequency: string | null
+          frequency_count: number | null
+          frequency_unit: string | null
           id: string
           instructions: string
           is_active: boolean
@@ -845,15 +919,19 @@ export type Database = {
           prescription_document_id: string | null
           profile_id: string
           related_imaging_id: string | null
+          source_document_id: string | null
           start_date: string | null
           updated_at: string
+          user_confirmed: boolean | null
         }
         Insert: {
+          ai_suggested?: boolean | null
           created_at?: string
           dosage_amount?: number | null
           dosage_unit?: string | null
           end_date?: string | null
-          frequency?: string | null
+          frequency_count?: number | null
+          frequency_unit?: string | null
           id?: string
           instructions?: string
           is_active?: boolean
@@ -865,15 +943,19 @@ export type Database = {
           prescription_document_id?: string | null
           profile_id: string
           related_imaging_id?: string | null
+          source_document_id?: string | null
           start_date?: string | null
           updated_at?: string
+          user_confirmed?: boolean | null
         }
         Update: {
+          ai_suggested?: boolean | null
           created_at?: string
           dosage_amount?: number | null
           dosage_unit?: string | null
           end_date?: string | null
-          frequency?: string | null
+          frequency_count?: number | null
+          frequency_unit?: string | null
           id?: string
           instructions?: string
           is_active?: boolean
@@ -885,8 +967,10 @@ export type Database = {
           prescription_document_id?: string | null
           profile_id?: string
           related_imaging_id?: string | null
+          source_document_id?: string | null
           start_date?: string | null
           updated_at?: string
+          user_confirmed?: boolean | null
         }
         Relationships: [
           {
@@ -908,6 +992,13 @@ export type Database = {
             columns: ["related_imaging_id"]
             isOneToOne: false
             referencedRelation: "imaging_studies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medications_source_document_id_fkey"
+            columns: ["source_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
             referencedColumns: ["id"]
           },
         ]
@@ -1629,11 +1720,10 @@ export type Database = {
         Args: {
           p_document_id: string
           p_extraction_data: Json
-          p_extraction_flow: string
           p_llm_provider: string
           p_profile_id: string
         }
-        Returns: boolean
+        Returns: Json
       }
       update_user_storage_usage: {
         Args: { user_uuid: string }

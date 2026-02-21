@@ -11,6 +11,9 @@ import {
   IconSearch,
   IconTrendingUp,
   IconChevronRight,
+  IconPill,
+  IconStethoscope,
+  IconSparkles,
 } from "@tabler/icons-react";
 import {
   LineChart,
@@ -43,8 +46,11 @@ import {
 } from "@workspace/ui/components/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { Profile } from "@/lib/queries/profile";
-import type { LabResultWithDocument, VitalSign, LabTrend } from "@/lib/queries/health-data";
+import type { LabResultWithDocument, VitalSign, LabTrend, DiagnosisWithDocument } from "@/lib/queries/health-data";
+import type { Tables } from "@workspace/supabase/types";
 import { useLocale } from "@/components/providers/locale-provider";
+
+type Medication = Tables<"medications">;
 
 interface HealthDataPageClientProps {
   profiles: Profile[];
@@ -57,8 +63,13 @@ interface HealthDataPageClientProps {
     recentTestNames: string[];
     totalVitalSigns: number;
     vitalTypes: string[];
+    totalMedications: number;
+    totalDiagnoses: number;
+    needsReviewCount: number;
   };
   vitalSigns: VitalSign[];
+  diagnoses: DiagnosisWithDocument[];
+  medications: Medication[];
 }
 
 // Format date for display
@@ -79,11 +90,26 @@ function formatChartDate(dateString: string, locale: string = "en"): string {
   });
 }
 
+// Format frequency for display
+function formatFrequency(unit: string | null, count: number | null): string {
+  if (!unit) return "";
+  if (unit === "as_needed") return "As needed";
+  if (!count) return "";
+  if (count === 1) {
+    const labels: Record<string, string> = { hour: "Hourly", day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" };
+    return labels[unit] ?? unit;
+  }
+  const plurals: Record<string, string> = { hour: "hours", day: "days", week: "weeks", month: "months", year: "years" };
+  return `Every ${count} ${plurals[unit] ?? unit}`;
+}
+
 export function HealthDataPageClient({
   labResults,
   testNames,
   stats,
   vitalSigns,
+  diagnoses,
+  medications,
 }: HealthDataPageClientProps) {
   const { t, locale } = useLocale();
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -155,6 +181,8 @@ export function HealthDataPageClient({
     return groups;
   }, [filteredResults]);
 
+  const totalEntities = stats.totalLabResults + stats.totalVitalSigns + stats.totalMedications + stats.totalDiagnoses;
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
@@ -170,10 +198,16 @@ export function HealthDataPageClient({
             </p>
           </div>
         </div>
+        {totalEntities > 0 && (
+          <Badge variant="outline" className="gap-1.5 text-xs self-start sm:self-auto">
+            <IconSparkles className="h-3 w-3" />
+            {t("healthData.totalExtracted").replace("{count}", String(totalEntities))}
+          </Badge>
+        )}
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium">{t("healthData.stats.labResults")}</CardTitle>
@@ -209,6 +243,32 @@ export function HealthDataPageClient({
             <div className="text-2xl font-bold">{stats.totalVitalSigns}</div>
             <p className="text-xs text-muted-foreground">
               {t("healthData.stats.typesTracked").replace("{count}", String(stats.vitalTypes.length))}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+            <CardTitle className="text-sm font-medium">{t("healthData.stats.medications")}</CardTitle>
+            <IconPill className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalMedications}</div>
+            <p className="text-xs text-muted-foreground">{t("healthData.stats.aiExtracted")}</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+            <CardTitle className="text-sm font-medium">{t("healthData.stats.diagnoses")}</CardTitle>
+            <IconStethoscope className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalDiagnoses}</div>
+            <p className="text-xs text-muted-foreground">
+              {stats.needsReviewCount > 0
+                ? t("healthData.stats.needsReview").replace("{count}", String(stats.needsReviewCount))
+                : t("healthData.stats.aiExtracted")}
             </p>
           </CardContent>
         </Card>
@@ -312,8 +372,9 @@ export function HealthDataPageClient({
           </CardContent>
         </Card>
 
-        {/* Right: Trend Chart */}
+        {/* Right column */}
         <div className="space-y-6">
+          {/* Trend Chart */}
           <Card>
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
@@ -484,7 +545,157 @@ export function HealthDataPageClient({
           )}
         </div>
       </div>
+
+      {/* Medications & Diagnoses */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Medications */}
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <IconPill className="h-5 w-5 text-primary" />
+                <CardTitle>{t("healthData.medications.title")}</CardTitle>
+              </div>
+              {medications.length > 0 && (
+                <Badge variant="secondary">{medications.length}</Badge>
+              )}
+            </div>
+            <CardDescription>{t("healthData.medications.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {medications.length === 0 ? (
+              <EmptyState
+                message={t("healthData.medications.empty")}
+                description={t("healthData.medications.emptyDesc")}
+                icon={<IconPill className="h-10 w-10 mx-auto mb-3 opacity-50" />}
+              />
+            ) : (
+              <div className="space-y-3">
+                {medications.map((med) => (
+                  <div
+                    key={med.id}
+                    className="flex items-center gap-3 p-3 rounded-lg border"
+                  >
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary shrink-0">
+                      <IconPill className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium truncate">{med.name}</p>
+                        {med.ai_suggested && !med.user_confirmed && (
+                          <Badge variant="outline" className="text-[10px] h-5 gap-1 shrink-0">
+                            <IconSparkles className="h-2.5 w-2.5" />
+                            {t("healthData.medications.aiSuggested")}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                        {med.dosage_amount && (
+                          <span>{med.dosage_amount} {med.dosage_unit}</span>
+                        )}
+                        {med.frequency_unit && (
+                          <>
+                            <span className="text-muted-foreground/50">·</span>
+                            <span className="capitalize">{formatFrequency(med.frequency_unit, med.frequency_count)}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {med.source_document_id && (
+                      <Link href={`/dashboard/documents/${med.source_document_id}`}>
+                        <IconChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:rotate-180" />
+                      </Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Diagnoses */}
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <IconStethoscope className="h-5 w-5 text-primary" />
+                <CardTitle>{t("healthData.diagnoses.title")}</CardTitle>
+              </div>
+              {diagnoses.length > 0 && (
+                <Badge variant="secondary">{diagnoses.length}</Badge>
+              )}
+            </div>
+            <CardDescription>{t("healthData.diagnoses.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {diagnoses.length === 0 ? (
+              <EmptyState
+                message={t("healthData.diagnoses.empty")}
+                description={t("healthData.diagnoses.emptyDesc")}
+                icon={<IconStethoscope className="h-10 w-10 mx-auto mb-3 opacity-50" />}
+              />
+            ) : (
+              <div className="space-y-3">
+                {diagnoses.map((diag) => (
+                  <Link key={diag.id} href={`/dashboard/documents/${diag.document_id}`}>
+                    <div
+                      className={cn(
+                        "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors hover:bg-muted/50",
+                        diag.needs_review && "border-amber-500/50 bg-amber-500/5"
+                      )}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium truncate">{diag.name}</p>
+                          {diag.needs_review && (
+                            <Badge variant="outline" className="text-[10px] h-5 border-amber-500/50 text-amber-600 shrink-0">
+                              {t("healthData.diagnoses.needsReview")}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                          {diag.diagnosis_code && (
+                            <span className="font-mono">{diag.code_system}: {diag.diagnosis_code}</span>
+                          )}
+                          {diag.diagnosis_date && (
+                            <>
+                              {diag.diagnosis_code && <span className="text-muted-foreground/50">·</span>}
+                              <span>{formatDate(diag.diagnosis_date, locale, t("healthData.noDate"))}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-end shrink-0">
+                        {diag.extraction_confidence != null && (
+                          <ConfidenceBadge confidence={Number(diag.extraction_confidence)} />
+                        )}
+                        {diag.document?.hospital_name && (
+                          <p className="text-xs text-muted-foreground truncate max-w-[100px] mt-0.5">
+                            {diag.document.hospital_name}
+                          </p>
+                        )}
+                      </div>
+                      <IconChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:rotate-180" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
+  );
+}
+
+// Confidence badge
+function ConfidenceBadge({ confidence }: { confidence: number }) {
+  const pct = Math.round(confidence * 100);
+  const variant = pct >= 65 ? "default" : pct >= 40 ? "secondary" : "outline";
+  return (
+    <Badge variant={variant} className="text-[10px] h-5 font-mono">
+      {pct}%
+    </Badge>
   );
 }
 
@@ -555,10 +766,10 @@ function LabResultItem({
 }
 
 // Empty State Component
-function EmptyState({ message, description }: { message: string; description: string }) {
+function EmptyState({ message, description, icon }: { message: string; description: string; icon?: React.ReactNode }) {
   return (
     <div className="text-center py-8 text-muted-foreground">
-      <IconActivity className="h-10 w-10 mx-auto mb-3 opacity-50" />
+      {icon || <IconActivity className="h-10 w-10 mx-auto mb-3 opacity-50" />}
       <p className="text-sm font-medium">{message}</p>
       <p className="text-xs mt-1">{description}</p>
     </div>

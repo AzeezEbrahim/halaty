@@ -487,6 +487,14 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
         muted={isMuted}
         onMutedChange={setIsMuted}
         disabled={state === "recording" || state === "loading" || disabled}
+        labels={{
+          loading: t("voiceNotes.mic.loading"),
+          noMicrophone: t("voiceNotes.mic.noMicrophone"),
+          loadingDevices: t("voiceNotes.mic.loadingDevices"),
+          mute: t("voiceNotes.mic.mute"),
+          unmute: t("voiceNotes.mic.unmute"),
+          error: t("voiceNotes.mic.error"),
+        }}
       />
 
       <Separator />

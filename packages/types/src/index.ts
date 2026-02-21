@@ -108,11 +108,12 @@ export type {
   MedicationWithStatus,
   MedicationSummary,
   MedicationsGrouped,
-  MedicationFrequency,
+  FrequencyUnit,
+  FrequencyUnitAll,
   DosageUnit,
   MedicationReminder,
 } from './medication.js';
-export { MEDICATION_FREQUENCIES, DOSAGE_UNITS } from './medication.js';
+export { FREQUENCY_UNITS, ALL_FREQUENCY_UNITS, DOSAGE_UNITS } from './medication.js';
 
 // Voice note types
 export type {

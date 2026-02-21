@@ -20,6 +20,15 @@ export interface AudioDevice {
   groupId: string
 }
 
+export interface MicSelectorLabels {
+  loading?: string
+  noMicrophone?: string
+  loadingDevices?: string
+  mute?: string
+  unmute?: string
+  error?: string
+}
+
 export interface MicSelectorProps {
   value?: string
   onValueChange?: (deviceId: string) => void
@@ -27,6 +36,7 @@ export interface MicSelectorProps {
   onMutedChange?: (muted: boolean) => void
   disabled?: boolean
   className?: string
+  labels?: MicSelectorLabels
 }
 
 export function MicSelector({
@@ -36,6 +46,7 @@ export function MicSelector({
   onMutedChange,
   disabled,
   className,
+  labels,
 }: MicSelectorProps) {
   const { devices, loading, error, hasPermission, loadDevices } =
     useAudioDevices()
@@ -65,7 +76,7 @@ export function MicSelector({
 
   const currentDevice = devices.find((d) => d.deviceId === selectedDevice) ||
     devices[0] || {
-      label: loading ? "Loading..." : "No microphone",
+      label: loading ? (labels?.loading ?? "Loading...") : (labels?.noMicrophone ?? "No microphone"),
       deviceId: "",
     }
 
@@ -117,9 +128,9 @@ export function MicSelector({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" side="top" className="w-72">
         {loading ? (
-          <DropdownMenuItem disabled>Loading devices...</DropdownMenuItem>
+          <DropdownMenuItem disabled>{labels?.loadingDevices ?? "Loading devices..."}</DropdownMenuItem>
         ) : error ? (
-          <DropdownMenuItem disabled>Error: {error}</DropdownMenuItem>
+          <DropdownMenuItem disabled>{labels?.error ?? "Error"}: {error}</DropdownMenuItem>
         ) : (
           devices.map((device) => (
             <DropdownMenuItem
@@ -153,7 +164,7 @@ export function MicSelector({
                 ) : (
                   <Mic className="h-4 w-4" />
                 )}
-                <span className="text-sm">{isMuted ? "Unmute" : "Mute"}</span>
+                <span className="text-sm">{isMuted ? (labels?.unmute ?? "Unmute") : (labels?.mute ?? "Mute")}</span>
               </Button>
               <div className="bg-accent ms-auto w-16 overflow-hidden rounded-md p-1.5">
                 <LiveWaveform

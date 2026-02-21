@@ -35,7 +35,8 @@ export interface MedicationSummary {
   name: string;
   dosageAmount: number | null;
   dosageUnit: string | null;
-  frequency: string | null;
+  frequencyCount: number | null;
+  frequencyUnit: string | null;
   isActive: boolean;
   photoPath: string | null;
   startDate: string | null;
@@ -55,20 +56,15 @@ export const DOSAGE_UNITS = [
 ] as const;
 export type DosageUnit = (typeof DOSAGE_UNITS)[number];
 
-/** Common medication frequencies matching DB constraint */
-export const MEDICATION_FREQUENCIES = [
-  'once_daily',
-  'twice_daily',
-  'three_times_daily',
-  'four_times_daily',
-  'every_4_hours',
-  'every_6_hours',
-  'every_8_hours',
-  'every_12_hours',
-  'once_weekly',
-  'as_needed',
+/** Valid frequency units matching DB constraint */
+export const FREQUENCY_UNITS = [
+  'hour', 'day', 'week', 'month', 'year',
 ] as const;
-export type MedicationFrequency = (typeof MEDICATION_FREQUENCIES)[number];
+export type FrequencyUnit = (typeof FREQUENCY_UNITS)[number];
+
+/** All valid frequency_unit values including as_needed */
+export const ALL_FREQUENCY_UNITS = [...FREQUENCY_UNITS, 'as_needed'] as const;
+export type FrequencyUnitAll = (typeof ALL_FREQUENCY_UNITS)[number];
 
 /** Medication reminder settings */
 export interface MedicationReminder {

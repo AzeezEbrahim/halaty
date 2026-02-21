@@ -15,7 +15,8 @@ interface Medication {
   name: string;
   dosage_amount: number | null;
   dosage_unit: string | null;
-  frequency: string | null;
+  frequency_count: number | null;
+  frequency_unit: string | null;
   is_active: boolean;
   photo_path: string | null;
 }
@@ -33,9 +34,16 @@ function formatDosage(med: Medication): string {
   return "";
 }
 
-function formatFrequency(freq: string | null): string {
-  if (!freq) return "";
-  return freq.replace(/_/g, " ");
+function formatFrequency(unit: string | null, count: number | null): string {
+  if (!unit) return "";
+  if (unit === "as_needed") return "As needed";
+  if (!count) return "";
+  if (count === 1) {
+    const labels: Record<string, string> = { hour: "Hourly", day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" };
+    return labels[unit] ?? unit;
+  }
+  const plurals: Record<string, string> = { hour: "hours", day: "days", week: "weeks", month: "months", year: "years" };
+  return `Every ${count} ${plurals[unit] ?? unit}`;
 }
 
 export function WizardStepMedications({ medications, selectedIds, onToggle }: WizardStepMedicationsProps) {
@@ -91,7 +99,7 @@ export function WizardStepMedications({ medications, selectedIds, onToggle }: Wi
                     <FileTypeIcon type="medication" size="xs" />
                   )}
                   title={med.name}
-                  subtitle={[formatDosage(med), formatFrequency(med.frequency)].filter(Boolean).join(" - ")}
+                  subtitle={[formatDosage(med), formatFrequency(med.frequency_unit, med.frequency_count)].filter(Boolean).join(" - ")}
                   badge={med.is_active ? "Active" : "Inactive"}
                   badgeVariant={med.is_active ? "default" : "secondary"}
                 />

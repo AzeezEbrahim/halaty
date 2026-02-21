@@ -483,7 +483,15 @@
     "bulkDeleteConfirm": "هل أنت متأكد من حذف {count} ملاحظات صوتية؟ لا يمكن التراجع عن هذا الإجراء.",
     "startRecording": "ابدأ التسجيل",
     "readyToPlay": "جاهز للتشغيل",
-    "maxDuration": "الحد الأقصى: {duration}"
+    "maxDuration": "الحد الأقصى: {duration}",
+    "mic": {
+      "loading": "جارٍ التحميل...",
+      "noMicrophone": "لا يوجد ميكروفون",
+      "loadingDevices": "جارٍ تحميل الأجهزة...",
+      "mute": "كتم الصوت",
+      "unmute": "إلغاء كتم الصوت",
+      "error": "خطأ"
+    }
   },
   "family": {
     "title": "ملفات العائلة",
@@ -1304,17 +1312,30 @@
       "patch": "لصقة",
       "unit": "وحدة"
     },
-    "frequencies": {
-      "once_daily": "مرة يومياً",
-      "twice_daily": "مرتين يومياً",
-      "three_times_daily": "ثلاث مرات يومياً",
-      "four_times_daily": "أربع مرات يومياً",
-      "every_4_hours": "كل 4 ساعات",
-      "every_6_hours": "كل 6 ساعات",
-      "every_8_hours": "كل 8 ساعات",
-      "every_12_hours": "كل 12 ساعة",
-      "once_weekly": "مرة أسبوعياً",
-      "as_needed": "عند الحاجة"
+    "frequencyCountPlaceholder": "العدد",
+    "frequencyUnitPlaceholder": "الوحدة",
+    "asNeeded": "عند الحاجة",
+    "everyN": "كل {count} {unit}",
+    "frequencyUnits": {
+      "hour": "ساعة",
+      "day": "يوم",
+      "week": "أسبوع",
+      "month": "شهر",
+      "year": "سنة"
+    },
+    "frequencyUnitsPlural": {
+      "hour": "ساعات",
+      "day": "أيام",
+      "week": "أسابيع",
+      "month": "أشهر",
+      "year": "سنوات"
+    },
+    "frequencySingular": {
+      "hour": "كل ساعة",
+      "day": "يومياً",
+      "week": "أسبوعياً",
+      "month": "شهرياً",
+      "year": "سنوياً"
     },
     "instructionsLabel": "التعليمات",
     "instructionsPlaceholder": "مثال: تناوله مع الطعام",

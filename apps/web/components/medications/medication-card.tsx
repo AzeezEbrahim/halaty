@@ -105,8 +105,19 @@ export function MedicationCard({
   };
 
   const formatFrequency = (): string => {
-    if (!medication.frequency) return "";
-    return t(`medicationDialog.frequencies.${medication.frequency}`);
+    if (!medication.frequency_unit) return "";
+    if (medication.frequency_unit === "as_needed") return t("medicationDialog.asNeeded");
+    if (!medication.frequency_count) return "";
+    const count = medication.frequency_count;
+    const unit = medication.frequency_unit;
+    // Special labels for count=1
+    if (count === 1) {
+      const label = t(`medicationDialog.frequencySingular.${unit}`);
+      if (label) return label;
+    }
+    return t("medicationDialog.everyN")
+      .replace("{count}", String(count))
+      .replace("{unit}", t(`medicationDialog.frequencyUnitsPlural.${unit}`));
   };
 
   const menuContent = (
@@ -171,7 +182,7 @@ export function MedicationCard({
           </div>
           <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
             {medication.dosage_amount && <span>{formatDosage()}</span>}
-            {medication.frequency && (
+            {medication.frequency_unit && (
               <span className="truncate" dir="auto">{formatFrequency()}</span>
             )}
             {formatDateRange() && (
