@@ -169,7 +169,7 @@ export function DocumentFilters({ className }: DocumentFiltersProps) {
   const formatOptions = React.useMemo(() => {
     return DOCUMENT_FORMAT_OPTIONS.map((f) => ({
       value: f.value,
-      label: f.value === "all" ? t("filters.allFormats") : f.value === "images" ? t("filters.allImages") : f.label,
+      label: f.value === "all" ? t("filters.allFormats") : f.label,
     }));
   }, [t]);
 

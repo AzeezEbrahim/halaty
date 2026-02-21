@@ -128,13 +128,19 @@ export function MedicationsPageClient({
   }, []);
 
   // Memoize primary filter to prevent unnecessary re-renders
+  const translatedStatusOptions = React.useMemo(() =>
+    MEDICATION_STATUS_OPTIONS.map((opt) => ({
+      ...opt,
+      label: t(`medications.filter.${opt.value}`),
+    })), [t]);
+
   const primaryFilterConfig = React.useMemo(() => ({
     value: status,
-    options: MEDICATION_STATUS_OPTIONS,
+    options: translatedStatusOptions,
     placeholder: t("medications.filter.status"),
     onChange: handleStatusChange,
     className: "w-[140px]",
-  }), [status, handleStatusChange, t]);
+  }), [status, translatedStatusOptions, handleStatusChange, t]);
 
   const handleEdit = (medication: Medication) => {
     setEditingMedication(medication);

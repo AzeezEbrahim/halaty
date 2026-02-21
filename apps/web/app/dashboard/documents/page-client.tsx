@@ -271,12 +271,17 @@ export function DocumentsPageClient({
   }, [documents, selectedDocument]);
 
   // Memoize primary filter to prevent unnecessary re-renders
+  const translatedFormatOptions = React.useMemo(() =>
+    DOCUMENT_FORMAT_OPTIONS.map((opt) =>
+      opt.value === "all" ? { ...opt, label: t("documents.filter.allFormats") } : opt
+    ), [t]);
+
   const primaryFilterConfig = React.useMemo(() => ({
     value: format,
-    options: DOCUMENT_FORMAT_OPTIONS,
+    options: translatedFormatOptions,
     placeholder: t("documents.filter.format"),
     onChange: handleFormatChange,
-  }), [format, handleFormatChange, t]);
+  }), [format, translatedFormatOptions, handleFormatChange, t]);
 
   // Handle drag events
   const handleDragEnter = React.useCallback((e: React.DragEvent) => {

@@ -19,9 +19,10 @@ import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { uploadFile, validateFile, generateFilePath } from "@/lib/utils/file-upload";
 import { createDocuments, checkDuplicateDocuments, deleteDocument, type DuplicateDocumentInfo } from "@/lib/actions/documents";
+import { getPrefillSuggestions } from "@/lib/actions/process-document";
 import { checkUploadLimits } from "@/lib/actions/check-limits";
 import { useLocale } from "@/components/providers/locale-provider";
-import { DEFAULT_DOCUMENT_TAGS } from "@/lib/constants/tags";
+import { DEFAULT_DOCUMENT_TAGS, DOCUMENT_TAG_KEYS, type DefaultDocumentTag } from "@/lib/constants/tags";
 import {
   DOCUMENT_ALLOWED_MIME_TYPES,
   DOCUMENT_MAX_SIZE_BYTES,
@@ -95,6 +96,8 @@ export function DocumentUploadDialog({
   const duplicateCheckedRef = React.useRef(new Set<string>());
   const [files, setFiles] = React.useState<FileEntry[]>([]);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [isPrefilling, setIsPrefilling] = React.useState(false);
+  const prefillDoneRef = React.useRef(false);
 
   // Shared metadata
   const [formData, setFormData] = React.useState({
@@ -199,6 +202,41 @@ export function DocumentUploadDialog({
     }
   }, [files, authUserId, profileId, t]);
 
+  // AI Prefill: once the first file is uploaded, get AI suggestions for form fields
+  React.useEffect(() => {
+    if (prefillDoneRef.current) return;
+    const firstSuccess = files.find((f) => f.status === "success" && f.uploadedPath);
+    if (!firstSuccess) return;
+
+    prefillDoneRef.current = true;
+    setIsPrefilling(true);
+
+    getPrefillSuggestions(firstSuccess.uploadedPath!, getFileFormat(firstSuccess.file))
+      .then((suggestions) => {
+        if (!suggestions) return;
+        setFormData((prev) => ({
+          documentDate: prev.documentDate || suggestions.documentDate || "",
+          hospitalName: prev.hospitalName || suggestions.hospitalName || "",
+          doctorName: prev.doctorName || suggestions.doctorName || "",
+          tags: prev.tags || (suggestions.tags.length > 0 ? suggestions.tags.join(", ") : ""),
+          notes: prev.notes || suggestions.notes || "",
+        }));
+        // Update file titles if AI suggested one and the user hasn't changed it
+        if (suggestions.title) {
+          setFiles((prev) =>
+            prev.map((f) => {
+              if (f.id === firstSuccess.id && f.title === firstSuccess.file.name.replace(/\.[^/.]+$/, "")) {
+                return { ...f, title: suggestions.title! };
+              }
+              return f;
+            })
+          );
+        }
+      })
+      .catch(() => {/* prefill is best-effort */})
+      .finally(() => setIsPrefilling(false));
+  }, [files]);
+
   // Check for duplicates once all files are uploaded
   React.useEffect(() => {
     const successFiles = files.filter((f) => f.status === "success");
@@ -275,6 +313,7 @@ export function DocumentUploadDialog({
       setFiles([]);
       uploadingIdsRef.current.clear();
       duplicateCheckedRef.current.clear();
+      prefillDoneRef.current = false;
       setFormData({ documentDate: "", hospitalName: "", doctorName: "", tags: "", notes: "" });
       onOpenChange(false);
     }
@@ -528,11 +567,19 @@ export function DocumentUploadDialog({
             {/* Shared Metadata Form */}
             {files.length > 0 && (
               <div className="space-y-4 pt-2 border-t">
-                <p className="text-xs text-muted-foreground pt-2">
-                  {files.length > 1
-                    ? t("documentUpload.sharedMetadataHint")
-                    : ""}
-                </p>
+                <div className="flex items-center gap-2 pt-2">
+                  {files.length > 1 && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("documentUpload.sharedMetadataHint")}
+                    </p>
+                  )}
+                  {isPrefilling && (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-primary">
+                      <IconLoader2 className="h-3 w-3 animate-spin" />
+                      AI suggesting...
+                    </span>
+                  )}
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
@@ -579,12 +626,14 @@ export function DocumentUploadDialog({
                     onChange={(e) => setFormData((prev) => ({ ...prev, tags: e.target.value }))}
                   />
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {DEFAULT_DOCUMENT_TAGS.slice(0, 10).map((tag) => {
+                    {DEFAULT_DOCUMENT_TAGS.map((tag) => {
                       const currentTags = formData.tags
                         .split(",")
                         .map((t) => t.trim().toLowerCase())
                         .filter(Boolean);
                       const isSelected = currentTags.includes(tag.toLowerCase());
+                      const translationKey = DOCUMENT_TAG_KEYS[tag as DefaultDocumentTag];
+                      const label = translationKey ? t(translationKey) : tag;
                       return (
                         <button
                           key={tag}
@@ -606,7 +655,7 @@ export function DocumentUploadDialog({
                               : "bg-muted text-muted-foreground hover:bg-muted/80"
                           }`}
                         >
-                          {tag}
+                          {label}
                         </button>
                       );
                     })}

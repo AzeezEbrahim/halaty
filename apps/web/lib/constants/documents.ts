@@ -32,7 +32,6 @@ export const DOCUMENT_ACCEPT_ATTRIBUTE = `${DOCUMENT_FILE_EXTENSIONS.join(",")},
 export const DOCUMENT_FORMAT_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "all", label: "All Formats" },
   { value: "pdf", label: "PDF" },
-  { value: "images", label: "All Images" },
   { value: "jpg", label: "JPG" },
   { value: "jpeg", label: "JPEG" },
   { value: "png", label: "PNG" },

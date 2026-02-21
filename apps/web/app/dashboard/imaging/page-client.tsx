@@ -16,7 +16,7 @@ import { trackEvent } from "@/lib/analytics";
 import type { ImagingStudy } from "@/lib/queries/imaging";
 import { IMAGING_MAX_SIZE_BYTES } from "@/lib/storage/constraints";
 import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
-import { IMAGING_FILE_EXTENSIONS, IMAGING_MODALITY_OPTIONS } from "@/lib/constants/imaging";
+import { IMAGING_FILE_EXTENSIONS, IMAGING_MODALITY_OPTIONS, IMAGING_MODALITY_LABELS } from "@/lib/constants/imaging";
 import type { ViewMode } from "@/components/view-toggle";
 import { defaultImagingGridViewSettings, type ImagingGridViewSettings } from "@/components/imaging/imaging-list";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
@@ -226,13 +226,20 @@ export function ImagingPageClient({
   }, [selectedIds]);
 
   // Memoize primary filter to prevent unnecessary re-renders
+  const translatedModalityOptions = React.useMemo(() =>
+    IMAGING_MODALITY_OPTIONS.map((opt) =>
+      opt.value === "all"
+        ? { ...opt, label: t("imaging.filter.allModalities") }
+        : { ...opt, label: t(`modalities.${opt.value}`) || opt.label }
+    ), [t]);
+
   const primaryFilterConfig = React.useMemo(() => ({
     value: modality,
-    options: IMAGING_MODALITY_OPTIONS,
+    options: translatedModalityOptions,
     placeholder: t("imaging.filter.modality"),
     onChange: handleModalityChange,
     className: "w-[160px]",
-  }), [modality, handleModalityChange, t]);
+  }), [modality, translatedModalityOptions, handleModalityChange, t]);
 
   // Validate DICOM file
   const validateDicomFile = (file: File): boolean => {

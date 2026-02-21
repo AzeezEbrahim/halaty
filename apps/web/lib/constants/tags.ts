@@ -1,20 +1,17 @@
 export const DEFAULT_DOCUMENT_TAGS = [
-  "blood work",
-  "lab results",
-  "x-ray",
-  "prescription",
-  "discharge summary",
-  "annual checkup",
-  "vaccination",
-  "insurance",
-  "referral",
-  "consultation notes",
-  "MRI",
-  "CT scan",
-  "ultrasound",
-  "ECG",
-  "dental",
-  "vision",
+  "lab tests",
+  "medication",
+  "vital sign",
 ] as const;
 
 export type DefaultDocumentTag = (typeof DEFAULT_DOCUMENT_TAGS)[number];
+
+/**
+ * Translation keys for default document tags.
+ * The tag value (English) is stored in the DB; the label is shown in the UI.
+ */
+export const DOCUMENT_TAG_KEYS: Record<DefaultDocumentTag, string> = {
+  "lab tests": "tags.labTests",
+  "medication": "tags.medication",
+  "vital sign": "tags.vitalSign",
+};
