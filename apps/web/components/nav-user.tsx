@@ -176,9 +176,9 @@ export function NavUser({
                 />
               </div>
               {/* Small avatar - shown only when collapsed */}
-              <Avatar className="h-6 w-6 rounded-full shrink-0 hidden group-data-[collapsible=icon]:block">
+              <Avatar className="h-8 w-8 rounded-full shrink-0 hidden group-data-[collapsible=icon]:block">
                 <AvatarImage src={avatarUrl} alt={user.name} />
-                <AvatarFallback className="rounded-full text-[10px]">{initials}</AvatarFallback>
+                <AvatarFallback className="rounded-full text-xs">{initials}</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-start text-sm leading-tight">
                 <div className="flex items-center gap-1.5">

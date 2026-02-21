@@ -102,7 +102,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
                 <img
                   src="/favicon.svg"
                   alt="Halaty"
-                  className="hidden group-data-[collapsible=icon]:!block h-6 w-6 invert dark:invert-0"
+                  className="hidden group-data-[collapsible=icon]:!block h-8 w-8 invert dark:invert-0"
                 />
               </Link>
             </SidebarMenuButton>

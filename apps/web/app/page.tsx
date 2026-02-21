@@ -9,7 +9,6 @@ import { createBrowserClient } from "@workspace/supabase/client"
 import {
   IconArrowRight,
   IconHeart,
-  IconUpload,
   IconSparkles,
   IconFileText,
   IconPhoto,
@@ -18,11 +17,7 @@ import {
   IconRadioactive,
   IconReportMedical,
   IconShare2,
-  IconQrcode,
   IconWorld,
-  IconChartBar,
-  IconUsers,
-  IconLink,
   IconCheck,
 
   IconExternalLink,
@@ -46,7 +41,13 @@ import { useLocale } from "@/components/providers/locale-provider"
 import { AudioScrubber } from "@/components/shared/waveform"
 import { SiteFooter } from "@/components/site-footer"
 import { BrandLogo } from "@/components/brand-logo"
-import { Spotlight } from "@workspace/ui/components/spotlight"
+import { FeatureSection } from "@/components/feature-section"
+import dynamic from "next/dynamic"
+
+const DotScreenShader = dynamic(
+  () => import("@/components/dot-shader-background").then(mod => ({ default: mod.DotScreenShader })),
+  { ssr: false }
+)
 
 // ============================================================================
 // CARD STARS - Floating medical card elements as ambient background
@@ -276,7 +277,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
       : "opacity-[0.15] blur-[0.5px]"
 
   return (
-    <section ref={sectionRef} className="bg-muted/30">
+    <section ref={sectionRef} className="relative">
       {/* Beam animation keyframes */}
       <style>{`
         @keyframes beam-flow {
@@ -586,8 +587,8 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                       <h4 className="text-xs font-semibold">{t("landing.labResults.title")}</h4>
                       <span className="text-[9px] bg-foreground/10 text-foreground/60 px-1.5 py-0.5 rounded-full font-medium ms-1">AI</span>
                     </div>
-                    <div className="rounded-xl border border-border bg-card p-3">
-                      <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-xl border border-border bg-card p-2 lg:p-3">
+                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5 lg:gap-2">
                         {[
                           { name: "Hemoglobin", value: "14.2", unit: "g/dL", status: "normal" },
                           { name: "Glucose", value: "98", unit: "mg/dL", status: "normal" },
@@ -596,11 +597,11 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           { name: "TSH", value: "2.4", unit: "mIU/L", status: "normal" },
                           { name: "Vitamin D", value: "28", unit: "ng/mL", status: "low" },
                         ].map((r) => (
-                          <div key={r.name} className="p-2 rounded-lg bg-muted/30 border border-border">
-                            <div className="flex items-center justify-between mb-0.5">
-                              <span className="text-[8px] text-muted-foreground uppercase tracking-wider">{r.name}</span>
+                          <div key={r.name} className="p-1.5 lg:p-2 rounded-lg bg-muted/30 border border-border overflow-hidden">
+                            <div className="flex items-center justify-between mb-0.5 gap-1">
+                              <span className="text-[7px] lg:text-[8px] text-muted-foreground uppercase tracking-wider truncate">{r.name}</span>
                               <span
-                                className={`text-[7px] px-1 py-0.5 rounded-full font-medium ${
+                                className={`text-[6px] lg:text-[7px] px-1 py-0.5 rounded-full font-medium shrink-0 ${
                                   r.status === "normal"
                                     ? "bg-green-500/10 text-green-600 dark:text-green-400"
                                     : r.status === "high"
@@ -611,9 +612,9 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                                 {t(`landing.labResults.${r.status}`)}
                               </span>
                             </div>
-                            <p className="text-sm font-semibold">
+                            <p className="text-xs lg:text-sm font-semibold">
                               {r.value}
-                              <span className="text-[9px] text-muted-foreground ms-0.5">{r.unit}</span>
+                              <span className="text-[8px] lg:text-[9px] text-muted-foreground ms-0.5">{r.unit}</span>
                             </p>
                           </div>
                         ))}
@@ -680,7 +681,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
           {/* ── Timeline (invisible scroll spacers on mobile, left column on desktop) ── */}
           <div className="lg:order-1 relative lg:pt-[120px] overflow-visible">
             {/* Background line - desktop only */}
-            <div className="hidden lg:block absolute start-6 top-[120px] bottom-0 w-[2px] bg-border" />
+            <div className="hidden lg:block absolute start-6 top-[120px] bottom-0 w-[2px] bg-border/50" />
             {/* Fill line - desktop only */}
             <motion.div
               className="hidden lg:block absolute start-6 top-[120px] bottom-0 w-[2px] bg-foreground origin-top"
@@ -814,171 +815,6 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
             </div>
           </div>
 
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ============================================================================
-// BENTO GRID FEATURES - Uneven grid layout
-// ============================================================================
-
-function BentoFeatures({ t }: { t: (key: string) => string }) {
-  const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, margin: "-100px" })
-
-  return (
-    <section ref={ref} className="py-24 px-6">
-      <div className="max-w-6xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          className="text-center mb-12"
-        >
-          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-3">
-            {t("landing.bento.title")}
-          </h2>
-          <p className="text-muted-foreground">
-            {t("landing.bento.subtitle")}
-          </p>
-        </motion.div>
-
-        {/* Bento Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 auto-rows-[180px]">
-          {/* Upload - Large */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.1 }}
-            className="col-span-2 row-span-2 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
-          >
-            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
-            <div className="relative h-full w-full rounded-2xl bg-card p-6 flex flex-col justify-between">
-              <div>
-                <div className="size-12 rounded-xl bg-muted flex items-center justify-center mb-4">
-                  <IconUpload className="size-6 text-foreground/60" />
-                </div>
-                <h3 className="text-xl font-semibold mb-2">{t("landing.bento.upload.title")}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {t("landing.bento.upload.description")}
-                </p>
-              </div>
-              <div className="flex gap-2 flex-wrap">
-                {["PDF", "DICOM", "PNG", "JPG"].map(type => (
-                  <span key={type} className="px-2 py-1 rounded-md bg-muted text-xs text-muted-foreground">{type}</span>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-
-          {/* AI Insights - Medium */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.2 }}
-            className="col-span-1 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
-          >
-            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
-            <div className="relative h-full w-full rounded-2xl bg-card p-5">
-              <IconSparkles className="size-8 text-foreground/60 mb-3" />
-              <h3 className="font-semibold mb-1">{t("landing.bento.aiInsights.title")}</h3>
-              <p className="text-xs text-muted-foreground">{t("landing.bento.aiInsights.description")}</p>
-            </div>
-          </motion.div>
-
-          {/* Share - Medium */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.3 }}
-            className="col-span-1 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
-          >
-            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
-            <div className="relative h-full w-full rounded-2xl bg-card p-5">
-              <IconQrcode className="size-8 text-foreground/60 mb-3" />
-              <h3 className="font-semibold mb-1">{t("landing.bento.qrShare.title")}</h3>
-              <p className="text-xs text-muted-foreground">{t("landing.bento.qrShare.description")}</p>
-            </div>
-          </motion.div>
-
-          {/* Family - Wide */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.4 }}
-            className="col-span-2 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
-          >
-            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
-            <div className="relative h-full w-full rounded-2xl bg-card p-5 flex items-center gap-4">
-              <IconUsers className="size-10 text-foreground/60 flex-shrink-0" />
-              <div>
-                <h3 className="font-semibold mb-1">{t("landing.bento.family.title")}</h3>
-                <p className="text-sm text-muted-foreground">{t("landing.bento.family.description")}</p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Analytics - Tall */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.5 }}
-            className="col-span-1 row-span-2 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
-          >
-            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
-            <div className="relative h-full w-full rounded-2xl bg-card p-5 flex flex-col">
-              <IconChartBar className="size-8 text-foreground/60 mb-3" />
-              <h3 className="font-semibold mb-2">{t("landing.bento.trends.title")}</h3>
-              <p className="text-xs text-muted-foreground mb-4">{t("landing.bento.trends.description")}</p>
-              <div className="flex-1 flex items-end gap-1">
-                {[40, 65, 45, 80, 55, 70].map((h, i) => (
-                  <motion.div
-                    key={i}
-                    className="flex-1 bg-foreground/10 rounded-t"
-                    initial={{ height: 0 }}
-                    animate={isInView ? { height: `${h}%` } : {}}
-                    transition={{ delay: 0.7 + i * 0.1 }}
-                  />
-                ))}
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Secure - Small */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.6 }}
-            className="col-span-1 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
-          >
-            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
-            <div className="relative h-full w-full rounded-2xl bg-foreground text-background p-5">
-              <IconCheck className="size-8 mb-3" />
-              <h3 className="font-semibold mb-1">{t("landing.bento.secure.title")}</h3>
-              <p className="text-xs opacity-80">{t("landing.bento.secure.description")}</p>
-            </div>
-          </motion.div>
-
-          {/* Link Sharing - Medium */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.7 }}
-            className="col-span-2 row-span-1 rounded-2xl overflow-hidden bg-zinc-300/30 p-[1px] dark:bg-zinc-700/30"
-          >
-            <Spotlight className="from-blue-600 via-blue-500 to-blue-400 blur-3xl dark:from-blue-200 dark:via-blue-300 dark:to-blue-400" size={124} />
-            <div className="relative h-full w-full rounded-2xl bg-card p-5 flex items-center gap-4">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border">
-                <IconLink className="size-4 text-muted-foreground" />
-                <span className="text-sm font-mono">hlty.co/your-link</span>
-              </div>
-              <div>
-                <h3 className="font-semibold mb-0.5">{t("landing.bento.shortLinks.title")}</h3>
-                <p className="text-xs text-muted-foreground">{t("landing.bento.shortLinks.description")}</p>
-              </div>
-            </div>
-          </motion.div>
         </div>
       </div>
     </section>
@@ -1120,7 +956,7 @@ export default function LandingPage() {
       {/* Progress bar */}
       <motion.div
         style={{ scaleX: smoothProgress }}
-        className="fixed top-0 start-0 end-0 h-[2px] bg-foreground origin-start z-50"
+        className="fixed top-0 start-0 end-0 h-[2px] bg-foreground/50 origin-start z-50"
       />
 
       {/* Navigation */}
@@ -1130,57 +966,47 @@ export default function LandingPage() {
         transition={{ duration: 0.6, ease: "easeOut" }}
         className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
           isScrolled
-            ? "bg-background/80 backdrop-blur-xl border-b border-border"
+            ? "bg-background/60 backdrop-blur-xl border-b border-border/40"
             : "bg-transparent"
         }`}
       >
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
           <motion.div whileHover={{ scale: 1.02 }}>
-            <BrandLogo height={28} />
+            <BrandLogo height={24} className="sm:h-7" />
           </motion.div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-4">
             <Link
               href="/pricing"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="hidden sm:inline text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {t("landing.nav.pricing")}
             </Link>
-            <div className="flex items-center gap-1">
-              <LanguageSwitcher />
-              <ThemeToggle />
-            </div>
-            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Button size="sm" asChild>
-                <Link href={getStartedHref}>{t("landing.nav.getStarted")}</Link>
-              </Button>
-            </motion.div>
+            <LanguageSwitcher />
+            <ThemeToggle />
+            <Button size="sm" className="text-xs sm:text-sm h-7 sm:h-8 px-2.5 sm:px-3" asChild>
+              <Link href={getStartedHref}>{t("landing.nav.getStarted")}</Link>
+            </Button>
           </div>
         </div>
       </motion.nav>
 
-      {/* Hero Section with Gravity Effect */}
-      <section className="relative min-h-[80vh] flex flex-col items-center justify-center px-6 pt-24 pb-16 overflow-hidden">
-        {/* Floating card stars background */}
-        <CardStars />
+      {/* Hero Section with Dot Shader */}
+      <section className="relative min-h-svh flex flex-col items-center justify-center px-6 overflow-hidden">
+        {/* Shader background */}
+        <div className="absolute inset-0">
+          <DotScreenShader />
+        </div>
+        {/* Bottom fade — shader blends into page background */}
+        <div className="absolute inset-x-0 bottom-0 h-[40vh] bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none z-[1]" />
 
         {/* Hero content */}
-        <div className="relative z-10 max-w-4xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border mb-8"
-          >
-            <span className="size-2 rounded-full bg-green-500" />
-            <span className="text-sm text-muted-foreground">{t("landing.hero.badge")}</span>
-          </motion.div>
-
+        <div className="relative z-10 max-w-4xl mx-auto text-center pointer-events-none">
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-6"
+            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-6 text-foreground"
           >
             {t("landing.hero.title")}<br />
             <span className="text-muted-foreground">{t("landing.hero.titleHighlight")}</span>
@@ -1190,32 +1016,31 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8"
+            className="text-lg max-w-2xl mx-auto mb-8 text-muted-foreground"
           >
             {t("landing.hero.description")}
           </motion.p>
 
-          <motion.div
+          <motion.button
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-3"
+            onClick={() => window.scrollTo({ top: window.innerHeight, behavior: "smooth" })}
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors pointer-events-auto cursor-pointer"
           >
-            <Button size="lg" className="px-8 h-12" asChild>
-              <Link href={getStartedHref}>
-                {t("landing.hero.cta")}
-                <IconArrowRight className="ms-2 size-4 rtl:rotate-180" />
-              </Link>
-            </Button>
-          </motion.div>
+            {t("landing.hero.cta")} &darr;
+          </motion.button>
         </div>
       </section>
 
       {/* Section 2: Product Showcase — timeline + spotlight preview */}
-      <ProductShowcase t={t} />
+      <div className="relative">
+        <ProductShowcase t={t} />
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none z-10" />
+      </div>
 
-      {/* Section 3: Bento Grid Features */}
-      <BentoFeatures t={t} />
+      {/* Section 3: Feature Grid */}
+      <FeatureSection t={t} />
 
       {/* CTA */}
       <CTASection t={t} ctaHref={getStartedHref} />

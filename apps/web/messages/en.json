@@ -1606,6 +1606,10 @@
       "shortLinks": {
         "title": "Short Links",
         "description": "Easy to share, auto-expire"
+      },
+      "shareGlobal": {
+        "title": "Share Globally",
+        "description": "One link or QR code — any doctor, anywhere in the world, gets instant access."
       }
     },
     "cta": {
