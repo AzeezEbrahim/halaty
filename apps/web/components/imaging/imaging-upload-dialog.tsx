@@ -59,6 +59,8 @@ import { uploadFile } from "@/lib/utils/file-upload";
 import { checkUploadLimits } from "@/lib/actions/check-limits";
 import {
   parseDicomFiles,
+  parseDicomDir,
+  detectMediaType,
   formatDicomDate,
   mapDicomModalityToDb,
   getModalityLabel,
@@ -183,21 +185,38 @@ export function ImagingUploadDialog({
   };
 
   const handleFilesSelected = async (selectedFiles: File[]) => {
-    const potentialDicomFiles = selectedFiles.filter(f => isDicomFile(f) && f.size <= MAX_SIZE);
-
-    if (potentialDicomFiles.length === 0) {
-      toast.error(t("imagingUpload.noDicomFiles"));
-      return;
-    }
-
     setStep("scanning");
-    setFiles(potentialDicomFiles);
+    setFiles(selectedFiles);
     setScanProgress(0);
 
     try {
-      const studies = await parseDicomFiles(potentialDicomFiles, (current, total) => {
-        setScanProgress((current / total) * 100);
-      });
+      let studies: DicomStudyGroup[];
+
+      // Detect if this looks like a medical CD/USB (check for DICOMDIR, DICOM folder, etc.)
+      const detection = detectMediaType(selectedFiles);
+
+      if (detection.hasDicomDir && detection.dicomdirFile) {
+        // Fast path: parse DICOMDIR index for instant study discovery
+        const dicomdirStudies = await parseDicomDir(
+          detection.dicomdirFile,
+          selectedFiles,
+          (current, total) => setScanProgress((current / total) * 100),
+        );
+
+        if (dicomdirStudies && dicomdirStudies.length > 0) {
+          toast.success(t("imagingUpload.medicalDiscDetected"));
+          studies = dicomdirStudies;
+        } else {
+          // DICOMDIR parse failed or empty — fall back to regular file scan
+          studies = await scanFilesRegular(selectedFiles);
+        }
+      } else {
+        // No DICOMDIR — regular file-by-file scan
+        if (detection.isMedicalDisc) {
+          toast.info(t("imagingUpload.medicalDiscNoIndex"));
+        }
+        studies = await scanFilesRegular(selectedFiles);
+      }
 
       if (studies.length === 0) {
         toast.error(t("imagingUpload.parseError"));
@@ -252,6 +271,16 @@ export function ImagingUploadDialog({
       setStep("select");
       setFiles([]);
     }
+  };
+
+  /** Regular scan: filter for DICOM files then parse each one individually */
+  const scanFilesRegular = async (selectedFiles: File[]): Promise<DicomStudyGroup[]> => {
+    const potentialDicomFiles = selectedFiles.filter(f => isDicomFile(f) && f.size <= MAX_SIZE);
+    if (potentialDicomFiles.length === 0) return [];
+
+    return parseDicomFiles(potentialDicomFiles, (current, total) => {
+      setScanProgress((current / total) * 100);
+    });
   };
 
   // Drag and drop handlers
@@ -696,6 +725,9 @@ export function ImagingUploadDialog({
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
                   {t("imagingUpload.dicomSupported")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground/70">
+                  {t("imagingUpload.supportsMedia")}
                 </p>
               </div>
             )}
