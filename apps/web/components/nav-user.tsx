@@ -165,13 +165,21 @@ export function NavUser({
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <AvatarWithProgress
-                src={avatarUrl}
-                alt={user.name}
-                initials={initials}
-                percentage={user.profileCompletion}
-                color={user.isFamilyMember ? user.avatarColor : undefined}
-              />
+              {/* Full avatar with progress ring - hidden when collapsed */}
+              <div className="group-data-[collapsible=icon]:hidden">
+                <AvatarWithProgress
+                  src={avatarUrl}
+                  alt={user.name}
+                  initials={initials}
+                  percentage={user.profileCompletion}
+                  color={user.isFamilyMember ? user.avatarColor : undefined}
+                />
+              </div>
+              {/* Small avatar - shown only when collapsed */}
+              <Avatar className="h-6 w-6 rounded-full shrink-0 hidden group-data-[collapsible=icon]:block">
+                <AvatarImage src={avatarUrl} alt={user.name} />
+                <AvatarFallback className="rounded-full text-[10px]">{initials}</AvatarFallback>
+              </Avatar>
               <div className="grid flex-1 text-start text-sm leading-tight">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate font-medium">{user.name}</span>
