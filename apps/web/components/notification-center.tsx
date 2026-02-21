@@ -22,6 +22,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@workspace/ui/components/popover';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@workspace/ui/components/tooltip';
 
 import { Separator } from '@workspace/ui/components/separator';
 import { createBrowserClient } from '@workspace/supabase/client';
@@ -315,17 +320,22 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" title={t('notifications.center.title')}>
-          <IconBell className="h-5 w-5" />
-          <span className="sr-only">{t('notifications.center.title')}</span>
-          {localUnreadCount > 0 && (
-            <span className="absolute -top-0.5 -end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white">
-              {localUnreadCount > 9 ? '9+' : localUnreadCount}
-            </span>
-          )}
-        </Button>
-      </PopoverTrigger>
+      <Tooltip open={open ? false : undefined}>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="relative">
+              <IconBell className="h-5 w-5" />
+              <span className="sr-only">{t('notifications.center.title')}</span>
+              {localUnreadCount > 0 && (
+                <span className="absolute -top-0.5 -end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white">
+                  {localUnreadCount > 9 ? '9+' : localUnreadCount}
+                </span>
+              )}
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom"><p>{t('notifications.center.title')}</p></TooltipContent>
+      </Tooltip>
       <PopoverContent align="end" className="w-80 p-0" sideOffset={8}>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">

@@ -154,7 +154,7 @@ export function NavUser({
         {!isProfileComplete && (
           <Link
             href="/dashboard/settings/profile"
-            className="flex items-center justify-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:underline mb-1 px-2"
+            className="flex items-center justify-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:underline mb-1 px-2 group-data-[collapsible=icon]:hidden"
           >
             {t("profileCompletion.completeYourProfile")}
           </Link>

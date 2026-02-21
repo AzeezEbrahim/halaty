@@ -6,6 +6,7 @@ import {
   IconShare,
   IconCopy,
   IconEye,
+  IconPlus,
   IconQrcode,
   IconExternalLink,
   IconTrash,
@@ -97,13 +98,19 @@ export function SharesList({
         title={t("sharesList.emptyTitle")}
         description={t("sharesList.emptyDescription")}
         action={
-          <Button asChild>
-            <Link href="/dashboard/shares/new">{t("sharesList.createNewShare")}</Link>
+          <Button asChild className="gap-2">
+            <Link href="/dashboard/shares/new">
+              <IconPlus className="h-4 w-4" />
+              {t("sharesList.createNewShare")}
+            </Link>
           </Button>
         }
         secondaryAction={
-          <Button variant="outline" asChild>
-            <Link href="/dashboard/case-studies/new">{t("sharesList.createCaseStudyFirst")}</Link>
+          <Button variant="outline" asChild className="gap-2">
+            <Link href="/dashboard/case-studies/new">
+              <IconPlus className="h-4 w-4" />
+              {t("sharesList.createCaseStudyFirst")}
+            </Link>
           </Button>
         }
       />
