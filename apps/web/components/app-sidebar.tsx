@@ -96,7 +96,19 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
               className="data-[slot=sidebar-menu-button]:!p-1.5"
             >
               <Link href="/dashboard">
-                <BrandLogo height={28} />
+                {/* Full logo - hidden when collapsed */}
+                <BrandLogo height={28} className="group-data-[collapsible=icon]:hidden" />
+                {/* Favicon icon - shown only when collapsed */}
+                <img
+                  src="/favicon.svg"
+                  alt="Halaty"
+                  className="hidden group-data-[collapsible=icon]:dark:block h-6 w-6"
+                />
+                <img
+                  src="/favicon.svg"
+                  alt="Halaty"
+                  className="hidden group-data-[collapsible=icon]:block dark:!hidden h-6 w-6 invert"
+                />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
