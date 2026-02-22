@@ -2033,8 +2033,40 @@
       "suggestions": {
         "labResults": "Summarize my latest lab results",
         "medications": "What medications am I taking?",
-        "abnormal": "Are any of my results abnormal?"
-      }
+        "abnormal": "Are any of my results abnormal?",
+        "diagnosis": "What are my diagnoses?",
+        "summary": "Give me a health summary"
+      },
+      "rename": "Rename",
+      "renameTitle": "Rename Conversation",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "archived": "Archived",
+      "share": "Share",
+      "unshare": "Remove sharing",
+      "shareTitle": "Share Conversation",
+      "shareDesc": "Anyone with this link can view this conversation read-only.",
+      "delete": "Delete",
+      "deleteTitle": "Delete Conversation",
+      "deleteDesc": "This action cannot be undone. This will permanently delete this conversation and all its messages.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "done": "Done",
+      "searchConversations": "Search conversations...",
+      "noSearchResults": "No conversations found",
+      "mentionRecords": "Reference a health record",
+      "mentionSearch": "Search your health records",
+      "mentionNoResults": "No records found",
+      "mentionHint": "Type to search your records",
+      "mentionTypes": {
+        "documents": "Documents",
+        "medications": "Medications",
+        "imaging": "Imaging",
+        "labResults": "Lab Results"
+      },
+      "attachFile": "Attach a file",
+      "voiceStart": "Start voice input",
+      "voiceListening": "Listening..."
     }
   }
 }

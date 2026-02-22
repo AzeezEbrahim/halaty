@@ -18,6 +18,8 @@ async def chat_with_records(
     conversation_id: str | None,
     db: SupabaseClient,
     llm_provider: str | None = None,
+    context_references: list[dict] | None = None,
+    attachment_paths: list[str] | None = None,
 ) -> ChatResponse:
     """Process a chat message with RAG over health records."""
     llm = get_llm_client()
@@ -70,6 +72,22 @@ async def chat_with_records(
                 excerpt=match.get("chunk_text", "")[:200],
             )
         )
+
+    # 4b. Prepend explicit context references (from @ mentions)
+    if context_references:
+        for ref in context_references:
+            ref_type = ref.get("type", "")
+            ref_id = ref.get("id", "")
+            ref_title = ref.get("title", "")
+            try:
+                record_text = await db.fetch_record_text(ref_type, ref_id, profile_id)
+                if record_text:
+                    context_chunks.insert(0, {
+                        "chunk_text": f"[Referenced {ref_type}: {ref_title}]\n{record_text}",
+                        "metadata": {"source": "explicit_reference", "type": ref_type, "id": ref_id},
+                    })
+            except Exception as e:
+                logger.warning("context_reference_fetch_failed", ref_type=ref_type, ref_id=ref_id, error=str(e))
 
     # 5. Get conversation history
     history = await db.get_messages(conversation_id, limit=20)

@@ -349,6 +349,43 @@ class SupabaseClient:
             headers={**self._headers, "Prefer": "resolution=ignore-duplicates,return=minimal"},
         )
 
+    # ── Context reference fetching ─────────────────────────────────────
+
+    async def fetch_record_text(self, record_type: str, record_id: str, profile_id: str) -> str | None:
+        """Fetch a summary text for a referenced health record."""
+        table_map = {
+            "document": ("documents", "id,title,ai_summary,hospital_name,doctor_name"),
+            "medication": ("medications", "id,name,dosage_amount,dosage_unit,frequency_count,frequency_unit,notes"),
+            "imaging": ("imaging_studies", "id,title,modality,body_part,ai_summary"),
+            "lab_result": ("lab_results", "id,test_name,value,unit,reference_range,flag"),
+            "case_study": ("case_studies", "id,title,description"),
+        }
+        mapping = table_map.get(record_type)
+        if not mapping:
+            return None
+
+        table_name, select_cols = mapping
+        resp = await self._client.get(
+            f"/{table_name}",
+            params={
+                "id": f"eq.{record_id}",
+                "profile_id": f"eq.{profile_id}",
+                "select": select_cols,
+            },
+        )
+        rows = resp.json()
+        if not rows:
+            return None
+
+        row = rows[0]
+        # Build a text summary from the record
+        parts = []
+        for key, val in row.items():
+            if key == "id" or val is None:
+                continue
+            parts.append(f"{key}: {val}")
+        return "\n".join(parts) if parts else None
+
     # ── PostgreSQL NOTIFY (for worker) ───────────────────────────────────
 
     async def notify_new_job(self, job_id: str) -> None:

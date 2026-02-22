@@ -35,6 +35,8 @@ async def send_chat_message(
             conversation_id=request.conversation_id,
             db=db,
             llm_provider=request.llm_provider,
+            context_references=[r.model_dump() for r in request.context_references] if request.context_references else None,
+            attachment_paths=request.attachment_paths if request.attachment_paths else None,
         )
         return response
     except PermissionError:

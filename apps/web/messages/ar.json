@@ -2033,8 +2033,40 @@
       "suggestions": {
         "labResults": "لخّص نتائج تحاليلي الأخيرة",
         "medications": "وش الأدوية اللي أتناولها؟",
-        "abnormal": "في نتائج غير طبيعية؟"
-      }
+        "abnormal": "في نتائج غير طبيعية؟",
+        "diagnosis": "وش تشخيصاتي؟",
+        "summary": "اعطني ملخص صحي"
+      },
+      "rename": "تغيير الاسم",
+      "renameTitle": "تغيير اسم المحادثة",
+      "archive": "أرشفة",
+      "unarchive": "إلغاء الأرشفة",
+      "archived": "المؤرشفة",
+      "share": "مشاركة",
+      "unshare": "إلغاء المشاركة",
+      "shareTitle": "مشاركة المحادثة",
+      "shareDesc": "أي شخص عنده الرابط يقدر يشوف المحادثة للقراءة فقط.",
+      "delete": "حذف",
+      "deleteTitle": "حذف المحادثة",
+      "deleteDesc": "هذا الإجراء لا يمكن التراجع عنه. سيحذف المحادثة وجميع رسائلها نهائياً.",
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "done": "تم",
+      "searchConversations": "ابحث في المحادثات...",
+      "noSearchResults": "ما لقينا محادثات",
+      "mentionRecords": "اربط سجل صحي",
+      "mentionSearch": "ابحث في سجلاتك الصحية",
+      "mentionNoResults": "ما لقينا سجلات",
+      "mentionHint": "اكتب عشان تبحث في سجلاتك",
+      "mentionTypes": {
+        "documents": "المستندات",
+        "medications": "الأدوية",
+        "imaging": "الأشعة",
+        "labResults": "نتائج التحاليل"
+      },
+      "attachFile": "إرفاق ملف",
+      "voiceStart": "بدء الإدخال الصوتي",
+      "voiceListening": "جاري الاستماع..."
     }
   }
 }

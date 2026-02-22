@@ -110,11 +110,22 @@ interface MessageResponse {
   created_at: string;
 }
 
+interface ContextReference {
+  type: string;
+  id: string;
+  title: string;
+}
+
 export async function sendChatMessage(
   profileId: string,
   message: string,
   supabaseAccessToken: string,
-  options?: { conversationId?: string; llmProvider?: string }
+  options?: {
+    conversationId?: string;
+    llmProvider?: string;
+    contextReferences?: ContextReference[];
+    attachmentPaths?: string[];
+  }
 ): Promise<ChatResponse> {
   const response = await fetch(`${AI_SERVICE_URL}/chat`, {
     method: 'POST',
@@ -127,6 +138,8 @@ export async function sendChatMessage(
       message,
       conversation_id: options?.conversationId,
       llm_provider: options?.llmProvider,
+      context_references: options?.contextReferences ?? [],
+      attachment_paths: options?.attachmentPaths ?? [],
     }),
   });
 
