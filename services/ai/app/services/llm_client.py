@@ -86,20 +86,18 @@ class MultiLLMClient:
         return content
 
     async def get_embedding(self, text: str) -> list[float]:
-        """Generate embedding using configured provider."""
-        if settings.embedding_provider == "openai" and "openai" in self._clients:
-            client = self._clients["openai"]
-        elif self._clients:
-            client = next(iter(self._clients.values()))
-        else:
-            raise RuntimeError("No embedding provider configured")
+        """Generate embedding using Gemini text-embedding-004."""
+        from google import genai
 
-        resp = await client.embeddings.create(
+        if not settings.gemini_api_key:
+            raise RuntimeError("GEMINI_API_KEY required for embeddings")
+
+        client = genai.Client(api_key=settings.gemini_api_key)
+        result = client.models.embed_content(
             model=settings.embedding_model,
-            input=text,
-            dimensions=settings.embedding_dimensions,
+            contents=text,
         )
-        return resp.data[0].embedding
+        return list(result.embeddings[0].values)
 
 
 # Singleton

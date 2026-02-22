@@ -36,10 +36,7 @@ async def create_extraction(
         "status": "pending",
         "document_id": request.document_id,
         "progress_percent": 0,
-        "result": {
-            "extraction_flow": request.extraction_flow or "flow_a",
-            "llm_provider": request.llm_provider,
-        },
+        "metadata": {"extraction_flow": request.extraction_flow},
     })
     job_id = job["id"]
 

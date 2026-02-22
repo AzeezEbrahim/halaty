@@ -6,6 +6,8 @@ import {
   getUniqueTestNames,
   getHealthDataStats,
   getVitalSigns,
+  getDiagnoses,
+  getAISuggestedMedications,
 } from "@/lib/queries/health-data";
 import { HealthDataPageClient } from "./page-client";
 
@@ -19,12 +21,14 @@ export default async function HealthDataPage() {
   const { activeProfile } = currentUser;
 
   // Fetch data in parallel
-  const [profiles, labResults, testNames, stats, vitalSigns] = await Promise.all([
+  const [profiles, labResults, testNames, stats, vitalSigns, diagnoses, medications] = await Promise.all([
     getProfiles(),
     getLabResults({ profileId: activeProfile?.id, limit: 50 }),
     getUniqueTestNames(activeProfile?.id),
     getHealthDataStats(activeProfile?.id),
     getVitalSigns({ profileId: activeProfile?.id, limit: 20 }),
+    getDiagnoses({ profileId: activeProfile?.id, limit: 30 }),
+    getAISuggestedMedications({ profileId: activeProfile?.id, limit: 30 }),
   ]);
 
   return (
@@ -35,6 +39,8 @@ export default async function HealthDataPage() {
       testNames={testNames}
       stats={stats}
       vitalSigns={vitalSigns}
+      diagnoses={diagnoses}
+      medications={medications}
     />
   );
 }

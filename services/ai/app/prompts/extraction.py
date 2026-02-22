@@ -1,4 +1,4 @@
-"""LLM prompts for health data extraction (Flow A)."""
+"""LLM prompts for health data extraction (Flow A — LLM direct)."""
 
 from app.models.health_data import DOSAGE_UNITS, FREQUENCIES, VITAL_TYPES
 
@@ -53,6 +53,37 @@ EXTRACTION_SYSTEM_PROMPT = (
     '      "date": "YYYY-MM-DD or null",\n'
     '      "source_text": "exact text snippet"\n'
     "    }\n"
+    "  ],\n"
+    '  "patient_info": {\n'
+    '    "name": "patient name or null",\n'
+    '    "date_of_birth": "YYYY-MM-DD or null",\n'
+    '    "age": 45,\n'
+    '    "gender": "male/female/other or null",\n'
+    '    "mrn": "medical record number or null",\n'
+    '    "source_text": "exact text snippet"\n'
+    "  },\n"
+    '  "allergies": [\n'
+    "    {\n"
+    '      "substance": "allergen name",\n'
+    '      "reaction": "reaction description or null",\n'
+    '      "severity": "mild/moderate/severe or null",\n'
+    '      "source_text": "exact text snippet"\n'
+    "    }\n"
+    "  ],\n"
+    '  "procedures": [\n'
+    "    {\n"
+    '      "name": "procedure name",\n'
+    '      "date": "YYYY-MM-DD or null",\n'
+    '      "provider": "provider name or null",\n'
+    '      "source_text": "exact text snippet"\n'
+    "    }\n"
+    "  ],\n"
+    '  "clinical_notes": [\n'
+    "    {\n"
+    '      "note_type": "assessment/plan/history/progress_note",\n'
+    '      "content": "note content",\n'
+    '      "source_text": "exact text snippet"\n'
+    "    }\n"
     "  ]\n"
     "}\n"
     "\n"
@@ -86,6 +117,18 @@ EXTRACTION_SYSTEM_PROMPT = (
     'original text in raw_value_text\n'
     "14. raw_value_text should always contain the original "
     "value text as written in the document\n"
+    "15. Extract patient_info if ANY demographic data is "
+    "present (name, DOB, age, gender, MRN)\n"
+    "16. Extract ALL allergies with substance, reaction, "
+    "and severity if mentioned\n"
+    "17. Extract ALL procedures with name, date, and "
+    "provider if mentioned\n"
+    "18. Extract clinical notes — group by note_type: "
+    "assessment, plan, history, or progress_note\n"
+    "19. For allergies: severity MUST be one of: "
+    "mild, moderate, severe — or null\n"
+    "20. For clinical_notes: note_type MUST be one of: "
+    "assessment, plan, history, progress_note\n"
 )
 
 

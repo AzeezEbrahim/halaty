@@ -12,6 +12,7 @@ function escapeLikePattern(str: string): string {
 
 export type LabResult = Tables<'lab_results'>;
 export type VitalSign = Tables<'vital_signs'>;
+export type Diagnosis = Tables<'diagnoses'>;
 
 export interface LabResultsFilters {
   profileId?: string;
@@ -345,6 +346,101 @@ await (supabase as any)
   return data || [];
 }
 
+export interface DiagnosisWithDocument extends Diagnosis {
+  document?: {
+    id: string;
+    title: string;
+    document_date: string | null;
+    hospital_name: string | null;
+  } | null;
+}
+
+/**
+ * Get diagnoses for the current user
+ */
+export async function getDiagnoses(
+  filters?: { profileId?: string; limit?: number }
+): Promise<DiagnosisWithDocument[]> {
+  const supabase = await createServerClient();
+  const authUser = await getSafeAuthUser();
+  if (!authUser) return [];
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: internalUser, error: userError } = await (supabase as any)
+    .from('users').select('id').eq('external_auth_id', authUser.id).single();
+  if (userError || !internalUser) return [];
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profiles } = await (supabase as any)
+    .from('profiles').select('id').eq('user_id', internalUser.id);
+  if (!profiles || profiles.length === 0) return [];
+
+  const profileIds = profiles.map((p: { id: string }) => p.id);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let query = (supabase as any)
+    .from('diagnoses')
+    .select(`
+      *,
+      document:documents(id, title, document_date, hospital_name)
+    `)
+    .in('profile_id', filters?.profileId ? [filters.profileId] : profileIds)
+    .order('created_at', { ascending: false });
+
+  if (filters?.limit) {
+    query = query.limit(filters.limit);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    console.error('Error fetching diagnoses:', error);
+    return [];
+  }
+  return data || [];
+}
+
+/**
+ * Get AI-suggested medications (from extraction pipeline)
+ */
+export async function getAISuggestedMedications(
+  filters?: { profileId?: string; limit?: number }
+): Promise<Tables<'medications'>[]> {
+  const supabase = await createServerClient();
+  const authUser = await getSafeAuthUser();
+  if (!authUser) return [];
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: internalUser, error: userError } = await (supabase as any)
+    .from('users').select('id').eq('external_auth_id', authUser.id).single();
+  if (userError || !internalUser) return [];
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: profiles } = await (supabase as any)
+    .from('profiles').select('id').eq('user_id', internalUser.id);
+  if (!profiles || profiles.length === 0) return [];
+
+  const profileIds = profiles.map((p: { id: string }) => p.id);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let query = (supabase as any)
+    .from('medications')
+    .select('*')
+    .in('profile_id', filters?.profileId ? [filters.profileId] : profileIds)
+    .eq('ai_suggested', true)
+    .order('created_at', { ascending: false });
+
+  if (filters?.limit) {
+    query = query.limit(filters.limit);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    console.error('Error fetching AI medications:', error);
+    return [];
+  }
+  return data || [];
+}
+
 /**
  * Get AI extracted health data summary/stats
  */
@@ -354,21 +450,27 @@ export async function getHealthDataStats(profileId?: string): Promise<{
   recentTestNames: string[];
   totalVitalSigns: number;
   vitalTypes: string[];
+  totalMedications: number;
+  totalDiagnoses: number;
+  needsReviewCount: number;
 }> {
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
   const authUser = await getSafeAuthUser();
 
-  if (!authUser) {
-    return {
-      totalLabResults: 0,
-      abnormalResults: 0,
-      recentTestNames: [],
-      totalVitalSigns: 0,
-      vitalTypes: [],
-    };
-  }
+  const emptyStats = {
+    totalLabResults: 0,
+    abnormalResults: 0,
+    recentTestNames: [] as string[],
+    totalVitalSigns: 0,
+    vitalTypes: [] as string[],
+    totalMedications: 0,
+    totalDiagnoses: 0,
+    needsReviewCount: 0,
+  };
+
+  if (!authUser) return emptyStats;
 
   // Get internal user ID
   const { data: internalUser, error: userError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -378,15 +480,7 @@ await (supabase as any)
     .eq('external_auth_id', authUser.id)
     .single();
 
-  if (userError || !internalUser) {
-    return {
-      totalLabResults: 0,
-      abnormalResults: 0,
-      recentTestNames: [],
-      totalVitalSigns: 0,
-      vitalTypes: [],
-    };
-  }
+  if (userError || !internalUser) return emptyStats;
 
   const internalUserId = internalUser.id;
 
@@ -397,15 +491,7 @@ await (supabase as any)
     .select('id')
     .eq('user_id', internalUserId);
 
-  if (!profiles || profiles.length === 0) {
-    return {
-      totalLabResults: 0,
-      abnormalResults: 0,
-      recentTestNames: [],
-      totalVitalSigns: 0,
-      vitalTypes: [],
-    };
-  }
+  if (!profiles || profiles.length === 0) return emptyStats;
 
   const profileIds = profiles.map((p: { id: string }) => p.id);
   const filterIds = profileId ? [profileId] : profileIds;
@@ -417,6 +503,9 @@ await (supabase as any)
     { data: recentTests },
     { count: totalVitalSigns },
     { data: vitals },
+    { count: totalMedications },
+    { count: totalDiagnoses },
+    { count: needsReviewCount },
   ] = await Promise.all([
     // Lab results count
     supabase
@@ -446,6 +535,26 @@ await (supabase as any)
       .from('vital_signs')
       .select('vital_type')
       .in('profile_id', filterIds),
+    // AI-suggested medications count
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from('medications')
+      .select('*', { count: 'exact', head: true })
+      .in('profile_id', filterIds)
+      .eq('ai_suggested', true),
+    // Diagnoses count
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from('diagnoses')
+      .select('*', { count: 'exact', head: true })
+      .in('profile_id', filterIds),
+    // Diagnoses needing review
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from('diagnoses')
+      .select('*', { count: 'exact', head: true })
+      .in('profile_id', filterIds)
+      .eq('needs_review', true),
   ]);
 
   const recentTestNames = [...new Set((recentTests || []).map((t: { test_name: string }) => t.test_name))] as string[];
@@ -457,5 +566,8 @@ await (supabase as any)
     recentTestNames,
     totalVitalSigns: totalVitalSigns || 0,
     vitalTypes,
+    totalMedications: totalMedications || 0,
+    totalDiagnoses: totalDiagnoses || 0,
+    needsReviewCount: needsReviewCount || 0,
   };
 }

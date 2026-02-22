@@ -1,207 +1,245 @@
-"""Flow A: GLM-OCR → LLM structured analysis.
+"""LLM direct extraction flow (Flow A) — GLM-4.7 structured output.
 
-The primary extraction pipeline. Uses OCR to extract text, then an LLM to
-parse structured health data from the text.
+Uses build_extraction_prompt() → GLM chat_completion(response_format=json) → parse JSON.
+No langextract, no char_intervals, no alignment_status.
 """
 
 import json
+import re
 
 import structlog
 
 from app.models.health_data import (
+    ExtractedAllergy,
+    ExtractedClinicalNote,
     ExtractedDiagnosis,
     ExtractedLabResult,
     ExtractedMedication,
+    ExtractedPatientInfo,
+    ExtractedProcedure,
     ExtractedVitalSign,
     HealthDataExtraction,
 )
 from app.prompts.extraction import build_extraction_prompt
-from app.services.extraction.base import ExtractionPipeline
-from app.services.extraction.evidence_map import EvidenceMap
 from app.services.llm_client import get_llm_client
-from app.services.ocr import OCRResult, run_glm_ocr
 
 logger = structlog.get_logger()
 
 
-class FlowA(ExtractionPipeline):
-    """GLM-OCR → LLM structured extraction."""
+async def run_llm_extraction(
+    text: str,
+    provider: str = "glm",
+) -> HealthDataExtraction:
+    """Direct LLM extraction using JSON mode.
 
-    async def extract(
-        self,
-        file_bytes: bytes,
-        mime_type: str,
-        ocr_result: OCRResult | None = None,
-        llm_provider: str | None = None,
-    ) -> HealthDataExtraction:
-        # Step 1: OCR
-        if ocr_result is None:
-            ocr_result = await run_glm_ocr(file_bytes, mime_type)
+    Args:
+        text: The document text to extract from.
+        provider: LLM provider to use (default: glm for GLM-4.7).
 
-        text = ocr_result.md_results
-        if not text or len(text.strip()) < 10:
-            raise ValueError("OCR extracted insufficient text from document")
+    Returns:
+        HealthDataExtraction with extraction_flow="llm".
+    """
+    if not text or len(text.strip()) < 10:
+        raise ValueError("Insufficient text for extraction")
 
-        # Step 2: Build evidence map
-        evidence_map = EvidenceMap.from_ocr_result(ocr_result)
+    llm = get_llm_client()
+    messages = build_extraction_prompt(text)
 
-        # Step 3: LLM extraction
-        llm = get_llm_client()
-        messages = build_extraction_prompt(text)
-        raw_response = await llm.chat_completion(
-            messages=messages,
-            provider=llm_provider,
-            max_tokens=4000,
-            temperature=0.1,
-            response_format={"type": "json_object"},
-        )
+    response = await llm.chat_completion(
+        messages=messages,
+        provider=provider,
+        max_tokens=8000,
+        temperature=0.1,
+        response_format={"type": "json_object"},
+    )
 
-        # Step 4: Parse LLM response
-        parsed = _parse_llm_response(raw_response)
+    data = _parse_json_response(response)
+    extraction = _build_extraction(data, text)
+    extraction.extracted_text = text
+    extraction.extraction_flow = "llm"
+    extraction.document_type = data.get("document_type", "Unknown")
+    extraction.summary = data.get("summary", "")
 
-        # Step 5: Attach source references
-        _attach_sources(parsed, evidence_map, text)
+    logger.info(
+        "llm_extraction_complete",
+        lab_results=len(extraction.lab_results),
+        vital_signs=len(extraction.vital_signs),
+        medications=len(extraction.medications),
+        diagnoses=len(extraction.diagnoses),
+        allergies=len(extraction.allergies),
+        procedures=len(extraction.procedures),
+        clinical_notes=len(extraction.clinical_notes),
+        has_patient_info=extraction.patient_info is not None,
+    )
 
-        parsed.extracted_text = text
-        parsed.page_count = ocr_result.num_pages
-        return parsed
+    return extraction
 
 
-def _parse_llm_response(response: str) -> HealthDataExtraction:
-    """Parse LLM JSON response into HealthDataExtraction."""
-    # Try direct JSON parse
+def _parse_json_response(response: str) -> dict:
+    """Parse JSON from LLM response with regex fallback."""
+    response = response.strip()
     try:
-        data = json.loads(response.strip())
+        return json.loads(response)
     except json.JSONDecodeError:
-        # Try extracting JSON from markdown code blocks
-        import re
+        pass
 
-        patterns = [
-            r"```json\s*([\s\S]*?)\s*```",
-            r"```\s*([\s\S]*?)\s*```",
-            r"(\{[\s\S]*\})",
-        ]
-        data = None
-        for pattern in patterns:
-            match = re.search(pattern, response)
-            if match:
-                try:
-                    data = json.loads(match.group(1).strip())
-                    break
-                except json.JSONDecodeError:
-                    continue
+    # Regex fallback: extract first { ... last }
+    match = re.search(r"\{.*\}", response, re.DOTALL)
+    if match:
+        try:
+            return json.loads(match.group())
+        except json.JSONDecodeError:
+            pass
 
-        if data is None:
-            logger.warning("llm_response_parse_failed", response_length=len(response))
-            return HealthDataExtraction(summary=response[:500])
+    raise ValueError(f"Failed to parse JSON from LLM response (length={len(response)})")
 
-    # Parse into typed models with validation
+
+def _verify_source_text(source_text: str, document_text: str) -> float:
+    """Check if source_text from LLM actually exists in the document."""
+    if not source_text:
+        return 0.50
+    if source_text in document_text:
+        return 0.80
+    if source_text.lower() in document_text.lower():
+        return 0.75
+    return 0.50
+
+
+def _build_extraction(data: dict, document_text: str) -> HealthDataExtraction:
+    """Build HealthDataExtraction from parsed JSON."""
     lab_results = []
     for r in data.get("lab_results", []):
         try:
-            raw_val = r.get("value", 0)
-            raw_val_text = str(r.get("raw_value_text", "")) or str(raw_val)
-            try:
-                numeric_val = float(raw_val)
-                confidence = 0.85
-            except (ValueError, TypeError):
-                numeric_val = 0.0
-                confidence = 0.50
+            value = float(r.get("value", 0))
+            source_text = r.get("source_text", "")
+            confidence = _verify_source_text(source_text, document_text)
             lab_results.append(
                 ExtractedLabResult(
-                    test_name=str(r.get("test_name", "")),
-                    value=numeric_val,
-                    unit=str(r.get("unit", "")),
-                    reference_min=_safe_float(r.get("reference_min")),
-                    reference_max=_safe_float(r.get("reference_max")),
+                    test_name=r.get("test_name", "Unknown"),
+                    value=value,
+                    unit=r.get("unit", ""),
+                    reference_min=r.get("reference_min"),
+                    reference_max=r.get("reference_max"),
                     is_abnormal=bool(r.get("is_abnormal", False)),
                     is_critical=bool(r.get("is_critical", False)),
-                    source_text=str(r.get("source_text", "")),
                     extraction_confidence=confidence,
-                    raw_value_text=raw_val_text,
+                    source_text=source_text,
+                    raw_value_text=r.get("raw_value_text", str(value)),
                 )
             )
         except (ValueError, TypeError) as e:
-            logger.warning("lab_result_parse_skip", error=str(e))
+            logger.debug("llm_lab_result_skip", error=str(e), raw=r)
 
     vital_signs = []
     for v in data.get("vital_signs", []):
         try:
+            vt = v.get("vital_type", "")
             vital_signs.append(
                 ExtractedVitalSign(
-                    vital_type=v.get("vital_type", ""),
+                    vital_type=vt,
                     value_primary=float(v.get("value_primary", 0)),
-                    value_secondary=_safe_float(v.get("value_secondary")),
-                    unit=str(v.get("unit", "")),
-                    source_text=str(v.get("source_text", "")),
+                    value_secondary=float(v["value_secondary"]) if v.get("value_secondary") is not None else None,
+                    unit=v.get("unit", ""),
+                    source_text=v.get("source_text", ""),
                 )
             )
         except (ValueError, TypeError) as e:
-            logger.warning("vital_sign_parse_skip", error=str(e))
+            logger.debug("llm_vital_skip", error=str(e), raw=v)
 
     medications = []
     for m in data.get("medications", []):
         try:
             medications.append(
                 ExtractedMedication(
-                    name=str(m.get("name", "")),
-                    dosage_amount=_safe_float(m.get("dosage_amount")),
+                    name=m.get("name", "Unknown"),
+                    dosage_amount=float(m["dosage_amount"]) if m.get("dosage_amount") is not None else None,
                     dosage_unit=m.get("dosage_unit"),
                     frequency=m.get("frequency"),
-                    source_text=str(m.get("source_text", "")),
+                    source_text=m.get("source_text", ""),
                 )
             )
         except (ValueError, TypeError) as e:
-            logger.warning("medication_parse_skip", error=str(e))
+            logger.debug("llm_med_skip", error=str(e), raw=m)
 
     diagnoses = []
     for d in data.get("diagnoses", []):
         try:
             diagnoses.append(
                 ExtractedDiagnosis(
-                    name=str(d.get("name", "")),
+                    name=d.get("name", "Unknown"),
                     date=d.get("date"),
-                    source_text=str(d.get("source_text", "")),
+                    source_text=d.get("source_text", ""),
                 )
             )
         except (ValueError, TypeError) as e:
-            logger.warning("diagnosis_parse_skip", error=str(e))
+            logger.debug("llm_diag_skip", error=str(e), raw=d)
+
+    # New entity types
+    patient_info = None
+    pi = data.get("patient_info")
+    if pi and isinstance(pi, dict):
+        has_data = any(pi.get(k) for k in ("name", "date_of_birth", "age", "gender", "mrn"))
+        if has_data:
+            try:
+                patient_info = ExtractedPatientInfo(
+                    name=pi.get("name"),
+                    date_of_birth=pi.get("date_of_birth"),
+                    age=int(pi["age"]) if pi.get("age") is not None else None,
+                    gender=pi.get("gender"),
+                    mrn=pi.get("mrn"),
+                    source_text=pi.get("source_text", ""),
+                )
+            except (ValueError, TypeError) as e:
+                logger.debug("llm_patient_info_skip", error=str(e))
+
+    allergies = []
+    for a in data.get("allergies", []):
+        try:
+            allergies.append(
+                ExtractedAllergy(
+                    substance=a.get("substance", "Unknown"),
+                    reaction=a.get("reaction"),
+                    severity=a.get("severity"),
+                    source_text=a.get("source_text", ""),
+                )
+            )
+        except (ValueError, TypeError) as e:
+            logger.debug("llm_allergy_skip", error=str(e), raw=a)
+
+    procedures = []
+    for p in data.get("procedures", []):
+        try:
+            procedures.append(
+                ExtractedProcedure(
+                    name=p.get("name", "Unknown"),
+                    date=p.get("date"),
+                    provider=p.get("provider"),
+                    source_text=p.get("source_text", ""),
+                )
+            )
+        except (ValueError, TypeError) as e:
+            logger.debug("llm_procedure_skip", error=str(e), raw=p)
+
+    clinical_notes = []
+    for n in data.get("clinical_notes", []):
+        try:
+            clinical_notes.append(
+                ExtractedClinicalNote(
+                    note_type=n.get("note_type", "progress_note"),
+                    content=n.get("content", ""),
+                    source_text=n.get("source_text", ""),
+                )
+            )
+        except (ValueError, TypeError) as e:
+            logger.debug("llm_note_skip", error=str(e), raw=n)
 
     return HealthDataExtraction(
         lab_results=lab_results,
         vital_signs=vital_signs,
         medications=medications,
         diagnoses=diagnoses,
-        summary=str(data.get("summary", "")),
-        document_type=str(data.get("document_type", "Unknown")),
+        patient_info=patient_info,
+        allergies=allergies,
+        procedures=procedures,
+        clinical_notes=clinical_notes,
     )
-
-
-def _safe_float(val) -> float | None:
-    if val is None:
-        return None
-    try:
-        return float(val)
-    except (ValueError, TypeError):
-        return None
-
-
-def _attach_sources(
-    extraction: HealthDataExtraction, evidence_map: EvidenceMap, ocr_text: str
-) -> None:
-    """Attach source references to all extracted entities using evidence map."""
-    for result in extraction.lab_results:
-        if result.source_text:
-            result.source = evidence_map.find_text(result.source_text, ocr_text)
-
-    for vital in extraction.vital_signs:
-        if vital.source_text:
-            vital.source = evidence_map.find_text(vital.source_text, ocr_text)
-
-    for med in extraction.medications:
-        if med.source_text:
-            med.source = evidence_map.find_text(med.source_text, ocr_text)
-
-    for diag in extraction.diagnoses:
-        if diag.source_text:
-            diag.source = evidence_map.find_text(diag.source_text, ocr_text)

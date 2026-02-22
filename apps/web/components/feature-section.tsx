@@ -9,6 +9,11 @@ import {
   IconChartBar,
   IconUsers,
   IconQrcode,
+  IconFileTypePdf,
+  IconPhoto,
+  IconVideo,
+  IconRadioactive,
+  IconEye,
 } from "@tabler/icons-react"
 import { TrendingUpIcon } from "lucide-react"
 import { CobeGlobe } from "@/components/cobe-globe"
@@ -103,28 +108,84 @@ function FeatureDescription({
   )
 }
 
+const FILE_PREVIEWS = [
+  {
+    name: "blood-test.pdf",
+    type: "PDF",
+    Icon: IconFileTypePdf,
+    lines: [1, 0.8, 0.6, 0.9, 0.5],
+  },
+  {
+    name: "xray-chest.png",
+    type: "PNG",
+    Icon: IconPhoto,
+  },
+  {
+    name: "surgery.mp4",
+    type: "MP4",
+    Icon: IconVideo,
+  },
+  {
+    name: "brain-mri.dcm",
+    type: "DICOM",
+    Icon: IconRadioactive,
+  },
+] as const
+
 function UploadVisual({ t }: { t: (key: string) => string }) {
   return (
     <>
-      <div className="relative mx-auto flex size-32 items-center justify-center rounded-full border-4 border-dashed bg-background shadow-xs outline outline-border outline-offset-4">
-        <div className="absolute inset-0 z-10 scale-120 bg-radial from-foreground/20 via-foreground/5 to-transparent blur-xl" />
-        <IconUpload className="size-14 text-primary/90" />
+      {/* File preview grid */}
+      <div className="grid grid-cols-2 gap-2">
+        {FILE_PREVIEWS.map((file) => (
+          <div
+            key={file.name}
+            className="group/file relative overflow-hidden rounded-lg border bg-card p-2"
+          >
+            {/* Thumbnail area */}
+            <div className="mb-1.5 flex aspect-[4/3] items-center justify-center rounded-md bg-muted text-muted-foreground">
+              {file.type === "PDF" && file.lines ? (
+                <div className="flex w-full flex-col gap-1 px-3">
+                  {file.lines.map((w, i) => (
+                    <div
+                      key={i}
+                      className="h-[3px] rounded-full bg-foreground/15"
+                      style={{ width: `${w * 100}%` }}
+                    />
+                  ))}
+                </div>
+              ) : file.type === "MP4" ? (
+                <div className="relative flex items-center justify-center">
+                  <file.Icon className="size-6 opacity-40" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="flex size-5 items-center justify-center rounded-full bg-foreground/10">
+                      <div className="ms-0.5 size-0 border-y-[4px] border-s-[6px] border-y-transparent border-s-foreground/50" />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <file.Icon className="size-6 opacity-40" />
+              )}
+            </div>
+            {/* File info */}
+            <div className="flex items-center gap-1">
+              <span className="flex-1 truncate text-[10px] text-muted-foreground">
+                {file.name}
+              </span>
+              <IconEye className="size-3 text-muted-foreground/40" />
+            </div>
+            {/* Type badge */}
+            <span className="absolute end-1.5 top-1.5 rounded bg-foreground/10 px-1 py-0.5 text-[8px] font-semibold leading-none text-muted-foreground">
+              {file.type}
+            </span>
+          </div>
+        ))}
       </div>
-      <div className="relative mt-6 space-y-1.5 text-center">
+      <div className="relative mt-5 space-y-1.5 text-center">
         <FeatureTitle>{t("landing.bento.upload.title")}</FeatureTitle>
         <FeatureDescription>
           {t("landing.bento.upload.description")}
         </FeatureDescription>
-      </div>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {["PDF", "DICOM", "PNG", "JPG"].map((type) => (
-          <span
-            key={type}
-            className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground"
-          >
-            {type}
-          </span>
-        ))}
       </div>
     </>
   )
@@ -214,8 +275,14 @@ function FamilyVisual({ t }: { t: (key: string) => string }) {
 
 function ShareVisual({ t }: { t: (key: string) => string }) {
   return (
-    <div dir="ltr" className="grid max-h-120 sm:grid-cols-2">
-      <div dir="auto" className="space-y-6 pt-8 pb-4 ps-8 sm:pb-8">
+    <div dir="ltr" className="relative grid max-h-120 sm:grid-cols-2">
+      {/* Decorative QR code — ghosted background */}
+      <IconQrcode
+        className="pointer-events-none absolute start-6 top-4 size-28 opacity-[0.06] dark:invert dark:opacity-[0.10]"
+        strokeWidth={1}
+        aria-hidden="true"
+      />
+      <div dir="auto" className="relative z-10 space-y-6 pt-8 pb-4 ps-8 sm:pb-8">
         <div className="flex size-12 items-center justify-center rounded-full border bg-card shadow-xs outline outline-border/80 outline-offset-2">
           <IconQrcode className="size-5 text-primary/80" />
         </div>

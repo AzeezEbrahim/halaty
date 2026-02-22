@@ -2,10 +2,11 @@ export { getAIConfig, isAIAvailable, isAIServiceConfigured, type AIConfig, type 
 export { performOCR, getMimeType, type OCRResult, type Biomarker } from "./ocr";
 export {
   triggerExtraction,
-  getExtractionStatus,
-  getExtractionVisualization,
+  getDocumentStatus,
+  prefillDocument,
   sendChatMessage,
   getConversations,
   getMessages,
-  normalizeTerm,
+  type DocumentStatusResponse,
+  type PrefillResponse,
 } from "./client";

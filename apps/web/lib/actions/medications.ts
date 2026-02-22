@@ -137,9 +137,10 @@ export async function createMedication(
 
   if (createError || !medication) {
     console.error('Error creating medication:', createError);
+    const detail = createError?.message ? ` (${createError.message})` : '';
     return {
       success: false,
-      error: { _form: ['Failed to create medication. Please try again.'] },
+      error: { _form: [`Failed to create medication${detail}`] },
     };
   }
 

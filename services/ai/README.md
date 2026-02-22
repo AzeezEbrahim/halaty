@@ -4,30 +4,37 @@ Standalone Python AI service for the Halaty health records SaaS platform. Replac
 
 ## What This Service Does
 
-1. **Smart text extraction** -- Digital PDFs and DOCX files have their text extracted directly (instant, free, 100% accurate). Scanned documents and images fall through to OCR automatically.
-2. **Document extraction** -- Two pipelines extract structured health data (lab results, vital signs, medications, diagnoses) from uploaded medical documents (PDFs, images, DOCX, TXT).
+1. **Text extraction** -- For PDFs, both direct text extraction (PyMuPDF, instant/free/100% accurate) and OCR (visual scan for images/charts) run in parallel. DOCX/TXT are extracted directly. Images go through OCR only.
+2. **Entity extraction** -- Two pipelines extract structured health data (lab results, vital signs, medications, diagnoses): **Flow A** uses GLM-4.7 for structured JSON extraction, **Flow B** uses langextract with Gemini 2.5 Flash for character-level provenance.
 3. **Medical terminology normalization** -- Maps extracted test names to canonical names with LOINC/ATC/ICD codes via static catalog lookup + LLM fallback.
-4. **RAG chat** -- Users chat with their health records. Queries are embedded, matched against document embeddings via pgvector, and answered by an LLM with citations.
+4. **RAG chat** -- Users chat with their health records. Queries are embedded via Gemini text-embedding-004, matched against document embeddings via pgvector (768d HNSW cosine), and answered by an LLM with citations.
 5. **Source referencing** -- Every extracted entity carries a bounding box (page coordinates) and character interval (text offset), enabling the frontend to highlight where data came from.
 
 ## Architecture
 
 ```
 [Next.js on Vercel]  --HTTP-->  [Python AI Service]  --SQL-->  [Supabase PostgreSQL]
-                                      |                           + pgvector
+                                      |                           + pgvector (768d)
                                       |                           + Storage
                                       |
-                                      +-- Smart Text Extraction (PyMuPDF / python-docx)
-                                      |     Digital PDFs, DOCX, TXT -> instant text
-                                      |     Scanned/image docs -> fall through to OCR
+                                      +-- Text Extraction Layer
+                                      |     PyMuPDF (embedded text) + OCR (visual scan)
+                                      |     Both run in parallel for PDFs
                                       |
                                       +-- OCR Fallback Chain
                                       |     1. GLM-OCR self-hosted (vLLM on GPU)
                                       |     2. Z.AI hosted API
                                       |     3. Gemini 2.0 Flash
                                       |
-                                      +-- LLM Extraction (GLM / OpenAI / Kimi)
-                                      +-- langextract (Gemini API, Flow B only)
+                                      +-- Entity Extraction Layer
+                                      |     Flow A: GLM-4.7 (structured JSON)
+                                      |     Flow B: langextract (Gemini 2.5 Flash)
+                                      |
+                                      +-- Normalization Layer
+                                      |     Static catalog → LLM fallback → unit conversion
+                                      |
+                                      +-- Embedding Layer
+                                            Gemini text-embedding-004 (768d) → pgvector HNSW
 ```
 
 Three processes run via Docker Compose:
@@ -148,26 +155,31 @@ If OCR fails (all providers down), direct text alone is still used — strictly 
 
 ## Extraction Pipelines
 
-### Flow A: Text -> LLM Structured Analysis
+### Flow A: Text -> GLM-4.7 Structured Analysis
 
 1. Download document from Supabase Storage
 2. Extract text (direct + OCR in parallel for PDFs, OCR for images, direct for DOCX/TXT)
 3. Merge results into combined text + bounding boxes
 4. Build evidence map (character offsets -> page bboxes) when OCR provides layout data
-4. Send text to LLM with structured JSON prompt requesting all health entities
-5. Parse JSON response into `HealthDataExtraction` model
-6. Fuzzy-match each entity's `source_text` against OCR text to find char offset, resolve to page bbox via evidence map
+5. Send text to GLM-4.7 with structured JSON prompt requesting all health entities
+6. Parse JSON response into `HealthDataExtraction` model
+7. Fuzzy-match each entity's `source_text` against OCR text to find char offset, resolve to page bbox via evidence map
 
-**Extracts:** lab results, vital signs, medications, diagnoses (the old pipeline only extracted lab results).
+**Model**: GLM-4.7 (configurable via `GLM_MODEL` env var). Falls back to OpenAI or Kimi if GLM is unavailable.
 
-### Flow B: Text -> langextract (Gemini)
+**Extracts:** lab results, vital signs, medications, diagnoses.
+
+### Flow B: Text -> langextract (Gemini 2.5 Flash)
 
 1. Same text extraction step as Flow A
 2. Build evidence map (when OCR layout data is available)
 3. Configure langextract with entity schemas and few-shot examples
-4. langextract returns entities with character intervals
-5. Evidence fusion: map char_interval -> page bbox via evidence map
-6. Convert to `HealthDataExtraction` format
+4. langextract runs extraction using Gemini 2.5 Flash (configurable via `LANGEXTRACT_MODEL` env var)
+5. langextract returns entities with character intervals
+6. Evidence fusion: map char_interval -> page bbox via evidence map
+7. Convert to `HealthDataExtraction` format
+
+**Model**: Gemini 2.5 Flash by default (`model_id` passed to `lx.extract()`). Can be changed to `gemini-2.5-pro` for higher accuracy.
 
 **Advantage:** Character-level provenance from langextract, fused with page-level bboxes from GLM-OCR.
 
@@ -245,13 +257,15 @@ Two types of embeddings are generated per document:
 1. **Text chunk embeddings** -- Split OCR text into ~512 token overlapping chunks
 2. **Canonical fact embeddings** -- Structured sentences per entity, e.g. `"Hemoglobin: 14.2 g/dL (normal range 12.0-17.5, status: normal)"`
 
-Both stored in `document_embeddings` table with HNSW vector index (cosine distance, 1536 dimensions).
+Both stored in `document_embeddings` table with HNSW vector index (cosine distance, 768 dimensions).
+
+**Embedding model**: Gemini `text-embedding-004` (768 dimensions). Uses the same `GEMINI_API_KEY` as langextract and OCR fallback — no separate API key needed.
 
 Embedding metadata includes: `chunk_type`, `document_type`, `document_title`, `document_date`. Canonical fact embeddings additionally include `entity_type` (lab_result, vital_sign, medication, diagnosis) and `category` (for lab results). This metadata enables chat citations to reference specific documents and entity types.
 
 ### Chat Flow
 
-1. Embed user query using same embedding model
+1. Embed user query using Gemini text-embedding-004
 2. Call `match_document_embeddings()` RPC -- find top 10 relevant chunks for this profile
 3. Assemble context: system prompt + retrieved chunks (with document titles/dates/pages) + conversation history + user message
 4. LLM responds with citations in `[Document Title, Page X]` format
@@ -388,7 +402,7 @@ It:
 - `medications` + `medication_code`
 
 **Creates new tables:**
-- `document_embeddings` -- vector(1536) with HNSW index, chunk_text, metadata
+- `document_embeddings` -- vector(768) with HNSW index, chunk_text, metadata
 - `conversations` -- user_id, profile_id, title
 - `chat_messages` -- conversation_id, role, content, sources (jsonb)
 - `extraction_sources` -- document_id, entity_type, bounding_box (jsonb), char_interval (jsonb)
@@ -420,9 +434,9 @@ These constraints match the existing Supabase DB CHECK constraints:
 - Docker + NVIDIA Container Toolkit (if using GPU)
 - Running Supabase instance (local or hosted)
 - At least one LLM API key (GLM, OpenAI, or Kimi)
-- Gemini API key (for langextract / Flow B / OCR fallback)
+- Gemini API key (for langextract / Flow B / OCR fallback / embeddings)
 
-Key Python dependencies: `pymupdf` (PDF text extraction + PDF-to-image conversion), `python-docx` (DOCX text extraction), `google-genai` (Gemini OCR + langextract), `openai` (embeddings + multi-LLM client).
+Key Python dependencies: `pymupdf` (PDF text extraction + PDF-to-image conversion), `python-docx` (DOCX text extraction), `google-genai` (Gemini OCR + langextract + embeddings), `openai` (multi-LLM client for OpenAI-compatible APIs).
 
 ### NVIDIA Container Toolkit (required)
 
@@ -469,6 +483,7 @@ Required env vars:
 - `SUPABASE_JWT_SECRET` -- JWT secret for verifying user tokens (from `supabase/config.toml` locally, or Supabase dashboard in production)
 - `AI_SERVICE_API_KEY` -- Shared secret for service-to-service auth (you generate this)
 - At least one LLM key: `GLM_API_KEY`, `OPENAI_API_KEY`, or `KIMI_API_KEY`
+- `GEMINI_API_KEY` -- required for embeddings, langextract (Flow B), and OCR fallback
 
 Optional env vars:
 - `DATABASE_URL` -- Direct PostgreSQL connection string. Use `postgresql://postgres:postgres@host.docker.internal:54322/postgres` when running in Docker, `postgresql://postgres:postgres@127.0.0.1:54322/postgres` when running locally. If unset, derived from `SUPABASE_URL`.
@@ -543,7 +558,17 @@ The `MultiLLMClient` supports multiple providers via OpenAI-compatible APIs:
 
 Priority order for auto-selection: GLM > OpenAI > Kimi. You can override per-request via `llm_provider` field.
 
-Gemini is handled separately via `google-genai` SDK and used by langextract (Flow B).
+### Gemini (google-genai SDK)
+
+Gemini is handled separately via the `google-genai` SDK (not OpenAI-compatible). It powers three things:
+
+| Use | Model | Config |
+|-----|-------|--------|
+| **langextract** (Flow B entity extraction) | Gemini 2.5 Flash | `LANGEXTRACT_MODEL` |
+| **Embeddings** (RAG vector search) | text-embedding-004 | `EMBEDDING_MODEL` |
+| **OCR fallback** (last resort) | Gemini 2.0 Flash | Hardcoded |
+
+All three use the same `GEMINI_API_KEY`. No OpenAI API key is needed.
 
 ## Worker Process
 

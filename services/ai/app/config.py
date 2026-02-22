@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     # LLM providers
     glm_api_key: str = ""
     glm_base_url: str = "https://open.bigmodel.cn/api/paas/v4"
-    glm_model: str = "glm-4-plus"
+    glm_model: str = "glm-4.7"
 
     openai_api_key: str = ""
     openai_model: str = "gpt-4o"
@@ -25,13 +25,16 @@ class Settings(BaseSettings):
     kimi_base_url: str = "https://api.moonshot.cn/v1"
     kimi_model: str = "moonshot-v1-128k"
 
-    # Gemini (for langextract)
+    # Gemini (for embeddings + OCR fallback)
     gemini_api_key: str = ""
 
-    # Embeddings
-    embedding_provider: str = "openai"
-    embedding_model: str = "text-embedding-3-small"
-    embedding_dimensions: int = 1536
+    # langextract (Gemini native — schema constraints + char_intervals)
+    langextract_model: str = "gemini-2.5-flash"
+
+    # Embeddings (Gemini gemini-embedding-001, 768 dimensions)
+    embedding_provider: str = "gemini"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
 
     # CORS
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"

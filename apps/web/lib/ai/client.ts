@@ -1,33 +1,43 @@
 /**
- * HTTP client for the Python AI Service.
+ * HTTP client for the Python AI Service (ai-v2).
  *
- * Extraction endpoints use AI_SERVICE_API_KEY (service-to-service).
+ * Document endpoints use AI_SERVICE_API_KEY (service-to-service).
  * Chat endpoints use the user's Supabase access token (JWT).
  */
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
 const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY || '';
 
-// ── Extraction (service-to-service auth) ───────────────────────────────
+// ── Document processing (service-to-service auth) ────────────────────
 
-interface ExtractionJobResponse {
+interface ProcessResponse {
   job_id: string;
   status: string;
 }
 
-interface ExtractionStatusResponse {
-  job_id: string;
+export interface DocumentStatusResponse {
+  document_id: string;
   status: string;
   progress_percent: number;
   result: Record<string, unknown> | null;
   error: string | null;
 }
 
+export interface PrefillResponse {
+  title: string | null;
+  document_date: string | null;
+  hospital_name: string | null;
+  doctor_name: string | null;
+  tags: string[];
+  notes: string | null;
+  document_type: string | null;
+  ai_assisted: boolean;
+}
+
 export async function triggerExtraction(
   documentId: string,
-  options?: { extractionFlow?: string; llmProvider?: string }
-): Promise<ExtractionJobResponse> {
-  const response = await fetch(`${AI_SERVICE_URL}/extract`, {
+): Promise<ProcessResponse> {
+  const response = await fetch(`${AI_SERVICE_URL}/documents/process`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -35,8 +45,6 @@ export async function triggerExtraction(
     },
     body: JSON.stringify({
       document_id: documentId,
-      extraction_flow: options?.extractionFlow,
-      llm_provider: options?.llmProvider,
     }),
   });
 
@@ -48,32 +56,48 @@ export async function triggerExtraction(
   return response.json();
 }
 
-export async function getExtractionStatus(jobId: string): Promise<ExtractionStatusResponse> {
-  const response = await fetch(`${AI_SERVICE_URL}/extract/${jobId}`, {
+export async function getDocumentStatus(documentId: string): Promise<DocumentStatusResponse> {
+  const response = await fetch(`${AI_SERVICE_URL}/documents/${documentId}/status`, {
     headers: {
       Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
     },
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to get extraction status: ${response.status}`);
+    throw new Error(`Failed to get document status: ${response.status}`);
   }
 
   return response.json();
 }
 
-export async function getExtractionVisualization(jobId: string): Promise<string> {
-  const response = await fetch(`${AI_SERVICE_URL}/extract/${jobId}/visualization`, {
+export async function prefillDocument(
+  storagePath: string,
+  fileFormat: string,
+  documentId?: string,
+): Promise<PrefillResponse> {
+  const body: Record<string, string> = {
+    storage_path: storagePath,
+    file_format: fileFormat,
+  };
+  if (documentId) {
+    body.document_id = documentId;
+  }
+
+  const response = await fetch(`${AI_SERVICE_URL}/documents/prefill`, {
+    method: 'POST',
     headers: {
+      'Content-Type': 'application/json',
       Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
     },
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to get visualization: ${response.status}`);
+    const error = await response.text();
+    throw new Error(`Prefill failed: ${response.status} - ${error}`);
   }
 
-  return response.text();
+  return response.json();
 }
 
 // ── Chat (user JWT auth) ───────────────────────────────────────────────
@@ -190,40 +214,3 @@ export async function getMessages(
 
   return response.json();
 }
-
-// ── Terminology ────────────────────────────────────────────────────────
-
-interface NormalizeResponse {
-  original_term: string;
-  canonical_name: string | null;
-  code: string | null;
-  code_system: string | null;
-  category: string | null;
-  canonical_unit: string | null;
-  mapping_method: string | null;
-  confidence: number;
-}
-
-export async function normalizeTerm(
-  term: string,
-  category: string = 'lab_result'
-): Promise<NormalizeResponse> {
-  const response = await fetch(`${AI_SERVICE_URL}/terminology/normalize`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
-    },
-    body: JSON.stringify({ term, category }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Normalization failed: ${response.status}`);
-  }
-
-  return response.json();
-}
-
-// ── Utilities ──────────────────────────────────────────────────────────
-
-// isAIServiceConfigured is now exported from config.ts

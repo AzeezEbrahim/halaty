@@ -70,20 +70,18 @@ async def process_job(job_id: str) -> None:
         logger.warning("job_missing_document_id", job_id=job_id)
         return
 
-    # Extract flow and provider from job result metadata
-    result_meta = job.get("result") or {}
-    extraction_flow = result_meta.get("extraction_flow", "flow_a")
-    llm_provider = result_meta.get("llm_provider")
-
     logger.info("job_processing_start", job_id=job_id, document_id=document_id)
+
+    # Get extraction_flow from job metadata
+    metadata = job.get("metadata") or {}
+    extraction_flow = metadata.get("extraction_flow", "langextract")
 
     try:
         await run_extraction_pipeline(
             document_id=document_id,
             db=db,
-            extraction_flow=extraction_flow,
-            llm_provider=llm_provider,
             job_id=job_id,
+            extraction_flow=extraction_flow,
         )
         logger.info("job_processing_complete", job_id=job_id)
     except Exception as e:

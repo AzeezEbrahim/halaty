@@ -2,7 +2,7 @@
 
 import { createAdminClient, createServerClient } from '@workspace/supabase/server';
 import { performOCR, getMimeType, isAIAvailable, type Biomarker } from '@/lib/ai';
-import { triggerExtraction, getExtractionStatus, isAIServiceConfigured } from '@/lib/ai';
+import { triggerExtraction, getDocumentStatus, prefillDocument, isAIServiceConfigured } from '@/lib/ai';
 import { AI_CREDITS_PER_EXTRACTION, AI_OPERATION_OCR } from '@/lib/constants/ai';
 import { createNotificationForUser } from './notifications';
 import { deductAiCredits } from './ai-credits';
@@ -391,6 +391,49 @@ export async function retryDocumentProcessing(documentId: string): Promise<Proce
 }
 
 /**
+ * Get AI prefill suggestions for a file that was just uploaded to storage.
+ * Called from the upload dialog BEFORE document creation to suggest
+ * form field values (date, hospital, doctor, tags, etc).
+ *
+ * Returns null if AI is not configured or prefill fails (non-blocking).
+ */
+export async function getPrefillSuggestions(
+  storagePath: string,
+  fileFormat: string,
+): Promise<{
+  title: string | null;
+  documentDate: string | null;
+  hospitalName: string | null;
+  doctorName: string | null;
+  tags: string[];
+  notes: string | null;
+} | null> {
+  if (!isAIServiceConfigured()) return null;
+
+  // Verify caller is authenticated
+  const authClient = await createServerClient();
+  const { data: { user: caller } } = await authClient.auth.getUser();
+  if (!caller) return null;
+
+  try {
+    const result = await prefillDocument(storagePath, fileFormat);
+    if (!result.ai_assisted) return null;
+
+    return {
+      title: result.title ?? null,
+      documentDate: result.document_date ?? null,
+      hospitalName: result.hospital_name ?? null,
+      doctorName: result.doctor_name ?? null,
+      tags: result.tags ?? [],
+      notes: result.notes ?? null,
+    };
+  } catch (e) {
+    console.warn('[Prefill] Failed:', e);
+    return null;
+  }
+}
+
+/**
  * Process a document via the Python AI service (async job-based).
  *
  * Creates a job on the Python service, then polls for completion.
@@ -399,7 +442,6 @@ export async function retryDocumentProcessing(documentId: string): Promise<Proce
  */
 export async function processDocumentViaPythonService(
   documentId: string,
-  options?: { extractionFlow?: string; llmProvider?: string }
 ): Promise<ProcessResult> {
   // Verify caller is authenticated
   const authClient = await createServerClient();
@@ -409,7 +451,7 @@ export async function processDocumentViaPythonService(
   }
 
   try {
-    const { job_id } = await triggerExtraction(documentId, options);
+    await triggerExtraction(documentId);
 
     // Poll for completion (max 5 minutes, every 5 seconds)
     const maxAttempts = 60;
@@ -417,7 +459,7 @@ export async function processDocumentViaPythonService(
       await new Promise(r => setTimeout(r, 5000));
 
       try {
-        const status = await getExtractionStatus(job_id);
+        const status = await getDocumentStatus(documentId);
 
         if (status.status === 'completed') {
           const { revalidatePath } = await import('next/cache');
@@ -426,7 +468,7 @@ export async function processDocumentViaPythonService(
             success: true,
             extractedText: undefined,
             summary: undefined,
-            biomarkersCount: (status.result as Record<string, number> | null)?.lab_results_count ?? 0,
+            biomarkersCount: (status.result as Record<string, number> | null)?.lab_results ?? 0,
             pagesProcessed: (status.result as Record<string, number> | null)?.pages_processed ?? 1,
           };
         }

@@ -202,9 +202,10 @@ export async function createDocuments(input: {
     };
   }
 
+  const usePythonService = isAIServiceConfigured();
+
   // Trigger processing for each document in the background
   if (aiAvailable) {
-    const usePythonService = isAIServiceConfigured();
     for (const doc of documents) {
       if (usePythonService) {
         processDocumentViaPythonService(doc.id).catch(() => {/* background job — errors handled internally */});
@@ -369,9 +370,11 @@ export async function createDocument(
     };
   }
 
+  const useAIService = isAIServiceConfigured();
+
   // Trigger processing in the background (don't await)
   if (aiAvailable) {
-    if (isAIServiceConfigured()) {
+    if (useAIService) {
       processDocumentViaPythonService(document.id).catch(() => {/* background job — errors handled internally */});
     } else {
       processDocumentWithOCR(document.id).catch(() => {/* background job — errors handled internally */});

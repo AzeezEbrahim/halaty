@@ -68,6 +68,42 @@ def build_canonical_facts(extraction: HealthDataExtraction) -> list[tuple[str, d
         text = f"Diagnosis: {d.name}{date}"
         facts.append((text, {"entity_type": "diagnosis"}))
 
+    # New entity types (Pipeline v2.1)
+    if extraction.patient_info:
+        pi = extraction.patient_info
+        parts = []
+        if pi.name:
+            parts.append(f"name: {pi.name}")
+        if pi.age:
+            parts.append(f"age: {pi.age}")
+        if pi.gender:
+            parts.append(f"gender: {pi.gender}")
+        if pi.date_of_birth:
+            parts.append(f"DOB: {pi.date_of_birth}")
+        if pi.mrn:
+            parts.append(f"MRN: {pi.mrn}")
+        if parts:
+            text = f"Patient: {', '.join(parts)}"
+            facts.append((text, {"entity_type": "patient_info"}))
+
+    for a in extraction.allergies:
+        reaction = f", reaction: {a.reaction}" if a.reaction else ""
+        severity = f", severity: {a.severity}" if a.severity else ""
+        text = f"Allergy: {a.substance}{reaction}{severity}"
+        facts.append((text, {"entity_type": "allergy"}))
+
+    for p in extraction.procedures:
+        date = f" on {p.date}" if p.date else ""
+        provider = f" by {p.provider}" if p.provider else ""
+        text = f"Procedure: {p.name}{date}{provider}"
+        facts.append((text, {"entity_type": "procedure"}))
+
+    for n in extraction.clinical_notes:
+        # Truncate long notes for embedding
+        content = n.content[:500] if n.content else ""
+        text = f"Clinical Note ({n.note_type}): {content}"
+        facts.append((text, {"entity_type": "clinical_note", "note_type": n.note_type}))
+
     return facts
 
 

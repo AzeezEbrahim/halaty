@@ -1,34 +1,62 @@
-"""Flow B: GLM-OCR → langextract (Gemini-powered entity extraction).
+"""langextract entity extraction — Flow B (Pipeline v2.1).
 
-Uses langextract for structured entity extraction with character intervals,
-then fuses with OCR bounding boxes via evidence map.
+Uses langextract with Gemini 2.5 Flash for structured entity extraction.
+Gemini native provider gives: schema constraints (valid JSON always),
+char_intervals, and alignment_status for confidence.
+
+Fuses char_intervals with OCR bounding boxes via evidence map.
 """
+
+import asyncio
+import re
 
 import structlog
 
 from app.config import settings
 from app.models.common import CharInterval, SourceReference
 from app.models.health_data import (
+    ExtractedAllergy,
+    ExtractedClinicalNote,
     ExtractedDiagnosis,
     ExtractedLabResult,
     ExtractedMedication,
+    ExtractedPatientInfo,
+    ExtractedProcedure,
     ExtractedVitalSign,
     HealthDataExtraction,
 )
-from app.services.extraction.base import ExtractionPipeline
 from app.services.extraction.evidence_map import EvidenceMap
-from app.services.ocr import OCRResult, run_glm_ocr
+from app.services.ocr import OCRResult
 
 logger = structlog.get_logger()
 
-# langextract few-shot examples for medical entities
-LAB_RESULT_EXAMPLES = [
+# ---------------------------------------------------------------------------
+# Few-shot examples (SOTA langextract practices for medical documents)
+# ---------------------------------------------------------------------------
+
+_RAW_EXAMPLES = [
+    {
+        "text": "WBC 12.5 x10^3/uL H (4.5-11.0)",
+        "extractions": [
+            {
+                "extraction_class": "lab_result",
+                "extraction_text": "WBC 12.5 x10^3/uL H (4.5-11.0)",
+                "attributes": {
+                    "test_name": "WBC",
+                    "value": "12.5",
+                    "unit": "x10^3/uL",
+                    "reference_range": "4.5-11.0",
+                    "status": "high",
+                },
+            }
+        ],
+    },
     {
         "text": "Hemoglobin 14.2 g/dL (12.0-17.5)",
-        "entities": [
+        "extractions": [
             {
-                "class": "lab_result",
-                "text": "Hemoglobin 14.2 g/dL (12.0-17.5)",
+                "extraction_class": "lab_result",
+                "extraction_text": "Hemoglobin 14.2 g/dL (12.0-17.5)",
                 "attributes": {
                     "test_name": "Hemoglobin",
                     "value": "14.2",
@@ -40,169 +68,289 @@ LAB_RESULT_EXAMPLES = [
         ],
     },
     {
-        "text": "WBC 12.5 x10^3/uL H (4.5-11.0)",
-        "entities": [
+        "text": "Metformin 500mg twice daily with meals for diabetes",
+        "extractions": [
             {
-                "class": "lab_result",
-                "text": "WBC 12.5 x10^3/uL H (4.5-11.0)",
-                "attributes": {
-                    "test_name": "WBC",
-                    "value": "12.5",
-                    "unit": "x10^3/uL",
-                    "reference_range": "4.5-11.0",
-                    "status": "high",
-                },
-            }
-        ],
-    },
-]
-
-MEDICATION_EXAMPLES = [
-    {
-        "text": "Metformin 500mg twice daily for diabetes",
-        "entities": [
-            {
-                "class": "medication",
-                "text": "Metformin 500mg twice daily for diabetes",
+                "extraction_class": "medication",
+                "extraction_text": "Metformin 500mg twice daily with meals for diabetes",
                 "attributes": {
                     "name": "Metformin",
                     "dosage": "500mg",
                     "frequency": "twice daily",
-                    "condition": "diabetes",
+                    "route": "oral",
+                    "instruction": "with meals",
+                    "indication": "diabetes",
+                },
+            }
+        ],
+    },
+    {
+        "text": "BP 140/90 mmHg",
+        "extractions": [
+            {
+                "extraction_class": "vital_sign",
+                "extraction_text": "BP 140/90 mmHg",
+                "attributes": {
+                    "type": "blood_pressure",
+                    "systolic": "140",
+                    "diastolic": "90",
+                    "unit": "mmHg",
+                },
+            }
+        ],
+    },
+    {
+        "text": "Diagnosed with Type 2 Diabetes Mellitus (E11.9)",
+        "extractions": [
+            {
+                "extraction_class": "diagnosis",
+                "extraction_text": "Type 2 Diabetes Mellitus (E11.9)",
+                "attributes": {
+                    "name": "Type 2 Diabetes Mellitus",
+                    "code": "E11.9",
+                    "code_system": "ICD-10",
+                },
+            }
+        ],
+    },
+    # New entity type examples (Pipeline v2.1)
+    {
+        "text": "Patient: John Smith, DOB: 1980-03-15, Age: 45, Gender: Male, MRN: 123456",
+        "extractions": [
+            {
+                "extraction_class": "patient_info",
+                "extraction_text": "Patient: John Smith, DOB: 1980-03-15, Age: 45, Gender: Male, MRN: 123456",
+                "attributes": {
+                    "name": "John Smith",
+                    "date_of_birth": "1980-03-15",
+                    "age": "45",
+                    "gender": "Male",
+                    "mrn": "123456",
+                },
+            }
+        ],
+    },
+    {
+        "text": "Allergies: Penicillin - rash, severe",
+        "extractions": [
+            {
+                "extraction_class": "allergy",
+                "extraction_text": "Penicillin - rash, severe",
+                "attributes": {
+                    "substance": "Penicillin",
+                    "reaction": "rash",
+                    "severity": "severe",
+                },
+            }
+        ],
+    },
+    {
+        "text": "Appendectomy performed on 2023-06-15 by Dr. Ahmed",
+        "extractions": [
+            {
+                "extraction_class": "procedure",
+                "extraction_text": "Appendectomy performed on 2023-06-15 by Dr. Ahmed",
+                "attributes": {
+                    "name": "Appendectomy",
+                    "date": "2023-06-15",
+                    "provider": "Dr. Ahmed",
+                },
+            }
+        ],
+    },
+    {
+        "text": "Assessment: Patient presents with well-controlled diabetes. Continue current medication regimen.",
+        "extractions": [
+            {
+                "extraction_class": "clinical_note",
+                "extraction_text": "Assessment: Patient presents with well-controlled diabetes. Continue current medication regimen.",
+                "attributes": {
+                    "note_type": "assessment",
+                    "content": "Patient presents with well-controlled diabetes. Continue current medication regimen.",
                 },
             }
         ],
     },
 ]
 
+EXTRACTION_PROMPT = (
+    "Extract ALL medical entities from this health document.\n"
+    "Categories: lab_result, vital_sign, medication, diagnosis, "
+    "patient_info, allergy, procedure, clinical_note.\n"
+    "For lab results: include test_name, value, unit, reference_range, status (normal/high/low).\n"
+    "For medications: include name, dosage, frequency, route, indication.\n"
+    "For vital signs: include type, value(s), unit.\n"
+    "For diagnoses: include name, code if present.\n"
+    "For patient_info: include name, date_of_birth, age, gender, mrn.\n"
+    "For allergies: include substance, reaction, severity.\n"
+    "For procedures: include name, date, provider.\n"
+    "For clinical_notes: include note_type (assessment/plan/history/progress_note), content.\n"
+    "Extract EXACT text as it appears. Do NOT infer missing values."
+)
 
-class FlowB(ExtractionPipeline):
-    """GLM-OCR → langextract extraction with evidence fusion."""
 
-    async def extract(
-        self,
-        file_bytes: bytes,
-        mime_type: str,
-        ocr_result: OCRResult | None = None,
-        llm_provider: str | None = None,
-    ) -> HealthDataExtraction:
-        import langextract as lx
+def _build_examples():
+    """Convert raw dicts to langextract ExampleData/Extraction objects."""
+    from langextract.data import ExampleData, Extraction
 
-        # Step 1: OCR
-        if ocr_result is None:
-            ocr_result = await run_glm_ocr(file_bytes, mime_type)
+    examples = []
+    for raw in _RAW_EXAMPLES:
+        extractions = [
+            Extraction(
+                extraction_class=e["extraction_class"],
+                extraction_text=e["extraction_text"],
+                attributes=e.get("attributes"),
+            )
+            for e in raw["extractions"]
+        ]
+        examples.append(ExampleData(text=raw["text"], extractions=extractions))
+    return examples
 
-        text = ocr_result.md_results
-        if not text or len(text.strip()) < 10:
-            raise ValueError("OCR extracted insufficient text from document")
 
-        # Step 2: Build evidence map
-        evidence_map = EvidenceMap.from_ocr_result(ocr_result)
-
-        # Step 3: Configure langextract
-        lx.configure(provider="gemini", api_key=settings.gemini_api_key)
-
-        # Step 4: Run extraction
-        result = lx.extract(
-            text=text,
-            prompt=(
-                "Extract all medical entities from this health document: "
-                "lab results (test name, value, unit, reference range, status), "
-                "vital signs (type, value, unit), "
-                "medications (name, dosage, frequency, condition), "
-                "and diagnoses (name, code, date)."
-            ),
-            examples=LAB_RESULT_EXAMPLES + MEDICATION_EXAMPLES,
-            extraction_passes=2,
-            workers=2,
-        )
-
-        # Step 5: Convert langextract entities to our models
-        extraction = _convert_entities(result, evidence_map, text)
-        extraction.extracted_text = text
-        extraction.page_count = ocr_result.num_pages
-
-        # Step 6: Store visualization HTML
+async def _extract_with_retry(lx, kwargs: dict, max_retries: int = 3):
+    """Run lx.extract with retry + exponential backoff for 429 rate limits."""
+    last_err = None
+    for attempt in range(max_retries + 1):
         try:
-            extraction.visualization_html = lx.visualize(result)
-        except Exception:
-            pass
+            return lx.extract(**kwargs)
+        except Exception as e:
+            last_err = e
+            err_str = str(e)
+            # Retry on rate limit (429) or RESOURCE_EXHAUSTED
+            if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                wait = 20 * (2 ** attempt)  # 20s, 40s, 80s
+                logger.warning(
+                    "langextract_rate_limited",
+                    attempt=attempt + 1,
+                    wait_seconds=wait,
+                    error=err_str[:200],
+                )
+                await asyncio.sleep(wait)
+            else:
+                raise
+    raise last_err  # type: ignore[misc]
 
-        return extraction
 
-    async def get_visualization(
-        self,
-        file_bytes: bytes,
-        mime_type: str,
-    ) -> str | None:
-        """Run extraction and return the interactive HTML visualization."""
-        import langextract as lx
+async def run_langextract(
+    text: str,
+    ocr_result: OCRResult | None = None,
+) -> HealthDataExtraction:
+    """Run langextract entity extraction with Gemini backend.
 
-        ocr_result = await run_glm_ocr(file_bytes, mime_type)
-        lx.configure(provider="gemini", api_key=settings.gemini_api_key)
+    Args:
+        text: The document text to extract from.
+        ocr_result: Optional OCR result for evidence map (bbox fusion).
 
-        result = lx.extract(
-            text=ocr_result.md_results,
-            prompt="Extract all medical entities from this health document.",
-            examples=LAB_RESULT_EXAMPLES + MEDICATION_EXAMPLES,
-            extraction_passes=2,
-        )
+    Returns:
+        HealthDataExtraction with all extracted entities.
+    """
+    import langextract as lx
 
-        try:
-            return lx.visualize(result)
-        except Exception:
-            return None
+    if not text or len(text.strip()) < 10:
+        raise ValueError("Insufficient text for extraction")
+
+    # Build evidence map from OCR bounding boxes (if available)
+    evidence_map = EvidenceMap.from_ocr_result(ocr_result) if ocr_result else EvidenceMap()
+
+    # Run extraction with Gemini native provider
+    examples = _build_examples()
+    extract_kwargs = dict(
+        text_or_documents=text,
+        prompt_description=EXTRACTION_PROMPT,
+        examples=examples,
+        model_id=settings.langextract_model,
+        api_key=settings.gemini_api_key,
+        extraction_passes=2,
+        max_workers=1,
+        temperature=0.0,
+        use_schema_constraints=True,
+    )
+    annotated_docs = await _extract_with_retry(lx, extract_kwargs)
+
+    # lx.extract returns a list of AnnotatedDocument; get the first
+    result = annotated_docs[0] if isinstance(annotated_docs, list) else annotated_docs
+
+    # Convert langextract extractions to our models
+    extraction = _convert_entities(result, evidence_map, text)
+    extraction.extracted_text = text
+    extraction.extraction_flow = "langextract"
+
+    return extraction
+
+
+# ---------------------------------------------------------------------------
+# Entity conversion
+# ---------------------------------------------------------------------------
+
+
+def _get_alignment_status(entity) -> str | None:
+    """Extract alignment_status from a langextract entity."""
+    if isinstance(entity, dict):
+        return entity.get("alignment_status")
+    return getattr(entity, "alignment_status", None)
+
+
+def _build_source(entity, evidence_map: EvidenceMap, entity_text: str) -> SourceReference | None:
+    """Build source reference from char_interval + evidence map fusion."""
+    ci = entity.get("char_interval") if isinstance(entity, dict) else getattr(entity, "char_interval", None)
+    start = None
+    end = None
+    if ci is not None:
+        if isinstance(ci, dict):
+            start = ci.get("start_pos")
+            end = ci.get("end_pos")
+        else:
+            start = getattr(ci, "start_pos", None)
+            end = getattr(ci, "end_pos", None)
+
+    if start is not None and end is not None:
+        char_interval = CharInterval(start=start, end=end, text=entity_text)
+        bbox_source = evidence_map.lookup(start, end)
+        if bbox_source:
+            return SourceReference(
+                source_type="bounding_box",
+                bounding_box=bbox_source.bounding_box,
+                char_interval=char_interval,
+            )
+        return SourceReference(source_type="char_interval", char_interval=char_interval)
+
+    return None
 
 
 def _convert_entities(
-    lx_result, evidence_map: EvidenceMap, ocr_text: str
+    lx_result, evidence_map: EvidenceMap, source_text: str
 ) -> HealthDataExtraction:
     """Convert langextract AnnotatedDocument to HealthDataExtraction."""
     lab_results = []
     vital_signs = []
     medications = []
     diagnoses = []
+    patient_info = None
+    allergies = []
+    procedures = []
+    clinical_notes = []
 
-    for entity in lx_result.entities:
+    extractions = getattr(lx_result, "extractions", []) or []
+
+    for entity in extractions:
         if isinstance(entity, dict):
-            entity_class = entity.get("class", "")
-            attrs = entity.get("attributes", {})
-            entity_text = entity.get("text", "")
+            entity_class = entity.get("extraction_class", "")
+            attrs = entity.get("attributes", {}) or {}
+            entity_text = entity.get("extraction_text", "")
         else:
-            entity_class = getattr(entity, "class_name", "")
-            attrs = getattr(entity, "attributes", {})
-            entity_text = getattr(entity, "text", "")
+            entity_class = getattr(entity, "extraction_class", "")
+            attrs = getattr(entity, "attributes", {}) or {}
+            entity_text = getattr(entity, "extraction_text", "")
 
-        # Build source reference from char_interval + evidence map fusion
-        source = None
-        char_interval = None
-        if isinstance(entity, dict):
-            start = entity.get("start")
-            end = entity.get("end")
-        else:
-            start = getattr(entity, "start", None)
-            end = getattr(entity, "end", None)
-
-        if start is not None and end is not None:
-            char_interval = CharInterval(start=start, end=end, text=entity_text)
-            # Fuse with page bbox from evidence map
-            bbox_source = evidence_map.lookup(start, end)
-            if bbox_source:
-                source = SourceReference(
-                    source_type="bounding_box",
-                    bounding_box=bbox_source.bounding_box,
-                    char_interval=char_interval,
-                )
-            else:
-                source = SourceReference(source_type="char_interval", char_interval=char_interval)
+        alignment_status = _get_alignment_status(entity)
+        source = _build_source(entity, evidence_map, entity_text)
 
         if entity_class == "lab_result":
             try:
                 raw_val = attrs.get("value", "0")
                 value, is_numeric = _parse_numeric(raw_val)
                 ref_min, ref_max = _parse_reference_range(attrs.get("reference_range", ""))
-                # Lower confidence for non-numeric values (e.g. "positive", "negative")
-                confidence = 0.80 if is_numeric else 0.50
+                confidence = _compute_confidence(alignment_status, is_numeric)
                 lab_results.append(
                     ExtractedLabResult(
                         test_name=attrs.get("test_name", entity_text),
@@ -213,6 +361,7 @@ def _convert_entities(
                         is_abnormal=attrs.get("status", "").lower() in ("high", "low", "abnormal"),
                         source_text=entity_text,
                         source=source,
+                        alignment_status=alignment_status,
                         extraction_confidence=confidence,
                         raw_value_text=raw_val,
                     )
@@ -222,13 +371,24 @@ def _convert_entities(
 
         elif entity_class == "vital_sign":
             try:
+                systolic = attrs.get("systolic")
+                diastolic = attrs.get("diastolic")
+                if systolic is not None:
+                    value_primary = float(systolic)
+                    value_secondary = float(diastolic) if diastolic else None
+                else:
+                    value_primary = float(attrs.get("value", 0))
+                    value_secondary = None
+
                 vital_signs.append(
                     ExtractedVitalSign(
                         vital_type=_map_vital_type(attrs.get("type", "")),
-                        value_primary=float(attrs.get("value", 0)),
+                        value_primary=value_primary,
+                        value_secondary=value_secondary,
                         unit=attrs.get("unit", ""),
                         source_text=entity_text,
                         source=source,
+                        alignment_status=alignment_status,
                     )
                 )
             except (ValueError, TypeError):
@@ -245,6 +405,7 @@ def _convert_entities(
                         frequency=_map_frequency(attrs.get("frequency", "")),
                         source_text=entity_text,
                         source=source,
+                        alignment_status=alignment_status,
                     )
                 )
             except (ValueError, TypeError):
@@ -258,6 +419,67 @@ def _convert_entities(
                         date=attrs.get("date"),
                         source_text=entity_text,
                         source=source,
+                        alignment_status=alignment_status,
+                    )
+                )
+            except (ValueError, TypeError):
+                pass
+
+        elif entity_class == "patient_info":
+            try:
+                age_val = attrs.get("age")
+                patient_info = ExtractedPatientInfo(
+                    name=attrs.get("name"),
+                    date_of_birth=attrs.get("date_of_birth"),
+                    age=int(age_val) if age_val is not None else None,
+                    gender=attrs.get("gender"),
+                    mrn=attrs.get("mrn"),
+                    source_text=entity_text,
+                    source=source,
+                    alignment_status=alignment_status,
+                )
+            except (ValueError, TypeError):
+                pass
+
+        elif entity_class == "allergy":
+            try:
+                allergies.append(
+                    ExtractedAllergy(
+                        substance=attrs.get("substance", entity_text),
+                        reaction=attrs.get("reaction"),
+                        severity=attrs.get("severity"),
+                        source_text=entity_text,
+                        source=source,
+                        alignment_status=alignment_status,
+                    )
+                )
+            except (ValueError, TypeError):
+                pass
+
+        elif entity_class == "procedure":
+            try:
+                procedures.append(
+                    ExtractedProcedure(
+                        name=attrs.get("name", entity_text),
+                        date=attrs.get("date"),
+                        provider=attrs.get("provider"),
+                        source_text=entity_text,
+                        source=source,
+                        alignment_status=alignment_status,
+                    )
+                )
+            except (ValueError, TypeError):
+                pass
+
+        elif entity_class == "clinical_note":
+            try:
+                clinical_notes.append(
+                    ExtractedClinicalNote(
+                        note_type=attrs.get("note_type", "progress_note"),
+                        content=attrs.get("content", entity_text),
+                        source_text=entity_text,
+                        source=source,
+                        alignment_status=alignment_status,
                     )
                 )
             except (ValueError, TypeError):
@@ -268,15 +490,42 @@ def _convert_entities(
         vital_signs=vital_signs,
         medications=medications,
         diagnoses=diagnoses,
+        patient_info=patient_info,
+        allergies=allergies,
+        procedures=procedures,
+        clinical_notes=clinical_notes,
     )
 
 
-def _parse_numeric(val: str) -> tuple[float, bool]:
-    """Parse a numeric value, handling '>200', '<0.1', etc.
+# ---------------------------------------------------------------------------
+# Confidence from alignment_status
+# ---------------------------------------------------------------------------
 
-    Returns (numeric_value, is_truly_numeric). When is_truly_numeric is False,
-    the value is qualitative (e.g. "positive") and confidence should be lowered.
+
+def _compute_confidence(alignment_status: str | None, is_numeric: bool) -> float:
+    """Compute confidence from langextract alignment_status.
+
+    MATCH_EXACT + numeric → 0.90 (high)
+    MATCH_EXACT + non-numeric → 0.70
+    MATCH_FUZZY + numeric → 0.70
+    MATCH_FUZZY + non-numeric → 0.50
+    None (no alignment) → 0.40 (possible hallucination)
     """
+    if alignment_status == "MATCH_EXACT":
+        return 0.90 if is_numeric else 0.70
+    elif alignment_status == "MATCH_FUZZY":
+        return 0.70 if is_numeric else 0.50
+    else:
+        return 0.40 if is_numeric else 0.30
+
+
+# ---------------------------------------------------------------------------
+# Parsing helpers
+# ---------------------------------------------------------------------------
+
+
+def _parse_numeric(val: str) -> tuple[float, bool]:
+    """Parse a numeric value, handling '>200', '<0.1', etc."""
     cleaned = val.strip().lstrip("<>≥≤")
     try:
         return float(cleaned), True
@@ -357,7 +606,6 @@ def _parse_dosage(raw: str) -> tuple[float | None, str | None]:
     """Parse dosage like '500mg' into (500.0, 'mg')."""
     if not raw:
         return None, None
-    import re
 
     pattern = (
         r"(\d+\.?\d*)\s*"

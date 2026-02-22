@@ -34,6 +34,9 @@ services:
       - "8080:8000"
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
+      - HF_HOME=/root/.cache/huggingface
+    volumes:
+      - hf-cache:/root/.cache/huggingface
     command: >
       --model zai-org/GLM-OCR
       --trust-remote-code
@@ -54,3 +57,6 @@ services:
               count: 1
               capabilities: [gpu]
     restart: unless-stopped
+
+volumes:
+  hf-cache:

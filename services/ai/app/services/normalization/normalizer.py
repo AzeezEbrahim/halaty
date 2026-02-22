@@ -1,4 +1,10 @@
-"""Hybrid normalization pipeline: static lookup → LLM verify → unit convert."""
+"""Hybrid normalization pipeline: static lookup → LLM verify → unit convert.
+
+Three tiers:
+  Tier 1: Static Map (instant, free, confidence 0.95)
+  Tier 2: Static LLM Map (LLM resolves unknowns, cached globally in terminology_cache)
+  Tier 3: Dynamic LLM Map (user-specific, cached per profile)
+"""
 
 import json
 from pathlib import Path
@@ -45,7 +51,9 @@ def _load_diagnosis_mappings():
 async def normalize_extraction(extraction: HealthDataExtraction) -> None:
     """Normalize all entities in an extraction result in-place.
 
-    Flow: raw term → static lookup → LLM fallback → unit convert.
+    Three-tier flow: raw term → static lookup → LLM fallback → unit convert.
+    Normalizes all entity types: lab results, medications, diagnoses,
+    allergies, procedures, and clinical notes.
     """
     # Ensure mappings are loaded
     if not _atc_index:
@@ -58,7 +66,7 @@ async def normalize_extraction(extraction: HealthDataExtraction) -> None:
         entry = mapper.lookup(result.test_name)
 
         if entry:
-            # Static match found
+            # Tier 1: Static match found
             result.canonical_name = entry["canonical_name"]
             result.canonical_unit = entry["canonical_unit"]
             result.category = entry.get("category")
@@ -81,9 +89,10 @@ async def normalize_extraction(extraction: HealthDataExtraction) -> None:
                 if converted is not None:
                     result.normalized_value = converted
         else:
-            # Try LLM fallback
+            # Tier 2: LLM fallback — include source_text for better context
             try:
-                llm_result = await verify_or_classify(result.test_name)
+                context = result.source_text if result.source_text else ""
+                llm_result = await verify_or_classify(result.test_name, context=context)
                 if llm_result and llm_result.get("canonical_name"):
                     result.canonical_name = llm_result["canonical_name"]
                     result.mapping_method = "llm_verified"
@@ -112,10 +121,10 @@ async def normalize_extraction(extraction: HealthDataExtraction) -> None:
                             if converted is not None:
                                 result.normalized_value = converted
                 else:
-                    result.mapping_method = "unresolved"
+                    result.mapping_method = "needs_review"
             except Exception as e:
                 logger.warning("normalization_failed", test_name=result.test_name, error=str(e))
-                result.mapping_method = "unresolved"
+                result.mapping_method = "needs_review"
 
         # Store raw value text
         if not result.raw_value_text:
@@ -142,3 +151,30 @@ async def normalize_extraction(extraction: HealthDataExtraction) -> None:
                 display_name=entry["name"],
                 confidence=0.95,
             )
+
+    # Normalize allergies (LLM standardization of substance names)
+    for allergy in extraction.allergies:
+        # Standardize severity
+        if allergy.severity:
+            sev = allergy.severity.lower().strip()
+            if sev in ("mild", "moderate", "severe"):
+                allergy.severity = sev
+            else:
+                allergy.severity = None
+
+    # Normalize clinical notes (standardize note_type)
+    valid_note_types = {"assessment", "plan", "history", "progress_note"}
+    for note in extraction.clinical_notes:
+        if note.note_type and note.note_type.lower().strip() not in valid_note_types:
+            # Try to map common variants
+            nt = note.note_type.lower().strip().replace(" ", "_")
+            if nt in valid_note_types:
+                note.note_type = nt
+            elif "assess" in nt:
+                note.note_type = "assessment"
+            elif "plan" in nt:
+                note.note_type = "plan"
+            elif "hist" in nt:
+                note.note_type = "history"
+            else:
+                note.note_type = "progress_note"

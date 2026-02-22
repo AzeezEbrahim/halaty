@@ -77,9 +77,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from pathlib import Path  # noqa: E402
+
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
 from app.api.router import api_router  # noqa: E402
 
 app.include_router(api_router)
+
+# Serve sandbox static files (CSS, JS)
+_static_dir = Path(__file__).resolve().parent / "static"
+if _static_dir.is_dir():
+    app.mount("/sandbox/static", StaticFiles(directory=str(_static_dir)), name="sandbox-static")
 
 
 if _is_dev:

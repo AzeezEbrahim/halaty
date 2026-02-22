@@ -73,6 +73,7 @@ class ExtractedLabResult(BaseModel):
     extraction_confidence: float = Field(ge=0.0, le=1.0, default=0.85)
     source_text: str = ""
     source: SourceReference | None = None
+    alignment_status: str | None = None  # MATCH_EXACT, MATCH_FUZZY, or None
     # Normalization fields (filled by normalizer)
     canonical_name: str | None = None
     canonical_unit: str | None = None
@@ -91,6 +92,7 @@ class ExtractedVitalSign(BaseModel):
     unit: str = Field(min_length=1)
     source_text: str = ""
     source: SourceReference | None = None
+    alignment_status: str | None = None
 
 
 class ExtractedMedication(BaseModel):
@@ -103,6 +105,7 @@ class ExtractedMedication(BaseModel):
     frequency: Frequency | None = None
     source_text: str = ""
     source: SourceReference | None = None
+    alignment_status: str | None = None
 
     @model_validator(mode="after")
     def dosage_both_or_neither(self):
@@ -123,6 +126,57 @@ class ExtractedDiagnosis(BaseModel):
     date: str | None = None
     source_text: str = ""
     source: SourceReference | None = None
+    alignment_status: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# New entity types (Pipeline v2.1)
+# ---------------------------------------------------------------------------
+
+
+class ExtractedPatientInfo(BaseModel):
+    """Patient demographic information extracted from a document."""
+
+    name: str | None = None
+    date_of_birth: str | None = None
+    age: int | None = None
+    gender: str | None = None
+    mrn: str | None = None
+    source_text: str = ""
+    source: SourceReference | None = None
+    alignment_status: str | None = None
+
+
+class ExtractedAllergy(BaseModel):
+    """An allergy extracted from a document."""
+
+    substance: str
+    reaction: str | None = None
+    severity: str | None = None  # mild, moderate, severe
+    source_text: str = ""
+    source: SourceReference | None = None
+    alignment_status: str | None = None
+
+
+class ExtractedProcedure(BaseModel):
+    """A procedure extracted from a document."""
+
+    name: str
+    date: str | None = None
+    provider: str | None = None
+    source_text: str = ""
+    source: SourceReference | None = None
+    alignment_status: str | None = None
+
+
+class ExtractedClinicalNote(BaseModel):
+    """A clinical note extracted from a document."""
+
+    note_type: str  # assessment, plan, history, progress_note
+    content: str
+    source_text: str = ""
+    source: SourceReference | None = None
+    alignment_status: str | None = None
 
 
 class HealthDataExtraction(BaseModel):
@@ -132,8 +186,16 @@ class HealthDataExtraction(BaseModel):
     vital_signs: list[ExtractedVitalSign] = []
     medications: list[ExtractedMedication] = []
     diagnoses: list[ExtractedDiagnosis] = []
+    # New entity types (Pipeline v2.1)
+    patient_info: ExtractedPatientInfo | None = None
+    allergies: list[ExtractedAllergy] = []
+    procedures: list[ExtractedProcedure] = []
+    clinical_notes: list[ExtractedClinicalNote] = []
     summary: str = ""
     extracted_text: str = ""
     document_type: str = "Unknown"
     page_count: int = 1
-    visualization_html: str | None = None
+    # Pipeline metadata
+    input_method: str | None = None  # "reader" or "ocr"
+    ocr_provider: str | None = None  # "glm", "zai", "gemini" (when OCR used)
+    extraction_flow: str | None = None  # "langextract" or "llm"

@@ -251,28 +251,53 @@ class SupabaseClient:
 
     # ── Embeddings ───────────────────────────────────────────────────────
 
-    async def insert_embeddings(self, embeddings: list[dict]) -> None:
+    async def insert_embeddings(self, embeddings: list[dict]) -> int:
+        """Insert embeddings into document_embeddings table. Returns count inserted.
+
+        PostgREST cannot auto-cast JSON arrays to pgvector ``vector`` columns,
+        so we serialise each embedding as a string ``"[0.1, 0.2, ...]"``.
+        """
         if not embeddings:
-            return
-        await self._client.post(
+            return 0
+
+        # Convert embedding list[float] → string for pgvector compatibility
+        rows = []
+        for emb in embeddings:
+            row = dict(emb)
+            if isinstance(row.get("embedding"), list):
+                row["embedding"] = "[" + ",".join(str(v) for v in row["embedding"]) + "]"
+            rows.append(row)
+
+        resp = await self._client.post(
             "/document_embeddings",
-            json=embeddings,
+            json=rows,
             headers={**self._headers, "Prefer": "resolution=ignore-duplicates,return=minimal"},
         )
+        if resp.status_code not in (200, 201):
+            error_text = resp.text[:500]
+            logger.error("insert_embeddings_failed", status=resp.status_code, error=error_text)
+            raise RuntimeError(f"Failed to insert embeddings: {resp.status_code} — {error_text}")
+        logger.info("insert_embeddings_ok", count=len(rows))
+        return len(rows)
 
     async def match_embeddings(
         self, query_embedding: list[float], profile_id: str, threshold: float = 0.7, count: int = 10
     ) -> list[dict]:
+        # Serialize vector as string for pgvector RPC compatibility
+        vec_str = "[" + ",".join(str(v) for v in query_embedding) + "]"
         resp = await self._client.post(
             "/rpc/match_document_embeddings",
             json={
-                "query_embedding": query_embedding,
+                "query_embedding": vec_str,
                 "p_profile_id": profile_id,
                 "threshold": threshold,
                 "match_count": count,
             },
         )
-        return resp.json() if resp.status_code == 200 else []
+        if resp.status_code != 200:
+            logger.warning("match_embeddings_failed", status=resp.status_code, body=resp.text[:300])
+            return []
+        return resp.json()
 
     # ── Conversations & Messages ─────────────────────────────────────────
 
