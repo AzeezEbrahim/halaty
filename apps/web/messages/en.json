@@ -1546,6 +1546,28 @@
       "insightBloodPressure": "Blood pressure above 130/90 on 10 readings — monitor closely",
       "aiInsights": "AI Insights"
     },
+    "voiceTranscript": {
+      "title": "AI Transcript",
+      "live": "Live",
+      "placeholder": "Play to transcribe...",
+      "text": "So doctor, my lower back has been killing me for about two weeks now. I'd say the pain is like a 6 out of 10. No tingling or numbness or anything like that. I've just been taking ibuprofen from the pharmacy which helps a little. What do you think I should do?"
+    },
+    "docFiles": {
+      "bloodTestResults": "Blood Test Results",
+      "radiologyReport": "Radiology Report",
+      "doctorNotes": "Doctor's Notes",
+      "prescription": "Prescription",
+      "insuranceCard": "Insurance Card",
+      "referralLetter": "Referral Letter"
+    },
+    "medTable": {
+      "medications": "medications",
+      "medication": "Medication",
+      "dosage": "Dosage",
+      "start": "Start",
+      "end": "End",
+      "ongoing": "Ongoing"
+    },
     "sharedProfile": {
       "downloadReport": "Download Report",
       "share": "Share",

@@ -73,7 +73,8 @@ const BLOOD_PRESSURE_DATA = [
 // HDL: higher is better — normal ≥ 40, optimal ≥ 60
 const HDL_NORMAL_MIN = 40
 const HDL_NORMAL_MAX = 60
-// LDL: lower is better — normal < 130
+// LDL: lower is better — normal 70–130
+const LDL_NORMAL_MIN = 70
 const LDL_NORMAL_MAX = 130
 const SYSTOLIC_NORMAL_MAX = 120
 
@@ -324,6 +325,7 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
               color="var(--foreground)"
               fontSize={9}
               normalMin={HDL_NORMAL_MIN}
+              normalMax={HDL_NORMAL_MAX}
             />
           </LineChart>
         </div>
@@ -336,7 +338,7 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
                 {t("landing.labResults.ldl")}
               </span>
               <span className="text-[9px] text-muted-foreground">
-                &lt; {LDL_NORMAL_MAX} {t("landing.labResults.mgdl")}
+                {LDL_NORMAL_MIN}–{LDL_NORMAL_MAX} {t("landing.labResults.mgdl")}
               </span>
             </div>
             <span
@@ -361,7 +363,7 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
             animationDuration={1400}
             margin={{ top: 16, right: 24, bottom: 22, left: 30 }}
           >
-            <NormalRangeBand min={0} max={LDL_NORMAL_MAX} />
+            <NormalRangeBand min={LDL_NORMAL_MIN} max={LDL_NORMAL_MAX} />
             <Grid
               horizontal
               numTicksRows={3}

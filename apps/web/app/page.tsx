@@ -192,9 +192,9 @@ const PRODUCT_TOUR_STEPS = [
 ] as const
 
 const PREVIEW_MEDICATIONS = [
-  { name: "Apixaban", dosage: "5mg", frequency: "Twice daily", start: "Jan 15, 2025", end: null, image: "/images/medication/apixaban.jpeg" },
-  { name: "Astatin", dosage: "40mg", frequency: "Twice daily", start: "Mar 8, 2024", end: null, image: "/images/medication/astatin.png" },
-  { name: "Exforge", dosage: "10mg", frequency: "Once daily", start: "Jun 20, 2024", end: null, image: "/images/medication/exforge.webp" },
+  { name: "Apixaban", dose: "5", unit: "mg", frequency: "Twice daily", start: "Jan 15, 2025", end: null, image: "/images/medication/apixaban.jpeg" },
+  { name: "Astatin", dose: "40", unit: "mg", frequency: "Twice daily", start: "Mar 8, 2024", end: null, image: "/images/medication/astatin.png" },
+  { name: "Exforge", dose: "10", unit: "mg", frequency: "Once daily", start: "Jun 20, 2024", end: null, image: "/images/medication/exforge.webp" },
 ] as const
 
 function ProductShowcase({ t }: { t: (key: string) => string }) {
@@ -465,21 +465,21 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     <div className="mt-2 rounded-xl border border-border bg-card p-3">
                       <div className="flex items-center gap-1.5 mb-2">
                         <IconSparkles className="size-3 text-primary" />
-                        <span className="text-[10px] font-medium text-primary">AI Transcript</span>
+                        <span className="text-[10px] font-medium text-primary">{t("landing.voiceTranscript.title")}</span>
                         {scrollStep === 1 && voiceTime > 0 && voiceTime < voiceDuration && (
                           <span className="ms-auto flex items-center gap-1">
                             <span className="size-1.5 rounded-full bg-primary animate-pulse" />
-                            <span className="text-[9px] text-primary">Live</span>
+                            <span className="text-[9px] text-primary">{t("landing.voiceTranscript.live")}</span>
                           </span>
                         )}
                       </div>
                       <p className="text-[11px] leading-relaxed text-foreground/80">
                         {(() => {
-                          const fullText = "Patient reports persistent lower back pain for the past two weeks. Pain intensity rated 6 out of 10. No numbness or tingling in extremities. Currently managing with over-the-counter ibuprofen. Recommended MRI lumbar spine and follow-up in two weeks."
+                          const fullText = t("landing.voiceTranscript.text")
                           const words = fullText.split(" ")
                           const progress = voiceTime / voiceDuration
                           const visibleCount = Math.floor(progress * words.length)
-                          if (scrollStep !== 1 || voiceTime === 0) return <span className="text-muted-foreground/40 italic text-[10px]">Play to transcribe...</span>
+                          if (scrollStep !== 1 || voiceTime === 0) return <span className="text-muted-foreground/40 italic text-[10px]">{t("landing.voiceTranscript.placeholder")}</span>
                           return (
                             <>
                               <span>{words.slice(0, visibleCount).join(" ")}</span>
@@ -554,19 +554,19 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                       {/* File list */}
                       <div className="flex flex-col divide-y divide-border border-e border-border">
                         {[
-                          { name: "Blood Test Results", meta: "3 pages · 240 KB", Icon: IconFileTypePdf, type: "PDF", active: true, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
-                          { name: "Radiology Report", meta: "2 pages · 180 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
-                          { name: "Doctor's Notes", meta: "1 page · 95 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
-                          { name: "Prescription", meta: "1 page · 120 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
-                          { name: "Insurance Card", meta: "Scanned · 1.2 MB", Icon: IconPhoto, type: "PNG", active: false, bg: "bg-emerald-100 dark:bg-emerald-900/30", fg: "text-emerald-500 dark:text-emerald-400" },
-                          { name: "Referral Letter", meta: "1 page · 85 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
+                          { nameKey: "bloodTestResults", meta: "3 pages · 240 KB", Icon: IconFileTypePdf, type: "PDF", active: true, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
+                          { nameKey: "radiologyReport", meta: "2 pages · 180 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
+                          { nameKey: "doctorNotes", meta: "1 page · 95 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
+                          { nameKey: "prescription", meta: "1 page · 120 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
+                          { nameKey: "insuranceCard", meta: "Scanned · 1.2 MB", Icon: IconPhoto, type: "PNG", active: false, bg: "bg-emerald-100 dark:bg-emerald-900/30", fg: "text-emerald-500 dark:text-emerald-400" },
+                          { nameKey: "referralLetter", meta: "1 page · 85 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
                         ].map((doc) => (
-                          <div key={doc.name} className={`flex items-center gap-2.5 px-3 flex-1 ${doc.active ? "bg-muted/60" : ""}`}>
+                          <div key={doc.nameKey} className={`flex items-center gap-2.5 px-3 flex-1 ${doc.active ? "bg-muted/60" : ""}`}>
                             <div className={`size-8 rounded-lg flex items-center justify-center shrink-0 ${doc.bg}`}>
                               <doc.Icon className={`size-4 ${doc.fg}`} />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-[11px] font-medium truncate">{doc.name}</p>
+                              <p className="text-[11px] font-medium truncate">{t(`landing.docFiles.${doc.nameKey}`)}</p>
                               <p className="text-[9px] text-muted-foreground">{doc.meta}</p>
                             </div>
                             <span className="text-[8px] font-medium text-muted-foreground/40 shrink-0">{doc.type}</span>
@@ -661,16 +661,16 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     <div className="flex items-center gap-2 mb-3">
                       <IconPill className="size-4 text-muted-foreground" />
                       <h4 className="text-sm font-semibold">{t("medications.title")}</h4>
-                      <span className="text-xs text-muted-foreground ms-auto">3 medications</span>
+                      <span className="text-xs text-muted-foreground ms-auto">3 {t("landing.medTable.medications")}</span>
                     </div>
                     <div className="rounded-xl border border-border bg-card overflow-hidden">
                       <table className="w-full text-xs">
                         <thead>
                           <tr className="border-b border-border bg-muted/30">
-                            <th className="text-start text-muted-foreground font-medium px-3 py-2">Medication</th>
-                            <th className="text-start text-muted-foreground font-medium px-3 py-2">Dosage</th>
-                            <th className="text-start text-muted-foreground font-medium px-3 py-2">Start</th>
-                            <th className="text-start text-muted-foreground font-medium px-3 py-2">End</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.medication")}</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.dosage")}</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.start")}</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.end")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -684,13 +684,16 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                                   <span className="font-medium">{med.name.toLowerCase()}</span>
                                 </div>
                               </td>
-                              <td className="px-3 py-2.5 text-muted-foreground">{med.dosage}</td>
+                              <td className="px-3 py-2.5">
+                                <span className="font-semibold tabular-nums">{med.dose}</span>
+                                <span className="text-muted-foreground ms-0.5">{med.unit}</span>
+                              </td>
                               <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{med.start}</td>
                               <td className="px-3 py-2.5">
                                 {med.end ? (
                                   <span className="text-muted-foreground whitespace-nowrap">{med.end}</span>
                                 ) : (
-                                  <span className="text-[10px] border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded-md font-medium">Ongoing</span>
+                                  <span className="text-[10px] border border-border text-muted-foreground px-1.5 py-0.5 rounded-md font-medium">{t("landing.medTable.ongoing")}</span>
                                 )}
                               </td>
                             </tr>

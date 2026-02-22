@@ -1546,6 +1546,28 @@
       "insightBloodPressure": "ضغط الدم فوق 130/90 في 10 قراءات — يحتاج متابعة",
       "aiInsights": "تحليلات AI"
     },
+    "voiceTranscript": {
+      "title": "نسخ ذكي",
+      "live": "مباشر",
+      "placeholder": "شغّل للنسخ...",
+      "text": "يا دكتور، ظهري من تحت يوجعني من أسبوعين تقريباً. الألم أقوله 6 من 10. ما فيه تنميل ولا خدر ولا شي. بس آخذ بروفين من الصيدلية ويخفف شوي. إيش تنصحني أسوي؟"
+    },
+    "docFiles": {
+      "bloodTestResults": "نتائج تحليل الدم",
+      "radiologyReport": "تقرير الأشعة",
+      "doctorNotes": "ملاحظات الدكتور",
+      "prescription": "الوصفة الطبية",
+      "insuranceCard": "بطاقة التأمين",
+      "referralLetter": "خطاب التحويل"
+    },
+    "medTable": {
+      "medications": "أدوية",
+      "medication": "الدواء",
+      "dosage": "الجرعة",
+      "start": "البداية",
+      "end": "النهاية",
+      "ongoing": "مستمر"
+    },
     "sharedProfile": {
       "downloadReport": "تحميل التقرير",
       "share": "مشاركة",
