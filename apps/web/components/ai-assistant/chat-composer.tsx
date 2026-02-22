@@ -10,6 +10,7 @@ import {
   IconPill,
   IconPhoto,
   IconTestPipe,
+  IconMicrophone,
   IconAt,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
@@ -37,6 +38,8 @@ function getReferenceIcon(type: string) {
       return <IconPhoto className="h-3 w-3" />;
     case "lab_result":
       return <IconTestPipe className="h-3 w-3" />;
+    case "voice_note":
+      return <IconMicrophone className="h-3 w-3" />;
     default:
       return <IconFileDescription className="h-3 w-3" />;
   }

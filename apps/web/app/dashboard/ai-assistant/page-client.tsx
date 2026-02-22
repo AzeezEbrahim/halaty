@@ -29,7 +29,7 @@ export function AIAssistantPageClient({
 
   return (
     <ChatProvider activeProfile={activeProfile}>
-      <div className="flex flex-1 overflow-hidden" dir={direction}>
+      <div className="flex h-full overflow-hidden" dir={direction}>
         <ChatSidebar />
         <ChatThread />
       </div>

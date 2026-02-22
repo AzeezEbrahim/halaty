@@ -10,14 +10,14 @@ function escapeLikePattern(str: string): string {
 }
 
 export interface SearchFilters {
-  types?: ('documents' | 'imaging' | 'medications' | 'case_studies')[];
+  types?: ('documents' | 'imaging' | 'medications' | 'case_studies' | 'voice_notes')[];
   profileId?: string;
   limit?: number;
 }
 
 export interface SearchResultItem {
   id: string;
-  type: 'document' | 'imaging' | 'medication' | 'case_study';
+  type: 'document' | 'imaging' | 'medication' | 'case_study' | 'voice_note';
   title: string;
   subtitle?: string;
   date?: string;
@@ -29,6 +29,7 @@ export interface SearchResults {
   imaging: SearchResultItem[];
   medications: SearchResultItem[];
   caseStudies: SearchResultItem[];
+  voiceNotes: SearchResultItem[];
   total: number;
 }
 
@@ -51,6 +52,7 @@ export async function globalSearch(
       imaging: [],
       medications: [],
       caseStudies: [],
+      voiceNotes: [],
       total: 0,
     };
   }
@@ -70,6 +72,7 @@ export async function globalSearch(
       imaging: [],
       medications: [],
       caseStudies: [],
+      voiceNotes: [],
       total: 0,
     };
   }
@@ -83,12 +86,13 @@ export async function globalSearch(
       imaging: [],
       medications: [],
       caseStudies: [],
+      voiceNotes: [],
       total: 0,
     };
   }
 
   const perTypeLimit = filters?.limit ?? 10;
-  const types = filters?.types ?? ['documents', 'imaging', 'medications', 'case_studies'];
+  const types = filters?.types ?? ['documents', 'imaging', 'medications', 'case_studies', 'voice_notes'];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabaseAny = supabase as any;
 
@@ -98,6 +102,7 @@ export async function globalSearch(
     imaging: [],
     medications: [],
     caseStudies: [],
+    voiceNotes: [],
     total: 0,
   };
 
@@ -178,6 +183,20 @@ export async function globalSearch(
       csQuery = csQuery.eq('profile_id', filters.profileId);
     }
     queries.push({ type: 'case_studies', promise: csQuery });
+  }
+
+  if (types.includes('voice_notes')) {
+    let vnQuery = supabaseAny
+      .from('voice_notes')
+      .select('id, title, duration_seconds, created_at, profile_id')
+      .in('profile_id', profileIds)
+      .ilike('title', `%${searchQuery}%`)
+      .order('created_at', { ascending: false })
+      .limit(perTypeLimit);
+    if (filters?.profileId) {
+      vnQuery = vnQuery.eq('profile_id', filters.profileId);
+    }
+    queries.push({ type: 'voice_notes', promise: vnQuery });
   }
 
   // Execute all queries in parallel
@@ -279,6 +298,32 @@ export async function globalSearch(
           profileId: cs.profile_id || undefined,
         }));
         results.total += results.caseStudies.length;
+        break;
+
+      case 'voice_notes':
+        results.voiceNotes = (data as Array<{
+          id: string;
+          title: string;
+          duration_seconds: number | null;
+          created_at: string;
+          profile_id: string | null;
+        }>).map((vn) => {
+          let durationStr: string | undefined;
+          if (vn.duration_seconds) {
+            const mins = Math.floor(vn.duration_seconds / 60);
+            const secs = Math.round(vn.duration_seconds % 60);
+            durationStr = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+          }
+          return {
+            id: vn.id,
+            type: 'voice_note' as const,
+            title: vn.title,
+            subtitle: durationStr,
+            date: vn.created_at,
+            profileId: vn.profile_id || undefined,
+          };
+        });
+        results.total += results.voiceNotes.length;
         break;
     }
   });

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
 import { IconMicrophone } from "@tabler/icons-react";
+import { toast } from "sonner";
 import {
   Tooltip,
   TooltipContent,
@@ -75,8 +76,15 @@ export const VoiceInputButton: FC<VoiceInputButtonProps> = ({
       }
     };
 
-    recognition.onerror = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recognition.onerror = (event: any) => {
       setIsListening(false);
+      const errorType = event?.error as string | undefined;
+      if (errorType === "not-allowed" || errorType === "audio-capture") {
+        toast.error(t("aiAssistant.chat.voiceNoMic"));
+      } else if (errorType === "network") {
+        toast.error(t("aiAssistant.chat.voiceNetworkError"));
+      }
     };
 
     recognition.onend = () => {

@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
     addItems(results.documents);
     addItems(results.imaging);
     addItems(results.medications);
+    addItems(results.voiceNotes);
     addItems(results.caseStudies);
 
     return NextResponse.json(flat);

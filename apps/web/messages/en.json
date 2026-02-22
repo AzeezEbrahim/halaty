@@ -2062,11 +2062,14 @@
         "documents": "Documents",
         "medications": "Medications",
         "imaging": "Imaging",
-        "labResults": "Lab Results"
+        "labResults": "Lab Results",
+        "voiceNotes": "Voice Notes"
       },
       "attachFile": "Attach a file",
       "voiceStart": "Start voice input",
-      "voiceListening": "Listening..."
+      "voiceListening": "Listening...",
+      "voiceNoMic": "No microphone detected. Please connect a microphone and try again.",
+      "voiceNetworkError": "Voice recognition network error. Please check your connection."
     }
   }
 }

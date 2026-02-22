@@ -6,6 +6,7 @@ import {
   IconPill,
   IconPhoto,
   IconTestPipe,
+  IconMicrophone,
   IconLoader2,
 } from "@tabler/icons-react";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -35,6 +36,8 @@ function getTypeIcon(type: string) {
       return <IconPhoto className="h-4 w-4 text-purple-500" />;
     case "lab_result":
       return <IconTestPipe className="h-4 w-4 text-orange-500" />;
+    case "voice_note":
+      return <IconMicrophone className="h-4 w-4 text-rose-500" />;
     default:
       return <IconFileDescription className="h-4 w-4 text-muted-foreground" />;
   }
@@ -50,6 +53,8 @@ function getTypeLabel(type: string, t: (key: string) => string) {
       return t("aiAssistant.chat.mentionTypes.imaging");
     case "lab_result":
       return t("aiAssistant.chat.mentionTypes.labResults");
+    case "voice_note":
+      return t("aiAssistant.chat.mentionTypes.voiceNotes");
     default:
       return type;
   }

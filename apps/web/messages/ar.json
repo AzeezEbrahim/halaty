@@ -2062,11 +2062,14 @@
         "documents": "المستندات",
         "medications": "الأدوية",
         "imaging": "الأشعة",
-        "labResults": "نتائج التحاليل"
+        "labResults": "نتائج التحاليل",
+        "voiceNotes": "التسجيلات الصوتية"
       },
       "attachFile": "إرفاق ملف",
       "voiceStart": "بدء الإدخال الصوتي",
-      "voiceListening": "جاري الاستماع..."
+      "voiceListening": "جاري الاستماع...",
+      "voiceNoMic": "ما لقينا مايكروفون. وصّل مايكروفون وجرب مرة ثانية.",
+      "voiceNetworkError": "خطأ في شبكة التعرف الصوتي. تأكد من اتصالك."
     }
   }
 }
