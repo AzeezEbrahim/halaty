@@ -35,7 +35,6 @@ import {
 } from "@workspace/ui/components/table";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
-import { Switch } from "@workspace/ui/components/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -161,18 +160,36 @@ function StatusCell({
     }
   };
 
+  const isActive = medication.is_active;
+  const label = isActive ? t("dataTable.status.active") : t("dataTable.status.inactive");
+
   return (
-    <div className="flex items-center gap-2">
-      <Switch
-        checked={medication.is_active}
-        onCheckedChange={handleToggle}
-        disabled={isToggling}
-        aria-label={medication.is_active ? t("dataTable.actions.markInactive") : t("dataTable.actions.markActive")}
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isActive}
+      aria-label={isActive ? t("dataTable.actions.markInactive") : t("dataTable.actions.markActive")}
+      disabled={isToggling}
+      onClick={handleToggle}
+      className={cn(
+        "relative inline-flex h-6 min-w-[4.5rem] items-center rounded-full px-1.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        isActive
+          ? "bg-primary text-primary-foreground"
+          : "bg-muted text-muted-foreground"
+      )}
+    >
+      {/* Thumb dot */}
+      <span
+        className={cn(
+          "absolute top-1 size-4 rounded-full bg-background shadow-sm transition-all",
+          isActive ? "start-[calc(100%-1.25rem)]" : "start-1"
+        )}
       />
-      <span className={cn("text-sm", medication.is_active ? "text-foreground" : "text-muted-foreground")}>
-        {medication.is_active ? t("dataTable.status.active") : t("dataTable.status.inactive")}
+      {/* Label */}
+      <span className={cn("relative w-full text-center", isActive ? "pe-3" : "ps-3")}>
+        {label}
       </span>
-    </div>
+    </button>
   );
 }
 
