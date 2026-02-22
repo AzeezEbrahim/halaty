@@ -89,7 +89,7 @@ export function PdfThumbnail({ url, alt = "PDF preview", className, onLoad, onEr
         <img
           src={dataUrl}
           alt={alt}
-          className={cn("w-full h-full object-cover object-top", className)}
+          className={cn("w-full h-full object-contain object-top", className)}
         />
       )}
     </>

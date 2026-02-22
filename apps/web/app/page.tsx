@@ -573,7 +573,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           </div>
                         ))}
                       </div>
-                      {/* Preview pane — document reader */}
+                      {/* Preview pane — Google Drive style paper preview */}
                       <div className="flex flex-col">
                         {/* Reader toolbar */}
                         <div className="flex items-center justify-between border-b border-border px-2 py-1.5 bg-muted/40">
@@ -588,65 +588,107 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           </div>
                           <span className="text-[8px] text-muted-foreground tabular-nums">1 / 3</span>
                         </div>
-                        {/* PDF page preview */}
-                        <div className="flex-1 overflow-hidden bg-muted/30 p-3 flex items-start justify-center">
-                          <div className="w-full bg-background rounded-sm shadow-md border border-border/60 p-4 space-y-3">
-                            {/* Logo / header block */}
-                            <div className="flex items-center gap-2">
-                              <div className="size-5 rounded bg-foreground/[0.07]" />
-                              <div className="space-y-1 flex-1">
-                                <div className="h-1.5 w-[55%] rounded-full bg-foreground/[0.10]" />
-                                <div className="h-1 w-[35%] rounded-full bg-foreground/[0.06]" />
+                        {/* PDF page — elevated paper on muted canvas */}
+                        <div className="flex-1 overflow-hidden bg-muted/50 dark:bg-muted/20 p-4 flex items-start justify-center">
+                          <div className="w-full bg-white dark:bg-zinc-900 rounded shadow-lg ring-1 ring-black/[0.05] dark:ring-white/[0.08] p-5 space-y-3 relative">
+                            {/* Hospital logo + name */}
+                            <div className="flex items-center gap-2.5">
+                              <div className="size-7 rounded-md bg-sky-500/10 flex items-center justify-center">
+                                <IconReportMedical className="size-4 text-sky-500" />
+                              </div>
+                              <div className="space-y-0.5 flex-1">
+                                <div className="text-[9px] font-semibold text-foreground/80 tracking-wide">{t("landing.docPreview.hospital")}</div>
+                                <div className="text-[7px] text-muted-foreground tracking-wide">{t("landing.docPreview.department")}</div>
+                              </div>
+                              <div className="text-[7px] text-muted-foreground text-end">
+                                <div>{t("landing.docPreview.ref")}</div>
+                                <div>{t("landing.docPreview.date")}</div>
                               </div>
                             </div>
+
                             <div className="h-px bg-border/60" />
-                            {/* Title + patient info lines */}
-                            <div className="space-y-1.5">
-                              <div className="h-1.5 w-[70%] rounded-full bg-foreground/[0.10]" />
-                              <div className="flex gap-2">
-                                <div className="h-1 w-[25%] rounded-full bg-foreground/[0.06]" />
-                                <div className="h-1 w-[20%] rounded-full bg-foreground/[0.06]" />
-                                <div className="h-1 w-[22%] rounded-full bg-foreground/[0.06]" />
+
+                            {/* Patient info */}
+                            <div className="flex gap-4 text-[8px]">
+                              <div>
+                                <span className="text-muted-foreground">{t("landing.docPreview.patient")}: </span>
+                                <span className="font-medium">{t("landing.docPreview.patientName")}</span>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">{t("landing.docPreview.mrn")}: </span>
+                                <span className="font-medium">{t("landing.docPreview.mrnValue")}</span>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">{t("landing.docPreview.dob")}: </span>
+                                <span className="font-medium">{t("landing.docPreview.dobValue")}</span>
                               </div>
                             </div>
-                            {/* Table 1 */}
-                            <div className="space-y-0">
-                              <div className="h-1 w-[30%] rounded-full bg-foreground/[0.08] mb-1.5" />
-                              <div className="rounded border border-border/40 overflow-hidden">
-                                <div className="h-3 bg-muted/50" />
-                                {[0.9, 0.85, 0.95, 0.8].map((w, i) => (
-                                  <div key={i} className="h-3 border-t border-border/30 flex items-center px-1.5 gap-2">
-                                    <div className="h-1 rounded-full bg-foreground/[0.07]" style={{ width: `${w * 20}%` }} />
-                                    <div className="h-1 w-[12%] rounded-full bg-foreground/[0.06]" />
-                                    <div className="h-1 w-[15%] rounded-full bg-foreground/[0.05]" />
-                                    <div className="size-1 rounded-full bg-emerald-500/40 ms-auto" />
+
+                            {/* Section: Complete Blood Count */}
+                            <div>
+                              <div className="text-[8px] font-semibold text-foreground/70 mb-1.5 uppercase tracking-wider">{t("landing.docPreview.cbc")}</div>
+                              <div className="rounded border border-border/50 overflow-hidden text-[7px]">
+                                <div className="grid grid-cols-[1fr_60px_60px_20px] gap-0 bg-muted/60 dark:bg-muted/30 px-2 py-1 font-medium text-muted-foreground">
+                                  <span>{t("landing.docPreview.test")}</span><span>{t("landing.docPreview.result")}</span><span>{t("landing.docPreview.range")}</span><span></span>
+                                </div>
+                                {[
+                                  { testKey: "hemoglobin", val: "14.2", range: "13.0–17.0", ok: true },
+                                  { testKey: "wbc", val: "7.8", range: "4.0–11.0", ok: true },
+                                  { testKey: "platelets", val: "245", range: "150–400", ok: true },
+                                  { testKey: "rbc", val: "5.1", range: "4.5–5.5", ok: true },
+                                ].map((row) => (
+                                  <div key={row.testKey} className="grid grid-cols-[1fr_60px_60px_20px] gap-0 px-2 py-[3px] border-t border-border/30 items-center">
+                                    <span className="text-foreground/70">{t(`landing.docPreview.${row.testKey}`)}</span>
+                                    <span className="font-medium tabular-nums">{row.val}</span>
+                                    <span className="text-muted-foreground tabular-nums">{row.range}</span>
+                                    <div className="flex justify-center">
+                                      <div className={`size-1.5 rounded-full ${row.ok ? "bg-emerald-500/50" : "bg-red-500/50"}`} />
+                                    </div>
                                   </div>
                                 ))}
                               </div>
                             </div>
-                            {/* Table 2 */}
-                            <div className="space-y-0">
-                              <div className="h-1 w-[25%] rounded-full bg-foreground/[0.08] mb-1.5" />
-                              <div className="rounded border border-border/40 overflow-hidden">
-                                <div className="h-3 bg-muted/50" />
-                                {[0.75, 0.6, 0.85, 0.7, 0.9].map((w, i) => (
-                                  <div key={i} className="h-3 border-t border-border/30 flex items-center px-1.5 gap-2">
-                                    <div className="h-1 rounded-full bg-foreground/[0.07]" style={{ width: `${w * 20}%` }} />
-                                    <div className="h-1 w-[14%] rounded-full bg-foreground/[0.06]" />
-                                    <div className="h-1 w-[13%] rounded-full bg-foreground/[0.05]" />
-                                    <div className="size-1 rounded-full bg-emerald-500/40 ms-auto" />
+
+                            {/* Section: Metabolic Panel */}
+                            <div>
+                              <div className="text-[8px] font-semibold text-foreground/70 mb-1.5 uppercase tracking-wider">{t("landing.docPreview.metabolic")}</div>
+                              <div className="rounded border border-border/50 overflow-hidden text-[7px]">
+                                <div className="grid grid-cols-[1fr_60px_60px_20px] gap-0 bg-muted/60 dark:bg-muted/30 px-2 py-1 font-medium text-muted-foreground">
+                                  <span>{t("landing.docPreview.test")}</span><span>{t("landing.docPreview.result")}</span><span>{t("landing.docPreview.range")}</span><span></span>
+                                </div>
+                                {[
+                                  { testKey: "glucoseFasting", val: "118", range: "70–100", ok: false },
+                                  { testKey: "hba1c", val: "6.8%", range: "< 5.7%", ok: false },
+                                  { testKey: "creatinine", val: "0.9", range: "0.7–1.3", ok: true },
+                                  { testKey: "totalCholesterol", val: "195", range: "< 200", ok: true },
+                                  { testKey: "hdl", val: "52", range: "> 40", ok: true },
+                                ].map((row) => (
+                                  <div key={row.testKey} className="grid grid-cols-[1fr_60px_60px_20px] gap-0 px-2 py-[3px] border-t border-border/30 items-center">
+                                    <span className="text-foreground/70">{t(`landing.docPreview.${row.testKey}`)}</span>
+                                    <span className={`font-medium tabular-nums ${!row.ok ? "text-red-500 dark:text-red-400" : ""}`}>{row.val}</span>
+                                    <span className="text-muted-foreground tabular-nums">{row.range}</span>
+                                    <div className="flex justify-center">
+                                      <div className={`size-1.5 rounded-full ${row.ok ? "bg-emerald-500/50" : "bg-red-500/50"}`} />
+                                    </div>
                                   </div>
                                 ))}
                               </div>
                             </div>
-                            {/* Footer lines */}
-                            <div className="pt-1 border-t border-border/40 flex items-center justify-between">
-                              <div className="space-y-1">
-                                <div className="h-1 w-16 rounded-full bg-foreground/[0.06]" />
-                                <div className="h-1 w-12 rounded-full bg-foreground/[0.04]" />
+
+                            {/* Footer */}
+                            <div className="pt-1.5 border-t border-border/40 flex items-end justify-between text-[7px] text-muted-foreground">
+                              <div>
+                                <div>{t("landing.docPreview.doctor")}</div>
+                                <div className="text-[6px]">{t("landing.docPreview.specialty")}</div>
                               </div>
-                              <div className="h-1 w-8 rounded-full bg-emerald-500/30" />
+                              <div className="flex items-center gap-1">
+                                <div className="size-1.5 rounded-full bg-emerald-500/40" />
+                                <span className="text-[6px]">{t("landing.docPreview.verified")}</span>
+                              </div>
                             </div>
+
+                            {/* Soft bottom fade */}
+                            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white/90 dark:from-zinc-900/90 to-transparent rounded-b pointer-events-none" />
                           </div>
                         </div>
                       </div>
@@ -663,7 +705,29 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                       <h4 className="text-sm font-semibold">{t("medications.title")}</h4>
                       <span className="text-xs text-muted-foreground ms-auto">3 {t("landing.medTable.medications")}</span>
                     </div>
-                    <div className="rounded-xl border border-border bg-card overflow-hidden">
+                    <div className="rounded-xl border border-border bg-card overflow-hidden flex flex-col">
+                      {/* Row 1: Medication image preview */}
+                      <div className="bg-muted/50 dark:bg-muted/20 p-5 flex items-center justify-center border-b border-border relative overflow-hidden h-[200px]">
+                        {PREVIEW_MEDICATIONS.map((med, idx) => (
+                          <div
+                            key={med.name}
+                            className={`absolute inset-0 flex items-center justify-center p-5 transition-all duration-500 ${
+                              idx === 0 ? "opacity-100" : "opacity-0"
+                            }`}
+                            data-med-preview={idx}
+                          >
+                            <div className="relative size-40 rounded-2xl bg-white dark:bg-zinc-900 shadow-lg ring-1 ring-black/[0.05] dark:ring-white/[0.08] overflow-hidden p-3 flex items-center justify-center">
+                              <img
+                                src={med.image}
+                                alt={med.name}
+                                className="max-w-full max-h-full object-contain rounded-lg"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Row 2: Medication table */}
                       <table className="w-full text-xs">
                         <thead>
                           <tr className="border-b border-border bg-muted/30">
@@ -674,11 +738,27 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                          {PREVIEW_MEDICATIONS.map((med) => (
-                            <tr key={med.name}>
+                          {PREVIEW_MEDICATIONS.map((med, idx) => (
+                            <tr
+                              key={med.name}
+                              className={`transition-colors ${idx === 0 ? "bg-muted/60" : "hover:bg-muted/30"}`}
+                              onMouseEnter={(e) => {
+                                // Show this med's preview image
+                                const section = e.currentTarget.closest("[class*=rounded-2xl]")
+                                if (!section) return
+                                section.querySelectorAll<HTMLElement>("[data-med-preview]").forEach((el) => {
+                                  el.style.opacity = el.dataset.medPreview === String(idx) ? "1" : "0"
+                                })
+                                // Highlight this row, dim others
+                                section.querySelectorAll<HTMLElement>("tbody tr").forEach((tr, i) => {
+                                  tr.classList.toggle("bg-muted/60", i === idx)
+                                  tr.classList.toggle("hover:bg-muted/30", i !== idx)
+                                })
+                              }}
+                            >
                               <td className="px-3 py-2.5">
                                 <div className="flex items-center gap-3">
-                                  <div className="size-12 rounded-xl bg-muted overflow-hidden shrink-0">
+                                  <div className="size-9 rounded-lg bg-muted overflow-hidden shrink-0 ring-1 ring-border/50">
                                     <img src={med.image} alt={med.name} className="size-full object-cover" />
                                   </div>
                                   <span className="font-medium">{med.name.toLowerCase()}</span>

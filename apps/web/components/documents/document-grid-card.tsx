@@ -23,6 +23,21 @@ import { RecordCard } from "@/components/shared/record-card";
 import { FileTypeIcon, getFileTypeStyle } from "@/components/shared/file-type-icon";
 import { PdfThumbnail } from "@/components/documents/pdf-thumbnail";
 
+/** Color config for file-type chips */
+const fileTypeChipColors: Record<string, { bg: string; text: string }> = {
+  pdf: { bg: "bg-red-500", text: "text-white" },
+  jpg: { bg: "bg-blue-500", text: "text-white" },
+  jpeg: { bg: "bg-blue-500", text: "text-white" },
+  png: { bg: "bg-emerald-500", text: "text-white" },
+  webp: { bg: "bg-violet-500", text: "text-white" },
+  gif: { bg: "bg-amber-500", text: "text-white" },
+  bmp: { bg: "bg-slate-500", text: "text-white" },
+  heic: { bg: "bg-cyan-500", text: "text-white" },
+  heif: { bg: "bg-cyan-500", text: "text-white" },
+};
+
+const defaultChipColor = { bg: "bg-slate-500", text: "text-white" };
+
 export interface GridViewSettings {
   showThumbnail: boolean;
   showDocumentType: boolean;
@@ -72,6 +87,7 @@ export function DocumentGridCard({
   const { t } = useLocale();
   const [thumbnailError, setThumbnailError] = React.useState(false);
   const style = getFileTypeStyle("document", document.file_format);
+  const chipColor = fileTypeChipColors[document.file_format.toLowerCase()] ?? defaultChipColor;
 
   const isPdf = document.file_format.toLowerCase() === "pdf";
   const isImageFormat = ["jpg", "jpeg", "png", "webp", "gif", "bmp"].includes(
@@ -108,7 +124,9 @@ export function DocumentGridCard({
 
   const handleClick = onClick ? () => onClick(document) : undefined;
 
-  // When thumbnails are shown, use the thumbnail layout
+  const hasThumbnailContent = (isPdf && !thumbnailError) || (thumbnailUrl && !thumbnailError);
+
+  // When thumbnails are shown, use the Google Drive style thumbnail layout
   if (settings.showThumbnail) {
     return (
       <RecordCard
@@ -118,39 +136,51 @@ export function DocumentGridCard({
         className={className}
         menuContent={menuContent}
         onClick={handleClick}
+        thumbnailClassName="aspect-[3/4]"
         thumbnail={
           <Link href={`/dashboard/documents/${document.id}`} className="block h-full">
-            {/* Fallback icon — always rendered as background layer */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-              <FileTypeIcon type="document" format={document.file_format} size="lg" />
-              <span className={`text-[10px] uppercase font-medium ${style.text}`}>{document.file_format}</span>
+            {/* Muted background container */}
+            <div className="absolute inset-0 bg-muted/60 dark:bg-muted/30 flex items-center justify-center p-3">
+              {/* Paper-like elevated thumbnail */}
+              <div className="relative w-full h-full rounded-sm bg-white dark:bg-zinc-900 shadow-md overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
+                {/* Fallback icon — always rendered as background layer */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                  <FileTypeIcon type="document" format={document.file_format} size="lg" />
+                  <span className={`text-[10px] uppercase font-medium ${style.text}`}>{document.file_format}</span>
+                </div>
+
+                {/* PDF thumbnail — renders first page via pdfjs */}
+                {isPdf && !thumbnailError && (
+                  <div className="absolute inset-0">
+                    <PdfThumbnail
+                      url={`/api/documents/${document.id}/file`}
+                      alt={document.title}
+                      className="absolute inset-0"
+                      onError={() => setThumbnailError(true)}
+                    />
+                  </div>
+                )}
+
+                {/* Image thumbnail — covers fallback when loaded */}
+                {thumbnailUrl && !thumbnailError && (
+                  <img
+                    src={thumbnailUrl}
+                    alt={document.title}
+                    className="absolute inset-0 w-full h-full object-cover object-top transition-transform group-hover:scale-[1.02]"
+                    onError={() => setThumbnailError(true)}
+                    loading="lazy"
+                  />
+                )}
+
+                {/* Soft bottom gradient fade */}
+                {hasThumbnailContent && (
+                  <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white/80 dark:from-zinc-900/80 to-transparent pointer-events-none" />
+                )}
+              </div>
             </div>
 
-            {/* PDF thumbnail — renders first page via pdfjs */}
-            {isPdf && !thumbnailError && (
-              <div className="absolute inset-0">
-                <PdfThumbnail
-                  url={`/api/documents/${document.id}/file`}
-                  alt={document.title}
-                  className="absolute inset-0"
-                  onError={() => setThumbnailError(true)}
-                />
-              </div>
-            )}
-
-            {/* Image thumbnail — covers fallback when loaded */}
-            {thumbnailUrl && !thumbnailError && (
-              <img
-                src={thumbnailUrl}
-                alt={document.title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-105"
-                onError={() => setThumbnailError(true)}
-                loading="lazy"
-              />
-            )}
-
             {/* Hover overlay */}
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 dark:group-hover:bg-white/5 transition-colors flex items-center justify-center">
               <div className="opacity-0 group-hover:opacity-100 transition-opacity">
                 <Button size="sm" variant="secondary" className="shadow-lg">
                   <IconEye className="h-4 w-4 me-1" />
@@ -161,9 +191,11 @@ export function DocumentGridCard({
           </Link>
         }
       >
-        {/* Title + metadata */}
-        <div className="flex items-start gap-2 mb-1.5">
-          <FileTypeIcon type="document" format={document.file_format} size="xs" className="mt-0.5" />
+        {/* Title + metadata — Google Drive style with colored file type chip */}
+        <div className="flex items-start gap-2.5 mb-1">
+          <span className={`inline-flex items-center shrink-0 mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${chipColor.bg} ${chipColor.text}`}>
+            {document.file_format}
+          </span>
           <div className="min-w-0 flex-1">
             <Link
               href={`/dashboard/documents/${document.id}`}
@@ -172,11 +204,6 @@ export function DocumentGridCard({
               {document.title}
             </Link>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground mt-0.5">
-              {settings.showDocumentType && (
-                <Badge variant="secondary" className="uppercase text-[10px] px-1.5 py-0 h-4">
-                  {document.file_format}
-                </Badge>
-              )}
               {settings.showDate && document.document_date && (
                 <span className="flex items-center gap-1">
                   <IconCalendar className="h-3 w-3" />
@@ -184,13 +211,13 @@ export function DocumentGridCard({
                 </span>
               )}
               {settings.showHospital && document.hospital_name && (
-                <span className="flex items-center gap-1 truncate max-w-[100px]">
+                <span className="flex items-center gap-1 truncate max-w-[120px]">
                   <IconBuilding className="h-3 w-3 shrink-0" />
                   {document.hospital_name}
                 </span>
               )}
               {settings.showDoctor && document.doctor_name && (
-                <span className="flex items-center gap-1 truncate max-w-[80px]">
+                <span className="flex items-center gap-1 truncate max-w-[100px]">
                   <IconStethoscope className="h-3 w-3 shrink-0" />
                   {document.doctor_name}
                 </span>
