@@ -193,7 +193,7 @@ const PRODUCT_TOUR_STEPS = [
 
 const PREVIEW_MEDICATIONS = [
   { name: "Apixaban", dose: "5", unit: "mg", frequency: "Twice daily", start: "Jan 15, 2025", end: null, image: "/images/medication/apixaban.jpeg" },
-  { name: "Astatin", dose: "40", unit: "mg", frequency: "Twice daily", start: "Mar 8, 2024", end: null, image: "/images/medication/astatin.png" },
+  { name: "Astatin", dose: "40", unit: "mg", frequency: "Twice daily", start: "Mar 8, 2024", end: "Dec 15, 2024", image: "/images/medication/astatin.png" },
   { name: "Exforge", dose: "10", unit: "mg", frequency: "Once daily", start: "Jun 20, 2024", end: null, image: "/images/medication/exforge.webp" },
 ] as const
 
@@ -558,8 +558,8 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           { nameKey: "radiologyReport", meta: "2 pages · 180 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
                           { nameKey: "doctorNotes", meta: "1 page · 95 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
                           { nameKey: "prescription", meta: "1 page · 120 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
-                          { nameKey: "insuranceCard", meta: "Scanned · 1.2 MB", Icon: IconPhoto, type: "PNG", active: false, bg: "bg-emerald-100 dark:bg-emerald-900/30", fg: "text-emerald-500 dark:text-emerald-400" },
-                          { nameKey: "referralLetter", meta: "1 page · 85 KB", Icon: IconFileText, type: "DOC", active: false, bg: "bg-blue-100 dark:bg-blue-900/30", fg: "text-blue-500 dark:text-blue-400" },
+                          { nameKey: "xrayReport", meta: "5 pages · 3.1 MB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
+                          { nameKey: "dischargeSummary", meta: "2 pages · 150 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
                         ].map((doc) => (
                           <div key={doc.nameKey} className={`flex items-center gap-2.5 px-3 flex-1 ${doc.active ? "bg-muted/60" : ""}`}>
                             <div className={`size-8 rounded-lg flex items-center justify-center shrink-0 ${doc.bg}`}>
@@ -733,6 +733,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           <tr className="border-b border-border bg-muted/30">
                             <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.medication")}</th>
                             <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.dosage")}</th>
+                            <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.frequency")}</th>
                             <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.start")}</th>
                             <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.end")}</th>
                           </tr>
@@ -768,6 +769,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                                 <span className="font-semibold tabular-nums">{med.dose}</span>
                                 <span className="text-muted-foreground ms-0.5">{med.unit}</span>
                               </td>
+                              <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{med.frequency}</td>
                               <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{med.start}</td>
                               <td className="px-3 py-2.5">
                                 {med.end ? (

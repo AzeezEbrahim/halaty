@@ -1557,8 +1557,8 @@
       "radiologyReport": "التقرير الإشعاعي",
       "doctorNotes": "ملاحظات الطبيب",
       "prescription": "الوصفة الطبية",
-      "insuranceCard": "بطاقة التأمين",
-      "referralLetter": "خطاب الإحالة"
+      "xrayReport": "تقرير الأشعة السينية",
+      "dischargeSummary": "ملخص الخروج"
     },
     "docPreview": {
       "hospital": "مدينة الملك فهد الطبية",
@@ -1593,8 +1593,9 @@
       "medications": "أدوية",
       "medication": "الدواء",
       "dosage": "الجرعة",
-      "start": "البداية",
-      "end": "النهاية",
+      "frequency": "التكرار",
+      "start": "تاريخ البدء",
+      "end": "تاريخ الانتهاء",
       "ongoing": "مستمر"
     },
     "sharedProfile": {

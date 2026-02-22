@@ -1557,8 +1557,8 @@
       "radiologyReport": "Radiology Report",
       "doctorNotes": "Doctor's Notes",
       "prescription": "Prescription",
-      "insuranceCard": "Insurance Card",
-      "referralLetter": "Referral Letter"
+      "xrayReport": "X-Ray Report",
+      "dischargeSummary": "Discharge Summary"
     },
     "docPreview": {
       "hospital": "KING FAHAD MEDICAL CITY",
@@ -1593,8 +1593,9 @@
       "medications": "medications",
       "medication": "Medication",
       "dosage": "Dosage",
-      "start": "Start",
-      "end": "End",
+      "frequency": "Frequency",
+      "start": "Start Date",
+      "end": "End Date",
       "ongoing": "Ongoing"
     },
     "sharedProfile": {
