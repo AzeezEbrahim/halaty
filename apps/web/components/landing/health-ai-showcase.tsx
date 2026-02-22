@@ -5,49 +5,92 @@ import {
   IconTrendingUp,
   IconCircleCheck,
   IconSparkles,
-  IconActivity,
 } from "@tabler/icons-react"
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  XAxis,
+  ReferenceLine,
+} from "recharts"
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@workspace/ui/components/chart"
 import { LineChart, Line } from "@/components/charts/line-chart"
-import { AreaChart, Area } from "@/components/charts/area-chart"
 import { Grid } from "@/components/charts/grid"
 import { useChart } from "@/components/charts/chart-context"
 
 // ─── Static demo data ───────────────────────────────────────────────────────
 
-// Realistic fluctuating data — not monotonic
-const CHOLESTEROL_LDL_DATA = [
-  { date: "2025-01-15", cholesterol: 195, ldl: 125 },
-  { date: "2025-02-15", cholesterol: 188, ldl: 118 },
-  { date: "2025-03-15", cholesterol: 204, ldl: 135 },
-  { date: "2025-04-15", cholesterol: 197, ldl: 128 },
-  { date: "2025-05-15", cholesterol: 210, ldl: 140 },
-  { date: "2025-06-15", cholesterol: 215, ldl: 142 },
+const LINE_CHART_DATA = [
+  { date: "2025-01-15", hdl: 52, ldl: 125 },
+  { date: "2025-02-15", hdl: 48, ldl: 118 },
+  { date: "2025-03-15", hdl: 55, ldl: 135 },
+  { date: "2025-04-15", hdl: 50, ldl: 128 },
+  { date: "2025-05-15", hdl: 58, ldl: 140 },
+  { date: "2025-06-15", hdl: 62, ldl: 142 },
 ]
 
-const HEART_RATE_DATA = [
-  { date: "2025-06-15T00:00", hr: 62 },
-  { date: "2025-06-15T04:00", hr: 58 },
-  { date: "2025-06-15T08:00", hr: 72 },
-  { date: "2025-06-15T10:00", hr: 85 },
-  { date: "2025-06-15T12:00", hr: 78 },
-  { date: "2025-06-15T14:00", hr: 82 },
-  { date: "2025-06-15T16:00", hr: 90 },
-  { date: "2025-06-15T18:00", hr: 76 },
-  { date: "2025-06-15T20:00", hr: 68 },
-  { date: "2025-06-15T23:00", hr: 60 },
+// 31 daily blood pressure readings (January 2025)
+const BLOOD_PRESSURE_DATA = [
+  { day: "1",  systolic: 118, diastolic: 76 },
+  { day: "2",  systolic: 122, diastolic: 80 },
+  { day: "3",  systolic: 115, diastolic: 74 },
+  { day: "4",  systolic: 128, diastolic: 84 },
+  { day: "5",  systolic: 132, diastolic: 88 },
+  { day: "6",  systolic: 120, diastolic: 78 },
+  { day: "7",  systolic: 125, diastolic: 82 },
+  { day: "8",  systolic: 119, diastolic: 77 },
+  { day: "9",  systolic: 135, diastolic: 90 },
+  { day: "10", systolic: 130, diastolic: 86 },
+  { day: "11", systolic: 124, diastolic: 80 },
+  { day: "12", systolic: 118, diastolic: 75 },
+  { day: "13", systolic: 140, diastolic: 92 },
+  { day: "14", systolic: 136, diastolic: 89 },
+  { day: "15", systolic: 128, diastolic: 83 },
+  { day: "16", systolic: 122, diastolic: 79 },
+  { day: "17", systolic: 116, diastolic: 73 },
+  { day: "18", systolic: 126, diastolic: 82 },
+  { day: "19", systolic: 134, diastolic: 88 },
+  { day: "20", systolic: 138, diastolic: 91 },
+  { day: "21", systolic: 129, diastolic: 84 },
+  { day: "22", systolic: 121, diastolic: 78 },
+  { day: "23", systolic: 117, diastolic: 75 },
+  { day: "24", systolic: 133, diastolic: 87 },
+  { day: "25", systolic: 127, diastolic: 83 },
+  { day: "26", systolic: 142, diastolic: 94 },
+  { day: "27", systolic: 137, diastolic: 90 },
+  { day: "28", systolic: 125, diastolic: 81 },
+  { day: "29", systolic: 120, diastolic: 77 },
+  { day: "30", systolic: 131, diastolic: 86 },
+  { day: "31", systolic: 126, diastolic: 82 },
 ]
 
-const BIOMARKER_DATA = [
-  { name: "Chol", value: 215, ref: 200 },
-  { name: "Glu", value: 98, ref: 100 },
-  { name: "LDL", value: 142, ref: 130 },
-]
-
-// Normal reference ranges (upper bounds)
-const CHOLESTEROL_NORMAL_MAX = 200
+// HDL: higher is better — normal ≥ 40, optimal ≥ 60
+const HDL_NORMAL_MIN = 40
+const HDL_NORMAL_MAX = 60
+// LDL: lower is better — normal < 130
 const LDL_NORMAL_MAX = 130
+const SYSTOLIC_NORMAL_MAX = 120
 
-// ─── Custom chart overlays ──────────────────────────────────────────────────
+const bpChartConfig = {
+  systolic: {
+    label: "Systolic",
+    color: "var(--foreground)",
+  },
+  diastolic: {
+    label: "Diastolic",
+    color: "var(--muted-foreground)",
+  },
+} satisfies ChartConfig
+
+const RED = "#ef4444"
+
+// ─── Custom chart overlays (for line charts) ────────────────────────────────
 
 /** Renders a shaded horizontal band for the normal reference range */
 function NormalRangeBand({ min, max }: { min: number; max: number }) {
@@ -76,27 +119,47 @@ function NormalRangeBand({ min, max }: { min: number; max: number }) {
         y={y1}
         dominantBaseline="middle"
         fill="var(--muted-foreground)"
-        fontSize={6}
+        fontSize={8}
         fontFamily="var(--font-sans), system-ui, sans-serif"
         opacity={0.6}
       >
         {max}
       </text>
+      {/* Bottom edge label — only show when min > 0 */}
+      {min > 0 && (
+        <text
+          x={innerWidth + 4}
+          y={y2}
+          dominantBaseline="middle"
+          fill="var(--muted-foreground)"
+          fontSize={8}
+          fontFamily="var(--font-sans), system-ui, sans-serif"
+          opacity={0.6}
+        >
+          {min}
+        </text>
+      )}
     </g>
   )
 }
 
-/** Renders dots + value labels at each data point */
+/** Renders dots + value labels at each data point, coloring out-of-range points red */
 function DataPoints({
   dataKey,
   color = "var(--foreground)",
   offsetY = -10,
-  fontSize = 8,
+  fontSize = 10,
+  normalMax,
+  normalMin,
 }: {
   dataKey: string
   color?: string
   offsetY?: number
   fontSize?: number
+  /** Upper bound — values above this are abnormal */
+  normalMax?: number
+  /** Lower bound — values below this are abnormal */
+  normalMin?: number
 }) {
   const { data, xScale, yScale, xAccessor, isLoaded } = useChart()
 
@@ -109,15 +172,18 @@ function DataPoints({
         if (typeof val !== "number") return null
         const cx = xScale(xAccessor(d)) ?? 0
         const cy = yScale(val) ?? 0
+        const isOutOfRange =
+          (normalMax !== undefined && val > normalMax) ||
+          (normalMin !== undefined && val < normalMin)
+        const pointColor = isOutOfRange ? RED : color
         return (
           <g key={i}>
-            <circle cx={cx} cy={cy} r={3.5} fill="var(--background)" stroke={color} strokeWidth={1.5} />
-            <circle cx={cx} cy={cy} r={1.5} fill={color} />
+            <circle cx={cx} cy={cy} r={4.5} fill={pointColor} stroke="var(--background)" strokeWidth={2} />
             <text
               x={cx}
               y={cy + offsetY}
               textAnchor="middle"
-              fill={color}
+              fill={pointColor}
               fontSize={fontSize}
               fontWeight={600}
               fontFamily="var(--font-sans), system-ui, sans-serif"
@@ -150,7 +216,7 @@ function YAxis({ numTicks = 4 }: { numTicks?: number }) {
             textAnchor="end"
             dominantBaseline="middle"
             fill="var(--muted-foreground)"
-            fontSize={7}
+            fontSize={9}
             fontFamily="var(--font-sans), system-ui, sans-serif"
           >
             {tick}
@@ -161,17 +227,10 @@ function YAxis({ numTicks = 4 }: { numTicks?: number }) {
   )
 }
 
-/** Renders X-axis tick labels along the bottom — skips labels for dense datasets */
-function XAxisLabels({
-  format = "short",
-  maxLabels = 6,
-}: {
-  format?: "short" | "time"
-  maxLabels?: number
-}) {
+/** Renders X-axis date labels along the bottom */
+function XAxisLabels({ maxLabels = 6 }: { maxLabels?: number }) {
   const { data, xScale, xAccessor, innerHeight } = useChart()
 
-  // Calculate skip interval to avoid overcrowding
   const step = Math.max(1, Math.ceil(data.length / maxLabels))
 
   return (
@@ -180,18 +239,15 @@ function XAxisLabels({
         if (i % step !== 0 && i !== data.length - 1) return null
         const x = xScale(xAccessor(d)) ?? 0
         const date = xAccessor(d)
-        const label =
-          format === "time"
-            ? date.toLocaleTimeString("en-US", { hour: "2-digit", hour12: false }) + "h"
-            : date.toLocaleDateString("en-US", { month: "short" })
+        const label = date.toLocaleDateString("en-US", { month: "short" })
         return (
           <text
             key={i}
             x={x}
-            y={innerHeight + 12}
+            y={innerHeight + 14}
             textAnchor="middle"
             fill="var(--muted-foreground)"
-            fontSize={7}
+            fontSize={9}
             fontFamily="var(--font-sans), system-ui, sans-serif"
           >
             {label}
@@ -211,178 +267,182 @@ interface HealthAIShowcaseProps {
 export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
   return (
     <div className="space-y-3">
-      {/* Zone 1: Multi-line trend chart — Cholesterol & LDL */}
-      <div className="rounded-xl border border-border/60 bg-background p-3">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs font-medium text-foreground">
-            {t("landing.labResults.cholesterolLdl")}
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-[9px] text-muted-foreground/60 border border-border/50 rounded px-1 py-px">
-              {t("landing.labResults.normal")}
-            </span>
-            <span className="text-[10px] text-muted-foreground">
-              {t("landing.labResults.janJun")}
-            </span>
-          </div>
-        </div>
-        <LineChart
-          data={CHOLESTEROL_LDL_DATA}
-          xDataKey="date"
-          aspectRatio="5 / 2"
-          animationDuration={1400}
-          margin={{ top: 18, right: 24, bottom: 20, left: 30 }}
-        >
-          {/* Normal range bands */}
-          <NormalRangeBand min={0} max={CHOLESTEROL_NORMAL_MAX} />
-          <NormalRangeBand min={0} max={LDL_NORMAL_MAX} />
-          <Grid
-            horizontal
-            vertical
-            numTicksRows={4}
-            numTicksColumns={6}
-            strokeDasharray="3,3"
-            strokeOpacity={0.4}
-            stroke="var(--border)"
-          />
-          <YAxis numTicks={4} />
-          <XAxisLabels format="short" maxLabels={6} />
-          <Line
-            dataKey="cholesterol"
-            stroke="var(--foreground)"
-            strokeWidth={1.5}
-            fadeEdges={false}
-            showHighlight={false}
-          />
-          <Line
-            dataKey="ldl"
-            stroke="var(--muted-foreground)"
-            strokeWidth={1.5}
-            fadeEdges={false}
-            showHighlight={false}
-          />
-          <DataPoints dataKey="cholesterol" color="var(--foreground)" fontSize={7} />
-          <DataPoints dataKey="ldl" color="var(--muted-foreground)" offsetY={10} fontSize={7} />
-        </LineChart>
-        {/* Legend */}
-        <div className="flex items-center gap-4 mt-1.5 px-1">
-          <div className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-foreground" />
-            <span className="text-[10px] text-muted-foreground">Cholesterol</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-muted-foreground" />
-            <span className="text-[10px] text-muted-foreground">LDL</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-3 h-2 rounded-sm bg-foreground/[0.04] border border-foreground/10" />
-            <span className="text-[10px] text-muted-foreground">{t("landing.labResults.normal")}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Zone 2: Two-column grid — Heart Rate + Biomarkers */}
+      {/* Zone 1: Two separate line charts — HDL & LDL (2-col grid) */}
       <div className="grid grid-cols-2 gap-3">
-        {/* Heart Rate Area Chart */}
+        {/* HDL — higher is better */}
         <div className="rounded-xl border border-border/60 bg-background p-3">
-          <div className="flex items-center justify-between mb-0.5">
+          <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-1.5">
-              <IconActivity className="size-3.5 text-foreground/60" />
-              <span className="text-[10px] font-medium text-foreground/80">
-                {t("landing.labResults.heartRate")}
+              <span className="text-xs font-medium text-foreground">
+                {t("landing.labResults.hdl")}
+              </span>
+              <span className="text-[9px] text-muted-foreground">
+                {HDL_NORMAL_MIN}–{HDL_NORMAL_MAX} {t("landing.labResults.mgdl")}
               </span>
             </div>
-          </div>
-          <div className="flex items-baseline gap-1 mb-1.5">
-            <span className="text-lg font-bold tabular-nums leading-none">72</span>
-            <span className="text-[10px] text-muted-foreground">
-              {t("landing.labResults.bpm")}
+            <span
+              className="text-[8px] rounded px-1 py-px font-medium"
+              style={{ color: "var(--muted-foreground)", border: "1px solid var(--border)" }}
+            >
+              {t("landing.labResults.normal")}
             </span>
           </div>
-          <AreaChart
-            data={HEART_RATE_DATA}
+          <div className="flex items-baseline gap-1 mb-1.5">
+            <span className="text-lg font-bold tabular-nums leading-none">
+              62
+            </span>
+            <span className="text-[10px] text-muted-foreground">
+              {t("landing.labResults.mgdl")}
+            </span>
+          </div>
+          <LineChart
+            data={LINE_CHART_DATA}
             xDataKey="date"
             aspectRatio="4 / 3"
-            animationDuration={1600}
-            margin={{ top: 14, right: 8, bottom: 20, left: 24 }}
+            animationDuration={1400}
+            margin={{ top: 16, right: 24, bottom: 22, left: 30 }}
           >
+            <NormalRangeBand min={HDL_NORMAL_MIN} max={HDL_NORMAL_MAX} />
             <Grid
               horizontal
               numTicksRows={3}
               strokeDasharray="3,3"
               strokeOpacity={0.3}
               stroke="var(--border)"
-              fadeHorizontal={false}
             />
             <YAxis numTicks={3} />
-            <XAxisLabels format="time" maxLabels={4} />
-            <Area
-              dataKey="hr"
-              fill="var(--foreground)"
+            <XAxisLabels maxLabels={6} />
+            <Line
+              dataKey="hdl"
               stroke="var(--foreground)"
-              fillOpacity={0.06}
               strokeWidth={1.5}
               fadeEdges={false}
               showHighlight={false}
             />
-            <DataPoints dataKey="hr" color="var(--foreground)" fontSize={6} offsetY={-8} />
-          </AreaChart>
+            <DataPoints
+              dataKey="hdl"
+              color="var(--foreground)"
+              fontSize={9}
+              normalMin={HDL_NORMAL_MIN}
+            />
+          </LineChart>
         </div>
 
-        {/* Biomarkers */}
+        {/* LDL — lower is better */}
         <div className="rounded-xl border border-border/60 bg-background p-3">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-medium text-foreground/80">
-              {t("landing.labResults.biomarkers")}
-            </span>
-            <span className="text-[9px] text-muted-foreground">
-              {t("landing.labResults.vsRef")}
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-medium text-foreground">
+                {t("landing.labResults.ldl")}
+              </span>
+              <span className="text-[9px] text-muted-foreground">
+                &lt; {LDL_NORMAL_MAX} {t("landing.labResults.mgdl")}
+              </span>
+            </div>
+            <span
+              className="text-[8px] rounded px-1 py-px font-medium"
+              style={{ color: RED, border: `1px solid ${RED}30` }}
+            >
+              {t("landing.labResults.abnormal")}
             </span>
           </div>
-
-          <div className="space-y-2.5">
-            {BIOMARKER_DATA.map((item) => {
-              const isHigh = item.value > item.ref
-              const pct = Math.min((item.value / (item.ref * 1.4)) * 100, 100)
-              const refPct = Math.min((item.ref / (item.ref * 1.4)) * 100, 100)
-              return (
-                <div key={item.name} className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-medium text-foreground/70">
-                      {item.name}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-semibold tabular-nums text-foreground">
-                        {item.value}
-                      </span>
-                      {isHigh && (
-                        <span className="text-[8px] text-foreground/50 border border-foreground/15 rounded px-1 py-px font-medium">
-                          {t("landing.labResults.high")}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="relative h-1.5 rounded-full bg-foreground/[0.06] overflow-hidden">
-                    {/* Reference marker line */}
-                    <div
-                      className="absolute top-0 bottom-0 w-px bg-foreground/25"
-                      style={{ left: `${refPct}%` }}
-                    />
-                    {/* Value bar */}
-                    <motion.div
-                      className={`absolute inset-y-0 start-0 rounded-full ${
-                        isHigh ? "bg-foreground/50" : "bg-foreground/25"
-                      }`}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                      transition={{ duration: 1.2, ease: [0.85, 0, 0.15, 1], delay: 0.3 }}
-                    />
-                  </div>
-                </div>
-              )
-            })}
+          <div className="flex items-baseline gap-1 mb-1.5">
+            <span className="text-lg font-bold tabular-nums leading-none" style={{ color: RED }}>
+              142
+            </span>
+            <span className="text-[10px] text-muted-foreground">
+              {t("landing.labResults.mgdl")}
+            </span>
           </div>
+          <LineChart
+            data={LINE_CHART_DATA}
+            xDataKey="date"
+            aspectRatio="4 / 3"
+            animationDuration={1400}
+            margin={{ top: 16, right: 24, bottom: 22, left: 30 }}
+          >
+            <NormalRangeBand min={0} max={LDL_NORMAL_MAX} />
+            <Grid
+              horizontal
+              numTicksRows={3}
+              strokeDasharray="3,3"
+              strokeOpacity={0.3}
+              stroke="var(--border)"
+            />
+            <YAxis numTicks={3} />
+            <XAxisLabels maxLabels={6} />
+            <Line
+              dataKey="ldl"
+              stroke="var(--foreground)"
+              strokeWidth={1.5}
+              fadeEdges={false}
+              showHighlight={false}
+            />
+            <DataPoints
+              dataKey="ldl"
+              color="var(--foreground)"
+              fontSize={9}
+              normalMax={LDL_NORMAL_MAX}
+            />
+          </LineChart>
         </div>
+      </div>
+
+      {/* Zone 2: Blood Pressure bar chart (full width) — shadcn/recharts */}
+      <div className="rounded-xl border border-border/60 bg-background p-3">
+        <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-foreground">
+              {t("landing.labResults.bloodPressure")}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1">
+                <span className="size-1.5 rounded-full bg-foreground" />
+                <span className="text-[9px] text-muted-foreground">{t("landing.labResults.systolic")}</span>
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="size-1.5 rounded-full bg-muted-foreground/50" />
+                <span className="text-[9px] text-muted-foreground">{t("landing.labResults.diastolic")}</span>
+              </span>
+            </div>
+          </div>
+          <span className="text-[10px] text-muted-foreground">
+            {t("landing.labResults.january2025")}
+          </span>
+        </div>
+        <ChartContainer config={bpChartConfig} className="h-[140px] w-full">
+          <BarChart data={BLOOD_PRESSURE_DATA} barGap={1} barCategoryGap="16%">
+            <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.3} />
+            <XAxis
+              dataKey="day"
+              tickLine={false}
+              tickMargin={8}
+              axisLine={false}
+              interval={4}
+              tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
+            />
+            <ChartTooltip
+              cursor={false}
+              content={<ChartTooltipContent indicator="dashed" />}
+            />
+            <ReferenceLine
+              y={SYSTOLIC_NORMAL_MAX}
+              stroke="var(--muted-foreground)"
+              strokeDasharray="4 3"
+              strokeOpacity={0.5}
+              label={{ value: "120", position: "right", fontSize: 8, fill: "var(--muted-foreground)" }}
+            />
+            <Bar dataKey="systolic" radius={[2, 2, 0, 0]}>
+              {BLOOD_PRESSURE_DATA.map((entry, index) => (
+                <Cell
+                  key={index}
+                  fill={entry.systolic >= 130 ? RED : "var(--foreground)"}
+                />
+              ))}
+            </Bar>
+            <Bar dataKey="diastolic" fill="var(--muted-foreground)" fillOpacity={0.4} radius={[2, 2, 0, 0]} />
+          </BarChart>
+        </ChartContainer>
       </div>
 
       {/* Zone 3: AI Insights Strip */}
@@ -402,13 +462,13 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
           <div className="flex items-start gap-2">
             <IconTrendingUp className="size-3 text-foreground/50 shrink-0 mt-0.5" />
             <span className="text-[10px] text-muted-foreground leading-relaxed">
-              {t("landing.labResults.insightCholesterol")}
+              {t("landing.labResults.insightHdl")}
             </span>
           </div>
           <div className="flex items-start gap-2">
             <IconCircleCheck className="size-3 text-foreground/50 shrink-0 mt-0.5" />
             <span className="text-[10px] text-muted-foreground leading-relaxed">
-              {t("landing.labResults.insightGlucose")}
+              {t("landing.labResults.insightBloodPressure")}
             </span>
           </div>
         </div>
