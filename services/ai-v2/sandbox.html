@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html>
+<head><title>Halaty AI Pipeline Sandbox</title></head>
+<body>
+<h2>Halaty AI Pipeline Sandbox</h2>
+
+<fieldset>
+  <legend>1. Upload & Prefill</legend>
+  <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.docx">
+  <button onclick="uploadAndPrefill()">Upload & Prefill</button>
+  <pre id="prefillResult"></pre>
+</fieldset>
+
+<fieldset>
+  <legend>2. Process Document</legend>
+  <label>Document ID: <input id="docIdInput" size="40" placeholder="paste or auto-filled from upload"></label>
+  <button onclick="processDoc()">Start Processing</button>
+  <button onclick="pollStatus()">Poll Status</button>
+  <pre id="processResult"></pre>
+</fieldset>
+
+<fieldset>
+  <legend>3. View Extracted Data (from Supabase DB)</legend>
+  <button onclick="loadExtractedData()">Load All Extracted Data</button>
+  <pre id="dbResult" style="max-height:600px;overflow:auto"></pre>
+</fieldset>
+
+<fieldset>
+  <legend>4. Raw Text (what the pipeline sees)</legend>
+  <button onclick="loadRawText()">Load Extracted Text</button>
+  <pre id="rawText" style="max-height:400px;overflow:auto;white-space:pre-wrap"></pre>
+</fieldset>
+
+<fieldset>
+  <legend>5. Cleanup (delete document + all extracted data)</legend>
+  <button onclick="deleteDoc()" style="color:red">Delete Document + All Data</button>
+  <pre id="deleteResult"></pre>
+</fieldset>
+
+<hr>
+<fieldset>
+  <legend>Config</legend>
+  <label>AI API: <input id="aiUrl" value="http://localhost:8000" size="40"></label><br>
+  <label>AI API Key: <input id="aiKey" value="ai-service-api-key" size="40"></label><br>
+  <label>Supabase URL: <input id="sbUrl" value="http://127.0.0.1:54321" size="40"></label><br>
+  <label>Supabase Key: <input id="sbKey" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU" size="80"></label><br>
+  <label>Profile ID: <input id="profileId" size="40" placeholder="auto-detected"></label>
+</fieldset>
+
+<script>
+const $ = id => document.getElementById(id);
+const log = (id, data) => $(id).textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+
+function aiHeaders() {
+  return { 'Authorization': 'Bearer ' + $('aiKey').value, 'Content-Type': 'application/json' };
+}
+function sbHeaders() {
+  return {
+    'apikey': $('sbKey').value,
+    'Authorization': 'Bearer ' + $('sbKey').value,
+    'Content-Type': 'application/json',
+    'Prefer': 'return=representation'
+  };
+}
+
+// --- Step 0: Auto-detect profile ID ---
+async function detectProfile() {
+  try {
+    const r = await fetch($('sbUrl').value + '/rest/v1/profiles?select=id&limit=1', { headers: sbHeaders() });
+    const data = await r.json();
+    if (data[0]) $('profileId').value = data[0].id;
+  } catch(e) { console.warn('profile detect failed', e); }
+}
+detectProfile();
+
+// --- Step 1: Upload file to Supabase Storage, create doc record, then call prefill ---
+async function uploadAndPrefill() {
+  const file = $('fileInput').files[0];
+  if (!file) return log('prefillResult', 'Pick a file first');
+  log('prefillResult', 'Uploading...');
+
+  const profileId = $('profileId').value;
+  if (!profileId) return log('prefillResult', 'Need profile ID');
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  const storagePath = profileId + '/' + Date.now() + '_' + file.name;
+
+  // 1a. Upload to Supabase Storage
+  try {
+    const upRes = await fetch(
+      $('sbUrl').value + '/storage/v1/object/documents/' + storagePath,
+      {
+        method: 'POST',
+        headers: {
+          'apikey': $('sbKey').value,
+          'Authorization': 'Bearer ' + $('sbKey').value,
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file
+      }
+    );
+    if (!upRes.ok) {
+      const t = await upRes.text();
+      return log('prefillResult', 'Storage upload failed: ' + upRes.status + ' ' + t);
+    }
+  } catch(e) {
+    return log('prefillResult', 'Storage upload error: ' + e.message);
+  }
+  log('prefillResult', 'Uploaded to storage: ' + storagePath);
+
+  // 1b. Create document record
+  let docId;
+  try {
+    const docRes = await fetch($('sbUrl').value + '/rest/v1/documents', {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({
+        profile_id: profileId,
+        title: file.name.replace(/\.[^/.]+$/, ''),
+        file_name: file.name,
+        file_path: storagePath,
+        file_format: ext,
+        file_size_bytes: file.size,
+        processing_status: 'pending',
+      })
+    });
+    const docs = await docRes.json();
+    if (!docRes.ok) return log('prefillResult', 'Doc create failed: ' + JSON.stringify(docs));
+    docId = docs[0].id;
+    $('docIdInput').value = docId;
+    log('prefillResult', 'Document created: ' + docId + '\nCalling prefill...');
+  } catch(e) {
+    return log('prefillResult', 'Doc create error: ' + e.message);
+  }
+
+  // 1c. Call AI prefill
+  try {
+    const pfRes = await fetch($('aiUrl').value + '/documents/prefill', {
+      method: 'POST',
+      headers: aiHeaders(),
+      body: JSON.stringify({
+        document_id: docId,
+        storage_path: storagePath,
+        file_format: ext,
+      })
+    });
+    const pfData = await pfRes.json();
+    log('prefillResult', 'Document: ' + docId + '\nStorage: ' + storagePath + '\n\nPrefill Response:\n' + JSON.stringify(pfData, null, 2));
+  } catch(e) {
+    log('prefillResult', 'Prefill error: ' + e.message);
+  }
+}
+
+// --- Step 2: Process document ---
+async function processDoc() {
+  const docId = $('docIdInput').value;
+  if (!docId) return log('processResult', 'Need document ID');
+  log('processResult', 'Starting processing...');
+
+  try {
+    const r = await fetch($('aiUrl').value + '/documents/process', {
+      method: 'POST',
+      headers: aiHeaders(),
+      body: JSON.stringify({ document_id: docId })
+    });
+    const data = await r.json();
+    log('processResult', 'Process started:\n' + JSON.stringify(data, null, 2) + '\n\nPolling status...');
+    // Auto-poll
+    let polls = 0;
+    const interval = setInterval(async () => {
+      polls++;
+      try {
+        const sr = await fetch($('aiUrl').value + '/documents/' + docId + '/status', { headers: aiHeaders() });
+        const sd = await sr.json();
+        const msg = 'Poll #' + polls + ':\n' + JSON.stringify(sd, null, 2);
+        log('processResult', msg);
+        if (sd.status === 'completed' || sd.status === 'failed') {
+          clearInterval(interval);
+          log('processResult', msg + '\n\n--- DONE ---');
+        }
+      } catch(e) {
+        log('processResult', 'Poll error: ' + e.message);
+      }
+    }, 3000);
+  } catch(e) {
+    log('processResult', 'Process error: ' + e.message);
+  }
+}
+
+async function pollStatus() {
+  const docId = $('docIdInput').value;
+  if (!docId) return;
+  const r = await fetch($('aiUrl').value + '/documents/' + docId + '/status', { headers: aiHeaders() });
+  log('processResult', JSON.stringify(await r.json(), null, 2));
+}
+
+// --- Step 3: Load extracted data from Supabase ---
+async function loadExtractedData() {
+  const docId = $('docIdInput').value;
+  if (!docId) return log('dbResult', 'Need document ID');
+  log('dbResult', 'Loading...');
+
+  const sb = $('sbUrl').value + '/rest/v1';
+  const h = sbHeaders();
+  const results = {};
+
+  // Lab results
+  try {
+    const r = await fetch(sb + '/lab_results?document_id=eq.' + docId + '&select=*', { headers: h });
+    results.lab_results = await r.json();
+  } catch(e) { results.lab_results_error = e.message; }
+
+  // Vital signs
+  try {
+    const r = await fetch(sb + '/vital_signs?document_id=eq.' + docId + '&select=*', { headers: h });
+    results.vital_signs = await r.json();
+  } catch(e) { results.vital_signs_error = e.message; }
+
+  // Medications (linked by source_document_id)
+  try {
+    const r = await fetch(sb + '/medications?source_document_id=eq.' + docId + '&select=*', { headers: h });
+    results.medications = await r.json();
+  } catch(e) { results.medications_error = e.message; }
+
+  // Diagnoses
+  try {
+    const r = await fetch(sb + '/diagnoses?document_id=eq.' + docId + '&select=*', { headers: h });
+    results.diagnoses = await r.json();
+  } catch(e) { results.diagnoses_error = e.message; }
+
+  // Extraction sources
+  try {
+    const r = await fetch(sb + '/extraction_sources?document_id=eq.' + docId + '&select=*', { headers: h });
+    results.extraction_sources = await r.json();
+  } catch(e) { results.extraction_sources_error = e.message; }
+
+  // Document embeddings
+  try {
+    const r = await fetch(sb + '/document_embeddings?document_id=eq.' + docId + '&select=id,chunk_index,chunk_text,metadata', { headers: h });
+    results.embeddings = await r.json();
+  } catch(e) { results.embeddings_error = e.message; }
+
+  // Document metadata
+  try {
+    const r = await fetch(sb + '/documents?id=eq.' + docId + '&select=id,title,processing_status,ai_summary,ai_metadata,ai_suggestions,file_format,file_path', { headers: h });
+    results.document = await r.json();
+  } catch(e) { results.document_error = e.message; }
+
+  // Processing jobs
+  try {
+    const r = await fetch(sb + '/processing_jobs?document_id=eq.' + docId + '&select=*&order=created_at.desc&limit=3', { headers: h });
+    results.processing_jobs = await r.json();
+  } catch(e) { results.processing_jobs_error = e.message; }
+
+  // Summary
+  const summary = {
+    lab_results: (results.lab_results || []).length,
+    vital_signs: (results.vital_signs || []).length,
+    medications: (results.medications || []).length,
+    diagnoses: (results.diagnoses || []).length,
+    extraction_sources: (results.extraction_sources || []).length,
+    embeddings: (results.embeddings || []).length,
+  };
+  results._summary = summary;
+
+  log('dbResult', results);
+}
+
+// --- Step 4: Raw text ---
+async function loadRawText() {
+  const docId = $('docIdInput').value;
+  if (!docId) return;
+  const r = await fetch($('sbUrl').value + '/rest/v1/documents?id=eq.' + docId + '&select=extracted_text', { headers: sbHeaders() });
+  const data = await r.json();
+  log('rawText', (data[0] && data[0].extracted_text) || '(no text)');
+}
+
+// --- Step 5: Delete ---
+async function deleteDoc() {
+  const docId = $('docIdInput').value;
+  if (!docId) return log('deleteResult', 'Need document ID');
+  if (!confirm('Delete document ' + docId + ' and ALL extracted data?')) return;
+
+  log('deleteResult', 'Deleting...');
+  const sb = $('sbUrl').value + '/rest/v1';
+  const h = sbHeaders();
+  const results = [];
+
+  // Get file path first
+  let filePath;
+  try {
+    const r = await fetch(sb + '/documents?id=eq.' + docId + '&select=file_path', { headers: h });
+    const d = await r.json();
+    filePath = d[0]?.file_path;
+  } catch(e) {}
+
+  // Delete document (cascades ALL: lab_results, diagnoses, extraction_sources, embeddings,
+  // processing_jobs, vital_signs, medications via ON DELETE CASCADE)
+  try {
+    const r = await fetch(sb + '/documents?id=eq.' + docId, { method: 'DELETE', headers: h });
+    results.push('document: ' + r.status);
+  } catch(e) { results.push('document error: ' + e.message); }
+
+  // Delete storage file
+  if (filePath) {
+    try {
+      const r = await fetch($('sbUrl').value + '/storage/v1/object/documents/' + filePath, {
+        method: 'DELETE',
+        headers: { 'apikey': $('sbKey').value, 'Authorization': 'Bearer ' + $('sbKey').value }
+      });
+      results.push('storage: ' + r.status);
+    } catch(e) { results.push('storage error: ' + e.message); }
+  }
+
+  log('deleteResult', results.join('\n'));
+  $('docIdInput').value = '';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+"""Worker process — polls processing_jobs via PG LISTEN/NOTIFY.
+
+Run as: python -m app.worker
+"""
+
+import asyncio
+import logging
+import signal
+
+import asyncpg
+import structlog
+
+from app.config import settings
+
+_NAME_TO_LEVEL = {
+    "DEBUG": logging.DEBUG,
+    "INFO": logging.INFO,
+    "WARNING": logging.WARNING,
+    "ERROR": logging.ERROR,
+    "CRITICAL": logging.CRITICAL,
+}
+
+_PHI_KEYS = frozenset({
+    "fact", "chunk_text", "extracted_text", "message", "content",
+    "source_text", "raw_value_text", "summary",
+})
+
+
+def redact_phi(logger, method_name, event_dict):
+    """Structlog processor that redacts PHI-sensitive fields."""
+    for key in _PHI_KEYS:
+        if key in event_dict:
+            event_dict[key] = "[REDACTED]"
+    return event_dict
+
+
+structlog.configure(
+    processors=[
+        structlog.contextvars.merge_contextvars,
+        structlog.processors.add_log_level,
+        structlog.processors.TimeStamper(fmt="iso"),
+        redact_phi,
+        structlog.processors.JSONRenderer(),
+    ],
+    wrapper_class=structlog.make_filtering_bound_logger(
+        _NAME_TO_LEVEL.get(settings.log_level.upper(), logging.INFO)
+    ),
+)
+
+logger = structlog.get_logger()
+
+_shutdown = False
+
+
+async def process_job(job_id: str) -> None:
+    """Process a single extraction job."""
+    from app.pipeline.orchestrator import run_extraction_pipeline
+    from app.services.supabase_client import get_supabase_client
+
+    db = get_supabase_client()
+
+    # Atomically claim job (prevents race conditions with other workers)
+    job = await db.claim_processing_job(job_id)
+    if not job:
+        logger.info("job_already_claimed", job_id=job_id)
+        return
+
+    document_id = job.get("document_id")
+    if not document_id:
+        logger.warning("job_missing_document_id", job_id=job_id)
+        return
+
+    logger.info("job_processing_start", job_id=job_id, document_id=document_id)
+
+    try:
+        await run_extraction_pipeline(
+            document_id=document_id,
+            db=db,
+            job_id=job_id,
+        )
+        logger.info("job_processing_complete", job_id=job_id)
+    except Exception as e:
+        logger.error("job_processing_failed", job_id=job_id, error=str(e))
+
+
+async def poll_pending_jobs(conn: asyncpg.Connection) -> None:
+    """Poll for pending jobs as fallback (in case NOTIFY was missed)."""
+    rows = await conn.fetch(
+        "SELECT id FROM processing_jobs WHERE status = 'pending' AND job_type = 'ocr' ORDER BY created_at ASC LIMIT 5",
+    )
+
+    for row in rows:
+        job_id = str(row["id"])
+        logger.info("poll_found_pending_job", job_id=job_id)
+        await process_job(job_id)
+
+
+async def run_worker() -> None:
+    """Main worker loop with auto-reconnection."""
+    global _shutdown
+    logger.info("worker_starting")
+
+    backoff = 1
+    while not _shutdown:
+        try:
+            conn = await asyncpg.connect(settings.pg_dsn)
+            backoff = 1  # Reset on successful connection
+            await conn.add_listener("new_extraction_job", _on_notification)
+            logger.info("worker_listening", channel="new_extraction_job")
+
+            try:
+                while not _shutdown:
+                    try:
+                        await poll_pending_jobs(conn)
+                    except (
+                        asyncpg.InterfaceError,
+                        asyncpg.ConnectionDoesNotExistError,
+                        OSError,
+                    ):
+                        logger.warning("poll_connection_broken")
+                        break  # Break to outer loop for reconnection
+                    except Exception as e:
+                        logger.error("poll_error", error=str(e))
+                    await asyncio.sleep(settings.worker_poll_interval_seconds)
+            finally:
+                try:
+                    await conn.remove_listener("new_extraction_job", _on_notification)
+                    await conn.close()
+                except Exception:
+                    pass  # Connection already closed
+        except (asyncpg.ConnectionDoesNotExistError, OSError, Exception) as e:
+            if _shutdown:
+                break
+            logger.warning("worker_connection_lost", error=str(e), retry_in=backoff)
+            await asyncio.sleep(backoff)
+            backoff = min(backoff * 2, 60)
+
+    logger.info("worker_stopped")
+
+
+def _on_notification(conn, pid, channel, payload):
+    """Handle PG NOTIFY callback."""
+    logger.info("notification_received", channel=channel, job_id=payload)
+    asyncio.ensure_future(process_job(payload))
+
+
+def _handle_signal(sig, frame):
+    global _shutdown
+    logger.info("shutdown_signal_received", signal=sig)
+    _shutdown = True
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGINT, _handle_signal)
+    signal.signal(signal.SIGTERM, _handle_signal)
+    asyncio.run(run_worker())

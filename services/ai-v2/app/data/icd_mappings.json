@@ -1,0 +1,902 @@
+[
+  {
+    "name": "Essential Hypertension",
+    "icd_code": "I10",
+    "category": "Cardiovascular",
+    "synonyms": ["Hypertension", "High Blood Pressure", "HTN", "Arterial Hypertension"]
+  },
+  {
+    "name": "Heart Failure",
+    "icd_code": "I50.9",
+    "category": "Cardiovascular",
+    "synonyms": ["Congestive Heart Failure", "CHF", "Cardiac Failure", "Heart Failure Unspecified"]
+  },
+  {
+    "name": "Atrial Fibrillation",
+    "icd_code": "I48.91",
+    "category": "Cardiovascular",
+    "synonyms": ["AFib", "A-Fib", "AF", "Atrial Fibrillation Unspecified"]
+  },
+  {
+    "name": "Coronary Artery Disease",
+    "icd_code": "I25.10",
+    "category": "Cardiovascular",
+    "synonyms": ["CAD", "Ischemic Heart Disease", "Atherosclerotic Heart Disease", "Coronary Heart Disease"]
+  },
+  {
+    "name": "Hyperlipidemia",
+    "icd_code": "E78.5",
+    "category": "Cardiovascular",
+    "synonyms": ["High Cholesterol", "Dyslipidemia", "Hyperlipidaemia", "Mixed Hyperlipidemia"]
+  },
+  {
+    "name": "Deep Vein Thrombosis",
+    "icd_code": "I82.40",
+    "category": "Cardiovascular",
+    "synonyms": ["DVT", "Deep Venous Thrombosis", "Venous Thrombosis"]
+  },
+  {
+    "name": "Acute Myocardial Infarction",
+    "icd_code": "I21.9",
+    "category": "Cardiovascular",
+    "synonyms": ["Heart Attack", "MI", "AMI", "Myocardial Infarction"]
+  },
+  {
+    "name": "Pulmonary Embolism",
+    "icd_code": "I26.99",
+    "category": "Cardiovascular",
+    "synonyms": ["PE", "Lung Embolism", "Pulmonary Thromboembolism"]
+  },
+  {
+    "name": "Peripheral Arterial Disease",
+    "icd_code": "I73.9",
+    "category": "Cardiovascular",
+    "synonyms": ["PAD", "Peripheral Vascular Disease", "PVD"]
+  },
+  {
+    "name": "Aortic Stenosis",
+    "icd_code": "I35.0",
+    "category": "Cardiovascular",
+    "synonyms": ["Aortic Valve Stenosis", "AS"]
+  },
+  {
+    "name": "Mitral Regurgitation",
+    "icd_code": "I34.0",
+    "category": "Cardiovascular",
+    "synonyms": ["Mitral Valve Regurgitation", "Mitral Insufficiency", "MR"]
+  },
+  {
+    "name": "Type 2 Diabetes Mellitus",
+    "icd_code": "E11.9",
+    "category": "Endocrine",
+    "synonyms": ["Type 2 Diabetes", "T2DM", "Diabetes Type 2", "Non-Insulin Dependent Diabetes", "DM2"]
+  },
+  {
+    "name": "Type 1 Diabetes Mellitus",
+    "icd_code": "E10.9",
+    "category": "Endocrine",
+    "synonyms": ["Type 1 Diabetes", "T1DM", "Diabetes Type 1", "Insulin Dependent Diabetes", "DM1", "Juvenile Diabetes"]
+  },
+  {
+    "name": "Hypothyroidism",
+    "icd_code": "E03.9",
+    "category": "Endocrine",
+    "synonyms": ["Underactive Thyroid", "Low Thyroid", "Hypothyroidism Unspecified"]
+  },
+  {
+    "name": "Hyperthyroidism",
+    "icd_code": "E05.90",
+    "category": "Endocrine",
+    "synonyms": ["Overactive Thyroid", "Thyrotoxicosis", "Hyperthyroidism Unspecified"]
+  },
+  {
+    "name": "Obesity",
+    "icd_code": "E66.9",
+    "category": "Endocrine",
+    "synonyms": ["Obesity Unspecified", "Morbid Obesity", "Severe Obesity"]
+  },
+  {
+    "name": "Metabolic Syndrome",
+    "icd_code": "E88.81",
+    "category": "Endocrine",
+    "synonyms": ["Syndrome X", "Insulin Resistance Syndrome"]
+  },
+  {
+    "name": "Cushing Syndrome",
+    "icd_code": "E24.9",
+    "category": "Endocrine",
+    "synonyms": ["Cushing's Syndrome", "Hypercortisolism"]
+  },
+  {
+    "name": "Addison Disease",
+    "icd_code": "E27.1",
+    "category": "Endocrine",
+    "synonyms": ["Addison's Disease", "Primary Adrenal Insufficiency", "Adrenocortical Insufficiency"]
+  },
+  {
+    "name": "Hyperkalemia",
+    "icd_code": "E87.5",
+    "category": "Endocrine",
+    "synonyms": ["High Potassium", "Elevated Potassium"]
+  },
+  {
+    "name": "Hyponatremia",
+    "icd_code": "E87.1",
+    "category": "Endocrine",
+    "synonyms": ["Low Sodium", "Sodium Deficiency"]
+  },
+  {
+    "name": "Asthma",
+    "icd_code": "J45.909",
+    "category": "Respiratory",
+    "synonyms": ["Bronchial Asthma", "Asthma Unspecified", "Reactive Airway Disease"]
+  },
+  {
+    "name": "Chronic Obstructive Pulmonary Disease",
+    "icd_code": "J44.1",
+    "category": "Respiratory",
+    "synonyms": ["COPD", "Chronic Bronchitis", "Emphysema", "COPD with Acute Exacerbation"]
+  },
+  {
+    "name": "Pneumonia",
+    "icd_code": "J18.9",
+    "category": "Respiratory",
+    "synonyms": ["Pneumonia Unspecified", "Lung Infection", "Community Acquired Pneumonia"]
+  },
+  {
+    "name": "Acute Bronchitis",
+    "icd_code": "J20.9",
+    "category": "Respiratory",
+    "synonyms": ["Bronchitis", "Acute Bronchitis Unspecified", "Chest Cold"]
+  },
+  {
+    "name": "Allergic Rhinitis",
+    "icd_code": "J30.9",
+    "category": "Respiratory",
+    "synonyms": ["Hay Fever", "Nasal Allergy", "Allergic Rhinitis Unspecified"]
+  },
+  {
+    "name": "Upper Respiratory Tract Infection",
+    "icd_code": "J06.9",
+    "category": "Respiratory",
+    "synonyms": ["URTI", "Common Cold", "Upper Respiratory Infection", "URI"]
+  },
+  {
+    "name": "Obstructive Sleep Apnea",
+    "icd_code": "G47.33",
+    "category": "Respiratory",
+    "synonyms": ["OSA", "Sleep Apnea", "Obstructive Sleep Apnoea"]
+  },
+  {
+    "name": "Pleural Effusion",
+    "icd_code": "J91.8",
+    "category": "Respiratory",
+    "synonyms": ["Fluid on Lung", "Pleural Fluid"]
+  },
+  {
+    "name": "Gastroesophageal Reflux Disease",
+    "icd_code": "K21.0",
+    "category": "Gastrointestinal",
+    "synonyms": ["GERD", "Acid Reflux", "GORD", "Gastro-oesophageal Reflux Disease", "Reflux Esophagitis"]
+  },
+  {
+    "name": "Peptic Ulcer Disease",
+    "icd_code": "K27.9",
+    "category": "Gastrointestinal",
+    "synonyms": ["Peptic Ulcer", "Stomach Ulcer", "Gastric Ulcer", "PUD"]
+  },
+  {
+    "name": "Irritable Bowel Syndrome",
+    "icd_code": "K58.9",
+    "category": "Gastrointestinal",
+    "synonyms": ["IBS", "Irritable Bowel", "Spastic Colon"]
+  },
+  {
+    "name": "Crohn Disease",
+    "icd_code": "K50.90",
+    "category": "Gastrointestinal",
+    "synonyms": ["Crohn's Disease", "Regional Enteritis", "Inflammatory Bowel Disease - Crohn's"]
+  },
+  {
+    "name": "Ulcerative Colitis",
+    "icd_code": "K51.90",
+    "category": "Gastrointestinal",
+    "synonyms": ["UC", "Ulcerative Colitis Unspecified", "Inflammatory Bowel Disease - UC"]
+  },
+  {
+    "name": "Non-Alcoholic Fatty Liver Disease",
+    "icd_code": "K76.0",
+    "category": "Gastrointestinal",
+    "synonyms": ["NAFLD", "Fatty Liver", "Fatty Liver Disease", "Hepatic Steatosis"]
+  },
+  {
+    "name": "Cholelithiasis",
+    "icd_code": "K80.20",
+    "category": "Gastrointestinal",
+    "synonyms": ["Gallstones", "Gallbladder Stones", "Biliary Calculi"]
+  },
+  {
+    "name": "Acute Pancreatitis",
+    "icd_code": "K85.9",
+    "category": "Gastrointestinal",
+    "synonyms": ["Pancreatitis", "Acute Pancreatitis Unspecified"]
+  },
+  {
+    "name": "Cirrhosis of Liver",
+    "icd_code": "K74.60",
+    "category": "Gastrointestinal",
+    "synonyms": ["Liver Cirrhosis", "Hepatic Cirrhosis", "Cirrhosis Unspecified"]
+  },
+  {
+    "name": "Celiac Disease",
+    "icd_code": "K90.0",
+    "category": "Gastrointestinal",
+    "synonyms": ["Coeliac Disease", "Celiac Sprue", "Gluten-Sensitive Enteropathy"]
+  },
+  {
+    "name": "Constipation",
+    "icd_code": "K59.00",
+    "category": "Gastrointestinal",
+    "synonyms": ["Chronic Constipation", "Constipation Unspecified"]
+  },
+  {
+    "name": "Osteoarthritis",
+    "icd_code": "M19.90",
+    "category": "Musculoskeletal",
+    "synonyms": ["OA", "Degenerative Joint Disease", "DJD", "Osteoarthritis Unspecified"]
+  },
+  {
+    "name": "Rheumatoid Arthritis",
+    "icd_code": "M06.9",
+    "category": "Musculoskeletal",
+    "synonyms": ["RA", "Rheumatoid Arthritis Unspecified"]
+  },
+  {
+    "name": "Osteoporosis",
+    "icd_code": "M81.0",
+    "category": "Musculoskeletal",
+    "synonyms": ["Bone Loss", "Osteoporosis without Pathological Fracture", "Age-Related Osteoporosis"]
+  },
+  {
+    "name": "Low Back Pain",
+    "icd_code": "M54.5",
+    "category": "Musculoskeletal",
+    "synonyms": ["Lumbago", "Lower Back Pain", "LBP", "Lumbar Pain"]
+  },
+  {
+    "name": "Gout",
+    "icd_code": "M10.9",
+    "category": "Musculoskeletal",
+    "synonyms": ["Gout Unspecified", "Gouty Arthritis", "Crystal Arthropathy"]
+  },
+  {
+    "name": "Cervical Spondylosis",
+    "icd_code": "M47.812",
+    "category": "Musculoskeletal",
+    "synonyms": ["Cervical Osteoarthritis", "Neck Arthritis", "Cervical Disc Disease"]
+  },
+  {
+    "name": "Rotator Cuff Syndrome",
+    "icd_code": "M75.10",
+    "category": "Musculoskeletal",
+    "synonyms": ["Rotator Cuff Tear", "Shoulder Impingement", "Rotator Cuff Injury"]
+  },
+  {
+    "name": "Plantar Fasciitis",
+    "icd_code": "M72.2",
+    "category": "Musculoskeletal",
+    "synonyms": ["Heel Pain", "Plantar Fasciopathy"]
+  },
+  {
+    "name": "Fibromyalgia",
+    "icd_code": "M79.7",
+    "category": "Musculoskeletal",
+    "synonyms": ["Fibromyalgia Syndrome", "Fibrositis"]
+  },
+  {
+    "name": "Chronic Kidney Disease",
+    "icd_code": "N18.9",
+    "category": "Renal",
+    "synonyms": ["CKD", "Chronic Renal Failure", "Chronic Renal Disease", "CKD Unspecified"]
+  },
+  {
+    "name": "Urinary Tract Infection",
+    "icd_code": "N39.0",
+    "category": "Renal",
+    "synonyms": ["UTI", "Bladder Infection", "Cystitis", "Urinary Infection"]
+  },
+  {
+    "name": "Nephrolithiasis",
+    "icd_code": "N20.0",
+    "category": "Renal",
+    "synonyms": ["Kidney Stones", "Renal Calculi", "Renal Stones", "Urolithiasis"]
+  },
+  {
+    "name": "Acute Kidney Injury",
+    "icd_code": "N17.9",
+    "category": "Renal",
+    "synonyms": ["AKI", "Acute Renal Failure", "ARF", "Acute Kidney Failure"]
+  },
+  {
+    "name": "Benign Prostatic Hyperplasia",
+    "icd_code": "N40.0",
+    "category": "Renal",
+    "synonyms": ["BPH", "Enlarged Prostate", "Prostatic Hypertrophy"]
+  },
+  {
+    "name": "Migraine",
+    "icd_code": "G43.909",
+    "category": "Neurological",
+    "synonyms": ["Migraine Headache", "Migraine Unspecified", "Migraines"]
+  },
+  {
+    "name": "Epilepsy",
+    "icd_code": "G40.909",
+    "category": "Neurological",
+    "synonyms": ["Seizure Disorder", "Epilepsy Unspecified", "Convulsive Disorder"]
+  },
+  {
+    "name": "Parkinson Disease",
+    "icd_code": "G20",
+    "category": "Neurological",
+    "synonyms": ["Parkinson's Disease", "Parkinsonism", "PD"]
+  },
+  {
+    "name": "Cerebral Infarction",
+    "icd_code": "I63.9",
+    "category": "Neurological",
+    "synonyms": ["Stroke", "Ischemic Stroke", "CVA", "Cerebrovascular Accident"]
+  },
+  {
+    "name": "Alzheimer Disease",
+    "icd_code": "G30.9",
+    "category": "Neurological",
+    "synonyms": ["Alzheimer's Disease", "Alzheimer's Dementia", "AD"]
+  },
+  {
+    "name": "Dementia",
+    "icd_code": "F03.90",
+    "category": "Neurological",
+    "synonyms": ["Dementia Unspecified", "Senile Dementia", "Cognitive Decline"]
+  },
+  {
+    "name": "Tension Headache",
+    "icd_code": "G44.209",
+    "category": "Neurological",
+    "synonyms": ["Tension-Type Headache", "Stress Headache", "TTH"]
+  },
+  {
+    "name": "Peripheral Neuropathy",
+    "icd_code": "G62.9",
+    "category": "Neurological",
+    "synonyms": ["Neuropathy", "Peripheral Nerve Disorder", "Polyneuropathy"]
+  },
+  {
+    "name": "Trigeminal Neuralgia",
+    "icd_code": "G50.0",
+    "category": "Neurological",
+    "synonyms": ["Tic Douloureux", "Facial Nerve Pain"]
+  },
+  {
+    "name": "Major Depressive Disorder",
+    "icd_code": "F32.9",
+    "category": "Mental Health",
+    "synonyms": ["Major Depression", "Depression", "MDD", "Clinical Depression", "Depressive Disorder"]
+  },
+  {
+    "name": "Generalized Anxiety Disorder",
+    "icd_code": "F41.1",
+    "category": "Mental Health",
+    "synonyms": ["GAD", "Anxiety", "Generalized Anxiety"]
+  },
+  {
+    "name": "Anxiety Disorder",
+    "icd_code": "F41.9",
+    "category": "Mental Health",
+    "synonyms": ["Anxiety Disorder Unspecified", "Anxiety NOS", "Anxiety State"]
+  },
+  {
+    "name": "Bipolar Disorder",
+    "icd_code": "F31.9",
+    "category": "Mental Health",
+    "synonyms": ["Bipolar Affective Disorder", "Manic Depression", "Bipolar Disorder Unspecified"]
+  },
+  {
+    "name": "Attention Deficit Hyperactivity Disorder",
+    "icd_code": "F90.9",
+    "category": "Mental Health",
+    "synonyms": ["ADHD", "ADD", "Attention Deficit Disorder", "Hyperkinetic Disorder"]
+  },
+  {
+    "name": "Post-Traumatic Stress Disorder",
+    "icd_code": "F43.10",
+    "category": "Mental Health",
+    "synonyms": ["PTSD", "Post Traumatic Stress", "Trauma Disorder"]
+  },
+  {
+    "name": "Panic Disorder",
+    "icd_code": "F41.0",
+    "category": "Mental Health",
+    "synonyms": ["Panic Attacks", "Panic Anxiety Disorder"]
+  },
+  {
+    "name": "Obsessive-Compulsive Disorder",
+    "icd_code": "F42.9",
+    "category": "Mental Health",
+    "synonyms": ["OCD", "Obsessive Compulsive Disorder"]
+  },
+  {
+    "name": "Schizophrenia",
+    "icd_code": "F20.9",
+    "category": "Mental Health",
+    "synonyms": ["Schizophrenia Unspecified", "Schizophrenic Disorder"]
+  },
+  {
+    "name": "Insomnia",
+    "icd_code": "G47.00",
+    "category": "Mental Health",
+    "synonyms": ["Insomnia Unspecified", "Sleeplessness", "Sleep Disorder"]
+  },
+  {
+    "name": "Alcohol Use Disorder",
+    "icd_code": "F10.20",
+    "category": "Mental Health",
+    "synonyms": ["Alcoholism", "Alcohol Dependence", "Alcohol Abuse"]
+  },
+  {
+    "name": "Iron Deficiency Anemia",
+    "icd_code": "D50.9",
+    "category": "Hematologic",
+    "synonyms": ["Iron Deficiency Anaemia", "IDA", "Anemia due to Iron Deficiency"]
+  },
+  {
+    "name": "Vitamin B12 Deficiency Anemia",
+    "icd_code": "D51.9",
+    "category": "Hematologic",
+    "synonyms": ["B12 Deficiency", "Pernicious Anemia", "Vitamin B12 Deficiency"]
+  },
+  {
+    "name": "Thrombocytopenia",
+    "icd_code": "D69.6",
+    "category": "Hematologic",
+    "synonyms": ["Low Platelet Count", "Thrombocytopenia Unspecified"]
+  },
+  {
+    "name": "Anemia of Chronic Disease",
+    "icd_code": "D63.8",
+    "category": "Hematologic",
+    "synonyms": ["Anemia in Chronic Disease", "ACD"]
+  },
+  {
+    "name": "Sickle Cell Disease",
+    "icd_code": "D57.1",
+    "category": "Hematologic",
+    "synonyms": ["Sickle Cell Anemia", "SCD", "Sickle Cell Disorder"]
+  },
+  {
+    "name": "Folate Deficiency Anemia",
+    "icd_code": "D52.9",
+    "category": "Hematologic",
+    "synonyms": ["Folic Acid Deficiency", "Folate Deficiency"]
+  },
+  {
+    "name": "HIV Disease",
+    "icd_code": "B20",
+    "category": "Infectious",
+    "synonyms": ["HIV", "Human Immunodeficiency Virus", "HIV/AIDS", "AIDS"]
+  },
+  {
+    "name": "Chronic Hepatitis B",
+    "icd_code": "B18.1",
+    "category": "Infectious",
+    "synonyms": ["Hepatitis B", "HBV", "Hep B", "Chronic HBV Infection"]
+  },
+  {
+    "name": "Chronic Hepatitis C",
+    "icd_code": "B18.2",
+    "category": "Infectious",
+    "synonyms": ["Hepatitis C", "HCV", "Hep C", "Chronic HCV Infection"]
+  },
+  {
+    "name": "Pulmonary Tuberculosis",
+    "icd_code": "A15.0",
+    "category": "Infectious",
+    "synonyms": ["TB", "Tuberculosis", "Lung TB", "Pulmonary TB"]
+  },
+  {
+    "name": "Sepsis",
+    "icd_code": "A41.9",
+    "category": "Infectious",
+    "synonyms": ["Sepsis Unspecified", "Septicemia", "Blood Infection"]
+  },
+  {
+    "name": "Cellulitis",
+    "icd_code": "L03.90",
+    "category": "Infectious",
+    "synonyms": ["Skin Infection", "Cellulitis Unspecified"]
+  },
+  {
+    "name": "Malaria",
+    "icd_code": "B54",
+    "category": "Infectious",
+    "synonyms": ["Malaria Unspecified", "Malarial Infection"]
+  },
+  {
+    "name": "COVID-19",
+    "icd_code": "U07.1",
+    "category": "Infectious",
+    "synonyms": ["Coronavirus Disease 2019", "SARS-CoV-2 Infection", "Corona"]
+  },
+  {
+    "name": "Dengue Fever",
+    "icd_code": "A90",
+    "category": "Infectious",
+    "synonyms": ["Dengue", "Breakbone Fever", "Dengue without Warning Signs"]
+  },
+  {
+    "name": "Breast Cancer",
+    "icd_code": "C50.919",
+    "category": "Cancer",
+    "synonyms": ["Malignant Neoplasm of Breast", "Breast Carcinoma", "Breast Malignancy"]
+  },
+  {
+    "name": "Lung Cancer",
+    "icd_code": "C34.90",
+    "category": "Cancer",
+    "synonyms": ["Malignant Neoplasm of Lung", "Lung Carcinoma", "Bronchogenic Carcinoma"]
+  },
+  {
+    "name": "Colon Cancer",
+    "icd_code": "C18.9",
+    "category": "Cancer",
+    "synonyms": ["Colorectal Cancer", "Malignant Neoplasm of Colon", "Colon Carcinoma", "CRC"]
+  },
+  {
+    "name": "Prostate Cancer",
+    "icd_code": "C61",
+    "category": "Cancer",
+    "synonyms": ["Malignant Neoplasm of Prostate", "Prostate Carcinoma", "Prostatic Cancer"]
+  },
+  {
+    "name": "Leukemia",
+    "icd_code": "C95.90",
+    "category": "Cancer",
+    "synonyms": ["Leukemia Unspecified", "Blood Cancer", "Leukaemia"]
+  },
+  {
+    "name": "Lymphoma",
+    "icd_code": "C85.90",
+    "category": "Cancer",
+    "synonyms": ["Non-Hodgkin Lymphoma", "NHL", "Lymphoma Unspecified"]
+  },
+  {
+    "name": "Liver Cancer",
+    "icd_code": "C22.0",
+    "category": "Cancer",
+    "synonyms": ["Hepatocellular Carcinoma", "HCC", "Malignant Neoplasm of Liver"]
+  },
+  {
+    "name": "Thyroid Cancer",
+    "icd_code": "C73",
+    "category": "Cancer",
+    "synonyms": ["Malignant Neoplasm of Thyroid", "Thyroid Carcinoma"]
+  },
+  {
+    "name": "Eczema",
+    "icd_code": "L30.9",
+    "category": "Dermatologic",
+    "synonyms": ["Dermatitis", "Eczema Unspecified", "Atopic Dermatitis"]
+  },
+  {
+    "name": "Psoriasis",
+    "icd_code": "L40.9",
+    "category": "Dermatologic",
+    "synonyms": ["Psoriasis Unspecified", "Plaque Psoriasis"]
+  },
+  {
+    "name": "Acne",
+    "icd_code": "L70.9",
+    "category": "Dermatologic",
+    "synonyms": ["Acne Vulgaris", "Acne Unspecified"]
+  },
+  {
+    "name": "Urticaria",
+    "icd_code": "L50.9",
+    "category": "Dermatologic",
+    "synonyms": ["Hives", "Urticaria Unspecified", "Allergic Urticaria"]
+  },
+  {
+    "name": "Tinea Corporis",
+    "icd_code": "B35.4",
+    "category": "Dermatologic",
+    "synonyms": ["Ringworm", "Body Ringworm", "Dermatophytosis"]
+  },
+  {
+    "name": "Herpes Zoster",
+    "icd_code": "B02.9",
+    "category": "Dermatologic",
+    "synonyms": ["Shingles", "Zoster", "Herpes Zoster without Complication"]
+  },
+  {
+    "name": "Systemic Lupus Erythematosus",
+    "icd_code": "M32.9",
+    "category": "Autoimmune",
+    "synonyms": ["SLE", "Lupus", "Systemic Lupus"]
+  },
+  {
+    "name": "Multiple Sclerosis",
+    "icd_code": "G35",
+    "category": "Autoimmune",
+    "synonyms": ["MS", "Disseminated Sclerosis"]
+  },
+  {
+    "name": "Sjogren Syndrome",
+    "icd_code": "M35.00",
+    "category": "Autoimmune",
+    "synonyms": ["Sjogren's Syndrome", "Sicca Syndrome"]
+  },
+  {
+    "name": "Hashimoto Thyroiditis",
+    "icd_code": "E06.3",
+    "category": "Autoimmune",
+    "synonyms": ["Hashimoto's Thyroiditis", "Autoimmune Thyroiditis", "Chronic Lymphocytic Thyroiditis"]
+  },
+  {
+    "name": "Type 2 Diabetes with Diabetic Nephropathy",
+    "icd_code": "E11.21",
+    "category": "Endocrine",
+    "synonyms": ["Diabetic Kidney Disease", "Diabetic Nephropathy", "DKD"]
+  },
+  {
+    "name": "Type 2 Diabetes with Diabetic Neuropathy",
+    "icd_code": "E11.40",
+    "category": "Endocrine",
+    "synonyms": ["Diabetic Neuropathy", "Diabetic Nerve Damage"]
+  },
+  {
+    "name": "Type 2 Diabetes with Diabetic Retinopathy",
+    "icd_code": "E11.319",
+    "category": "Endocrine",
+    "synonyms": ["Diabetic Retinopathy", "Diabetic Eye Disease"]
+  },
+  {
+    "name": "Diabetic Ketoacidosis",
+    "icd_code": "E11.10",
+    "category": "Endocrine",
+    "synonyms": ["DKA", "Ketoacidosis"]
+  },
+  {
+    "name": "Vitamin D Deficiency",
+    "icd_code": "E55.9",
+    "category": "Endocrine",
+    "synonyms": ["Vitamin D Insufficiency", "Low Vitamin D"]
+  },
+  {
+    "name": "Hyperuricemia",
+    "icd_code": "E79.0",
+    "category": "Endocrine",
+    "synonyms": ["High Uric Acid", "Elevated Uric Acid"]
+  },
+  {
+    "name": "Congestive Heart Failure Systolic",
+    "icd_code": "I50.20",
+    "category": "Cardiovascular",
+    "synonyms": ["Systolic Heart Failure", "HFrEF", "Heart Failure with Reduced Ejection Fraction"]
+  },
+  {
+    "name": "Congestive Heart Failure Diastolic",
+    "icd_code": "I50.30",
+    "category": "Cardiovascular",
+    "synonyms": ["Diastolic Heart Failure", "HFpEF", "Heart Failure with Preserved Ejection Fraction"]
+  },
+  {
+    "name": "Chronic Kidney Disease Stage 3",
+    "icd_code": "N18.3",
+    "category": "Renal",
+    "synonyms": ["CKD Stage 3", "Moderate CKD", "CKD3"]
+  },
+  {
+    "name": "Chronic Kidney Disease Stage 4",
+    "icd_code": "N18.4",
+    "category": "Renal",
+    "synonyms": ["CKD Stage 4", "Severe CKD", "CKD4"]
+  },
+  {
+    "name": "Chronic Kidney Disease Stage 5",
+    "icd_code": "N18.5",
+    "category": "Renal",
+    "synonyms": ["CKD Stage 5", "End Stage Renal Disease", "ESRD", "CKD5"]
+  },
+  {
+    "name": "Pneumothorax",
+    "icd_code": "J93.9",
+    "category": "Respiratory",
+    "synonyms": ["Collapsed Lung", "Pneumothorax Unspecified"]
+  },
+  {
+    "name": "Pulmonary Fibrosis",
+    "icd_code": "J84.10",
+    "category": "Respiratory",
+    "synonyms": ["Idiopathic Pulmonary Fibrosis", "IPF", "Lung Fibrosis"]
+  },
+  {
+    "name": "Anaphylaxis",
+    "icd_code": "T78.2XXA",
+    "category": "Allergic",
+    "synonyms": ["Anaphylactic Shock", "Anaphylactic Reaction", "Severe Allergic Reaction"]
+  },
+  {
+    "name": "Drug Allergy",
+    "icd_code": "T88.7XXA",
+    "category": "Allergic",
+    "synonyms": ["Adverse Drug Reaction", "Drug Hypersensitivity", "Medication Allergy"]
+  },
+  {
+    "name": "Contact Dermatitis",
+    "icd_code": "L25.9",
+    "category": "Dermatologic",
+    "synonyms": ["Contact Dermatitis Unspecified", "Allergic Contact Dermatitis"]
+  },
+  {
+    "name": "Glaucoma",
+    "icd_code": "H40.9",
+    "category": "Ophthalmologic",
+    "synonyms": ["Glaucoma Unspecified", "Open-Angle Glaucoma"]
+  },
+  {
+    "name": "Cataract",
+    "icd_code": "H26.9",
+    "category": "Ophthalmologic",
+    "synonyms": ["Cataract Unspecified", "Senile Cataract", "Lens Opacity"]
+  },
+  {
+    "name": "Diabetic Foot Ulcer",
+    "icd_code": "E11.621",
+    "category": "Endocrine",
+    "synonyms": ["Diabetic Foot", "Foot Ulcer in Diabetes"]
+  },
+  {
+    "name": "Venous Insufficiency",
+    "icd_code": "I87.2",
+    "category": "Cardiovascular",
+    "synonyms": ["Chronic Venous Insufficiency", "CVI", "Venous Stasis"]
+  },
+  {
+    "name": "Varicose Veins",
+    "icd_code": "I83.90",
+    "category": "Cardiovascular",
+    "synonyms": ["Varicose Veins of Lower Extremities", "Varicosities"]
+  },
+  {
+    "name": "Hemorrhoids",
+    "icd_code": "K64.9",
+    "category": "Gastrointestinal",
+    "synonyms": ["Piles", "Hemorrhoids Unspecified"]
+  },
+  {
+    "name": "Diverticulosis",
+    "icd_code": "K57.30",
+    "category": "Gastrointestinal",
+    "synonyms": ["Diverticular Disease", "Diverticulosis of Large Intestine"]
+  },
+  {
+    "name": "Gastritis",
+    "icd_code": "K29.70",
+    "category": "Gastrointestinal",
+    "synonyms": ["Gastritis Unspecified", "Stomach Inflammation"]
+  },
+  {
+    "name": "Hepatic Encephalopathy",
+    "icd_code": "K72.90",
+    "category": "Gastrointestinal",
+    "synonyms": ["Hepatic Coma", "Liver Encephalopathy"]
+  },
+  {
+    "name": "Ascites",
+    "icd_code": "R18.8",
+    "category": "Gastrointestinal",
+    "synonyms": ["Abdominal Fluid", "Ascites Other"]
+  },
+  {
+    "name": "Hypothermia",
+    "icd_code": "T68.XXXA",
+    "category": "Other",
+    "synonyms": ["Low Body Temperature", "Accidental Hypothermia"]
+  },
+  {
+    "name": "Dehydration",
+    "icd_code": "E86.0",
+    "category": "Other",
+    "synonyms": ["Volume Depletion", "Hypovolemia"]
+  },
+  {
+    "name": "Malnutrition",
+    "icd_code": "E46",
+    "category": "Other",
+    "synonyms": ["Protein-Calorie Malnutrition", "Undernutrition", "Malnutrition Unspecified"]
+  },
+  {
+    "name": "Falls",
+    "icd_code": "R29.6",
+    "category": "Other",
+    "synonyms": ["Repeated Falls", "History of Falling", "Tendency to Fall"]
+  },
+  {
+    "name": "Frailty",
+    "icd_code": "R54",
+    "category": "Other",
+    "synonyms": ["Age-Related Physical Debility", "Senility", "Old Age"]
+  },
+  {
+    "name": "Pressure Ulcer",
+    "icd_code": "L89.90",
+    "category": "Dermatologic",
+    "synonyms": ["Bedsore", "Decubitus Ulcer", "Pressure Sore", "Pressure Injury"]
+  },
+  {
+    "name": "Chronic Pain Syndrome",
+    "icd_code": "G89.4",
+    "category": "Other",
+    "synonyms": ["Chronic Pain", "Chronic Pain Disorder"]
+  },
+  {
+    "name": "Obesity Hypoventilation Syndrome",
+    "icd_code": "E66.2",
+    "category": "Respiratory",
+    "synonyms": ["Pickwickian Syndrome", "OHS"]
+  },
+  {
+    "name": "Polycystic Ovary Syndrome",
+    "icd_code": "E28.2",
+    "category": "Endocrine",
+    "synonyms": ["PCOS", "Stein-Leventhal Syndrome", "Polycystic Ovarian Syndrome"]
+  },
+  {
+    "name": "Endometriosis",
+    "icd_code": "N80.9",
+    "category": "Gynecologic",
+    "synonyms": ["Endometriosis Unspecified"]
+  },
+  {
+    "name": "Menorrhagia",
+    "icd_code": "N92.0",
+    "category": "Gynecologic",
+    "synonyms": ["Heavy Menstrual Bleeding", "Excessive Menstruation"]
+  },
+  {
+    "name": "Bell Palsy",
+    "icd_code": "G51.0",
+    "category": "Neurological",
+    "synonyms": ["Bell's Palsy", "Facial Nerve Palsy", "Facial Paralysis"]
+  },
+  {
+    "name": "Carpal Tunnel Syndrome",
+    "icd_code": "G56.00",
+    "category": "Neurological",
+    "synonyms": ["CTS", "Median Nerve Compression"]
+  },
+  {
+    "name": "Alopecia Areata",
+    "icd_code": "L63.9",
+    "category": "Dermatologic",
+    "synonyms": ["Alopecia", "Patchy Hair Loss", "Alopecia Areata Unspecified"]
+  },
+  {
+    "name": "Hepatitis A",
+    "icd_code": "B15.9",
+    "category": "Infectious",
+    "synonyms": ["Hep A", "Hepatitis A without Hepatic Coma"]
+  },
+  {
+    "name": "Hypoglycemia",
+    "icd_code": "E16.2",
+    "category": "Endocrine",
+    "synonyms": ["Low Blood Sugar", "Hypoglycaemia", "Hypoglycemia Unspecified"]
+  },
+  {
+    "name": "Tinnitus",
+    "icd_code": "H93.19",
+    "category": "Other",
+    "synonyms": ["Ringing in Ears", "Tinnitus Unspecified", "Ear Ringing"]
+  }
+]
