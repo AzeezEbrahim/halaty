@@ -323,6 +323,10 @@ CREATE TABLE public.share_access_logs (
     accessed_at timestamptz DEFAULT now() NOT NULL,
     ip_address inet,
     user_agent text,
+    latitude float8,
+    longitude float8,
+    city text,
+    country_code text,
     CONSTRAINT share_access_logs_pkey PRIMARY KEY (id)
 );
 COMMENT ON TABLE public.share_access_logs IS 'Audit trail of share access for security';

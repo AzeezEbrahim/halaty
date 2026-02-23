@@ -89,7 +89,7 @@ export function SharesList({
   isDeleting,
   className,
 }: SharesListProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   if (shares.length === 0) {
     return (
@@ -140,7 +140,7 @@ export function SharesList({
     );
   }
 
-  // List view
+  // List view — matches share detail page header style
   return (
     <div className={cn("space-y-2", className)}>
       {shares.map((share) => {
@@ -153,138 +153,116 @@ export function SharesList({
         return (
           <div
             key={share.id}
-            className="flex items-center justify-between rounded-lg border p-4 hover:bg-accent/50 transition-colors"
+            className="flex items-start justify-between gap-4 rounded-lg border p-4 hover:bg-accent/50 transition-colors"
           >
-            <div className="flex items-center gap-4 min-w-0 flex-1">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <IconShare className="h-5 w-5" />
-              </div>
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <Link
+                href={`/dashboard/shares/${share.id}`}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+              >
+                <IconShare className="h-6 w-6" />
+              </Link>
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/dashboard/shares/${share.id}`}
-                  className="font-medium hover:underline truncate block"
+                  className="text-base font-semibold hover:underline truncate block"
                 >
                   {share.case_study?.title ?? "Unknown Case Study"}
                 </Link>
                 <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
-                  {share.short_code && (
-                    <button
-                      onClick={() => onCopyLink?.(share.short_code!)}
-                      className="hover:text-foreground flex items-center gap-1 font-mono text-xs"
-                    >
-                      <IconCopy className="h-3 w-3" />
-                      /share/{share.short_code}
-                    </button>
-                  )}
+                  <Badge variant={variant} className="gap-1 capitalize">
+                    {getStatusIcon(status)}
+                    {t(`dataTable.status.${status}`)}
+                  </Badge>
+                  <span className="text-xs">
+                    {_formatDate(share.created_at, locale)}
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Access type */}
-              {share.requires_password ? (
-                <Badge variant="secondary" className="text-xs gap-1 hidden sm:flex">
-                  <IconLock className="h-3 w-3" />
-                  {t("sharesList.password")}
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="text-xs gap-1 hidden sm:flex">
-                  <IconWorld className="h-3 w-3" />
-                  {t("sharesList.public")}
-                </Badge>
+            {/* Actions */}
+            <div className="flex items-center gap-2 shrink-0">
+              {share.short_code && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onCopyLink?.(share.short_code!)}
+                >
+                  <IconCopy className="h-4 w-4 sm:me-1" />
+                  <span className="hidden sm:inline">{t("dataTable.actions.copyLink")}</span>
+                </Button>
               )}
-
-              {/* Expiration */}
-              <span className="text-xs text-muted-foreground hidden md:block whitespace-nowrap">
-                {getExpirationLabel(share.expires_at)}
-              </span>
-
-              {/* Status badge */}
-              <Badge variant={variant} className="text-xs gap-1 capitalize whitespace-nowrap">
-                {getStatusIcon(status)}
-                {t(`dataTable.status.${status}`)}
-              </Badge>
-
-              {/* Quick actions */}
-              <div className="flex items-center gap-1">
-                {share.short_code && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => onCopyLink?.(share.short_code!)}
-                  >
-                    <IconCopy className="h-4 w-4" />
-                    <span className="sr-only">{t("dataTable.actions.copyLink")}</span>
+              {share.short_code && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onShowQR?.(share)}
+                >
+                  <IconQrcode className="h-4 w-4 sm:me-1" />
+                  <span className="hidden sm:inline">{t("dataTable.actions.showQR")}</span>
+                </Button>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" className="h-9 w-9">
+                    <IconDotsVertical className="h-4 w-4" />
+                    <span className="sr-only">{t("common.more")}</span>
                   </Button>
-                )}
-
-                {/* More actions dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <IconDotsVertical className="h-4 w-4" />
-                      <span className="sr-only">{t("common.more")}</span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {share.short_code && (
-                      <>
-                        <DropdownMenuItem onClick={() => onShowQR?.(share)}>
-                          <IconQrcode className="me-2 h-4 w-4" />
-                          {t("dataTable.actions.showQR")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                          <Link href={`/share/${share.short_code}`} target="_blank">
-                            <IconExternalLink className="me-2 h-4 w-4" />
-                            {t("dataTable.actions.openLink")}
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                      </>
-                    )}
-                    <DropdownMenuItem asChild>
-                      <Link href={`/dashboard/shares/${share.id}`}>
-                        <IconEye className="me-2 h-4 w-4" />
-                        {t("dataTable.actions.viewDetails")}
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href={`/dashboard/case-studies/${share.case_study_id}`}>
-                        <IconFolder className="me-2 h-4 w-4" />
-                        {t("dataTable.actions.viewCaseStudy")}
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    {isActive && (
-                      <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
-                        onClick={() => onRevoke?.(share.id)}
-                        disabled={isShareRevoking}
-                      >
-                        {isShareRevoking ? (
-                          <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                        ) : (
-                          <IconLinkOff className="me-2 h-4 w-4" />
-                        )}
-                        {t("dataTable.actions.revoke")}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {share.short_code && (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link href={`/share/${share.short_code}`} target="_blank">
+                          <IconExternalLink className="me-2 h-4 w-4" />
+                          {t("dataTable.actions.openLink")}
+                        </Link>
                       </DropdownMenuItem>
-                    )}
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/shares/${share.id}`}>
+                      <IconEye className="me-2 h-4 w-4" />
+                      {t("dataTable.actions.viewDetails")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/case-studies/${share.case_study_id}`}>
+                      <IconFolder className="me-2 h-4 w-4" />
+                      {t("dataTable.actions.viewCaseStudy")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {isActive && (
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
-                      onClick={() => onDelete?.(share.id)}
-                      disabled={isShareDeleting}
+                      onClick={() => onRevoke?.(share.id)}
+                      disabled={isShareRevoking}
                     >
-                      {isShareDeleting ? (
+                      {isShareRevoking ? (
                         <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
                       ) : (
-                        <IconTrash className="me-2 h-4 w-4" />
+                        <IconLinkOff className="me-2 h-4 w-4" />
                       )}
-                      {t("dataTable.actions.delete")}
+                      {t("dataTable.actions.revoke")}
                     </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+                  )}
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onClick={() => onDelete?.(share.id)}
+                    disabled={isShareDeleting}
+                  >
+                    {isShareDeleting ? (
+                      <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <IconTrash className="me-2 h-4 w-4" />
+                    )}
+                    {t("dataTable.actions.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         );

@@ -62,13 +62,15 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { revokeShare, deleteShare, regenerateShareLink } from "@/lib/actions/shares";
 import { useLocale } from "@/components/providers/locale-provider";
-import type { ShareWithCaseStudy, AccessLogEntry } from "@/lib/queries/shares";
+import type { ShareWithCaseStudy, AccessLogEntry, AccessMapPoint } from "@/lib/queries/shares";
+import { AccessMap } from "@/components/shares/access-map";
 import { getExpirationLabel, getShareStatusVariant } from "@/lib/constants/shares";
 
 interface ShareDetailPageClientProps {
   share: ShareWithCaseStudy;
   accessLogs: { logs: AccessLogEntry[]; total: number };
   currentPage: number;
+  mapPoints: AccessMapPoint[];
 }
 
 function formatDate(dateString: string | null, locale: string = "en"): string {
@@ -112,6 +114,7 @@ export function ShareDetailPageClient({
   share,
   accessLogs,
   currentPage,
+  mapPoints,
 }: ShareDetailPageClientProps) {
   const { t, locale } = useLocale();
   const router = useRouter();
@@ -412,18 +415,28 @@ export function ShareDetailPageClient({
             </CardContent>
           </Card>
 
-          {/* Access Log */}
+          {/* Access Map */}
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle>{t("shareDetail.accessLog")}</CardTitle>
+                <CardTitle>{t("shareDetail.accessMap")}</CardTitle>
                 <span className="text-sm text-muted-foreground">
                   {t("shareDetail.totalEntries").replace("{count}", String(accessLogs.total))}
                 </span>
               </div>
               <CardDescription>
-                {t("shareDetail.accessLogDesc")}
+                {t("shareDetail.accessMapDesc")}
               </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AccessMap points={mapPoints} />
+            </CardContent>
+          </Card>
+
+          {/* Recent Access Table */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle>{t("shareDetail.recentAccess")}</CardTitle>
             </CardHeader>
             <CardContent>
               {accessLogs.logs.length === 0 ? (
@@ -437,22 +450,26 @@ export function ShareDetailPageClient({
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("shareDetail.dateTime")}</TableHead>
-                        <TableHead>{t("shareDetail.ipAddress")}</TableHead>
-                        <TableHead className="hidden md:table-cell">{t("shareDetail.userAgent")}</TableHead>
+                        <TableHead>{t("shareDetail.location")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {accessLogs.logs.map((log) => (
-                        <TableRow key={log.id}>
-                          <TableCell>{formatDateTime(log.accessed_at, locale)}</TableCell>
-                          <TableCell className="font-mono text-sm">
-                            {(log.ip_address as string) ?? "-"}
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell max-w-[200px] truncate text-muted-foreground text-sm">
-                            {log.user_agent ?? "-"}
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {accessLogs.logs.map((log) => {
+                        const city = (log as AccessLogEntry & { city?: string; country_code?: string }).city;
+                        const countryCode = (log as AccessLogEntry & { city?: string; country_code?: string }).country_code;
+                        const locationText = city
+                          ? `${city}, ${countryCode}`
+                          : countryCode || t("shareDetail.unknownLocation");
+
+                        return (
+                          <TableRow key={log.id}>
+                            <TableCell>{formatDateTime(log.accessed_at, locale)}</TableCell>
+                            <TableCell className="text-sm">
+                              {locationText}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
 

@@ -281,6 +281,85 @@ await (supabase as any)
 }
 
 /**
+ * Aggregated access point for map display.
+ */
+export interface AccessMapPoint {
+  latitude: number;
+  longitude: number;
+  city: string;
+  country_code: string;
+  count: number;
+  last_accessed_at: string;
+}
+
+/**
+ * Get aggregated access map data for a share.
+ * Returns points with non-null lat/lng grouped by city+country.
+ */
+export async function getShareAccessMapData(
+  shareId: string
+): Promise<AccessMapPoint[]> {
+  const supabase = await createServerClient();
+
+  const authUser = await getSafeAuthUser();
+  if (!authUser) return [];
+
+  const { data: internalUser, error: userError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+
+  if (userError || !internalUser) return [];
+
+  // Verify share belongs to user's case study
+  const { data: share, error: shareError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('shares')
+    .select('case_study:case_studies(created_by_user_id)')
+    .eq('id', shareId)
+    .single();
+
+  if (shareError || !share || share.case_study?.created_by_user_id !== internalUser.id) {
+    return [];
+  }
+
+  // Get all logs with geo data
+  const { data: logs, error: logsError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
+await (supabase as any)
+    .from('share_access_logs')
+    .select('latitude, longitude, city, country_code, accessed_at')
+    .eq('share_id', shareId)
+    .not('latitude', 'is', null)
+    .not('longitude', 'is', null)
+    .order('accessed_at', { ascending: false });
+
+  if (logsError || !logs) return [];
+
+  // Aggregate by city+country_code client-side
+  const grouped = new Map<string, AccessMapPoint>();
+  for (const log of logs) {
+    const key = `${log.city ?? ''}|${log.country_code ?? ''}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.count++;
+    } else {
+      grouped.set(key, {
+        latitude: log.latitude,
+        longitude: log.longitude,
+        city: log.city ?? '',
+        country_code: log.country_code ?? '',
+        count: 1,
+        last_accessed_at: log.accessed_at,
+      });
+    }
+  }
+
+  return Array.from(grouped.values());
+}
+
+/**
  * Get a share by token for public access.
  * This uses the admin client to bypass RLS since public viewers aren't authenticated.
  */

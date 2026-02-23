@@ -1199,22 +1199,34 @@ export type Database = {
       share_access_logs: {
         Row: {
           accessed_at: string
+          city: string | null
+          country_code: string | null
           id: string
           ip_address: unknown
+          latitude: number | null
+          longitude: number | null
           share_id: string
           user_agent: string | null
         }
         Insert: {
           accessed_at?: string
+          city?: string | null
+          country_code?: string | null
           id?: string
           ip_address?: unknown
+          latitude?: number | null
+          longitude?: number | null
           share_id: string
           user_agent?: string | null
         }
         Update: {
           accessed_at?: string
+          city?: string | null
+          country_code?: string | null
           id?: string
           ip_address?: unknown
+          latitude?: number | null
+          longitude?: number | null
           share_id?: string
           user_agent?: string | null
         }

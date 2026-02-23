@@ -13,6 +13,7 @@ import type { ActionResult } from '@workspace/types/schemas';
 import { checkShareLimit } from '../queries/shares';
 import bcrypt from 'bcryptjs';
 import { getSafeAuthUser } from '@/lib/queries/user';
+import { geocodeIp } from '@/lib/utils/geocode-ip';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 type ShareActionResult = ActionResult<{ shareId: string; shareToken: string; shortCode: string }>;
@@ -744,7 +745,8 @@ export async function logShareAccess(
 ): Promise<ActionResult<void>> {
   const { headers } = await import('next/headers');
   const headerStore = await headers();
-  const ipAddress = headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+  const ipAddress = headerStore.get('cf-connecting-ip') ?? headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+  const cfCountry = headerStore.get('cf-ipcountry');
   const userAgent = headerStore.get('user-agent') ?? null;
 
   const supabase = await createAdminClient();
@@ -776,12 +778,21 @@ await (supabase as any)
     share = shareByCode;
   }
 
+  // Geocode IP for map visualization
+  const geo = await geocodeIp({ ip: ipAddress, cfCountry });
+
   // Log access (security audit trail)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any).from('share_access_logs').insert({
     share_id: share.id,
     ip_address: ipAddress,
     user_agent: userAgent,
+    ...(geo && {
+      latitude: geo.latitude,
+      longitude: geo.longitude,
+      city: geo.city,
+      country_code: geo.country_code,
+    }),
   });
 
   return { success: true };
