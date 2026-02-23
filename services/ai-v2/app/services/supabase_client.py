@@ -395,6 +395,43 @@ class SupabaseClient:
             json=data,
         )
 
+    # ── Context Reference Fetching ───────────────────────────────────────
+
+    async def fetch_record_text(self, record_type: str, record_id: str, profile_id: str) -> str | None:
+        """Fetch a summary text for a referenced health record (@ mention)."""
+        table_map = {
+            "document": ("documents", "id,title,ai_summary,hospital_name,doctor_name"),
+            "medication": ("medications", "id,name,dosage_amount,dosage_unit,frequency_count,frequency_unit,notes"),
+            "imaging": ("imaging_studies", "id,title,modality,body_part,ai_summary"),
+            "lab_result": ("lab_results", "id,test_name,value,unit,reference_range,flag"),
+            "case_study": ("case_studies", "id,title,description"),
+            "voice_note": ("voice_notes", "id,title,transcript,duration_seconds"),
+        }
+        mapping = table_map.get(record_type)
+        if not mapping:
+            return None
+
+        table_name, select_cols = mapping
+        resp = await self._client.get(
+            f"/{table_name}",
+            params={
+                "id": f"eq.{record_id}",
+                "profile_id": f"eq.{profile_id}",
+                "select": select_cols,
+            },
+        )
+        rows = resp.json()
+        if not rows:
+            return None
+
+        row = rows[0]
+        parts = []
+        for key, val in row.items():
+            if key == "id" or val is None:
+                continue
+            parts.append(f"{key}: {val}")
+        return "\n".join(parts) if parts else None
+
     # ── Terminology Cache ────────────────────────────────────────────────
 
     async def get_cached_term(self, original_term: str, category: str) -> dict | None:

@@ -55,6 +55,9 @@ export interface ProfileMedicalInfo {
   allergies: string[];
   chronicConditions: string[];
   importantNotes: string;
+  isSmoker: boolean;
+  isNicotineUser: boolean;
+  familyChronicDiseases: string[];
 }
 
 /** Valid blood type values */

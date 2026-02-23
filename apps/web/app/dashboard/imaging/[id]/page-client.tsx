@@ -94,17 +94,17 @@ export function ImagingDetailClient({
             )}
             <button
               type="button"
-              className="inline-flex items-center hover:text-foreground transition-colors"
+              className="inline-flex items-center justify-center h-6 w-6 rounded hover:bg-muted hover:text-foreground transition-colors"
               onClick={() => setIsEditDialogOpen(true)}
             >
-              <IconEdit className="h-3 w-3" />
+              <IconEdit className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
         <Button variant="outline" size="sm" className="shrink-0" asChild>
           <Link href={`/api/imaging/${study.id}/download`} download>
-            <IconDownload className="me-2 h-4 w-4" />
-            Download
+            <IconDownload className="h-4 w-4 sm:me-2" />
+            <span className="hidden sm:inline">Download</span>
           </Link>
         </Button>
       </div>

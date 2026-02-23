@@ -269,7 +269,7 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
   return (
     <div className="space-y-3">
       {/* Zone 1: Two separate line charts — HDL & LDL (2-col grid) */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* HDL — higher is better */}
         <div className="rounded-xl border border-border/60 bg-background p-3">
           <div className="flex items-center justify-between mb-1">

@@ -171,7 +171,7 @@ export function AuthForm({ className, initialError }: { className?: string; init
       </div>
 
       {/* Right panel with form */}
-      <div className="relative flex min-h-screen flex-col justify-center p-4">
+      <div className="relative flex min-h-screen flex-col justify-center p-4 overflow-hidden">
         <div
           aria-hidden
           className="-z-10 absolute inset-0 isolate opacity-60 contain-strict"

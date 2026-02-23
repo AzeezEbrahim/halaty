@@ -44,7 +44,7 @@ export function SelectableRecordCard({ isSelected, onToggle, icon, title, subtit
       {onPreview && (
         <button
           type="button"
-          className="p-1 rounded-md opacity-0 group-hover:opacity-100 hover:bg-muted transition-opacity shrink-0"
+          className="p-1.5 rounded-md sm:opacity-0 sm:group-hover:opacity-100 hover:bg-muted transition-opacity shrink-0"
           onClick={(e) => {
             e.stopPropagation();
             onPreview();

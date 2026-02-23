@@ -88,6 +88,11 @@ export async function createProfile(
       ? String(formData.get('chronicConditions')).split(',').map((s) => s.trim()).filter(Boolean)
       : [],
     importantNotes: formData.get('importantNotes') || '',
+    isSmoker: formData.get('isSmoker') === 'on',
+    isNicotineUser: formData.get('isNicotineUser') === 'on',
+    familyChronicDiseases: formData.get('familyChronicDiseases')
+      ? String(formData.get('familyChronicDiseases')).split(',').map((s) => s.trim()).filter(Boolean)
+      : [],
   };
 
   // Validate
@@ -136,6 +141,9 @@ export async function createProfile(
       allergies: result.data.allergies ?? [],
       chronic_conditions: result.data.chronicConditions ?? [],
       important_notes: result.data.importantNotes ?? '',
+      is_smoker: result.data.isSmoker ?? false,
+      is_nicotine_user: result.data.isNicotineUser ?? false,
+      family_chronic_diseases: result.data.familyChronicDiseases ?? [],
       display_order: nextOrder,
     })
     .select('id')
@@ -241,6 +249,23 @@ export async function updateProfile(
       : [];
   }
 
+  const isSmokerRaw = formData.get('isSmoker');
+  if (isSmokerRaw !== null) {
+    rawData.isSmoker = isSmokerRaw === 'on';
+  }
+
+  const isNicotineUserRaw = formData.get('isNicotineUser');
+  if (isNicotineUserRaw !== null) {
+    rawData.isNicotineUser = isNicotineUserRaw === 'on';
+  }
+
+  const familyChronicDiseasesRaw = formData.get('familyChronicDiseases');
+  if (familyChronicDiseasesRaw !== null) {
+    rawData.familyChronicDiseases = typeof familyChronicDiseasesRaw === 'string' && familyChronicDiseasesRaw
+      ? familyChronicDiseasesRaw.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+  }
+
   // Validate
   const result = profileUpdateSchema.safeParse(rawData);
   if (!result.success) {
@@ -271,6 +296,9 @@ export async function updateProfile(
   if (result.data.allergies !== undefined) updateData.allergies = result.data.allergies;
   if (result.data.chronicConditions !== undefined) updateData.chronic_conditions = result.data.chronicConditions;
   if (result.data.importantNotes !== undefined) updateData.important_notes = result.data.importantNotes;
+  if (result.data.isSmoker !== undefined) updateData.is_smoker = result.data.isSmoker;
+  if (result.data.isNicotineUser !== undefined) updateData.is_nicotine_user = result.data.isNicotineUser;
+  if (result.data.familyChronicDiseases !== undefined) updateData.family_chronic_diseases = result.data.familyChronicDiseases;
 
   // Update profile
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

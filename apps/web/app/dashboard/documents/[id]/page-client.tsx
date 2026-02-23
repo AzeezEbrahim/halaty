@@ -191,11 +191,11 @@ export function DocumentDetailClient({
           <div className="divide-y divide-border">
             {/* File Info Row */}
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">{t("documentDetail.file")}</span>
-              <div className="flex items-center gap-2 text-sm">
-                <FormatIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">{document.file_name}</span>
-                <Badge variant="secondary" className="text-[10px] font-normal">
+              <span className="text-sm text-muted-foreground shrink-0">{t("documentDetail.file")}</span>
+              <div className="flex items-center gap-2 text-sm min-w-0">
+                <FormatIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="font-medium truncate">{document.file_name}</span>
+                <Badge variant="secondary" className="text-[10px] font-normal shrink-0">
                   {document.file_format.toUpperCase()}
                 </Badge>
               </div>
@@ -236,7 +236,7 @@ export function DocumentDetailClient({
             {/* Tags Row */}
             <div className="flex items-center justify-between px-4 py-3">
               <span className="text-sm text-muted-foreground">{t("documentDetail.tags")}</span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {document.tags && document.tags.length > 0 ? (
                   document.tags.map((tag) => (
                     <Badge key={tag} variant="secondary" className="text-xs font-normal">
@@ -407,7 +407,7 @@ export function DocumentAiSection({
                 {labResults.length > 0 && (
                   <div>
                     <h4 className="text-sm font-medium mb-2">{t("documentDetail.ai.labResults")} ({labResults.length})</h4>
-                    <div className="rounded-lg border overflow-hidden">
+                    <div className="rounded-lg border overflow-x-auto">
                       <Table>
                         <TableHeader>
                           <TableRow>

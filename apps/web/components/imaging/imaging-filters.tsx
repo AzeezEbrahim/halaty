@@ -143,7 +143,7 @@ export function ImagingFilters({ className }: ImagingFiltersProps) {
 
       {/* Modality Select */}
       <Select value={modality} onValueChange={handleModalityChange}>
-        <SelectTrigger className="w-[160px]">
+        <SelectTrigger className="w-full sm:w-[160px]">
           <SelectValue placeholder={t("filters.modality")} />
         </SelectTrigger>
         <SelectContent>

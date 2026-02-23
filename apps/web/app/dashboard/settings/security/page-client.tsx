@@ -417,7 +417,7 @@ export function SecurityPageClient({ email, phone: initialPhone, identities, ema
         <CardContent className="space-y-4">
           {/* Show current phone if exists */}
           {hasValidPhone && (
-            <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg bg-muted/50">
               <div className="flex items-center gap-3">
                 {PhoneFlag}
                 <div>

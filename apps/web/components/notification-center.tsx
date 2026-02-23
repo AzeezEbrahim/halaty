@@ -194,7 +194,7 @@ function NotificationItem({
           </div>
         </Link>
       </div>
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         {isUnread && (
           <Button
             variant="ghost"
@@ -336,7 +336,7 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
         </TooltipTrigger>
         <TooltipContent side="bottom"><p>{t('notifications.center.title')}</p></TooltipContent>
       </Tooltip>
-      <PopoverContent align="end" className="w-80 p-0" sideOffset={8}>
+      <PopoverContent align="end" className="w-[min(320px,calc(100vw-1rem))] p-0" sideOffset={8}>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
           <h3 className="font-semibold">{t('notifications.center.title')}</h3>

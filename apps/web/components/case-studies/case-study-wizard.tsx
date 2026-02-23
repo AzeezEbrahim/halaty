@@ -286,7 +286,7 @@ export function CaseStudyWizard({
 
       <div className="max-w-3xl mx-auto w-full flex flex-col">
         {currentStep < LAST_STEP ? (
-          <div className="h-[540px] overflow-y-auto">
+          <div className="h-[calc(100vh-320px)] sm:h-[540px] overflow-y-auto">
             {currentStep === 0 && (
               <WizardStepImaging
                 imagingStudies={imagingStudies}

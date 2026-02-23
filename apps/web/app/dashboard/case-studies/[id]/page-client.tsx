@@ -226,14 +226,14 @@ export function CaseStudyDetailPageClient({
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href={`/dashboard/shares/new?caseStudyId=${caseStudy.id}`}>
-              <IconShare className="h-4 w-4 me-1" />
-              {t("common.share")}
+              <IconShare className="h-4 w-4 sm:me-1" />
+              <span className="hidden sm:inline">{t("common.share")}</span>
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link href={`/dashboard/case-studies/${caseStudy.id}/edit`}>
-              <IconPencil className="h-4 w-4 me-1" />
-              {t("common.edit")}
+              <IconPencil className="h-4 w-4 sm:me-1" />
+              <span className="hidden sm:inline">{t("common.edit")}</span>
             </Link>
           </Button>
           <DropdownMenu>

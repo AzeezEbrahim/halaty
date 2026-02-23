@@ -175,7 +175,7 @@ export function ImagingCard({
           >
             {study.title}
           </Link>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground mt-0.5">
+          <div className="flex items-center gap-2 sm:gap-4 text-sm text-muted-foreground mt-0.5 flex-wrap">
             <Badge variant="secondary" className="text-xs">
               {modalityLabel}
             </Badge>

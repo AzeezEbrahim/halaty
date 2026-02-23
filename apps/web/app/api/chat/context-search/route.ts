@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { globalSearch, type SearchResultItem } from '@/lib/queries/search';
+import { globalSearch, getRecentRecords, type SearchResultItem } from '@/lib/queries/search';
 
 interface FlatResult {
   type: string;
@@ -10,18 +10,18 @@ interface FlatResult {
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const q = searchParams.get('q');
+  const q = searchParams.get('q') ?? '';
   const profileId = searchParams.get('profileId');
 
-  if (!q || q.length < 1) {
-    return NextResponse.json([]);
-  }
-
   try {
-    const results = await globalSearch(q, {
-      profileId: profileId ?? undefined,
-      limit: 5,
-    });
+    const results = q.length > 0
+      ? await globalSearch(q, {
+          profileId: profileId ?? undefined,
+          limit: 5,
+        })
+      : profileId
+        ? await getRecentRecords(profileId, 5)
+        : { documents: [], imaging: [], medications: [], caseStudies: [], voiceNotes: [] };
 
     // Flatten all result types into a single list
     const flat: FlatResult[] = [];

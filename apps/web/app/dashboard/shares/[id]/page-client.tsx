@@ -311,12 +311,12 @@ export function ShareDetailPageClient({
         {/* Actions */}
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={handleCopyLink}>
-            <IconCopy className="h-4 w-4 me-1" />
-            {t("shareDetail.copyLink")}
+            <IconCopy className="h-4 w-4 sm:me-1" />
+            <span className="hidden sm:inline">{t("shareDetail.copyLink")}</span>
           </Button>
           <Button variant="outline" size="sm" onClick={() => setQrModalOpen(true)}>
-            <IconQrcode className="h-4 w-4 me-1" />
-            {t("shareDetail.qrCode")}
+            <IconQrcode className="h-4 w-4 sm:me-1" />
+            <span className="hidden sm:inline">{t("shareDetail.qrCode")}</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

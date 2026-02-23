@@ -71,13 +71,8 @@ export const MentionPopup: FC<MentionPopupProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  // Search when query changes
+  // Search when query changes (empty query fetches recent records)
   useEffect(() => {
-    if (!query || query.length < 1) {
-      setResults([]);
-      return;
-    }
-
     const controller = new AbortController();
     setIsLoading(true);
 

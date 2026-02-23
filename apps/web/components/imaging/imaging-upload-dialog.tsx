@@ -820,7 +820,7 @@ export function ImagingUploadDialog({
                                 id={`replace-${index}`}
                                 checked={scanInfo.replaceExisting}
                                 onCheckedChange={() => toggleReplaceExisting(index)}
-                                className="h-3.5 w-3.5"
+                                className="h-4 w-4"
                               />
                               <label htmlFor={`replace-${index}`} className="text-xs cursor-pointer">
                                 {t("imagingUpload.replaceExisting")}

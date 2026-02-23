@@ -28,7 +28,7 @@ export function ViewToggle({ view, onViewChange, className }: ViewToggleProps) {
             <Button
               variant={view === "grid" ? "secondary" : "ghost"}
               size="icon"
-              className="h-7 w-7"
+              className="h-8 w-8"
               onClick={() => onViewChange("grid")}
               aria-label="Grid view"
             >
@@ -43,7 +43,7 @@ export function ViewToggle({ view, onViewChange, className }: ViewToggleProps) {
             <Button
               variant={view === "list" ? "secondary" : "ghost"}
               size="icon"
-              className="h-7 w-7"
+              className="h-8 w-8"
               onClick={() => onViewChange("list")}
               aria-label="List view"
             >

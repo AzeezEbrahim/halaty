@@ -174,7 +174,7 @@ export function ListToolbar({
         {/* Primary Filter */}
         {primaryFilter && (
           <Select value={primaryFilter.value} onValueChange={primaryFilter.onChange}>
-            <SelectTrigger className={cn("w-[140px]", primaryFilter.className)}>
+            <SelectTrigger className={cn("w-full sm:w-[140px]", primaryFilter.className)}>
               <SelectValue placeholder={primaryFilter.placeholder} />
             </SelectTrigger>
             <SelectContent>

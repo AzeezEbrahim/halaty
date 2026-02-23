@@ -76,7 +76,7 @@ export function DocumentCard({
           >
             {document.title}
           </Link>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground mt-0.5">
+          <div className="flex items-center gap-2 sm:gap-4 text-sm text-muted-foreground mt-0.5 flex-wrap">
             {document.document_date && (
               <span className="flex items-center gap-1">
                 <IconCalendar className="h-3.5 w-3.5" />

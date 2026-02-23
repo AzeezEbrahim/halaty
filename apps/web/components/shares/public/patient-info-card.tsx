@@ -8,6 +8,9 @@ import {
   IconHeartbeat,
   IconMail,
   IconPhone,
+  IconFlame,
+  IconPill,
+  IconUsersGroup,
 } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Separator } from "@workspace/ui/components/separator";
@@ -24,6 +27,9 @@ interface PatientProfile {
   heightCm: number | null;
   weightKg: number | null;
   importantNotes: string | null;
+  isSmoker: boolean | null;
+  isNicotineUser: boolean | null;
+  familyChronicDiseases: string[] | null;
   avatarUrl: string | null;
   email: string | null;
   phone: string | null;
@@ -110,8 +116,8 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
             <h3 className="text-xl font-semibold tracking-tight">{patientName}</h3>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-sm text-muted-foreground">
               {profile.email && (
-                <span className="flex items-center gap-1.5">
-                  <IconMail className="w-3.5 h-3.5" />
+                <span className="flex items-center gap-1.5 break-all">
+                  <IconMail className="w-3.5 h-3.5 shrink-0" />
                   {profile.email}
                 </span>
               )}
@@ -166,6 +172,32 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
                 : placeholder
             }
           />
+          {profile.isSmoker != null && (
+            <InfoField
+              label="Smoker"
+              value={
+                <Badge
+                  variant={profile.isSmoker ? "destructive" : "secondary"}
+                  className="text-xs px-2 py-0.5"
+                >
+                  {profile.isSmoker ? "Yes" : "No"}
+                </Badge>
+              }
+            />
+          )}
+          {profile.isNicotineUser != null && (
+            <InfoField
+              label="Nicotine (DZRT)"
+              value={
+                <Badge
+                  variant={profile.isNicotineUser ? "destructive" : "secondary"}
+                  className="text-xs px-2 py-0.5"
+                >
+                  {profile.isNicotineUser ? "Yes" : "No"}
+                </Badge>
+              }
+            />
+          )}
         </div>
       </div>
 
@@ -216,6 +248,34 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
                       className="border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/30"
                     >
                       {condition}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Family Chronic Diseases */}
+      {familyChronicDiseasesList.length > 0 && (
+        <>
+          <Separator />
+          <div className="p-6 py-4">
+            <div className="flex items-start gap-3">
+              <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-purple-500/10">
+                <IconUsersGroup className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium mb-2">Family Chronic Diseases</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {familyChronicDiseasesList.map((disease, idx) => (
+                    <Badge
+                      key={idx}
+                      variant="outline"
+                      className="border-purple-300 dark:border-purple-700 text-purple-800 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/30"
+                    >
+                      {disease}
                     </Badge>
                   ))}
                 </div>

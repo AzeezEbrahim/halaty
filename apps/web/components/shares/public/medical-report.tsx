@@ -356,7 +356,7 @@ export function MedicalReport({
               }
             }}
           >
-            <div className="rounded-lg border bg-card">
+            <div className="rounded-lg border bg-card overflow-x-auto">
               <div className="rounded-md border-0">
                 <Table>
                   <TableHeader>

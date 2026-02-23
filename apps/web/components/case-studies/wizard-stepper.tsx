@@ -47,7 +47,7 @@ export function WizardStepper({ currentStep, steps, onStepClick }: WizardStepper
               disabled={!isClickable}
               onClick={() => isClickable && onStepClick(index)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors",
+                "flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors",
                 isActive && "bg-primary text-primary-foreground",
                 isCompleted && "bg-muted",
                 isFuture && "bg-muted text-muted-foreground",
@@ -72,7 +72,7 @@ export function WizardStepper({ currentStep, steps, onStepClick }: WizardStepper
               <span className="hidden sm:inline">{t("caseStudies." + step.labelKey)}</span>
             </button>
             {index < steps.length - 1 && (
-              <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
+              <IconArrowRight className="hidden sm:block h-4 w-4 text-muted-foreground rtl:rotate-180" />
             )}
           </div>
         );

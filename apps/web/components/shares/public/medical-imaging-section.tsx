@@ -179,7 +179,7 @@ export function MedicalImagingSection({
             </div>
 
             {/* OHIF Viewer iframe */}
-            <div className="bg-black" style={{ height: "600px" }}>
+            <div className="bg-black h-[400px] lg:h-[600px]">
               <OhifIframeViewer
                 key={selectedStudy.studyInstanceUid}
                 src={ohifSrc}
@@ -281,7 +281,7 @@ export function MedicalImagingSection({
       {/* Studies table below the viewer — matching ImagingDataTable style */}
       {studies.length > 1 && (
         <div className="rounded-lg border bg-card">
-          <div className="rounded-md border-0 max-h-80 overflow-y-auto">
+          <div className="rounded-md border-0 max-h-80 overflow-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -304,7 +304,7 @@ export function MedicalImagingSection({
                       onClick={() => setSelectedStudyId(study.id)}
                     >
                       <TableCell>
-                        <div className="flex items-center gap-3 min-w-[200px]">
+                        <div className="flex items-center gap-3 min-w-[150px] sm:min-w-[200px]">
                           <FileTypeIcon type="imaging" size="md" />
                           <span className="font-medium truncate max-w-[300px]">
                             {study.title}

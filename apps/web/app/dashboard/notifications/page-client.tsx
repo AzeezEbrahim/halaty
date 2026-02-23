@@ -324,7 +324,7 @@ export function NotificationsPageClient({ notifications }: NotificationsPageClie
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{t('notifications.title')}</h1>
           <p className="text-sm text-muted-foreground">

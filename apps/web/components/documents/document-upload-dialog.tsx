@@ -526,7 +526,7 @@ export function DocumentUploadDialog({
                                 id={`replace-${entry.id}`}
                                 checked={entry.replaceExisting}
                                 onCheckedChange={() => toggleReplaceExisting(entry.id)}
-                                className="h-3.5 w-3.5"
+                                className="h-4 w-4"
                               />
                               <label htmlFor={`replace-${entry.id}`} className="text-xs cursor-pointer">
                                 {t("documentUpload.replaceExisting")}
@@ -541,21 +541,21 @@ export function DocumentUploadDialog({
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0"
+                            size="icon"
+                            className="h-8 w-8"
                             onClick={() => retryFile(entry.id)}
                           >
-                            <IconLoader2 className="h-3.5 w-3.5" />
+                            <IconLoader2 className="h-4 w-4" />
                           </Button>
                         )}
                         <Button
                           type="button"
                           variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
                           onClick={() => removeFile(entry.id)}
                         >
-                          <IconX className="h-3.5 w-3.5" />
+                          <IconX className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>

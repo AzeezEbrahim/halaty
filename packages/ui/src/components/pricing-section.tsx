@@ -170,7 +170,7 @@ export function PricingCard({
 		<div
 			className={cn(
 				"relative flex w-full flex-col rounded-lg border shadow-sm",
-				plan.highlighted && "scale-105",
+				plan.highlighted && "md:scale-105",
 				className
 			)}
 			key={plan.name}

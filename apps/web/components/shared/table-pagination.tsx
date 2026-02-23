@@ -26,14 +26,14 @@ export function TablePagination<TData>({ table }: TablePaginationProps<TData>) {
   const { t } = useLocale();
 
   return (
-    <div className="flex items-center justify-between px-2 py-4">
-      <div className="hidden flex-1 text-sm text-muted-foreground sm:block">
+    <div className="flex flex-col gap-3 px-2 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="hidden text-sm text-muted-foreground sm:block">
         {t("dataTable.pagination.selected")
           .replace("{selected}", String(table.getFilteredSelectedRowModel().rows.length))
           .replace("{total}", String(table.getFilteredRowModel().rows.length))}
       </div>
-      <div className="flex items-center gap-6 sm:gap-8">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-4 sm:gap-6">
+        <div className="hidden items-center gap-2 sm:flex">
           <Label htmlFor="rows-per-page" className="text-sm font-medium whitespace-nowrap">
             {t("dataTable.pagination.rowsPerPage")}
           </Label>

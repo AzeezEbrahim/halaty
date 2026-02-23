@@ -176,8 +176,16 @@ const ConversationItem: FC<ConversationItemProps> = ({
   onClick,
 }) => {
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       className={`group flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-sm transition-colors hover:bg-muted ${
         isActive ? "bg-muted font-medium" : ""
       }`}
@@ -195,6 +203,6 @@ const ConversationItem: FC<ConversationItemProps> = ({
         isArchived={isArchived}
         shareToken={shareToken}
       />
-    </button>
+    </div>
   );
 };

@@ -190,27 +190,27 @@ export function ShareCreatePageClient({
           onClick={() => step !== "select" && step !== "ready" && setStep("select")}
           disabled={step === "select" || step === "ready"}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors",
+            "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors",
             step === "select" ? "bg-primary text-primary-foreground cursor-default" : "bg-muted",
             step === "configure" && "cursor-pointer hover:opacity-80"
           )}
         >
           {step === "select" ? (
-            <span className="h-5 w-5 rounded-full bg-primary-foreground text-primary flex items-center justify-center text-xs">
+            <span className="h-5 w-5 rounded-full bg-primary-foreground text-primary flex items-center justify-center text-xs shrink-0">
               1
             </span>
           ) : (
-            <IconCheck className="h-4 w-4" />
+            <IconCheck className="h-4 w-4 shrink-0" />
           )}
-          {t("shareNew.steps.selectCaseStudy")}
+          <span className="hidden sm:inline">{t("shareNew.steps.selectCaseStudy")}</span>
         </button>
-        <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
+        <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180 shrink-0" />
         <button
           type="button"
           onClick={() => step === "select" && selectedCaseStudyId ? setStep("configure") : undefined}
           disabled={step === "configure" || step === "ready" || !selectedCaseStudyId}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors",
+            "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors",
             step === "configure"
               ? "bg-primary text-primary-foreground cursor-default"
               : step === "ready"
@@ -220,11 +220,11 @@ export function ShareCreatePageClient({
           )}
         >
           {step === "ready" ? (
-            <IconCheck className="h-4 w-4" />
+            <IconCheck className="h-4 w-4 shrink-0" />
           ) : (
             <span
               className={cn(
-                "h-5 w-5 rounded-full flex items-center justify-center text-xs",
+                "h-5 w-5 rounded-full flex items-center justify-center text-xs shrink-0",
                 step === "configure"
                   ? "bg-primary-foreground text-primary"
                   : "bg-muted-foreground/20 text-muted-foreground"
@@ -233,12 +233,12 @@ export function ShareCreatePageClient({
               2
             </span>
           )}
-          {t("shareNew.steps.configure")}
+          <span className="hidden sm:inline">{t("shareNew.steps.configure")}</span>
         </button>
-        <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
+        <IconArrowRight className="h-4 w-4 text-muted-foreground rtl:rotate-180 shrink-0" />
         <div
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
+            "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium",
             step === "ready"
               ? "bg-primary text-primary-foreground"
               : "bg-muted text-muted-foreground"
@@ -246,7 +246,7 @@ export function ShareCreatePageClient({
         >
           <span
             className={cn(
-              "h-5 w-5 rounded-full flex items-center justify-center text-xs",
+              "h-5 w-5 rounded-full flex items-center justify-center text-xs shrink-0",
               step === "ready"
                 ? "bg-primary-foreground text-primary"
                 : "bg-muted-foreground/20 text-muted-foreground"
@@ -254,7 +254,7 @@ export function ShareCreatePageClient({
           >
             3
           </span>
-          {t("shareNew.steps.shareReady")}
+          <span className="hidden sm:inline">{t("shareNew.steps.shareReady")}</span>
         </div>
       </div>
 

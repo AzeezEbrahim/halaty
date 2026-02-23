@@ -4,6 +4,7 @@ import * as React from "react";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import { IconUsers, IconPlus, IconDeviceFloppy } from "@tabler/icons-react";
+import { Switch } from "@workspace/ui/components/switch";
 import { useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -70,6 +71,8 @@ export function ProfileDialog({
   const [lastName, setLastName] = React.useState(profile?.last_name ?? "");
   const [dateOfBirth, setDateOfBirth] = React.useState(formatDateForInput(profile?.date_of_birth ?? null));
   const [gender, setGender] = React.useState(profile?.gender ?? "");
+  const [isSmoker, setIsSmoker] = React.useState(profile?.is_smoker ?? false);
+  const [isNicotineUser, setIsNicotineUser] = React.useState(profile?.is_nicotine_user ?? false);
   const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
   const [validationErrors, setValidationErrors] = React.useState<Record<string, string>>({});
 
@@ -82,6 +85,8 @@ export function ProfileDialog({
       setLastName(profile.last_name ?? "");
       setDateOfBirth(formatDateForInput(profile.date_of_birth ?? null));
       setGender(profile.gender ?? "");
+      setIsSmoker(profile.is_smoker ?? false);
+      setIsNicotineUser(profile.is_nicotine_user ?? false);
       setPendingAvatarBlob(null);
       setValidationErrors({});
     } else {
@@ -91,6 +96,8 @@ export function ProfileDialog({
       setLastName("");
       setDateOfBirth("");
       setGender("");
+      setIsSmoker(false);
+      setIsNicotineUser(false);
       setPendingAvatarBlob(null);
       setValidationErrors({});
     }
@@ -399,6 +406,40 @@ export function ProfileDialog({
                       rows={2}
                     />
                   </div>
+                </div>
+
+                {/* Lifestyle Toggles */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="flex items-center justify-between rounded-lg border p-3">
+                    <Label htmlFor="isSmoker" className="cursor-pointer">{t("profileDialog.isSmoker")}</Label>
+                    <Switch
+                      id="isSmoker"
+                      checked={isSmoker}
+                      onCheckedChange={setIsSmoker}
+                    />
+                    <input type="hidden" name="isSmoker" value={isSmoker ? "on" : "off"} />
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg border p-3">
+                    <Label htmlFor="isNicotineUser" className="cursor-pointer">{t("profileDialog.isNicotineUser")}</Label>
+                    <Switch
+                      id="isNicotineUser"
+                      checked={isNicotineUser}
+                      onCheckedChange={setIsNicotineUser}
+                    />
+                    <input type="hidden" name="isNicotineUser" value={isNicotineUser ? "on" : "off"} />
+                  </div>
+                </div>
+
+                {/* Family Chronic Diseases */}
+                <div className="space-y-2">
+                  <Label htmlFor="familyChronicDiseases">{t("profileDialog.familyChronicDiseases")}</Label>
+                  <Textarea
+                    id="familyChronicDiseases"
+                    name="familyChronicDiseases"
+                    placeholder={t("profileDialog.familyChronicDiseasesPlaceholder")}
+                    defaultValue={profile?.family_chronic_diseases?.join(", ") ?? ""}
+                    rows={2}
+                  />
                 </div>
 
                 <div className="space-y-2">

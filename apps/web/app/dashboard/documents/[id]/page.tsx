@@ -70,7 +70,7 @@ export default async function DocumentDetailPage({
           signedUrl={signedUrl}
           fileName={document.file_name}
           fileFormat={document.file_format}
-          className="lg:sticky lg:top-4 min-h-[600px] h-[calc(100vh-160px)]"
+          className="lg:sticky lg:top-4 min-h-[400px] sm:min-h-[600px] h-[calc(100vh-160px)]"
         />
 
         {/* Document Details / Edit Form */}

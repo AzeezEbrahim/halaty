@@ -49,12 +49,12 @@ export function RecordCard({
           variant="ghost"
           size="icon"
           className={cn(
-            "h-7 w-7 shrink-0",
+            "h-8 w-8 shrink-0",
             hasThumbnail &&
               "bg-background/80 backdrop-blur-sm hover:bg-background shadow-sm"
           )}
         >
-          <IconDotsVertical className="h-3.5 w-3.5" />
+          <IconDotsVertical className="h-4 w-4" />
           <span className="sr-only">Open menu</span>
         </Button>
       </DropdownMenuTrigger>

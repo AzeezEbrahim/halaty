@@ -27,6 +27,7 @@ import type { Tables } from "@workspace/supabase/types";
 import { BLOOD_TYPE_OPTIONS, GENDER_OPTIONS } from "@/lib/constants/profile";
 import { Progress } from "@workspace/ui/components/progress";
 import { Badge } from "@workspace/ui/components/badge";
+import { Switch } from "@workspace/ui/components/switch";
 import { AvatarUploadNew } from "@/components/family/avatar-upload-new";
 import { AvatarPicker } from "@/components/family/avatar-picker";
 import { ColorPicker } from "@/components/family/color-picker";
@@ -54,6 +55,8 @@ export function ProfileSettingsForm({ profile, completion }: ProfileSettingsForm
 
   const [state, formAction, isPending] = useActionState(updateProfileWithId, null);
   const [dateOfBirth, setDateOfBirth] = React.useState(profile.date_of_birth ?? "");
+  const [isSmoker, setIsSmoker] = React.useState(profile.is_smoker ?? false);
+  const [isNicotineUser, setIsNicotineUser] = React.useState(profile.is_nicotine_user ?? false);
   const [selectedAvatarUrl, setSelectedAvatarUrl] = React.useState<string | null>(null);
   const [pendingAvatarBlob, setPendingAvatarBlob] = React.useState<Blob | null>(null);
   const [avatarColor, setAvatarColor] = React.useState(profile.avatar_color ?? "");
@@ -324,6 +327,49 @@ export function ProfileSettingsForm({ profile, completion }: ProfileSettingsForm
                 {t("profileForm.separateWithCommas")}
               </p>
             </div>
+          </div>
+
+          {/* Lifestyle Toggles */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <Label htmlFor="isSmoker" className="cursor-pointer">{t("profileForm.isSmoker")}</Label>
+              <Switch
+                id="isSmoker"
+                checked={isSmoker}
+                onCheckedChange={(checked) => {
+                  setIsSmoker(checked);
+                  setTimeout(autoSave, 0);
+                }}
+              />
+              <input type="hidden" name="isSmoker" value={isSmoker ? "on" : "off"} />
+            </div>
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <Label htmlFor="isNicotineUser" className="cursor-pointer">{t("profileForm.isNicotineUser")}</Label>
+              <Switch
+                id="isNicotineUser"
+                checked={isNicotineUser}
+                onCheckedChange={(checked) => {
+                  setIsNicotineUser(checked);
+                  setTimeout(autoSave, 0);
+                }}
+              />
+              <input type="hidden" name="isNicotineUser" value={isNicotineUser ? "on" : "off"} />
+            </div>
+          </div>
+
+          {/* Family Chronic Diseases */}
+          <div className="space-y-1.5">
+            <Label htmlFor="familyChronicDiseases">{t("profileForm.familyChronicDiseases")}</Label>
+            <Input
+              id="familyChronicDiseases"
+              name="familyChronicDiseases"
+              defaultValue={profile.family_chronic_diseases?.join(", ") ?? ""}
+              placeholder={t("profileForm.familyChronicDiseasesPlaceholder")}
+              onBlur={handleBlurSave}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("profileForm.separateWithCommas")}
+            </p>
           </div>
 
           <div className="space-y-1.5">

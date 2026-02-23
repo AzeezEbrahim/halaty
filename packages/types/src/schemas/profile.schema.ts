@@ -62,6 +62,9 @@ export const profileInsertSchema = z.object({
   allergies: z.array(z.string().max(100)).optional().default([]),
   chronicConditions: z.array(z.string().max(100)).optional().default([]),
   importantNotes: z.string().max(2000).optional().default(''),
+  isSmoker: z.boolean().optional().default(false),
+  isNicotineUser: z.boolean().optional().default(false),
+  familyChronicDiseases: z.array(z.string().max(100)).optional().default([]),
   displayOrder: z.number().int().positive().optional().default(1),
 });
 
@@ -88,6 +91,9 @@ export const profileUpdateSchema = z.object({
   allergies: z.array(z.string().max(100)).optional(),
   chronicConditions: z.array(z.string().max(100)).optional(),
   importantNotes: z.string().max(2000).optional(),
+  isSmoker: z.boolean().optional(),
+  isNicotineUser: z.boolean().optional(),
+  familyChronicDiseases: z.array(z.string().max(100)).optional(),
   displayOrder: z.number().int().positive().optional(),
 });
 
@@ -99,6 +105,9 @@ export const profileMedicalInfoSchema = z.object({
   allergies: z.array(z.string().max(100)).optional(),
   chronicConditions: z.array(z.string().max(100)).optional(),
   importantNotes: z.string().max(2000).optional(),
+  isSmoker: z.boolean().optional(),
+  isNicotineUser: z.boolean().optional(),
+  familyChronicDiseases: z.array(z.string().max(100)).optional(),
 });
 
 /** Schema for reordering profiles */

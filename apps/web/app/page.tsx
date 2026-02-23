@@ -1161,7 +1161,7 @@ export default function LandingPage() {
             </Link>
             <LanguageSwitcher />
             <ThemeToggle />
-            <Button size="sm" className="text-xs sm:text-sm h-7 sm:h-8 px-2.5 sm:px-3" asChild>
+            <Button size="sm" className="text-xs sm:text-sm h-8 px-2.5 sm:px-3" asChild>
               <Link href={getStartedHref}>{t("landing.nav.getStarted")}</Link>
             </Button>
           </div>

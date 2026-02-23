@@ -292,15 +292,15 @@ export function DocumentViewer({
                 {!hideDownload && (
                   <Button variant="outline" size="sm" asChild>
                     <a href={signedUrl} download={fileName}>
-                      <IconDownload className="me-2 h-4 w-4" />
-                      Download
+                      <IconDownload className="h-4 w-4 sm:me-2" />
+                      <span className="hidden sm:inline">Download</span>
                     </a>
                   </Button>
                 )}
                 <Button variant="outline" size="sm" asChild>
                   <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                    <IconExternalLink className="me-2 h-4 w-4" />
-                    Open
+                    <IconExternalLink className="h-4 w-4 sm:me-2" />
+                    <span className="hidden sm:inline">Open</span>
                   </a>
                 </Button>
               </div>

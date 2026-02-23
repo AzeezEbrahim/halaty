@@ -81,6 +81,9 @@ export const profileVisibilitySchema = z.object({
   showChronicConditions: z.boolean().default(true),
   showMeasurements: z.boolean().default(true),
   showImportantNotes: z.boolean().default(true),
+  showSmokerStatus: z.boolean().default(true),
+  showNicotineStatus: z.boolean().default(true),
+  showFamilyChronicDiseases: z.boolean().default(true),
 });
 
 /** Schema for the case study wizard payload */

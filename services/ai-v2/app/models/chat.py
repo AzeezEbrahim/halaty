@@ -12,6 +12,14 @@ class ChatSource(BaseModel):
     bbox: dict | None = None
 
 
+class ContextReference(BaseModel):
+    """An explicit @ mention reference from the chat composer."""
+
+    type: str
+    id: str
+    title: str = ""
+
+
 class ChatRequest(BaseModel):
     """Request to chat with health records."""
 
@@ -19,6 +27,7 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     profile_id: str
     llm_provider: str | None = None
+    context_references: list[ContextReference] = []
 
 
 class ChatResponse(BaseModel):

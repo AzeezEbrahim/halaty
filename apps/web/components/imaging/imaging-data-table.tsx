@@ -369,7 +369,7 @@ export function ImagingDataTable({
   return (
     <div className={cn("space-y-2", className)}>
       {/* Table */}
-      <div className="rounded-md border">
+      <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

@@ -209,9 +209,9 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
       {/* Current Plan */}
       <Card>
         <CardContent className="pt-6">
-          <div className="flex items-start justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 shrink-0">
                 <IconCrown className="h-6 w-6 text-primary" />
               </div>
               <div>
@@ -235,7 +235,7 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
                 )}
               </div>
             </div>
-            <Button variant="outline" asChild>
+            <Button variant="outline" asChild className="shrink-0">
               <Link href="/dashboard/settings/billing/change-plan">
                 {t("settings.billingPage.adjustPlan")}
               </Link>
@@ -252,16 +252,16 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
             <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.billingDetails")}</h3>
             <Card>
               <CardContent className="pt-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted shrink-0">
                       <IconCreditCard className="h-5 w-5" />
                     </div>
                     <p className="text-muted-foreground">
                       {t("settings.billingPage.billingDetailsDescription")}
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={handleUpdatePayment}>
+                  <Button variant="outline" size="sm" onClick={handleUpdatePayment} className="shrink-0">
                     {t("settings.billingPage.manageSubscription")}
                   </Button>
                 </div>
@@ -296,7 +296,7 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
               <Card>
                 <CardContent className="pt-6 space-y-4">
                   {/* Search and filter */}
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div className="relative flex-1">
                       <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -336,7 +336,7 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
                   </div>
 
                   {/* Table */}
-                  <div className="max-h-64 overflow-y-auto rounded-md border">
+                  <div className="max-h-64 overflow-auto rounded-md border">
                     <table className="w-full text-sm">
                       <thead className="sticky top-0 bg-muted/50 backdrop-blur-sm">
                         <tr className="border-b">
@@ -410,7 +410,7 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
             <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.subscription")}</h3>
             <Card>
               <CardContent className="pt-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-medium">{t("settings.billingPage.resumeTitle")}</p>
                     <p className="text-sm text-muted-foreground">
@@ -420,6 +420,7 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
                   <Button
                     onClick={handleResumePlan}
                     disabled={isResuming}
+                    className="shrink-0"
                   >
                     {isResuming && (
                       <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
@@ -441,7 +442,7 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
             <h3 className="text-lg font-medium mb-3">{t("settings.billingPage.cancellation")}</h3>
             <Card className="border-destructive/50">
               <CardContent className="pt-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-medium">{t("settings.billingPage.cancelSubscription")}</p>
                     <p className="text-sm text-muted-foreground">

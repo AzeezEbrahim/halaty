@@ -107,7 +107,7 @@ export function MedicationFilters({ className }: MedicationFiltersProps) {
 
       {/* Status Filter */}
       <Select value={currentStatus} onValueChange={handleStatusChange}>
-        <SelectTrigger className="w-[160px]">
+        <SelectTrigger className="w-full sm:w-[160px]">
           <IconFilter className="me-2 h-4 w-4" />
           <SelectValue placeholder={t("filters.status")} />
         </SelectTrigger>

@@ -114,7 +114,7 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
             {selectedDoc ? (
               <div className="space-y-3">
                 {/* Interactive viewer — no download button */}
-                <div style={{ height: "600px" }}>
+                <div className="h-[400px] lg:h-[600px]">
                   <DocumentViewer
                     signedUrl={selectedDoc.filePath}
                     fileName={`${selectedDoc.title}.${selectedDoc.fileFormat}`}
