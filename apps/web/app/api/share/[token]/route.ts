@@ -57,6 +57,9 @@ export async function GET(
             height_cm,
             weight_kg,
             important_notes,
+            is_smoker,
+            is_nicotine_user,
+            family_chronic_diseases,
             avatar_url,
             user:users!profiles_user_id_fkey(email, phone)
           )
@@ -102,6 +105,9 @@ export async function GET(
               height_cm,
               weight_kg,
               important_notes,
+              is_smoker,
+              is_nicotine_user,
+              family_chronic_diseases,
               avatar_url,
               user:users!profiles_user_id_fkey(email, phone)
             )

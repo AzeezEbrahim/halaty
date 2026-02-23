@@ -50,6 +50,9 @@ CREATE TABLE public.profiles (
     allergies text[] DEFAULT '{}'::text[] NOT NULL,
     chronic_conditions text[] DEFAULT '{}'::text[] NOT NULL,
     important_notes text DEFAULT ''::text NOT NULL,
+    is_smoker boolean DEFAULT false NOT NULL,
+    is_nicotine_user boolean DEFAULT false NOT NULL,
+    family_chronic_diseases text[] DEFAULT '{}'::text[] NOT NULL,
     display_order integer DEFAULT 1 NOT NULL,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
@@ -247,7 +250,7 @@ CREATE TABLE public.case_studies (
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     voice_note_id uuid,
-    profile_visibility jsonb DEFAULT '{"showName": true, "showGender": true, "showAllergies": true, "showBloodType": true, "showContactInfo": true, "showDateOfBirth": true, "showMeasurements": true, "showProfileImage": true, "showImportantNotes": true, "showChronicConditions": true}'::jsonb NOT NULL,
+    profile_visibility jsonb DEFAULT '{"showName": true, "showGender": true, "showAllergies": true, "showBloodType": true, "showContactInfo": true, "showDateOfBirth": true, "showMeasurements": true, "showProfileImage": true, "showImportantNotes": true, "showChronicConditions": true, "showSmokerStatus": true, "showNicotineStatus": true, "showFamilyChronicDiseases": true}'::jsonb NOT NULL,
     CONSTRAINT case_studies_pkey PRIMARY KEY (id),
     CONSTRAINT case_studies_title_length CHECK (char_length(title) >= 1 AND char_length(title) <= 255)
 );

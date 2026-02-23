@@ -97,6 +97,13 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
       ).filter(Boolean)
     : [];
 
+  const familyChronicDiseasesList = profile.familyChronicDiseases
+    ? (Array.isArray(profile.familyChronicDiseases)
+        ? profile.familyChronicDiseases
+        : String(profile.familyChronicDiseases).split(",").map((d) => d.trim())
+      ).filter(Boolean)
+    : [];
+
   const placeholder = "—";
 
   return (
@@ -172,32 +179,36 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
                 : placeholder
             }
           />
-          {profile.isSmoker != null && (
-            <InfoField
-              label="Smoker"
-              value={
+          <InfoField
+            label="Smoker"
+            value={
+              profile.isSmoker != null ? (
                 <Badge
                   variant={profile.isSmoker ? "destructive" : "secondary"}
                   className="text-xs px-2 py-0.5"
                 >
                   {profile.isSmoker ? "Yes" : "No"}
                 </Badge>
-              }
-            />
-          )}
-          {profile.isNicotineUser != null && (
-            <InfoField
-              label="Nicotine (DZRT)"
-              value={
+              ) : (
+                placeholder
+              )
+            }
+          />
+          <InfoField
+            label="Nicotine (DZRT)"
+            value={
+              profile.isNicotineUser != null ? (
                 <Badge
                   variant={profile.isNicotineUser ? "destructive" : "secondary"}
                   className="text-xs px-2 py-0.5"
                 >
                   {profile.isNicotineUser ? "Yes" : "No"}
                 </Badge>
-              }
-            />
-          )}
+              ) : (
+                placeholder
+              )
+            }
+          />
         </div>
       </div>
 

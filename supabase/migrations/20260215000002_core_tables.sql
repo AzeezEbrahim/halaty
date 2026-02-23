@@ -50,6 +50,9 @@ CREATE TABLE public.profiles (
     allergies text[] DEFAULT '{}'::text[] NOT NULL,
     chronic_conditions text[] DEFAULT '{}'::text[] NOT NULL,
     important_notes text DEFAULT ''::text NOT NULL,
+    is_smoker boolean DEFAULT false NOT NULL,
+    is_nicotine_user boolean DEFAULT false NOT NULL,
+    family_chronic_diseases text[] DEFAULT '{}'::text[] NOT NULL,
     display_order integer DEFAULT 1 NOT NULL,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
@@ -247,7 +250,7 @@ CREATE TABLE public.case_studies (
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     voice_note_id uuid,
-    profile_visibility jsonb DEFAULT '{"showName": true, "showGender": true, "showAllergies": true, "showBloodType": true, "showContactInfo": true, "showDateOfBirth": true, "showMeasurements": true, "showProfileImage": true, "showImportantNotes": true, "showChronicConditions": true}'::jsonb NOT NULL,
+    profile_visibility jsonb DEFAULT '{"showName": true, "showGender": true, "showAllergies": true, "showBloodType": true, "showContactInfo": true, "showDateOfBirth": true, "showMeasurements": true, "showProfileImage": true, "showImportantNotes": true, "showChronicConditions": true, "showSmokerStatus": true, "showNicotineStatus": true, "showFamilyChronicDiseases": true}'::jsonb NOT NULL,
     CONSTRAINT case_studies_pkey PRIMARY KEY (id),
     CONSTRAINT case_studies_title_length CHECK (char_length(title) >= 1 AND char_length(title) <= 255)
 );
@@ -371,14 +374,20 @@ CREATE TABLE public.medications (
     related_imaging_id uuid,
     dosage_amount numeric(10,2),
     dosage_unit text,
-    frequency text,
+    frequency_count integer,
+    frequency_unit text,
     CONSTRAINT medications_pkey PRIMARY KEY (id),
     CONSTRAINT medications_name_length CHECK (char_length(name) >= 1 AND char_length(name) <= 255),
     CONSTRAINT medications_date_order CHECK (start_date IS NULL OR end_date IS NULL OR start_date <= end_date),
     CONSTRAINT medications_dosage_amount_positive CHECK (dosage_amount IS NULL OR dosage_amount > 0),
     CONSTRAINT medications_dosage_both_or_neither CHECK ((dosage_amount IS NULL AND dosage_unit IS NULL) OR (dosage_amount IS NOT NULL AND dosage_unit IS NOT NULL)),
     CONSTRAINT medications_dosage_unit_valid CHECK (dosage_unit IS NULL OR dosage_unit = ANY (ARRAY['mg','g','mcg','ml','IU','tablet','capsule','drop','puff','patch','unit'])),
-    CONSTRAINT medications_frequency_valid CHECK (frequency IS NULL OR frequency = ANY (ARRAY['once_daily','twice_daily','three_times_daily','four_times_daily','every_4_hours','every_6_hours','every_8_hours','every_12_hours','once_weekly','as_needed']))
+    CONSTRAINT medications_frequency_unit_valid CHECK (frequency_unit IS NULL OR frequency_unit = ANY (ARRAY['hour','day','week','month','year','as_needed'])),
+    CONSTRAINT medications_frequency_consistency CHECK (
+        (frequency_unit IS NULL AND frequency_count IS NULL) OR
+        (frequency_unit = 'as_needed' AND frequency_count IS NULL) OR
+        (frequency_unit IN ('hour','day','week','month','year') AND frequency_count IS NOT NULL AND frequency_count >= 1)
+    )
 );
 COMMENT ON TABLE public.medications IS 'Tracked medication with dosage, frequency, and status';
 COMMENT ON COLUMN public.medications.is_active IS 'Currently taking this medication';
@@ -387,7 +396,8 @@ COMMENT ON COLUMN public.medications.prescription_document_id IS 'Optional link 
 COMMENT ON COLUMN public.medications.related_imaging_id IS 'Optional link to related imaging study';
 COMMENT ON COLUMN public.medications.dosage_amount IS 'Numeric dosage amount, e.g. 500';
 COMMENT ON COLUMN public.medications.dosage_unit IS 'Dosage unit: mg, g, mcg, ml, IU, tablet, capsule, drop, puff, patch, unit';
-COMMENT ON COLUMN public.medications.frequency IS 'Frequency: once_daily, twice_daily, etc.';
+COMMENT ON COLUMN public.medications.frequency_count IS 'Interval count, e.g. 4 for every 4 hours, 1 for daily, 3 for every 3 months';
+COMMENT ON COLUMN public.medications.frequency_unit IS 'Interval unit: hour, day, week, month, year, as_needed';
 
 CREATE INDEX idx_medications_profile_id ON public.medications USING btree (profile_id);
 CREATE INDEX idx_medications_name ON public.medications USING btree (name);

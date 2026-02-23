@@ -496,6 +496,9 @@ export function CaseStudyDetailPageClient({
                       { key: "showChronicConditions" as const, label: t("caseStudies.wizard.visibilityChronic") },
                       { key: "showMeasurements" as const, label: t("caseStudies.wizard.visibilityMeasurements") },
                       { key: "showImportantNotes" as const, label: t("caseStudies.wizard.visibilityNotes") },
+                      { key: "showSmokerStatus" as const, label: t("caseStudies.wizard.visibilitySmoker") },
+                      { key: "showNicotineStatus" as const, label: t("caseStudies.wizard.visibilityNicotine") },
+                      { key: "showFamilyChronicDiseases" as const, label: t("caseStudies.wizard.visibilityFamilyDiseases") },
                     ] as const
                   ).map(({ key, label }) => {
                     const isVisible = profileVisibility[key] !== false;

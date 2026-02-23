@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
-import { IconSearch } from "@tabler/icons-react";
+import { IconSearch, IconPlus } from "@tabler/icons-react";
+import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
@@ -64,9 +65,21 @@ export function WizardStepMedications({ medications, selectedIds, onToggle }: Wi
             <CardTitle>{t("caseStudies.wizard.selectMedications")}</CardTitle>
             <CardDescription>{t("caseStudies.wizard.selectMedicationsDesc")}</CardDescription>
           </div>
-          <Badge variant="secondary">
-            {t("caseStudies.wizard.selectedCount").replace("{count}", String(selectedIds.size))}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary">
+              {t("caseStudies.wizard.selectedCount").replace("{count}", String(selectedIds.size))}
+            </Badge>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => window.open("/dashboard/medications", "_blank")}
+              className="gap-2"
+            >
+              <IconPlus className="h-4 w-4" />
+              {t("caseStudies.wizard.uploadMedication") || "Add Medication"}
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">

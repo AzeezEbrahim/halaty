@@ -60,6 +60,9 @@ interface CaseStudy {
     heightCm: number | null;
     weightKg: number | null;
     importantNotes: string | null;
+    isSmoker: boolean | null;
+    isNicotineUser: boolean | null;
+    familyChronicDiseases: string[] | null;
     avatarUrl: string | null;
     email: string | null;
     phone: string | null;

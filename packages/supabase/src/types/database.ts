@@ -1123,11 +1123,14 @@ export type Database = {
           created_at: string
           date_of_birth: string | null
           display_order: number
+          family_chronic_diseases: string[]
           first_name: string
           gender: Database["public"]["Enums"]["gender"] | null
           height_cm: number | null
           id: string
           important_notes: string
+          is_nicotine_user: boolean
+          is_smoker: boolean
           last_name: string
           profile_type: Database["public"]["Enums"]["profile_type"]
           relationship: Database["public"]["Enums"]["relationship"]
@@ -1144,11 +1147,14 @@ export type Database = {
           created_at?: string
           date_of_birth?: string | null
           display_order?: number
+          family_chronic_diseases?: string[]
           first_name: string
           gender?: Database["public"]["Enums"]["gender"] | null
           height_cm?: number | null
           id?: string
           important_notes?: string
+          is_nicotine_user?: boolean
+          is_smoker?: boolean
           last_name?: string
           profile_type: Database["public"]["Enums"]["profile_type"]
           relationship: Database["public"]["Enums"]["relationship"]
@@ -1165,11 +1171,14 @@ export type Database = {
           created_at?: string
           date_of_birth?: string | null
           display_order?: number
+          family_chronic_diseases?: string[]
           first_name?: string
           gender?: Database["public"]["Enums"]["gender"] | null
           height_cm?: number | null
           id?: string
           important_notes?: string
+          is_nicotine_user?: boolean
+          is_smoker?: boolean
           last_name?: string
           profile_type?: Database["public"]["Enums"]["profile_type"]
           relationship?: Database["public"]["Enums"]["relationship"]
