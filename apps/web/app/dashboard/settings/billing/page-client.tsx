@@ -293,110 +293,108 @@ export function BillingPageClient({ subscription, checkoutError }: BillingPageCl
                 </CardContent>
               </Card>
             ) : (
-              <Card>
-                <CardContent className="pt-6 space-y-4">
-                  {/* Search and filter */}
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="relative flex-1">
-                      <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        placeholder={t("settings.billingPage.searchInvoices")}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="ps-9"
-                      />
-                    </div>
-                    <Select value={dateFilter} onValueChange={setDateFilter}>
-                      <SelectTrigger size="sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("settings.billingPage.allDates")}</SelectItem>
-                        {dateOptions.map((month) => {
-                          const [y, m] = month.split("-");
-                          const label = new Date(Number(y), Number(m) - 1).toLocaleDateString(
-                            locale === "ar" ? "ar-SA-u-nu-latn" : "en-US",
-                            { month: "short", year: "numeric" }
-                          );
-                          return <SelectItem key={month} value={month}>{label}</SelectItem>;
-                        })}
-                      </SelectContent>
-                    </Select>
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                      <SelectTrigger size="sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("settings.billingPage.allStatuses")}</SelectItem>
-                        <SelectItem value="paid">{t("settings.billingPage.orderPaid")}</SelectItem>
-                        <SelectItem value="pending">{t("settings.billingPage.orderPending")}</SelectItem>
-                        <SelectItem value="refunded">{t("settings.billingPage.orderRefunded")}</SelectItem>
-                      </SelectContent>
-                    </Select>
+              <div className="space-y-4">
+                {/* Search and filter */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="relative flex-1">
+                    <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder={t("settings.billingPage.searchInvoices")}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="ps-9"
+                    />
                   </div>
+                  <Select value={dateFilter} onValueChange={setDateFilter}>
+                    <SelectTrigger size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("settings.billingPage.allDates")}</SelectItem>
+                      {dateOptions.map((month) => {
+                        const [y, m] = month.split("-");
+                        const label = new Date(Number(y), Number(m) - 1).toLocaleDateString(
+                          locale === "ar" ? "ar-SA-u-nu-latn" : "en-US",
+                          { month: "short", year: "numeric" }
+                        );
+                        return <SelectItem key={month} value={month}>{label}</SelectItem>;
+                      })}
+                    </SelectContent>
+                  </Select>
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("settings.billingPage.allStatuses")}</SelectItem>
+                      <SelectItem value="paid">{t("settings.billingPage.orderPaid")}</SelectItem>
+                      <SelectItem value="pending">{t("settings.billingPage.orderPending")}</SelectItem>
+                      <SelectItem value="refunded">{t("settings.billingPage.orderRefunded")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                  {/* Table */}
-                  <div className="max-h-64 overflow-auto rounded-md border">
-                    <table className="w-full text-sm">
-                      <thead className="sticky top-0 bg-muted/50 backdrop-blur-sm">
-                        <tr className="border-b">
-                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderDate")}</th>
-                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.invoiceProduct")}</th>
-                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderAmount")}</th>
-                          <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderStatus")}</th>
-                          <th className="p-3 w-10" />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredOrders.map((order) => (
-                          <tr key={order.id} className="border-b last:border-0 hover:bg-muted/30">
-                            <td className="p-3 text-muted-foreground">{formatDate(order.createdAt, locale)}</td>
-                            <td className="p-3">{order.productName}</td>
-                            <td className="p-3 font-medium inline-flex items-center gap-1">
-                              {(order.amount / 100).toFixed(2)}
-                              {order.currency.toUpperCase() === "SAR" ? (
-                                <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
+                {/* Table */}
+                <div className="max-h-64 overflow-auto rounded-md border">
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 bg-muted/50 backdrop-blur-sm">
+                      <tr className="border-b">
+                        <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderDate")}</th>
+                        <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.invoiceProduct")}</th>
+                        <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderAmount")}</th>
+                        <th className="text-start p-3 font-medium text-muted-foreground">{t("settings.billingPage.orderStatus")}</th>
+                        <th className="p-3 w-10" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredOrders.map((order) => (
+                        <tr key={order.id} className="border-b last:border-0 hover:bg-muted/30">
+                          <td className="p-3 text-muted-foreground">{formatDate(order.createdAt, locale)}</td>
+                          <td className="p-3">{order.productName}</td>
+                          <td className="p-3 font-medium inline-flex items-center gap-1">
+                            {(order.amount / 100).toFixed(2)}
+                            {order.currency.toUpperCase() === "SAR" ? (
+                              <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
+                            ) : (
+                              <span className="text-muted-foreground">{order.currency.toUpperCase()}</span>
+                            )}
+                          </td>
+                          <td className="p-3">
+                            <Badge variant={order.status === "paid" ? "secondary" : "outline"} className="text-xs">
+                              {order.status === "paid" ? t("settings.billingPage.orderPaid")
+                                : order.status === "pending" ? t("settings.billingPage.orderPending")
+                                : t("settings.billingPage.orderRefunded")}
+                            </Badge>
+                          </td>
+                          <td className="p-3">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => handleDownloadInvoice(order.id)}
+                              disabled={downloadingInvoice === order.id}
+                              title={t("settings.billingPage.downloadInvoice")}
+                            >
+                              {downloadingInvoice === order.id ? (
+                                <IconLoader2 className="h-4 w-4 animate-spin" />
                               ) : (
-                                <span className="text-muted-foreground">{order.currency.toUpperCase()}</span>
+                                <IconDownload className="h-4 w-4" />
                               )}
-                            </td>
-                            <td className="p-3">
-                              <Badge variant={order.status === "paid" ? "secondary" : "outline"} className="text-xs">
-                                {order.status === "paid" ? t("settings.billingPage.orderPaid")
-                                  : order.status === "pending" ? t("settings.billingPage.orderPending")
-                                  : t("settings.billingPage.orderRefunded")}
-                              </Badge>
-                            </td>
-                            <td className="p-3">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => handleDownloadInvoice(order.id)}
-                                disabled={downloadingInvoice === order.id}
-                                title={t("settings.billingPage.downloadInvoice")}
-                              >
-                                {downloadingInvoice === order.id ? (
-                                  <IconLoader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <IconDownload className="h-4 w-4" />
-                                )}
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                        {filteredOrders.length === 0 && (
-                          <tr>
-                            <td colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
-                              {t("settings.billingPage.noInvoices")}
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </CardContent>
-              </Card>
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredOrders.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
+                            {t("settings.billingPage.noInvoices")}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             )}
           </div>
         </>

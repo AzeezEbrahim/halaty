@@ -1,10 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ["@workspace/ui"],
-  serverActions: {
-    bodySizeLimit: "25mb",
-  },
   experimental: {
+    serverActions: {
+      bodySizeLimit: "25mb",
+    },
     optimizePackageImports: [
       "@tabler/icons-react",
       "lucide-react",

@@ -20,6 +20,12 @@ const authMiddleware = createAuthMiddleware({
  */
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Skip middleware for API routes — they handle their own auth
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.next();
+  }
+
   const has2FAPending = request.cookies.get(TWO_FACTOR_PENDING_COOKIE)?.value;
 
   // If 2FA is pending, enforce /2fa for dashboard routes
