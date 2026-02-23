@@ -51,6 +51,13 @@ const TYPE_ICONS = {
   case_study: IconFolderOpen,
 };
 
+// Type colors for icons
+const TYPE_COLORS = {
+  document: "text-blue-500",
+  imaging: "text-purple-500",
+  medication: "text-emerald-500",
+  case_study: "text-amber-500",
+};
 
 // Type routes
 const TYPE_ROUTES = {
@@ -159,7 +166,11 @@ export function GlobalSearch() {
   function navigateToResult(item: SearchResultItem) {
     saveRecentSearch(query);
     closeSearch();
-    router.push(`${TYPE_ROUTES[item.type]}/${item.id}`);
+    if (item.type === "medication") {
+      router.push(TYPE_ROUTES[item.type]);
+    } else {
+      router.push(`${TYPE_ROUTES[item.type]}/${item.id}`);
+    }
   }
 
   // Handle keyboard navigation
@@ -406,12 +417,13 @@ function ResultGroup({
   return (
     <div className="mb-3">
       <div className="flex items-center gap-2 px-2 py-1">
-        <Icon className="h-4 w-4 text-muted-foreground" />
+        <Icon className={cn("h-4 w-4", items[0] ? TYPE_COLORS[items[0].type] : "text-muted-foreground")} />
         <span className="text-xs font-medium text-muted-foreground">{title}</span>
       </div>
       {items.map((item, idx) => {
         const isSelected = selectedIndex === baseIndex + idx;
         const ItemIcon = TYPE_ICONS[item.type];
+        const iconColor = TYPE_COLORS[item.type];
 
         return (
           <button
@@ -419,14 +431,11 @@ function ResultGroup({
             onClick={() => onSelect(item)}
             className={cn(
               "flex items-center gap-3 w-full px-3 py-2 text-start rounded-md",
-              isSelected ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+              isSelected ? "bg-accent" : "hover:bg-muted"
             )}
           >
             <ItemIcon
-              className={cn(
-                "h-4 w-4 flex-shrink-0",
-                isSelected ? "text-primary-foreground" : "text-muted-foreground"
-              )}
+              className={cn("h-4 w-4 flex-shrink-0", iconColor)}
             />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">{item.title}</p>
@@ -434,9 +443,7 @@ function ResultGroup({
                 <p
                   className={cn(
                     "text-xs truncate",
-                    isSelected
-                      ? "text-primary-foreground/70"
-                      : "text-muted-foreground"
+                    "text-muted-foreground"
                   )}
                 >
                   {item.subtitle}

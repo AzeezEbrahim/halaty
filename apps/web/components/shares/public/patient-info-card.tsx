@@ -212,83 +212,84 @@ export function PatientInfoCard({ profile }: PatientInfoCardProps) {
         </div>
       </div>
 
-      {/* Allergies */}
-      {allergiesList.length > 0 && (
+      {/* Allergies, Chronic Conditions, Family Chronic Diseases */}
+      {(allergiesList.length > 0 || chronicConditionsList.length > 0 || familyChronicDiseasesList.length > 0) && (
         <>
           <Separator />
           <div className="p-6 py-4">
-            <div className="flex items-start gap-3">
-              <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-amber-500/10">
-                <IconAlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium mb-2">Known Allergies</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {allergiesList.map((allergy, idx) => (
-                    <Badge
-                      key={idx}
-                      variant="outline"
-                      className="border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30"
-                    >
-                      {allergy}
-                    </Badge>
-                  ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Known Allergies */}
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-amber-500/10">
+                  <IconAlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium mb-2">Known Allergies</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allergiesList.length > 0 ? (
+                      allergiesList.map((allergy, idx) => (
+                        <Badge
+                          key={idx}
+                          variant="outline"
+                          className="border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30"
+                        >
+                          {allergy}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{placeholder}</span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </>
-      )}
 
-      {/* Chronic Conditions */}
-      {chronicConditionsList.length > 0 && (
-        <>
-          <Separator />
-          <div className="p-6 py-4">
-            <div className="flex items-start gap-3">
-              <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-blue-500/10">
-                <IconHeartbeat className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium mb-2">Chronic Conditions</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {chronicConditionsList.map((condition, idx) => (
-                    <Badge
-                      key={idx}
-                      variant="outline"
-                      className="border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/30"
-                    >
-                      {condition}
-                    </Badge>
-                  ))}
+              {/* Chronic Conditions */}
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-blue-500/10">
+                  <IconHeartbeat className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium mb-2">Chronic Conditions</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {chronicConditionsList.length > 0 ? (
+                      chronicConditionsList.map((condition, idx) => (
+                        <Badge
+                          key={idx}
+                          variant="outline"
+                          className="border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/30"
+                        >
+                          {condition}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{placeholder}</span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </>
-      )}
 
-      {/* Family Chronic Diseases */}
-      {familyChronicDiseasesList.length > 0 && (
-        <>
-          <Separator />
-          <div className="p-6 py-4">
-            <div className="flex items-start gap-3">
-              <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-purple-500/10">
-                <IconUsersGroup className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium mb-2">Family Chronic Diseases</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {familyChronicDiseasesList.map((disease, idx) => (
-                    <Badge
-                      key={idx}
-                      variant="outline"
-                      className="border-purple-300 dark:border-purple-700 text-purple-800 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/30"
-                    >
-                      {disease}
-                    </Badge>
-                  ))}
+              {/* Family Chronic Diseases */}
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 mt-0.5 flex items-center justify-center w-7 h-7 rounded-md bg-purple-500/10">
+                  <IconUsersGroup className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium mb-2">Family Chronic Diseases</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {familyChronicDiseasesList.length > 0 ? (
+                      familyChronicDiseasesList.map((disease, idx) => (
+                        <Badge
+                          key={idx}
+                          variant="outline"
+                          className="border-purple-300 dark:border-purple-700 text-purple-800 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/30"
+                        >
+                          {disease}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{placeholder}</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

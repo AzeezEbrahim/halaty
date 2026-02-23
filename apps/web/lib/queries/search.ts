@@ -246,7 +246,7 @@ export async function globalSearch(
       .select('id, title, modality, body_part, study_date, profile_id')
       .in('profile_id', profileIds)
       .or(
-        `title.ilike.%${searchQuery}%,modality.ilike.%${searchQuery}%,body_part.ilike.%${searchQuery}%,ai_summary.ilike.%${searchQuery}%`
+        `title.ilike.%${searchQuery}%,body_part.ilike.%${searchQuery}%,ai_summary.ilike.%${searchQuery}%`
       )
       .order('study_date', { ascending: false, nullsFirst: false })
       .limit(perTypeLimit);
@@ -310,7 +310,11 @@ export async function globalSearch(
     const result = queryResults[index];
     if (!result) return;
     const { data, error } = result;
-    if (error || !data) return;
+    if (error) {
+      console.error(`Search query error for type "${query.type}":`, error);
+      return;
+    }
+    if (!data) return;
 
     switch (query.type) {
       case 'documents':
