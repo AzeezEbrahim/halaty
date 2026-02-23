@@ -28,34 +28,8 @@ import { VoiceRecorder, type VoiceRecorderHandle } from "@/components/shared/voi
 import { createVoiceNote, updateVoiceNoteTitle, deleteVoiceNote } from "@/lib/actions/voice-notes";
 import { trackEvent } from "@/lib/analytics";
 import type { VoiceNote } from "@/lib/queries/voice-notes";
-import type { ViewMode } from "@/components/view-toggle";
-import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
 import { createBrowserClient } from "@workspace/supabase/client";
-
-const VIEW_MODE_KEY = STORAGE_KEYS.VOICE_NOTES_VIEW_MODE;
-
-function loadViewMode(): ViewMode {
-  if (typeof window === "undefined") return "list";
-  try {
-    const stored = localStorage.getItem(VIEW_MODE_KEY);
-    if (stored === "list" || stored === "grid") {
-      return stored;
-    }
-  } catch {
-    // Ignore errors
-  }
-  return "list";
-}
-
-function saveViewMode(mode: ViewMode) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(VIEW_MODE_KEY, mode);
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 interface VoiceNotesPageClientProps {
   voiceNotes: VoiceNote[];
@@ -85,9 +59,6 @@ function VoiceNotesPageInner({
   const searchParams = useSearchParams();
   const { t } = useLocale();
   const player = useAudioPlayer();
-
-  // View mode state
-  const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
 
   // Selection state
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
@@ -122,10 +93,8 @@ function VoiceNotesPageInner({
   // Audio URL cache
   const [audioUrls, setAudioUrls] = React.useState<Record<string, string>>({});
 
-  // Load view mode from localStorage on mount
-  React.useEffect(() => {
-    setViewMode(loadViewMode());
-  }, []);
+  // Pending drop file (from main page drag-and-drop)
+  const [pendingDropFile, setPendingDropFile] = React.useState<File | null>(null);
 
   // Filter voice notes by search
   const filteredVoiceNotes = React.useMemo(() => {
@@ -168,11 +137,6 @@ function VoiceNotesPageInner({
   const handleClearFilters = React.useCallback(() => {
     router.push(pathname);
   }, [router, pathname]);
-
-  const handleViewModeChange = React.useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    saveViewMode(mode);
-  }, []);
 
   const handleClearSelection = React.useCallback(() => {
     setSelectedIds(new Set());
@@ -233,6 +197,67 @@ function VoiceNotesPageInner({
     setRecordDialogOpen(true);
   }, []);
 
+  // ── Page-level drag-and-drop ──
+
+  const [isPageDragOver, setIsPageDragOver] = React.useState(false);
+  const dragCounterRef = React.useRef(0);
+
+  const handlePageDragEnter = React.useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current++;
+    if (dragCounterRef.current === 1) {
+      setIsPageDragOver(true);
+    }
+  }, []);
+
+  const handlePageDragOver = React.useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const handlePageDragLeave = React.useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current--;
+    if (dragCounterRef.current === 0) {
+      setIsPageDragOver(false);
+    }
+  }, []);
+
+  const handlePageDrop = React.useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current = 0;
+    setIsPageDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      setPendingDropFile(file);
+      setRecordDialogOpen(true);
+    }
+  }, []);
+
+  // Feed pending drop file to VoiceRecorder when dialog opens
+  // Uses requestAnimationFrame retry because the VoiceRecorder ref
+  // may not be set until the dialog's DOM has fully committed.
+  React.useEffect(() => {
+    if (!recordDialogOpen || !pendingDropFile) return;
+
+    let cancelled = false;
+    const tryLoad = () => {
+      if (cancelled) return;
+      if (voiceRecorderRef.current) {
+        voiceRecorderRef.current.loadFile(pendingDropFile);
+        setPendingDropFile(null);
+      } else {
+        requestAnimationFrame(tryLoad);
+      }
+    };
+    requestAnimationFrame(tryLoad);
+
+    return () => { cancelled = true; };
+  }, [recordDialogOpen, pendingDropFile]);
+
   const handleRecordingComplete = (blob: Blob, mimeType: string, durationSeconds: number) => {
     setRecordBlob(blob);
     setRecordMimeType(mimeType);
@@ -250,7 +275,15 @@ function VoiceNotesPageInner({
 
     setIsSaving(true);
     try {
-      const ext = recordMimeType.split("/")[1]?.split(";")[0] ?? "webm";
+      // Map MIME types to proper file extensions
+      const mimeToExt: Record<string, string> = {
+        "audio/mpeg": "mp3",
+        "audio/x-m4a": "m4a",
+        "audio/mp4": "m4a",
+        "audio/aac": "aac",
+      };
+      const rawExt = recordMimeType.split("/")[1]?.split(";")[0] ?? "webm";
+      const ext = mimeToExt[recordMimeType] ?? rawExt;
       const file = new File([recordBlob], `recording.${ext}`, { type: recordMimeType });
 
       const formData = new FormData();
@@ -325,7 +358,13 @@ function VoiceNotesPageInner({
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+    <div
+      className={`flex min-h-[calc(100svh-3.5rem)] flex-col gap-4 p-4 lg:gap-6 lg:p-6 transition-colors ${isPageDragOver ? "bg-primary/5 ring-2 ring-inset ring-primary/20 rounded-lg" : ""}`}
+      onDragEnter={handlePageDragEnter}
+      onDragOver={handlePageDragOver}
+      onDragLeave={handlePageDragLeave}
+      onDrop={handlePageDrop}
+    >
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -338,15 +377,16 @@ function VoiceNotesPageInner({
         </Button>
       </div>
 
-      {/* Toolbar with search and view toggle */}
+      {/* Toolbar with search */}
       <ListToolbar
         searchPlaceholder={t("voiceNotes.searchPlaceholder") || "Search voice notes..."}
         searchValue={search}
         onSearchChange={handleSearchChange}
         onClearFilters={handleClearFilters}
         hasActiveFilters={hasActiveFilters}
-        viewMode={viewMode ?? "list"}
-        onViewModeChange={handleViewModeChange}
+        viewMode="list"
+        onViewModeChange={() => {}}
+        hideViewToggle
         selectedCount={selectedIds.size}
         onClearSelection={handleClearSelection}
         onBulkDelete={handleToolbarBulkDelete}
@@ -355,7 +395,6 @@ function VoiceNotesPageInner({
       {/* Voice Notes List */}
       <VoiceNotesList
         voiceNotes={filteredVoiceNotes}
-        viewMode={viewMode ?? "list"}
         playingId={player.activeItem && player.isPlaying ? String(player.activeItem.id) : null}
         onPlay={handlePlay}
         onRename={handleRename}

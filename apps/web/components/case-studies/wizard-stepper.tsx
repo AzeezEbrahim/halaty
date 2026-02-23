@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  IconPhoto,
-  IconFileDescription,
+  IconCamera,
+  IconFolder,
   IconPill,
   IconMicrophone,
   IconUserCheck,
@@ -20,8 +20,8 @@ interface WizardStepperProps {
 }
 
 export const WIZARD_STEPS = [
-  { icon: IconPhoto, labelKey: "wizard.stepImaging" },
-  { icon: IconFileDescription, labelKey: "wizard.stepDocuments" },
+  { icon: IconCamera, labelKey: "wizard.stepImaging" },
+  { icon: IconFolder, labelKey: "wizard.stepDocuments" },
   { icon: IconPill, labelKey: "wizard.stepMedications" },
   { icon: IconMicrophone, labelKey: "wizard.stepVoiceNotes" },
   { icon: IconUserCheck, labelKey: "wizard.stepPersonalInfo" },

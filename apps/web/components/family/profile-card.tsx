@@ -8,8 +8,8 @@ import {
   IconTrash,
   IconCheck,
   IconSwitchHorizontal,
-  IconFileText,
-  IconPhoto,
+  IconFolder,
+  IconCamera,
   IconPill,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
@@ -176,12 +176,12 @@ export function ProfileCard({
         {hasStats(profile) && (
           <div className="grid grid-cols-3 gap-2 pt-3 border-t text-center text-sm">
             <div className="flex flex-col items-center gap-1" title="Documents">
-              <IconFileText className="h-4 w-4 text-muted-foreground" />
+              <IconFolder className="h-4 w-4 text-muted-foreground" />
               <div className="font-medium">{profile.documentsCount}</div>
               <div className="text-xs text-muted-foreground">Docs</div>
             </div>
             <div className="flex flex-col items-center gap-1" title="Imaging Studies">
-              <IconPhoto className="h-4 w-4 text-muted-foreground" />
+              <IconCamera className="h-4 w-4 text-muted-foreground" />
               <div className="font-medium">{profile.imagingStudiesCount}</div>
               <div className="text-xs text-muted-foreground">Imaging</div>
             </div>

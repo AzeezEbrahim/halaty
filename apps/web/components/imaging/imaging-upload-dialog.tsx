@@ -11,7 +11,7 @@ import {
   IconStethoscope,
   IconBodyScan,
   IconChevronLeft,
-  IconRadar,
+  IconCamera,
   IconX,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -684,7 +684,7 @@ export function ImagingUploadDialog({
           <SheetHeader className="px-6 pt-6 pb-4 border-b bg-muted/30 flex-shrink-0">
             <SheetTitle className="flex items-center gap-2 text-lg">
               <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
-                <IconRadar className="h-5 w-5 text-primary" />
+                <IconCamera className="h-5 w-5 text-primary" />
               </div>
               {t("imagingUpload.title")}
             </SheetTitle>

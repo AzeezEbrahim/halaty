@@ -112,6 +112,8 @@ export interface ProfileWithStats extends Profile {
   documentsCount: number;
   imagingStudiesCount: number;
   medicationsCount: number;
+  voiceNotesCount: number;
+  caseStudiesCount: number;
 }
 
 export async function getProfileWithStats(
@@ -134,7 +136,7 @@ export async function getProfileWithStats(
 
   // Get counts in parallel
   /* eslint-disable @typescript-eslint/no-explicit-any */
-  const [documentsResult, imagingResult, medicationsResult] = await Promise.all([
+  const [documentsResult, imagingResult, medicationsResult, voiceNotesResult, caseStudiesResult] = await Promise.all([
     (supabase as any)
       .from('documents')
       .select('id', { count: 'exact', head: true })
@@ -147,6 +149,14 @@ export async function getProfileWithStats(
       .from('medications')
       .select('id', { count: 'exact', head: true })
       .eq('profile_id', profileId),
+    (supabase as any)
+      .from('voice_notes')
+      .select('id', { count: 'exact', head: true })
+      .eq('profile_id', profileId),
+    (supabase as any)
+      .from('case_studies')
+      .select('id', { count: 'exact', head: true })
+      .eq('profile_id', profileId),
   ]);
   /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -155,5 +165,7 @@ export async function getProfileWithStats(
     documentsCount: documentsResult.count ?? 0,
     imagingStudiesCount: imagingResult.count ?? 0,
     medicationsCount: medicationsResult.count ?? 0,
+    voiceNotesCount: voiceNotesResult.count ?? 0,
+    caseStudiesCount: caseStudiesResult.count ?? 0,
   };
 }

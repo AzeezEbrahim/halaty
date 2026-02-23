@@ -45,7 +45,8 @@
     "dateFrom": "من تاريخ",
     "dateTo": "إلى تاريخ",
     "create": "إنشاء",
-    "add": "إضافة"
+    "add": "إضافة",
+    "saving": "جاري الحفظ..."
   },
   "nav": {
     "dashboard": "الرئيسية",
@@ -468,6 +469,7 @@
     "permissionDenied": "ما أعطيت إذن الميكروفون. فعّل الإذن من إعدادات المتصفح.",
     "unsupported": "التسجيل الصوتي مو مدعوم في متصفحك. استخدم خيار الرفع.",
     "tooLarge": "الملف كبير جداً. الحد 25 ميجا.",
+    "durationExceeded": "مدة الصوت تجاوزت الحد الأقصى {duration}.",
     "invalidFormat": "صيغة غير مدعومة. المدعومة: WebM، MP4، M4A، MP3، OGG، WAV، AAC.",
     "recording": "التسجيل الصوتي",
     "play": "تشغيل",
@@ -645,6 +647,8 @@
     "deleteDescription": "متأكد تحذفها نهائياً؟ كل سجلات الدخول راح تمسح. ما يرجع.",
     "deleteSuccess": "تم الحذف",
     "deleteFailed": "فشل الحذف",
+    "bulkDeleteSuccess": "تم حذف {count} مشاركات",
+    "bulkDeleteDescription": "متأكد تبي تحذف {count} مشاركات؟ ما يرجع.",
     "linkCopied": "تم نسخ الرابط",
     "revoke": "إلغاء"
   },
@@ -1397,7 +1401,10 @@
       "shareStatus": "حالة المشاركة",
       "totalShares": "إجمالي المشاركات",
       "created": "تاريخ الإنشاء",
-      "description": "الوصف"
+      "description": "الوصف",
+      "caseStudy": "ملف طبي",
+      "access": "الوصول",
+      "expires": "تنتهي"
     },
     "status": {
       "pending": "قيد الانتظار",
@@ -1516,6 +1523,23 @@
     "createNewShare": "إنشاء مشاركة جديدة",
     "createCaseStudyFirst": "أنشئ حالة طبية أولاً",
     "shareDescription": "شارك حالاتك الطبية مع الأطباء بروابط آمنة."
+  },
+  "shareCard": {
+    "unknownCaseStudy": "حالة طبية غير معروفة",
+    "copyLink": "نسخ رابط المشاركة",
+    "openLink": "فتح رابط المشاركة"
+  },
+  "shareExpiration": {
+    "never": "بدون انتهاء",
+    "expired": "منتهي",
+    "hours": "{count} ساعات",
+    "hour": "ساعة واحدة",
+    "days": "{count} أيام",
+    "day": "يوم واحد",
+    "weeks": "{count} أسابيع",
+    "week": "أسبوع واحد",
+    "months": "{count} أشهر",
+    "month": "شهر واحد"
   },
   "landing": {
     "nav": {

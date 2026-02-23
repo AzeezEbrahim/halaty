@@ -6,7 +6,7 @@ import {
   useMessage,
 } from "@assistant-ui/react";
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
-import { IconMessageChatbot, IconFileDescription } from "@tabler/icons-react";
+import { IconMessageChatbot, IconFolder } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { ChatSource } from "./chat-provider";
@@ -98,7 +98,7 @@ function SourceCitations({ sources }: { sources: ChatSource[] }) {
       <div className="flex flex-wrap gap-1.5">
         {sources.map((source, i) => (
           <Badge key={i} variant="secondary" className="text-xs font-normal">
-            <IconFileDescription className="me-1 h-3 w-3" />
+            <IconFolder className="me-1 h-3 w-3" />
             {source.document_title}
             {source.page != null && ` p.${source.page}`}
           </Badge>

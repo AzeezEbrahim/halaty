@@ -4,10 +4,10 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   IconSearch,
-  IconFile,
-  IconPhoto,
+  IconFolder,
+  IconCamera,
   IconPill,
-  IconFolderOpen,
+  IconPresentation,
   IconClock,
   IconX,
   IconLoader2,
@@ -45,10 +45,10 @@ const MAX_RECENT_SEARCHES = 5;
 
 // Type icons
 const TYPE_ICONS = {
-  document: IconFile,
-  imaging: IconPhoto,
+  document: IconFolder,
+  imaging: IconCamera,
   medication: IconPill,
-  case_study: IconFolderOpen,
+  case_study: IconPresentation,
 };
 
 // Type colors for icons
@@ -283,7 +283,7 @@ export function GlobalSearch() {
                   {results.documents.length > 0 && (
                     <ResultGroup
                       title="Documents"
-                      icon={IconFile}
+                      icon={IconFolder}
                       items={results.documents}
                       selectedIndex={selectedIndex}
                       baseIndex={0}
@@ -296,7 +296,7 @@ export function GlobalSearch() {
                   {results.imaging.length > 0 && (
                     <ResultGroup
                       title="Imaging"
-                      icon={IconPhoto}
+                      icon={IconCamera}
                       items={results.imaging}
                       selectedIndex={selectedIndex}
                       baseIndex={results.documents.length}
@@ -324,7 +324,7 @@ export function GlobalSearch() {
                   {results.caseStudies.length > 0 && (
                     <ResultGroup
                       title="Case Studies"
-                      icon={IconFolderOpen}
+                      icon={IconPresentation}
                       items={results.caseStudies}
                       selectedIndex={selectedIndex}
                       baseIndex={

@@ -31,10 +31,11 @@ const ACCEPTED_AUDIO_TYPES = [
   "audio/aac",
 ];
 
-const ACCEPTED_EXTENSIONS = ".webm,.mp4,.m4a,.mp3,.ogg,.wav,.aac";
+const ACCEPTED_EXTENSIONS = ".webm,.m4a,.mp3,.ogg,.wav,.aac";
 
 export interface VoiceRecorderHandle {
   cleanup: () => void;
+  loadFile: (file: File) => void;
 }
 
 interface VoiceRecorderProps {
@@ -126,7 +127,12 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
     }
   }, [killStream, clearTimer]);
 
-  React.useImperativeHandle(ref, () => ({ cleanup: fullCleanup }), [fullCleanup]);
+  const handleFileUploadRef = React.useRef<((file: File) => void) | null>(null);
+
+  React.useImperativeHandle(ref, () => ({
+    cleanup: fullCleanup,
+    loadFile: (file: File) => handleFileUploadRef.current?.(file),
+  }), [fullCleanup]);
 
   const stopRecording = React.useCallback(() => {
     if (stopTimeoutRef.current) {
@@ -264,7 +270,7 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
 
   const handleFileUpload = React.useCallback(
     (file: File) => {
-      if (!ACCEPTED_AUDIO_TYPES.includes(file.type) && !file.name.match(/\.(webm|mp4|m4a|mp3|ogg|wav|aac)$/i)) {
+      if (!ACCEPTED_AUDIO_TYPES.includes(file.type) && !file.name.match(/\.(webm|m4a|mp3|ogg|wav|aac)$/i)) {
         setError(t("voiceNotes.invalidFormat"));
         return;
       }
@@ -279,6 +285,16 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
       audio.onloadedmetadata = () => {
         const duration = Math.round(audio.duration);
         URL.revokeObjectURL(audio.src);
+
+        // Enforce same max duration as live recording
+        if (duration > maxDurationSeconds) {
+          setError(
+            (t("voiceNotes.durationExceeded") || "Audio exceeds the maximum duration of {duration}")
+              .replace("{duration}", formatTime(maxDurationSeconds))
+          );
+          return;
+        }
+
         setAudioBlob(file);
         setState("recorded");
         onRecordingComplete(file, file.type, duration);
@@ -288,8 +304,11 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
         setError(t("voiceNotes.invalidFormat"));
       };
     },
-    [onRecordingComplete, t]
+    [onRecordingComplete, maxDurationSeconds, t]
   );
+
+  // Keep ref in sync for imperative handle
+  handleFileUploadRef.current = handleFileUpload;
 
   const handleDrop = React.useCallback(
     (e: React.DragEvent) => {
@@ -521,7 +540,7 @@ export const VoiceRecorder = React.forwardRef<VoiceRecorderHandle, VoiceRecorder
           {t("voiceNotes.dragDropUpload") || "Drag & drop an audio file, or click to browse"}
         </p>
         <p className="text-xs text-muted-foreground/70">
-          WebM, MP4, M4A, MP3, OGG, WAV, AAC
+          WebM, M4A, MP3, OGG, WAV, AAC
         </p>
         <input
           ref={fileInputRef}

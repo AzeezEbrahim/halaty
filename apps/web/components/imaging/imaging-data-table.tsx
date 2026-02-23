@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   flexRender,
   getCoreRowModel,
@@ -20,7 +21,6 @@ import {
   IconArrowUp,
   IconArrowDown,
   IconArrowsUpDown,
-  IconEye,
   IconEdit,
   IconTrash,
 } from "@tabler/icons-react";
@@ -149,6 +149,7 @@ export function ImagingDataTable({
   className,
 }: ImagingDataTableProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "study_date", desc: true },
   ]);
@@ -295,22 +296,17 @@ export function ImagingDataTable({
             <div className="flex items-center justify-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                    <Link href={`/dashboard/imaging/${study.id}`}>
-                      <IconEye className="h-4 w-4" />
-                      <span className="sr-only">{t("dataTable.actions.view")}</span>
-                    </Link>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top"><p>{t("dataTable.actions.view")}</p></TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                    <Link href={`/dashboard/imaging/${study.id}?edit=true`}>
-                      <IconEdit className="h-4 w-4" />
-                      <span className="sr-only">{t("dataTable.actions.edit")}</span>
-                    </Link>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push(`/dashboard/imaging/${study.id}?edit=true`);
+                    }}
+                  >
+                    <IconEdit className="h-4 w-4" />
+                    <span className="sr-only">{t("dataTable.actions.edit")}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top"><p>{t("dataTable.actions.edit")}</p></TooltipContent>
@@ -329,8 +325,11 @@ export function ImagingDataTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => onDelete?.(study.id)}
+                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete?.(study.id);
+                    }}
                   >
                     <IconTrash className="h-4 w-4" />
                     <span className="sr-only">{t("dataTable.actions.delete")}</span>
@@ -387,7 +386,16 @@ export function ImagingDataTable({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  className="cursor-pointer"
+                  onClick={(e) => {
+                    const target = e.target as HTMLElement;
+                    if (target.closest("button, a, input, [role='checkbox']")) return;
+                    router.push(`/dashboard/imaging/${row.original.id}`);
+                  }}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState, type FC } from "react";
 import {
-  IconFileDescription,
+  IconFolder,
   IconPill,
-  IconPhoto,
+  IconCamera,
   IconTestPipe,
   IconMicrophone,
   IconLoader2,
@@ -29,17 +29,17 @@ interface SearchResult {
 function getTypeIcon(type: string) {
   switch (type) {
     case "document":
-      return <IconFileDescription className="h-4 w-4 text-blue-500" />;
+      return <IconFolder className="h-4 w-4 text-blue-500" />;
     case "medication":
       return <IconPill className="h-4 w-4 text-green-500" />;
     case "imaging":
-      return <IconPhoto className="h-4 w-4 text-purple-500" />;
+      return <IconCamera className="h-4 w-4 text-purple-500" />;
     case "lab_result":
       return <IconTestPipe className="h-4 w-4 text-orange-500" />;
     case "voice_note":
       return <IconMicrophone className="h-4 w-4 text-rose-500" />;
     default:
-      return <IconFileDescription className="h-4 w-4 text-muted-foreground" />;
+      return <IconFolder className="h-4 w-4 text-muted-foreground" />;
   }
 }
 

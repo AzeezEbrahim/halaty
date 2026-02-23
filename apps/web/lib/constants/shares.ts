@@ -41,17 +41,20 @@ export function getExpirationDate(optionValue: string): Date | null {
   return new Date(Date.now() + option.ms);
 }
 
-/** Get human-readable expiration text */
-export function getExpirationLabel(expiresAt: Date | string | null): string {
+/** Get human-readable expiration text (locale-aware) */
+export function getExpirationLabel(
+  expiresAt: Date | string | null,
+  t?: (key: string) => string
+): string {
   if (!expiresAt) {
-    return "Never";
+    return t ? t("shareExpiration.never") : "Never";
   }
 
   const date = typeof expiresAt === "string" ? new Date(expiresAt) : expiresAt;
   const now = new Date();
 
   if (date < now) {
-    return "Expired";
+    return t ? t("shareExpiration.expired") : "Expired";
   }
 
   const diffMs = date.getTime() - now.getTime();
@@ -59,17 +62,37 @@ export function getExpirationLabel(expiresAt: Date | string | null): string {
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
 
   if (diffHours < 24) {
+    if (t) {
+      return diffHours === 1
+        ? t("shareExpiration.hour")
+        : t("shareExpiration.hours").replace("{count}", String(diffHours));
+    }
     return `${diffHours} hour${diffHours === 1 ? "" : "s"}`;
   }
   if (diffDays < 7) {
+    if (t) {
+      return diffDays === 1
+        ? t("shareExpiration.day")
+        : t("shareExpiration.days").replace("{count}", String(diffDays));
+    }
     return `${diffDays} day${diffDays === 1 ? "" : "s"}`;
   }
   if (diffDays < 30) {
     const weeks = Math.floor(diffDays / 7);
+    if (t) {
+      return weeks === 1
+        ? t("shareExpiration.week")
+        : t("shareExpiration.weeks").replace("{count}", String(weeks));
+    }
     return `${weeks} week${weeks === 1 ? "" : "s"}`;
   }
   if (diffDays < 365) {
     const months = Math.floor(diffDays / 30);
+    if (t) {
+      return months === 1
+        ? t("shareExpiration.month")
+        : t("shareExpiration.months").replace("{count}", String(months));
+    }
     return `${months} month${months === 1 ? "" : "s"}`;
   }
 

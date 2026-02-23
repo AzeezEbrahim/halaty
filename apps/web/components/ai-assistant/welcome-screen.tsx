@@ -2,7 +2,7 @@
 
 import {
   IconMessageChatbot,
-  IconFileDescription,
+  IconFolder,
   IconPill,
   IconMessageQuestion,
   IconStethoscope,
@@ -19,7 +19,7 @@ export function WelcomeScreen({ onSuggestion }: WelcomeScreenProps) {
 
   const suggestions = [
     {
-      icon: <IconFileDescription className="h-4 w-4" />,
+      icon: <IconFolder className="h-4 w-4" />,
       key: "labResults",
     },
     {

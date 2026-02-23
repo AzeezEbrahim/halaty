@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconRadioactive, IconAlertCircle, IconMaximize, IconFileText } from "@tabler/icons-react";
+import { IconRadioactive, IconAlertCircle, IconMaximize, IconFolder } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -214,7 +214,7 @@ export function MedicalImagingSection({
                 }
               }}
             >
-              <IconFileText className="h-5 w-5 text-primary shrink-0" />
+              <IconFolder className="h-5 w-5 text-primary shrink-0" />
               <div className="min-w-0">
                 <p className="text-primary">View Linked Report</p>
                 <p className="text-xs text-muted-foreground truncate">{activeLinkedDoc.title}</p>

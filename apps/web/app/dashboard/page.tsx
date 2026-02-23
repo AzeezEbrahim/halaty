@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  IconFileDescription,
+  IconFolder,
   IconCamera,
   IconPill,
   IconUsers,
@@ -75,7 +75,7 @@ export default async function DashboardPage() {
           <QuickActionCard
             title={t("dashboard.actions.uploadDocument")}
             description={t("dashboard.actions.uploadDocumentDesc")}
-            icon={<IconFileDescription className="h-6 w-6" />}
+            icon={<IconFolder className="h-6 w-6" />}
             href="/dashboard/documents"
             variant="primary"
           />

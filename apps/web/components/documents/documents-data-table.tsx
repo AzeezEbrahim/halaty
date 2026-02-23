@@ -377,7 +377,7 @@ export function DocumentsDataTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
                     onClick={() => onDelete?.(doc.id)}
                   >
                     <IconTrash className="h-4 w-4" />

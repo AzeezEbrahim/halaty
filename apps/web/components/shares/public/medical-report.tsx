@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import {
-  IconFileText,
+  IconFolder,
   IconMicrophone,
   IconPill,
   IconPrinter,
@@ -583,13 +583,13 @@ export function MedicalReport({
   if (allDocuments.length > 0) {
     sections.push({
       key: "documents",
-      icon: IconFileText,
+      icon: IconFolder,
       title: "Medical Documents",
       tinted: true,
       content: (
         <section className="space-y-3">
           <SectionHeader
-            icon={IconFileText}
+            icon={IconFolder}
             title="Medical Documents"
             count={allDocuments.length}
             countLabel={allDocuments.length === 1 ? "document" : "documents"}
@@ -726,7 +726,7 @@ export function MedicalReport({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <IconFileText className="h-4 w-4 text-primary" />
+                <IconFolder className="h-4 w-4 text-primary" />
               </div>
               <div className="space-y-1 min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground">Additional Notes</p>

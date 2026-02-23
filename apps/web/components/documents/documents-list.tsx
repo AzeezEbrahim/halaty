@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconFileDescription } from "@tabler/icons-react";
+import { IconFolder } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import type { ViewMode } from "@/components/view-toggle";
@@ -66,7 +66,7 @@ export function DocumentsList({
   if (documents.length === 0) {
     return (
       <EmptyState
-        icon={<IconFileDescription className="h-12 w-12" />}
+        icon={<IconFolder className="h-12 w-12" />}
         title={t("documents.noDocuments")}
         description={t("documents.emptyDescription")}
         action={

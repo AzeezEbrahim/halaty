@@ -3,17 +3,34 @@
 import * as React from "react";
 import { toast } from "sonner";
 import {
-  IconDotsVertical,
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  getPaginationRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+  type RowSelectionState,
+  type PaginationState,
+} from "@tanstack/react-table";
+import {
+  IconArrowUp,
+  IconArrowDown,
+  IconArrowsUpDown,
   IconPencil,
   IconTrash,
   IconCheck,
   IconSwitchHorizontal,
-  IconFileText,
-  IconPhoto,
+  IconFolder,
+  IconCamera,
   IconPill,
+  IconMicrophone,
+  IconPresentation,
 } from "@tabler/icons-react";
+import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
   Table,
   TableBody,
@@ -23,58 +40,96 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog";
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
 import { switchProfile, deleteProfile } from "@/lib/actions/profile";
 import { getAvatarUrl } from "@/lib/utils/avatar";
 import { useLocale } from "@/components/providers/locale-provider";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 type ProfileType = Profile | ProfileWithStats;
-
-type TranslateFunction = (key: string, params?: Record<string, string>) => string;
 
 interface ProfileTableProps {
   profiles: ProfileWithStats[];
   activeProfileId: string | null;
   onEdit?: (profile: ProfileType) => void;
+  selectedIds?: string[];
+  onSelectionChange?: (ids: string[]) => void;
+  className?: string;
 }
 
-function ProfileTableRow({
-  profile,
-  isActive,
-  isOwner,
-  onEdit,
-  t,
+function SortableHeader({
+  column,
+  children,
 }: {
-  profile: ProfileWithStats;
-  isActive: boolean;
-  isOwner: boolean;
-  onEdit?: (profile: ProfileType) => void;
-  t: TranslateFunction;
+  column: { getIsSorted: () => false | "asc" | "desc"; toggleSorting: (desc?: boolean) => void };
+  children: React.ReactNode;
 }) {
-  const [isSwitching, setIsSwitching] = React.useState(false);
+  const sorted = column.getIsSorted();
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="-ms-3 h-8 data-[state=open]:bg-accent"
+      onClick={() => column.toggleSorting(sorted === "asc")}
+    >
+      {children}
+      {sorted === "asc" ? (
+        <IconArrowUp className="ms-2 h-4 w-4" />
+      ) : sorted === "desc" ? (
+        <IconArrowDown className="ms-2 h-4 w-4" />
+      ) : (
+        <IconArrowsUpDown className="ms-2 h-4 w-4 opacity-50" />
+      )}
+    </Button>
+  );
+}
+
+export function ProfileTable({
+  profiles,
+  activeProfileId,
+  onEdit,
+  selectedIds = [],
+  onSelectionChange,
+  className,
+}: ProfileTableProps) {
+  const { t } = useLocale();
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  });
+
+  // Switching / deleting state
+  const [isSwitching, setIsSwitching] = React.useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = React.useState<string | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
 
-  const handleSwitch = async () => {
-    if (isActive) return;
+  // Convert selectedIds array to RowSelectionState
+  const rowSelection = React.useMemo(() => {
+    const selection: RowSelectionState = {};
+    for (const id of selectedIds) {
+      selection[id] = true;
+    }
+    return selection;
+  }, [selectedIds]);
 
-    setIsSwitching(true);
+  const handleRowSelectionChange = React.useCallback(
+    (updaterOrValue: RowSelectionState | ((old: RowSelectionState) => RowSelectionState)) => {
+      const newSelection = typeof updaterOrValue === "function" ? updaterOrValue(rowSelection) : updaterOrValue;
+      const newSelectedIds = Object.keys(newSelection).filter((id) => newSelection[id]);
+      onSelectionChange?.(newSelectedIds);
+    },
+    [rowSelection, onSelectionChange]
+  );
+
+  const handleSwitch = async (profile: ProfileWithStats) => {
+    if (profile.id === activeProfileId) return;
+    setIsSwitching(profile.id);
     try {
       const result = await switchProfile(profile.id);
       if (result.success) {
@@ -85,25 +140,25 @@ function ProfileTableRow({
     } catch {
       toast.error(t("familyTable.toast.error"));
     } finally {
-      setIsSwitching(false);
+      setIsSwitching(null);
     }
   };
 
-  const handleDeleteClick = () => {
-    if (isOwner) {
+  const handleDeleteClick = (profile: ProfileWithStats) => {
+    if (profile.profile_type === "owner") {
       toast.error(t("familyTable.toast.cannotDeleteOwner"));
       return;
     }
-    setShowDeleteDialog(true);
+    setDeleteConfirmId(profile.id);
   };
 
-  const handleDeleteConfirm = async () => {
+  const confirmDelete = async () => {
+    if (!deleteConfirmId) return;
     setIsDeleting(true);
     try {
-      const result = await deleteProfile(profile.id);
+      const result = await deleteProfile(deleteConfirmId);
       if (result.success) {
         toast.success(t("familyTable.toast.deleted"));
-        setShowDeleteDialog(false);
       } else {
         toast.error(result.error?._form?.[0] ?? t("familyTable.toast.deleteFailed"));
       }
@@ -114,25 +169,52 @@ function ProfileTableRow({
     }
   };
 
-  const fullName = `${profile.first_name} ${profile.last_name ?? ""}`.trim();
-  const avatarUrl = getAvatarUrl(profile.avatar_url, profile.id);
+  const columns = React.useMemo<ColumnDef<ProfileWithStats>[]>(
+    () => [
+      {
+        id: "select",
+        header: ({ table }) => (
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+            aria-label="Select all"
+            className="translate-y-[2px]"
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+            className="translate-y-[2px]"
+          />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+      },
+      {
+        accessorKey: "first_name",
+        header: ({ column }) => <SortableHeader column={column}>{t("familyTable.columns.name")}</SortableHeader>,
+        cell: ({ row }) => {
+          const profile = row.original;
+          const fullName = `${profile.first_name} ${profile.last_name ?? ""}`.trim();
+          const avatarUrl = getAvatarUrl(profile.avatar_url, profile.id);
+          const isActive = profile.id === activeProfileId;
 
-  return (
-    <>
-      <TableRow className={isActive ? "bg-primary/5" : undefined}>
-        {/* Avatar & Name */}
-        <TableCell>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full overflow-hidden bg-muted shrink-0">
-              <img
-                src={avatarUrl}
-                alt={fullName}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div>
-              <div className="font-medium flex items-center gap-2">
-                {fullName}
+          return (
+            <div className="flex items-center gap-3 min-w-[180px]">
+              <div className="h-9 w-9 rounded-full overflow-hidden bg-muted shrink-0">
+                <img
+                  src={avatarUrl}
+                  alt={fullName}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-medium">{fullName}</span>
                 {isActive && (
                   <Badge variant="default" className="text-xs">
                     <IconCheck className="me-1 h-3 w-3" />
@@ -141,139 +223,235 @@ function ProfileTableRow({
                 )}
               </div>
             </div>
-          </div>
-        </TableCell>
-
-        {/* Relationship */}
-        <TableCell>
-          {isOwner ? (
+          );
+        },
+        sortingFn: (rowA, rowB) => {
+          const nameA = `${rowA.original.first_name} ${rowA.original.last_name ?? ""}`.trim().toLowerCase();
+          const nameB = `${rowB.original.first_name} ${rowB.original.last_name ?? ""}`.trim().toLowerCase();
+          return nameA.localeCompare(nameB);
+        },
+      },
+      {
+        id: "relationship",
+        header: t("familyTable.columns.relationship"),
+        cell: ({ row }) => {
+          const profile = row.original;
+          const isOwner = profile.profile_type === "owner";
+          return isOwner ? (
             <Badge variant="secondary" className="text-xs">{t("familyTable.relationships.owner")}</Badge>
           ) : (
             <span className="text-muted-foreground">
-              {profile.relationship ? t(`familyTable.relationships.${profile.relationship}`) : ""}
+              {profile.relationship ? t(`familyTable.relationships.${profile.relationship}`) : "-"}
             </span>
-          )}
-        </TableCell>
+          );
+        },
+        enableSorting: false,
+      },
+      {
+        id: "records",
+        header: t("familyTable.columns.records"),
+        cell: ({ row }) => {
+          const profile = row.original;
+          return (
+            <div className="flex items-center gap-3">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <IconFolder className="h-4 w-4" />
+                    <span className="text-sm">{profile.documentsCount}</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("nav.documents")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <IconCamera className="h-4 w-4" />
+                    <span className="text-sm">{profile.imagingStudiesCount}</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("nav.imaging")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <IconPill className="h-4 w-4" />
+                    <span className="text-sm">{profile.medicationsCount}</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("nav.medications")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <IconMicrophone className="h-4 w-4" />
+                    <span className="text-sm">{profile.voiceNotesCount}</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("nav.voiceNotes")}</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <IconPresentation className="h-4 w-4" />
+                    <span className="text-sm">{profile.caseStudiesCount}</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("nav.caseStudies")}</p></TooltipContent>
+              </Tooltip>
+            </div>
+          );
+        },
+        enableSorting: false,
+      },
+      {
+        id: "actions",
+        header: () => <span className="text-center block">{t("common.actions")}</span>,
+        cell: ({ row }) => {
+          const profile = row.original;
+          const isActive = profile.id === activeProfileId;
+          const isOwner = profile.profile_type === "owner";
+          const isProfileSwitching = isSwitching === profile.id;
 
-        {/* Stats */}
-        <TableCell>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1 text-muted-foreground" title={t("nav.documents")}>
-              <IconFileText className="h-4 w-4" />
-              <span className="text-sm">{profile.documentsCount}</span>
-            </div>
-            <div className="flex items-center gap-1 text-muted-foreground" title={t("nav.imaging")}>
-              <IconPhoto className="h-4 w-4" />
-              <span className="text-sm">{profile.imagingStudiesCount}</span>
-            </div>
-            <div className="flex items-center gap-1 text-muted-foreground" title={t("nav.medications")}>
-              <IconPill className="h-4 w-4" />
-              <span className="text-sm">{profile.medicationsCount}</span>
-            </div>
-          </div>
-        </TableCell>
-
-        {/* Actions */}
-        <TableCell className="text-end">
-          <div className="flex items-center justify-end gap-2">
-            {!isActive && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSwitch}
-                disabled={isSwitching}
-              >
-                <IconSwitchHorizontal className="me-1 h-4 w-4" />
-                {t("familyTable.switch")}
-              </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <IconDotsVertical className="h-4 w-4" />
-                  <span className="sr-only">{t("familyTable.openMenu")}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => onEdit?.(profile)}>
-                  <IconPencil className="me-2 h-4 w-4" />
-                  {t("cardActions.edit")}
-                </DropdownMenuItem>
-                {!isOwner && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={handleDeleteClick}
-                      disabled={isDeleting}
-                      className="text-destructive focus:text-destructive"
+          return (
+            <div className="flex items-center justify-center gap-1">
+              {!isActive && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      disabled={isProfileSwitching}
+                      onClick={() => handleSwitch(profile)}
                     >
-                      <IconTrash className="me-2 h-4 w-4" />
-                      {t("cardActions.delete")}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </TableCell>
-      </TableRow>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("familyTable.deleteProfile.title")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("familyTable.deleteProfile.description", { name: profile.first_name })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>{t("familyTable.deleteProfile.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isDeleting ? t("familyTable.deleteProfile.deleting") : t("familyTable.deleteProfile.confirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+                      <IconSwitchHorizontal className="h-4 w-4" />
+                      <span className="sr-only">{t("familyTable.switch")}</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top"><p>{t("familyTable.switch")}</p></TooltipContent>
+                </Tooltip>
+              )}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => onEdit?.(profile)}
+                  >
+                    <IconPencil className="h-4 w-4" />
+                    <span className="sr-only">{t("dataTable.actions.edit")}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("dataTable.actions.edit")}</p></TooltipContent>
+              </Tooltip>
+              {!isOwner && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                      onClick={() => handleDeleteClick(profile)}
+                    >
+                      <IconTrash className="h-4 w-4" />
+                      <span className="sr-only">{t("dataTable.actions.delete")}</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top"><p>{t("dataTable.actions.delete")}</p></TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+          );
+        },
+      },
+    ],
+    [activeProfileId, isSwitching, onEdit, t]
   );
-}
 
-export function ProfileTable({
-  profiles,
-  activeProfileId,
-  onEdit,
-}: ProfileTableProps) {
-  const { t } = useLocale();
+  const table = useReactTable({
+    data: profiles,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    onSortingChange: setSorting,
+    onPaginationChange: setPagination,
+    onRowSelectionChange: handleRowSelectionChange,
+    getRowId: (row) => row.id,
+    state: {
+      sorting,
+      pagination,
+      rowSelection,
+    },
+  });
+
+  const deleteProfile_ = deleteConfirmId
+    ? profiles.find((p) => p.id === deleteConfirmId)
+    : null;
 
   return (
-    <div className="rounded-md border overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("familyTable.columns.name")}</TableHead>
-            <TableHead>{t("familyTable.columns.relationship")}</TableHead>
-            <TableHead>{t("familyTable.columns.records")}</TableHead>
-            <TableHead className="text-end">{t("familyTable.columns.actions")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {profiles.map((profile) => (
-            <ProfileTableRow
-              key={profile.id}
-              profile={profile}
-              isActive={profile.id === activeProfileId}
-              isOwner={profile.profile_type === "owner"}
-              onEdit={onEdit}
-              t={t}
-            />
-          ))}
-        </TableBody>
-      </Table>
+    <div className={cn("space-y-2", className)}>
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  className={cn(
+                    row.original.id === activeProfileId && "bg-primary/5"
+                  )}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center">
+                  {t("family.noProfiles")}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <TablePagination table={table} />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!deleteConfirmId}
+        onOpenChange={(open) => !open && setDeleteConfirmId(null)}
+        title={t("familyTable.deleteProfile.title")}
+        description={
+          deleteProfile_
+            ? t("familyTable.deleteProfile.description", { name: deleteProfile_.first_name })
+            : ""
+        }
+        confirmLabel={t("familyTable.deleteProfile.confirm")}
+        variant="destructive"
+        onConfirm={confirmDelete}
+        isLoading={isDeleting}
+      />
     </div>
   );
 }

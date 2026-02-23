@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createServerClient } from "@workspace/supabase/server";
-import { IconMessageChatbot, IconFileDescription } from "@tabler/icons-react";
+import { IconMessageChatbot, IconFolder } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
 
 interface ChatSource {
@@ -129,7 +129,7 @@ function SharedMessage({ message }: { message: Message }) {
                   variant="secondary"
                   className="text-xs font-normal"
                 >
-                  <IconFileDescription className="me-1 h-3 w-3" />
+                  <IconFolder className="me-1 h-3 w-3" />
                   {source.document_title}
                   {source.page != null && ` p.${source.page}`}
                 </Badge>

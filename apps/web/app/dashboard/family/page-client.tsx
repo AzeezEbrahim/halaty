@@ -4,38 +4,11 @@ import * as React from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { IconUsers, IconPlus } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
-import { ProfileCard } from "@/components/family/profile-card";
 import { ProfileTable } from "@/components/family/profile-table";
 import { ProfileDialog } from "@/components/family/profile-dialog";
 import { EmptyState } from "@/components/empty-state";
-import { ViewToggle, type ViewMode } from "@/components/view-toggle";
 import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
-import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
-
-const VIEW_MODE_KEY = STORAGE_KEYS.FAMILY_VIEW_MODE;
-
-function loadViewMode(): ViewMode {
-  if (typeof window === "undefined") return "list";
-  try {
-    const stored = localStorage.getItem(VIEW_MODE_KEY);
-    if (stored === "list" || stored === "grid") {
-      return stored;
-    }
-  } catch {
-    // Ignore errors
-  }
-  return "list";
-}
-
-function saveViewMode(mode: ViewMode) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(VIEW_MODE_KEY, mode);
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 interface FamilyPageClientProps {
   profiles: ProfileWithStats[];
@@ -53,7 +26,6 @@ export function FamilyPageClient({
   const { t } = useLocale();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingProfile, setEditingProfile] = React.useState<ProfileWithStats | null>(null);
-  const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
 
   // Handle ?add=true query param from navbar redirect
   React.useEffect(() => {
@@ -64,17 +36,6 @@ export function FamilyPageClient({
       router.replace("/dashboard/family", { scroll: false });
     }
   }, [searchParams, router]);
-
-  // Load view mode from localStorage on mount
-  React.useEffect(() => {
-    setViewMode(loadViewMode());
-  }, []);
-
-  // Handle view mode change
-  const handleViewModeChange = React.useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    saveViewMode(mode);
-  }, []);
 
   const handleEdit = (profile: Profile | ProfileWithStats) => {
     // We know we're passing ProfileWithStats from the page
@@ -127,9 +88,6 @@ export function FamilyPageClient({
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {viewMode && (
-            <ViewToggle view={viewMode} onViewChange={handleViewModeChange} />
-          )}
           <Button onClick={handleAddNew} className="gap-2">
             <IconPlus className="h-4 w-4" />
             {t("family.addMember")}
@@ -144,26 +102,12 @@ export function FamilyPageClient({
           : t("family.profileCountPlural").replace("{count}", String(profiles.length))}
       </p>
 
-      {/* Profiles Grid/List */}
-      {!viewMode ? null : viewMode === "grid" ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {profiles.map((profile) => (
-            <ProfileCard
-              key={profile.id}
-              profile={profile}
-              isActive={profile.id === activeProfileId}
-              isOwner={profile.profile_type === "owner"}
-              onEdit={handleEdit}
-            />
-          ))}
-        </div>
-      ) : (
-        <ProfileTable
-          profiles={profiles}
-          activeProfileId={activeProfileId}
-          onEdit={handleEdit}
-        />
-      )}
+      {/* Profiles Table */}
+      <ProfileTable
+        profiles={profiles}
+        activeProfileId={activeProfileId}
+        onEdit={handleEdit}
+      />
 
       {/* Add/Edit Dialog */}
       <ProfileDialog

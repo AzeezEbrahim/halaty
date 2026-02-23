@@ -11,73 +11,10 @@ import { DatePicker } from "@workspace/ui/components/date-picker";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ListToolbar } from "@/components/list-toolbar";
 import { CaseStudiesList } from "@/components/case-studies/case-studies-list";
-import { deleteCaseStudy, bulkDeleteCaseStudies, duplicateCaseStudy } from "@/lib/actions/case-studies";
+import { deleteCaseStudy, bulkDeleteCaseStudies } from "@/lib/actions/case-studies";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
 import { SHARE_STATUS_OPTIONS } from "@/lib/constants/case-studies";
-import type { ViewMode } from "@/components/view-toggle";
-import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
-
-const VIEW_MODE_KEY = STORAGE_KEYS.CASE_STUDIES_VIEW_MODE;
-const COLUMN_SETTINGS_KEY = STORAGE_KEYS.CASE_STUDIES_COLUMN_SETTINGS;
-
-export interface CaseStudyGridViewSettings {
-  showDescription: boolean;
-  showRecordCount: boolean;
-  showShareStatus: boolean;
-  showCreatedDate: boolean;
-}
-
-export const defaultGridViewSettings: CaseStudyGridViewSettings = {
-  showDescription: true,
-  showRecordCount: true,
-  showShareStatus: true,
-  showCreatedDate: true,
-};
-
-function loadViewMode(): ViewMode {
-  if (typeof window === "undefined") return "list";
-  try {
-    const stored = localStorage.getItem(VIEW_MODE_KEY);
-    if (stored === "list" || stored === "grid") {
-      return stored;
-    }
-  } catch {
-    // Ignore errors
-  }
-  return "list";
-}
-
-function saveViewMode(mode: ViewMode) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(VIEW_MODE_KEY, mode);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function loadColumnSettings(): CaseStudyGridViewSettings {
-  if (typeof window === "undefined") return defaultGridViewSettings;
-  try {
-    const stored = localStorage.getItem(COLUMN_SETTINGS_KEY);
-    if (stored) {
-      return { ...defaultGridViewSettings, ...JSON.parse(stored) };
-    }
-  } catch {
-    // Ignore parse errors
-  }
-  return defaultGridViewSettings;
-}
-
-function saveColumnSettings(settings: CaseStudyGridViewSettings) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(COLUMN_SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 interface CaseStudiesPageClientProps {
   caseStudies: CaseStudyWithShareInfo[];
@@ -94,25 +31,13 @@ export function CaseStudiesPageClient({
   const { t } = useLocale();
   // State
   const [isDeleting, setIsDeleting] = React.useState<string | null>(null);
-  const [isDuplicating, setIsDuplicating] = React.useState<string | null>(null);
 
   // Delete confirmation dialogs
   const [deleteConfirmId, setDeleteConfirmId] = React.useState<string | null>(null);
   const [bulkDeleteConfirmIds, setBulkDeleteConfirmIds] = React.useState<string[] | null>(null);
 
-  // View mode state
-  const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
-
-  // Column settings state
-  const [columnSettings, setColumnSettings] = React.useState<CaseStudyGridViewSettings>(defaultGridViewSettings);
-
   // Selection state for bulk actions
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
-
-  // Clear selection when view mode changes
-  React.useEffect(() => {
-    setSelectedIds(new Set());
-  }, [viewMode]);
 
   // Filter state from URL
   const search = searchParams.get("search") ?? "";
@@ -129,12 +54,6 @@ export function CaseStudiesPageClient({
     setLocalDateFrom(dateFrom);
     setLocalDateTo(dateTo);
   }, [dateFrom, dateTo]);
-
-  // Load view mode and column settings from localStorage on mount
-  React.useEffect(() => {
-    setViewMode(loadViewMode());
-    setColumnSettings(loadColumnSettings());
-  }, []);
 
   // Count active advanced filters
   const activeAdvancedFilterCount = React.useMemo(() => {
@@ -201,21 +120,6 @@ export function CaseStudiesPageClient({
   const handleClearFilters = React.useCallback(() => {
     router.push(pathname);
   }, [router, pathname]);
-
-  // Handle view mode change
-  const handleViewModeChange = React.useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    saveViewMode(mode);
-  }, []);
-
-  // Handle column setting change (reserved for column customization UI)
-  const _handleColumnSettingChange = React.useCallback((id: string, checked: boolean) => {
-    setColumnSettings((prev) => {
-      const newSettings = { ...prev, [id]: checked };
-      saveColumnSettings(newSettings);
-      return newSettings;
-    });
-  }, []);
 
   // Handle clear selection
   const handleClearSelection = React.useCallback(() => {
@@ -291,23 +195,6 @@ export function CaseStudiesPageClient({
     }
   };
 
-  const handleDuplicate = async (id: string) => {
-    setIsDuplicating(id);
-    try {
-      const result = await duplicateCaseStudy(id);
-      if (result.success) {
-        toast.success(t("caseStudies.duplicateSuccess"));
-        router.push(`/dashboard/case-studies/${result.data?.caseStudyId}`);
-      } else {
-        toast.error(result.error?._form?.[0] ?? t("caseStudies.duplicateFailed"));
-      }
-    } catch {
-      toast.error(t("errors.generic"));
-    } finally {
-      setIsDuplicating(null);
-    }
-  };
-
   // Suppress unused variable warning - authUserId may be used in future
   void authUserId;
 
@@ -362,8 +249,9 @@ export function CaseStudiesPageClient({
         activeAdvancedFilterCount={activeAdvancedFilterCount}
         onClearFilters={handleClearFilters}
         hasActiveFilters={hasActiveFilters}
-        viewMode={viewMode ?? "list"}
-        onViewModeChange={handleViewModeChange}
+        viewMode="list"
+        onViewModeChange={() => {}}
+        hideViewToggle
         selectedCount={selectedIds.size}
         onClearSelection={handleClearSelection}
         onBulkDelete={handleBulkDeleteAction}
@@ -372,12 +260,8 @@ export function CaseStudiesPageClient({
       {/* Case Studies List */}
       <CaseStudiesList
         caseStudies={caseStudies}
-        viewMode={viewMode ?? "list"}
-        gridSettings={columnSettings}
         onDelete={handleDelete}
         onBulkDelete={handleBulkDelete}
-        onDuplicate={handleDuplicate}
-        isDuplicating={isDuplicating}
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
       />

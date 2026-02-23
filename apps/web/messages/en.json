@@ -45,7 +45,8 @@
     "dateFrom": "Date From",
     "dateTo": "Date To",
     "create": "Create",
-    "add": "Add"
+    "add": "Add",
+    "saving": "Saving..."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -468,6 +469,7 @@
     "permissionDenied": "Microphone permission denied. Please allow microphone access in your browser settings.",
     "unsupported": "Audio recording is not supported in your browser. Please use the upload option.",
     "tooLarge": "File is too large. Maximum size is 25MB.",
+    "durationExceeded": "Audio exceeds the maximum duration of {duration}.",
     "invalidFormat": "Invalid audio format. Supported formats: WebM, MP4, M4A, MP3, OGG, WAV, AAC.",
     "recording": "Voice Recorder",
     "play": "Play",
@@ -645,6 +647,8 @@
     "deleteDescription": "Are you sure you want to permanently delete this share? This will also delete all access logs. This action cannot be undone.",
     "deleteSuccess": "Share deleted successfully",
     "deleteFailed": "Failed to delete share",
+    "bulkDeleteSuccess": "Deleted {count} shares",
+    "bulkDeleteDescription": "Are you sure you want to delete {count} shares? This action cannot be undone.",
     "linkCopied": "Link copied to clipboard",
     "revoke": "Revoke"
   },
@@ -1397,7 +1401,10 @@
       "shareStatus": "Share Status",
       "totalShares": "Total Shares",
       "created": "Created",
-      "description": "Description"
+      "description": "Description",
+      "caseStudy": "Case Study",
+      "access": "Access",
+      "expires": "Expires"
     },
     "status": {
       "pending": "Pending",
@@ -1516,6 +1523,23 @@
     "createNewShare": "Create New Share",
     "createCaseStudyFirst": "Create Case Study First",
     "shareDescription": "Share your case studies with healthcare providers using secure links."
+  },
+  "shareCard": {
+    "unknownCaseStudy": "Unknown Case Study",
+    "copyLink": "Copy share link",
+    "openLink": "Open share link"
+  },
+  "shareExpiration": {
+    "never": "Never",
+    "expired": "Expired",
+    "hours": "{count} hours",
+    "hour": "1 hour",
+    "days": "{count} days",
+    "day": "1 day",
+    "weeks": "{count} weeks",
+    "week": "1 week",
+    "months": "{count} months",
+    "month": "1 month"
   },
   "landing": {
     "nav": {

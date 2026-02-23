@@ -9,7 +9,6 @@ import {
   IconShare,
   IconFolder,
   IconCopy,
-  IconQrcode,
   IconExternalLink,
   IconLinkOff,
   IconTrash,
@@ -17,13 +16,11 @@ import {
   IconDownload,
   IconPrinter,
   IconEye,
-  IconCalendar,
   IconClock,
   IconLink,
   IconLock,
   IconWorld,
   IconLoader2,
-  IconDotsVertical,
   IconChevronLeft,
   IconChevronRight,
 } from "@tabler/icons-react";
@@ -37,13 +34,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +49,12 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
+import { Separator } from "@workspace/ui/components/separator";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { revokeShare, deleteShare, regenerateShareLink } from "@/lib/actions/shares";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -281,7 +277,7 @@ export function ShareDetailPageClient({
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
           <Button variant="ghost" size="icon" asChild>
             <Link href="/dashboard/shares">
@@ -289,132 +285,52 @@ export function ShareDetailPageClient({
               <span className="sr-only">{t("common.back")}</span>
             </Link>
           </Button>
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <IconShare className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold">
-                {share.case_study?.title ?? t("shareDetail.title")}
-              </h1>
-              <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
-                <Badge variant={variant} className="gap-1 capitalize">
-                  {getStatusIcon(status)}
-                  {t(`shareDetail.status.${status}`)}
-                </Badge>
-                <span className="flex items-center gap-1">
-                  <IconCalendar className="h-3.5 w-3.5" />
-                  {t("shareDetail.created")} {formatDate(share.created_at, locale)}
-                </span>
-              </div>
-            </div>
-          </div>
+          <h1 className="text-xl font-semibold">
+            {share.case_study?.title ?? t("shareDetail.title")}
+          </h1>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleCopyLink}>
-            <IconCopy className="h-4 w-4 sm:me-1" />
-            <span className="hidden sm:inline">{t("shareDetail.copyLink")}</span>
+        {/* Direct action buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/share/${share.short_code}`} target="_blank">
+              <IconExternalLink className="h-4 w-4 sm:me-1" />
+              <span className="hidden sm:inline">{t("shareDetail.openLink")}</span>
+            </Link>
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setQrModalOpen(true)}>
-            <IconQrcode className="h-4 w-4 sm:me-1" />
-            <span className="hidden sm:inline">{t("shareDetail.qrCode")}</span>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/dashboard/case-studies/${share.case_study_id}`}>
+              <IconFolder className="h-4 w-4 sm:me-1" />
+              <span className="hidden sm:inline">{t("shareDetail.viewCaseStudy")}</span>
+            </Link>
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="h-9 w-9">
-                <IconDotsVertical className="h-4 w-4" />
-                <span className="sr-only">{t("common.actions")}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/share/${share.short_code}`} target="_blank">
-                  <IconExternalLink className="me-2 h-4 w-4" />
-                  {t("shareDetail.openLink")}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/dashboard/case-studies/${share.case_study_id}`}>
-                  <IconFolder className="me-2 h-4 w-4" />
-                  {t("shareDetail.viewCaseStudy")}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setRegenerateConfirmOpen(true)}
-                disabled={isRegenerating}
-              >
-                {isRegenerating ? (
-                  <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <IconRefresh className="me-2 h-4 w-4" />
-                )}
-                {t("shareDetail.regenerateLink")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {isActive && (
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => setRevokeConfirmOpen(true)}
-                >
-                  <IconLinkOff className="me-2 h-4 w-4" />
-                  {t("shares.revoke")}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => setDeleteConfirmOpen(true)}
-              >
-                <IconTrash className="me-2 h-4 w-4" />
-                {t("common.delete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {isActive && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-destructive border-destructive/30 hover:bg-destructive/10"
+              onClick={() => setRevokeConfirmOpen(true)}
+            >
+              <IconLinkOff className="h-4 w-4 sm:me-1" />
+              <span className="hidden sm:inline">{t("shares.revoke")}</span>
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={() => setDeleteConfirmOpen(true)}
+          >
+            <IconTrash className="h-4 w-4 sm:me-1" />
+            <span className="hidden sm:inline">{t("common.delete")}</span>
+          </Button>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_350px]">
-        {/* Main content */}
-        <div className="space-y-6">
-          {/* Share Link Card */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>{t("shareDetail.shareLink")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 font-mono text-sm">
-                <span className="truncate flex-1">{getShareUrl()}</span>
-                <Button variant="ghost" size="sm" onClick={handleCopyLink}>
-                  <IconCopy className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/share/${share.short_code}`} target="_blank">
-                    <IconExternalLink className="me-2 h-4 w-4" />
-                    {t("shareDetail.open")}
-                  </Link>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setRegenerateConfirmOpen(true)}
-                  disabled={isRegenerating}
-                >
-                  {isRegenerating ? (
-                    <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <IconRefresh className="me-2 h-4 w-4" />
-                  )}
-                  {t("shareDetail.regenerate")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
+      {/* Content: Two-column grid */}
+      <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
+        {/* Left column: Access Map + Recent Access (on mobile, pushed below share link) */}
+        <div className="order-2 lg:order-1 space-y-6">
           {/* Access Map */}
           <Card>
             <CardHeader className="pb-3">
@@ -446,11 +362,12 @@ export function ShareDetailPageClient({
                 </div>
               ) : (
                 <>
+                  <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{t("shareDetail.dateTime")}</TableHead>
-                        <TableHead>{t("shareDetail.location")}</TableHead>
+                        <TableHead className="whitespace-nowrap">{t("shareDetail.dateTime")}</TableHead>
+                        <TableHead className="whitespace-nowrap">{t("shareDetail.location")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -472,6 +389,7 @@ export function ShareDetailPageClient({
                       })}
                     </TableBody>
                   </Table>
+                  </div>
 
                   {/* Pagination */}
                   {totalPages > 1 && (
@@ -523,101 +441,131 @@ export function ShareDetailPageClient({
           </Card>
         </div>
 
-        {/* Sidebar */}
-        <div className="space-y-6">
-          {/* QR Code */}
+        {/* Right column: Share Link & Details (on mobile, shown first) */}
+        <div className="order-1 lg:order-2 lg:sticky lg:top-6 lg:self-start">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle>{t("shareDetail.qrCode")}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center gap-4">
-              {qrDataUrl ? (
-                <>
-                  <img
-                    src={qrDataUrl}
-                    alt={t("shareDetail.qrCode")}
-                    className="w-48 h-48 rounded-lg border"
-                  />
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDownloadQR("png")}
-                    >
-                      <IconDownload className="h-4 w-4 me-1" />
-                      PNG
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={handlePrintQR}>
-                      <IconPrinter className="h-4 w-4 me-1" />
-                      {t("shareDetail.print")}
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <div className="w-48 h-48 rounded-lg border flex items-center justify-center">
-                  <IconLoader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Access Settings */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>{t("shareDetail.accessSettings")}</CardTitle>
+              <CardTitle>{t("shareDetail.shareLink")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">{t("shareDetail.accessType")}</span>
-                {share.requires_password ? (
-                  <Badge variant="secondary" className="gap-1">
-                    <IconLock className="h-3 w-3" />
-                    {t("shares.accessType.password")}
-                  </Badge>
+              {/* QR Code */}
+              <div className="flex flex-col items-center gap-2">
+                {qrDataUrl ? (
+                  <button
+                    onClick={() => setQrModalOpen(true)}
+                    className="rounded-lg border hover:ring-2 hover:ring-primary/20 transition-all cursor-pointer"
+                  >
+                    <img
+                      src={qrDataUrl}
+                      alt={t("shareDetail.qrCode")}
+                      className="w-32 h-32 rounded-lg"
+                    />
+                  </button>
                 ) : (
-                  <Badge variant="outline" className="gap-1">
-                    <IconWorld className="h-3 w-3" />
-                    {t("shares.accessType.public")}
-                  </Badge>
+                  <div className="w-32 h-32 rounded-lg border flex items-center justify-center">
+                    <IconLoader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
                 )}
+                <div className="flex gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs px-2"
+                    onClick={() => handleDownloadQR("png")}
+                  >
+                    <IconDownload className="h-3 w-3 me-1" />
+                    PNG
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs px-2"
+                    onClick={handlePrintQR}
+                  >
+                    <IconPrinter className="h-3 w-3 me-1" />
+                    {t("shareDetail.print")}
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">{t("shareDetail.expires")}</span>
-                <span className="text-sm font-medium">
-                  {getExpirationLabel(share.expires_at)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">{t("shareDetail.sharedVia")}</span>
-                <span className="text-sm font-medium capitalize">
-                  {share.shared_via ?? t("shareDetail.link")}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Linked Case Study */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>{t("shareDetail.caseStudy")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Link
-                href={`/dashboard/case-studies/${share.case_study_id}`}
-                className="flex items-start gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <IconFolder className="h-5 w-5" />
+              <Separator />
+
+              {/* URL bar */}
+              <div className="flex items-center gap-1.5 p-2.5 rounded-lg bg-muted/50 font-mono text-xs">
+                <span className="truncate flex-1 min-w-0">{getShareUrl()}</span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={handleCopyLink}>
+                      <IconCopy className="h-4 w-4" />
+                      <span className="sr-only">{t("shareDetail.copyLink")}</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("shareDetail.copyLink")}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0"
+                      onClick={() => setRegenerateConfirmOpen(true)}
+                      disabled={isRegenerating}
+                    >
+                      {isRegenerating ? (
+                        <IconLoader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <IconRefresh className="h-4 w-4" />
+                      )}
+                      <span className="sr-only">{t("shareDetail.regenerate")}</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("shareDetail.regenerate")}</TooltipContent>
+                </Tooltip>
+              </div>
+
+              {/* Metadata */}
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{t("shares.filter.status")}:</span>
+                  <Badge variant={variant} className="gap-1 capitalize">
+                    {getStatusIcon(status)}
+                    {t(`shareDetail.status.${status}`)}
+                  </Badge>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium truncate">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{t("shareDetail.created")}:</span>
+                  <span className="font-medium">{formatDate(share.created_at, locale)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{t("shareDetail.accessType")}:</span>
+                  {share.requires_password ? (
+                    <Badge variant="secondary" className="gap-1">
+                      <IconLock className="h-3 w-3" />
+                      {t("shares.accessType.password")}
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="gap-1">
+                      <IconWorld className="h-3 w-3" />
+                      {t("shares.accessType.public")}
+                    </Badge>
+                  )}
+                </div>
+                {status !== "revoked" && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">{t("shareDetail.expires")}:</span>
+                    <span className="font-medium">{getExpirationLabel(share.expires_at, t)}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{t("shareDetail.caseStudy")}:</span>
+                  <Link
+                    href={`/dashboard/case-studies/${share.case_study_id}`}
+                    className="font-medium hover:underline truncate ms-2"
+                  >
                     {share.case_study?.title ?? t("caseStudyDetail.unknown")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {share.case_study?.description?.slice(0, 50) ?? "-"}
-                  </p>
+                  </Link>
                 </div>
-              </Link>
+              </div>
             </CardContent>
           </Card>
         </div>

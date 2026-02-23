@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
+import { useLocale } from "@/components/providers/locale-provider";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -29,12 +30,13 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Continue",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   variant = "default",
   onConfirm,
   isLoading = false,
 }: ConfirmDialogProps) {
+  const { t } = useLocale();
   const [isPending, setIsPending] = React.useState(false);
 
   const handleConfirm = async () => {
@@ -57,13 +59,15 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel disabled={loading}>
+            {cancelLabel ?? t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             variant={variant}
             disabled={loading}
           >
-            {loading ? "Please wait..." : confirmLabel}
+            {loading ? t("common.loading") : (confirmLabel ?? t("common.confirm"))}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

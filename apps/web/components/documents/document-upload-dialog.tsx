@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconUpload, IconCheck, IconLoader2, IconFileText, IconX, IconAlertCircle } from "@tabler/icons-react";
+import { IconUpload, IconCheck, IconLoader2, IconFolder, IconX, IconAlertCircle } from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -387,7 +387,7 @@ export function DocumentUploadDialog({
         <SheetHeader className="px-6 pt-6 pb-4 border-b bg-muted/30 flex-shrink-0">
           <SheetTitle className="flex items-center gap-2 text-lg">
             <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
-              <IconFileText className="h-5 w-5 text-primary" />
+              <IconFolder className="h-5 w-5 text-primary" />
             </div>
             {t("documentUpload.title")}
           </SheetTitle>

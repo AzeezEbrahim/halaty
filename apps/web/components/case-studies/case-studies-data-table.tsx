@@ -17,18 +17,13 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 import {
-  IconFolder,
+  IconPresentation,
   IconArrowUp,
   IconArrowDown,
   IconArrowsUpDown,
-  IconEye,
   IconPencil,
   IconTrash,
   IconShare,
-  IconCopy,
-  IconLink,
-  IconLinkOff,
-  IconLoader2,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -40,7 +35,6 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { Button } from "@workspace/ui/components/button";
-import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
   Tooltip,
@@ -50,13 +44,12 @@ import {
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
 import { useLocale } from "@/components/providers/locale-provider";
 import { TablePagination } from "@/components/shared/table-pagination";
+import { useRouter } from "next/navigation";
 
 interface CaseStudiesDataTableProps {
   caseStudies: CaseStudyWithShareInfo[];
   onDelete?: (id: string) => void;
   onBulkDelete?: (ids: string[]) => void;
-  onDuplicate?: (id: string) => void;
-  isDuplicating?: string | null;
   selectedIds?: string[];
   onSelectionChange?: (ids: string[]) => void;
   className?: string;
@@ -98,56 +91,22 @@ function SortableHeader({
   );
 }
 
-function ShareStatusBadge({ status, activeCount, t }: { status: 'active' | 'expired' | 'revoked' | null; activeCount: number; t: (key: string) => string }) {
-  if (status === 'active' && activeCount > 0) {
-    return (
-      <Badge variant="default" className="text-xs gap-1">
-        <IconLink className="h-3 w-3" />
-        {t("dataTable.status.shared")} ({activeCount})
-      </Badge>
-    );
-  }
-  if (status === 'expired') {
-    return (
-      <Badge variant="secondary" className="text-xs gap-1">
-        <IconLinkOff className="h-3 w-3" />
-        {t("dataTable.status.expired")}
-      </Badge>
-    );
-  }
-  if (status === 'revoked') {
-    return (
-      <Badge variant="outline" className="text-xs gap-1 text-muted-foreground">
-        <IconLinkOff className="h-3 w-3" />
-        {t("dataTable.status.revoked")}
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="outline" className="text-xs text-muted-foreground">
-      {t("dataTable.status.notShared")}
-    </Badge>
-  );
-}
-
 export function CaseStudiesDataTable({
   caseStudies,
   onDelete,
   onBulkDelete: _onBulkDelete,
-  onDuplicate,
-  isDuplicating,
   selectedIds = [],
   onSelectionChange,
   className,
 }: CaseStudiesDataTableProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "created_at", desc: true },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
     description: true,
-    shares_count: false,
   });
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,
@@ -207,7 +166,7 @@ export function CaseStudiesDataTable({
           return (
             <div className="flex items-center gap-3 min-w-[200px]">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary/10 text-primary">
-                <IconFolder className="h-4 w-4" />
+                <IconPresentation className="h-4 w-4" />
               </div>
               <Link
                 href={`/dashboard/case-studies/${caseStudy.id}`}
@@ -230,24 +189,6 @@ export function CaseStudiesDataTable({
         ),
       },
       {
-        id: "share_status",
-        accessorKey: "latest_share_status",
-        header: t("dataTable.columns.shareStatus"),
-        cell: ({ row }) => (
-          <ShareStatusBadge
-            status={row.original.latest_share_status}
-            activeCount={row.original.active_shares_count}
-            t={t}
-          />
-        ),
-      },
-      {
-        id: "shares_count",
-        accessorKey: "shares_count",
-        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.totalShares")}</SortableHeader>,
-        cell: ({ row }) => row.original.shares_count,
-      },
-      {
         accessorKey: "created_at",
         header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.created")}</SortableHeader>,
         cell: ({ row }) => formatDate(row.original.created_at, locale),
@@ -265,20 +206,8 @@ export function CaseStudiesDataTable({
         header: () => <span className="text-center block">{t("common.actions")}</span>,
         cell: ({ row }) => {
           const caseStudy = row.original;
-          const isCurrentlyDuplicating = isDuplicating === caseStudy.id;
           return (
             <div className="flex items-center justify-center gap-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                    <Link href={`/dashboard/case-studies/${caseStudy.id}`}>
-                      <IconEye className="h-4 w-4" />
-                      <span className="sr-only">{t("dataTable.actions.view")}</span>
-                    </Link>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top"><p>{t("dataTable.actions.view")}</p></TooltipContent>
-              </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
@@ -306,26 +235,7 @@ export function CaseStudiesDataTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8"
-                    onClick={() => onDuplicate?.(caseStudy.id)}
-                    disabled={isCurrentlyDuplicating}
-                  >
-                    {isCurrentlyDuplicating ? (
-                      <IconLoader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <IconCopy className="h-4 w-4" />
-                    )}
-                    <span className="sr-only">{t("dataTable.actions.duplicate")}</span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top"><p>{t("dataTable.actions.duplicate")}</p></TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
                     onClick={() => onDelete?.(caseStudy.id)}
                   >
                     <IconTrash className="h-4 w-4" />
@@ -339,7 +249,7 @@ export function CaseStudiesDataTable({
         },
       },
     ],
-    [onDelete, onDuplicate, isDuplicating, t, locale]
+    [onDelete, t, locale]
   );
 
   const table = useReactTable({
@@ -385,7 +295,17 @@ export function CaseStudiesDataTable({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  className="cursor-pointer"
+                  onClick={(e) => {
+                    // Don't navigate if clicking on interactive elements
+                    const target = e.target as HTMLElement;
+                    if (target.closest("button, a, input, [role='checkbox']")) return;
+                    router.push(`/dashboard/case-studies/${row.original.id}`);
+                  }}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

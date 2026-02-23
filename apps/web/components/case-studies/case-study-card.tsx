@@ -3,20 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  IconFolder,
+  IconPresentation,
   IconCalendar,
-  IconFileDescription,
-  IconPhoto,
+  IconFolder,
+  IconCamera,
   IconEye,
   IconPencil,
   IconTrash,
   IconShare,
-  IconCopy,
-  IconLink,
-  IconLinkOff,
-  IconLoader2,
 } from "@tabler/icons-react";
-import { Badge } from "@workspace/ui/components/badge";
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -33,8 +28,6 @@ interface CaseStudyCardProps {
   isSelected?: boolean;
   onSelect?: (checked: boolean) => void;
   onDelete?: (id: string) => void;
-  onDuplicate?: (id: string) => void;
-  isDuplicating?: boolean;
   className?: string;
 }
 
@@ -47,50 +40,12 @@ function formatDate(dateString: string | null): string {
   });
 }
 
-function getShareStatusBadge(
-  status: 'active' | 'expired' | 'revoked' | null,
-  activeCount: number,
-  t: (key: string, params?: Record<string, string | number>) => string
-) {
-  if (status === 'active' && activeCount > 0) {
-    return (
-      <Badge variant="default" className="text-[10px] px-1.5 py-0 h-4 gap-1">
-        <IconLink className="h-3 w-3" />
-        {t("shareStatus.shared")} ({activeCount})
-      </Badge>
-    );
-  }
-  if (status === 'expired') {
-    return (
-      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 gap-1">
-        <IconLinkOff className="h-3 w-3" />
-        {t("shareStatus.expired")}
-      </Badge>
-    );
-  }
-  if (status === 'revoked') {
-    return (
-      <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 gap-1 text-muted-foreground">
-        <IconLinkOff className="h-3 w-3" />
-        {t("shareStatus.revoked")}
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground">
-      {t("shareStatus.notShared")}
-    </Badge>
-  );
-}
-
 export function CaseStudyCard({
   caseStudy,
   settings,
   isSelected = false,
   onSelect,
   onDelete,
-  onDuplicate,
-  isDuplicating = false,
   className,
 }: CaseStudyCardProps) {
   const { t } = useLocale();
@@ -103,7 +58,7 @@ export function CaseStudyCard({
       className={className}
       headerIcon={
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <IconFolder className="h-5 w-5" />
+          <IconPresentation className="h-5 w-5" />
         </div>
       }
       menuContent={
@@ -127,17 +82,6 @@ export function CaseStudyCard({
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => onDuplicate?.(caseStudy.id)}
-            disabled={isDuplicating}
-          >
-            {isDuplicating ? (
-              <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <IconCopy className="me-2 h-4 w-4" />
-            )}
-            {t("cardActions.duplicate")}
-          </DropdownMenuItem>
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
             onClick={() => onDelete?.(caseStudy.id)}
@@ -168,11 +112,11 @@ export function CaseStudyCard({
         {settings.showRecordCount && (
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1">
-              <IconFileDescription className="h-3 w-3" />
+              <IconFolder className="h-3 w-3" />
               <span>0</span>
             </span>
             <span className="flex items-center gap-1">
-              <IconPhoto className="h-3 w-3" />
+              <IconCamera className="h-3 w-3" />
               <span>0</span>
             </span>
           </div>
@@ -186,12 +130,6 @@ export function CaseStudyCard({
         )}
       </div>
 
-      {/* Share status badge */}
-      {settings.showShareStatus && (
-        <div className="mt-3 pt-3 border-t">
-          {getShareStatusBadge(caseStudy.latest_share_status, caseStudy.active_shares_count, t)}
-        </div>
-      )}
     </RecordCard>
   );
 }

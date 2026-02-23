@@ -3,7 +3,7 @@ import {
   IconFile,
   IconFileTypePdf,
   IconPhoto,
-  IconRadar,
+  IconCamera,
   IconPill,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
@@ -51,7 +51,7 @@ const defaultDocumentStyle: IconStyle = {
 };
 
 const imagingStyle: IconStyle = {
-  icon: IconRadar,
+  icon: IconCamera,
   bg: "bg-foreground/10",
   text: "text-foreground/70",
 };

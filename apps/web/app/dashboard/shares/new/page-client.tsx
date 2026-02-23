@@ -16,7 +16,9 @@ import {
   IconLoader2,
   IconSearch,
   IconLink,
+  IconLinkOff,
   IconCalendar,
+  IconEye,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
@@ -33,7 +35,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { createShare } from "@/lib/actions/shares";
+import { createShare, revokeShare } from "@/lib/actions/shares";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { trackEvent } from "@/lib/analytics";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
@@ -83,6 +86,11 @@ export function ShareCreatePageClient({
     shareToken: string;
     shortCode: string;
   } | null>(null);
+
+  // Revoke state
+  const [isRevoked, setIsRevoked] = React.useState(false);
+  const [isRevoking, setIsRevoking] = React.useState(false);
+  const [revokeConfirmOpen, setRevokeConfirmOpen] = React.useState(false);
 
   // Create action state
   const createShareWithCaseStudyId = createShare.bind(null, selectedCaseStudyId ?? "");
@@ -151,6 +159,39 @@ export function ShareCreatePageClient({
   const handleCopyLink = () => {
     navigator.clipboard.writeText(getShareUrl());
     toast.success(t("shareNew.linkCopied"));
+  };
+
+  // Revoke the just-created share
+  const confirmRevoke = async () => {
+    if (!shareResult) return;
+
+    setIsRevoking(true);
+    try {
+      const result = await revokeShare(shareResult.shareId);
+      if (result.success) {
+        toast.success(t("shares.revokeSuccess"));
+        setIsRevoked(true);
+        trackEvent("share_revoked", { share_id: shareResult.shareId });
+      } else {
+        toast.error(result.error?._form?.[0] ?? t("shares.revokeFailed"));
+      }
+    } catch {
+      toast.error(t("errors.generic"));
+    } finally {
+      setIsRevoking(false);
+    }
+  };
+
+  // Reset wizard to create another share
+  const handleCreateAnother = () => {
+    setStep("select");
+    setSelectedCaseStudyId(null);
+    setShareResult(null);
+    setIsRevoked(false);
+    setAccessType("public");
+    setPassword("");
+    setExpiration("7d");
+    setSearchQuery("");
   };
 
   // Calculate expiration date
@@ -524,6 +565,12 @@ export function ShareCreatePageClient({
                     {t("shareNew.step3.viewQrCode")}
                   </Link>
                 </Button>
+                <Button variant="outline" asChild>
+                  <Link href={`/dashboard/shares/${shareResult.shareId}`}>
+                    <IconEye className="me-2 h-4 w-4" />
+                    {t("dataTable.actions.viewDetails")}
+                  </Link>
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -532,18 +579,37 @@ export function ShareCreatePageClient({
             <Button variant="outline" asChild>
               <Link href="/dashboard/shares">{t("shareNew.backToShares")}</Link>
             </Button>
-            <Button onClick={() => {
-              setStep("select");
-              setSelectedCaseStudyId(null);
-              setShareResult(null);
-              setAccessType("public");
-              setPassword("");
-              setExpiration("7d");
-              setSearchQuery("");
-            }}>
-              {t("shareNew.step3.createAnother")}
-            </Button>
+            {isRevoked ? (
+              <Button onClick={handleCreateAnother}>
+                {t("shareNew.step3.createAnother")}
+              </Button>
+            ) : (
+              <Button
+                variant="destructive"
+                onClick={() => setRevokeConfirmOpen(true)}
+                disabled={isRevoking}
+              >
+                {isRevoking ? (
+                  <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <IconLinkOff className="me-2 h-4 w-4" />
+                )}
+                {t("shares.revoke")}
+              </Button>
+            )}
           </div>
+
+          {/* Revoke Confirmation Dialog */}
+          <ConfirmDialog
+            open={revokeConfirmOpen}
+            onOpenChange={setRevokeConfirmOpen}
+            title={t("shares.revokeTitle")}
+            description={t("shares.revokeDescription")}
+            confirmLabel={t("shares.revoke")}
+            variant="destructive"
+            onConfirm={confirmRevoke}
+            isLoading={isRevoking}
+          />
         </div>
       )}
     </div>

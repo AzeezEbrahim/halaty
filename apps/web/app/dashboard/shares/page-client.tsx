@@ -28,77 +28,13 @@ import {
 } from "@workspace/ui/components/select";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ListToolbar } from "@/components/list-toolbar";
-import { SharesList } from "@/components/shares/shares-list";
-import { revokeShare, deleteShare } from "@/lib/actions/shares";
+import { SharesDataTable } from "@/components/shares/shares-data-table";
+import { revokeShare, deleteShare, regenerateShareLink } from "@/lib/actions/shares";
 import { trackEvent } from "@/lib/analytics";
 import type { ShareWithCaseStudy, ShareStats } from "@/lib/queries/shares";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
 import { SHARE_STATUS_TABS } from "@/lib/constants/shares";
-import type { ViewMode } from "@/components/view-toggle";
-import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { useLocale } from "@/components/providers/locale-provider";
-
-const VIEW_MODE_KEY = STORAGE_KEYS.SHARES_VIEW_MODE;
-const COLUMN_SETTINGS_KEY = STORAGE_KEYS.SHARES_COLUMN_SETTINGS;
-
-export interface ShareGridViewSettings {
-  showCaseStudy: boolean;
-  showStatus: boolean;
-  showExpiration: boolean;
-  showCreatedDate: boolean;
-}
-
-export const defaultGridViewSettings: ShareGridViewSettings = {
-  showCaseStudy: true,
-  showStatus: true,
-  showExpiration: true,
-  showCreatedDate: true,
-};
-
-function loadViewMode(): ViewMode {
-  if (typeof window === "undefined") return "list";
-  try {
-    const stored = localStorage.getItem(VIEW_MODE_KEY);
-    if (stored === "list" || stored === "grid") {
-      return stored;
-    }
-  } catch {
-    // Ignore errors
-  }
-  return "list";
-}
-
-function saveViewMode(mode: ViewMode) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(VIEW_MODE_KEY, mode);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function loadColumnSettings(): ShareGridViewSettings {
-  if (typeof window === "undefined") return defaultGridViewSettings;
-  try {
-    const stored = localStorage.getItem(COLUMN_SETTINGS_KEY);
-    if (stored) {
-      return { ...defaultGridViewSettings, ...JSON.parse(stored) };
-    }
-  } catch {
-    // Ignore parse errors
-  }
-  return defaultGridViewSettings;
-}
-
-// Reserved for column settings functionality
-function _saveColumnSettings(settings: ShareGridViewSettings) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(COLUMN_SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 interface SharesPageClientProps {
   shares: ShareWithCaseStudy[];
@@ -120,16 +56,17 @@ export function SharesPageClient({
   // State
   const [isRevoking, setIsRevoking] = React.useState<string | null>(null);
   const [isDeleting, setIsDeleting] = React.useState<string | null>(null);
+  const [isRegenerating, setIsRegenerating] = React.useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+
+  // Bulk delete state
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = React.useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = React.useState(false);
 
   // Confirmation dialogs
   const [revokeConfirmId, setRevokeConfirmId] = React.useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = React.useState<string | null>(null);
-
-  // View mode state
-  const [viewMode, setViewMode] = React.useState<ViewMode | null>(null);
-
-  // Column settings state
-  const [columnSettings, setColumnSettings] = React.useState<ShareGridViewSettings>(defaultGridViewSettings);
+  const [regenerateConfirmId, setRegenerateConfirmId] = React.useState<string | null>(null);
 
   // Filter state from URL
   const search = searchParams.get("search") ?? "";
@@ -147,12 +84,6 @@ export function SharesPageClient({
     setLocalDateFrom(dateFrom);
     setLocalDateTo(dateTo);
   }, [dateFrom, dateTo]);
-
-  // Load view mode and column settings from localStorage on mount
-  React.useEffect(() => {
-    setViewMode(loadViewMode());
-    setColumnSettings(loadColumnSettings());
-  }, []);
 
   // Count active advanced filters
   const activeAdvancedFilterCount = React.useMemo(() => {
@@ -224,12 +155,6 @@ export function SharesPageClient({
   const handleClearFilters = React.useCallback(() => {
     router.push(pathname);
   }, [router, pathname]);
-
-  // Handle view mode change
-  const handleViewModeChange = React.useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    saveViewMode(mode);
-  }, []);
 
   // Translation map for share status filter labels
   const shareStatusLabels: Record<string, string> = React.useMemo(() => ({
@@ -305,6 +230,64 @@ export function SharesPageClient({
     trackEvent("share_link_copied");
   };
 
+  const handleRegenerate = (id: string) => {
+    setRegenerateConfirmId(id);
+  };
+
+  const confirmRegenerate = async () => {
+    if (!regenerateConfirmId) return;
+
+    setIsRegenerating(regenerateConfirmId);
+    try {
+      const result = await regenerateShareLink(regenerateConfirmId);
+      if (result.success) {
+        toast.success(t("shares.regenerateSuccess"));
+        trackEvent("share_regenerated", { share_id: regenerateConfirmId });
+        router.refresh();
+      } else {
+        toast.error(result.error?._form?.[0] ?? t("shares.regenerateFailed"));
+      }
+    } catch {
+      toast.error(t("errors.generic"));
+    } finally {
+      setIsRegenerating(null);
+    }
+  };
+
+  const handleClearSelection = React.useCallback(() => {
+    setSelectedIds(new Set());
+  }, []);
+
+  const handleBulkDeleteClick = React.useCallback(() => {
+    if (selectedIds.size > 0) {
+      setBulkDeleteConfirm(true);
+    }
+  }, [selectedIds]);
+
+  const confirmBulkDelete = async () => {
+    setIsBulkDeleting(true);
+    try {
+      let successCount = 0;
+      for (const id of selectedIds) {
+        const result = await deleteShare(id);
+        if (result.success) successCount++;
+      }
+      if (successCount > 0) {
+        toast.success(t("shares.bulkDeleteSuccess").replace("{count}", String(successCount)));
+        trackEvent("shares_bulk_deleted", { count: successCount });
+        setSelectedIds(new Set());
+        router.refresh();
+      }
+      if (successCount < selectedIds.size) {
+        toast.error(t("shares.deleteFailed"));
+      }
+    } catch {
+      toast.error(t("errors.deleteError"));
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
+
   // Suppress unused variable warning - authUserId may be used in future
   void authUserId;
 
@@ -363,7 +346,7 @@ export function SharesPageClient({
         </Card>
       </div>
 
-      {/* Toolbar with search, filters, and view toggle */}
+      {/* Toolbar with search and filters */}
       <ListToolbar
         searchPlaceholder={t("shares.searchPlaceholder")}
         searchValue={search}
@@ -415,20 +398,26 @@ export function SharesPageClient({
         activeAdvancedFilterCount={activeAdvancedFilterCount}
         onClearFilters={handleClearFilters}
         hasActiveFilters={hasActiveFilters}
-        viewMode={viewMode ?? "list"}
-        onViewModeChange={handleViewModeChange}
+        viewMode="list"
+        onViewModeChange={() => {}}
+        hideViewToggle
+        selectedCount={selectedIds.size}
+        onClearSelection={handleClearSelection}
+        onBulkDelete={handleBulkDeleteClick}
       />
 
-      {/* Shares List */}
-      <SharesList
+      {/* Shares Data Table */}
+      <SharesDataTable
         shares={shares}
-        viewMode={viewMode ?? "list"}
-        gridSettings={columnSettings}
         onRevoke={handleRevoke}
         onDelete={handleDelete}
         onCopyLink={handleCopyLink}
+        onRegenerate={handleRegenerate}
         isRevoking={isRevoking}
         isDeleting={isDeleting}
+        isRegenerating={isRegenerating}
+        selectedIds={Array.from(selectedIds)}
+        onSelectionChange={(ids) => setSelectedIds(new Set(ids))}
       />
 
       {/* Revoke Confirmation Dialog */}
@@ -453,6 +442,30 @@ export function SharesPageClient({
         variant="destructive"
         onConfirm={confirmDelete}
         isLoading={!!isDeleting}
+      />
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={bulkDeleteConfirm}
+        onOpenChange={(open) => !open && setBulkDeleteConfirm(false)}
+        title={t("shares.deleteTitle")}
+        description={t("shares.bulkDeleteDescription").replace("{count}", String(selectedIds.size))}
+        confirmLabel={t("common.delete")}
+        variant="destructive"
+        onConfirm={confirmBulkDelete}
+        isLoading={isBulkDeleting}
+      />
+
+      {/* Regenerate Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!regenerateConfirmId}
+        onOpenChange={(open) => !open && setRegenerateConfirmId(null)}
+        title={t("shares.regenerateTitle")}
+        description={t("shares.regenerateDesc")}
+        confirmLabel={t("shares.regenerate")}
+        variant="destructive"
+        onConfirm={confirmRegenerate}
+        isLoading={!!isRegenerating}
       />
     </div>
   );

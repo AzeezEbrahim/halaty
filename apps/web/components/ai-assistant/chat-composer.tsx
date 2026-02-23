@@ -6,9 +6,9 @@ import {
   IconSend2,
   IconPaperclip,
   IconX,
-  IconFileDescription,
+  IconFolder,
   IconPill,
-  IconPhoto,
+  IconCamera,
   IconTestPipe,
   IconMicrophone,
   IconAt,
@@ -31,17 +31,17 @@ import { MentionPopup } from "./mention-popup";
 function getReferenceIcon(type: string) {
   switch (type) {
     case "document":
-      return <IconFileDescription className="h-3 w-3" />;
+      return <IconFolder className="h-3 w-3" />;
     case "medication":
       return <IconPill className="h-3 w-3" />;
     case "imaging":
-      return <IconPhoto className="h-3 w-3" />;
+      return <IconCamera className="h-3 w-3" />;
     case "lab_result":
       return <IconTestPipe className="h-3 w-3" />;
     case "voice_note":
       return <IconMicrophone className="h-3 w-3" />;
     default:
-      return <IconFileDescription className="h-3 w-3" />;
+      return <IconFolder className="h-3 w-3" />;
   }
 }
 

@@ -5,20 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   IconArrowLeft,
+  IconPresentation,
   IconFolder,
-  IconFileDescription,
-  IconPhoto,
+  IconCamera,
   IconPill,
   IconPencil,
   IconTrash,
   IconShare,
-  IconCopy,
-  IconLink,
-  IconLinkOff,
-  IconExternalLink,
-  IconDotsVertical,
   IconEye,
-  IconLoader2,
   IconCalendar,
   IconMicrophone,
   IconUser,
@@ -35,15 +29,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { deleteCaseStudy, duplicateCaseStudy } from "@/lib/actions/case-studies";
+import { deleteCaseStudy } from "@/lib/actions/case-studies";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { CaseStudyWithDetails } from "@/lib/queries/case-studies";
 import type { ProfileVisibility } from "@workspace/types/schemas";
@@ -79,31 +66,6 @@ function formatDate(dateString: string | null, locale: string = "en"): string {
   });
 }
 
-function getShareStatusInfo(share: CaseStudyWithDetails["shares"][0], t: (key: string) => string) {
-  const now = new Date();
-  const isExpired = share.expires_at && new Date(share.expires_at) < now;
-
-  if (share.status === "revoked") {
-    return {
-      label: t("caseStudyDetail.shareStatus.revoked"),
-      variant: "outline" as const,
-      icon: IconLinkOff,
-    };
-  }
-  if (isExpired) {
-    return {
-      label: t("caseStudyDetail.shareStatus.expired"),
-      variant: "secondary" as const,
-      icon: IconLinkOff,
-    };
-  }
-  return {
-    label: t("caseStudyDetail.shareStatus.active"),
-    variant: "default" as const,
-    icon: IconLink,
-  };
-}
-
 export function CaseStudyDetailPageClient({
   caseStudy,
   authUserId,
@@ -113,7 +75,6 @@ export function CaseStudyDetailPageClient({
   const { t, locale } = useLocale();
   const router = useRouter();
   const [isDeleting, setIsDeleting] = React.useState(false);
-  const [isDuplicating, setIsDuplicating] = React.useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false);
 
   // Suppress unused variable warning - authUserId may be used in future
@@ -135,36 +96,6 @@ export function CaseStudyDetailPageClient({
       setIsDeleting(false);
     }
   };
-
-  const handleDuplicate = async () => {
-    setIsDuplicating(true);
-    try {
-      const result = await duplicateCaseStudy(caseStudy.id);
-      if (result.success) {
-        toast.success(t("caseStudies.duplicateSuccess"));
-        router.push(`/dashboard/case-studies/${result.data?.caseStudyId}`);
-      } else {
-        toast.error(result.error?._form?.[0] ?? t("caseStudies.duplicateFailed"));
-      }
-    } catch {
-      toast.error(t("errors.generic"));
-    } finally {
-      setIsDuplicating(false);
-    }
-  };
-
-  const handleCopyLink = (shortCode: string) => {
-    const link = `${window.location.origin}/share/${shortCode}`;
-    navigator.clipboard.writeText(link);
-    toast.success(t("shares.linkCopied"));
-  };
-
-  // Count active shares
-  const activeSharesCount = caseStudy.shares.filter((s) => {
-    const now = new Date();
-    const isExpired = s.expires_at && new Date(s.expires_at) < now;
-    return s.status === "active" && !isExpired;
-  }).length;
 
   // Group items by type for the included records section
   const imagingItems = caseStudy.items.filter((item) => item.imaging_study != null);
@@ -202,7 +133,7 @@ export function CaseStudyDetailPageClient({
           </Button>
           <div className="flex items-start gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <IconFolder className="h-6 w-6" />
+              <IconPresentation className="h-6 w-6" />
             </div>
             <div>
               <h1 className="text-xl font-semibold">{caseStudy.title}</h1>
@@ -211,12 +142,6 @@ export function CaseStudyDetailPageClient({
                   <IconCalendar className="h-3.5 w-3.5" />
                   {formatDate(caseStudy.created_at, locale)}
                 </span>
-                {activeSharesCount > 0 && (
-                  <Badge variant="default" className="text-xs">
-                    <IconLink className="h-3 w-3 me-1" />
-                    {t("caseStudyDetail.activeShares").replace("{count}", String(activeSharesCount))}
-                  </Badge>
-                )}
               </div>
             </div>
           </div>
@@ -236,32 +161,15 @@ export function CaseStudyDetailPageClient({
               <span className="hidden sm:inline">{t("common.edit")}</span>
             </Link>
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="h-9 w-9">
-                <IconDotsVertical className="h-4 w-4" />
-                <span className="sr-only">{t("common.actions")}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleDuplicate} disabled={isDuplicating}>
-                {isDuplicating ? (
-                  <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <IconCopy className="me-2 h-4 w-4" />
-                )}
-                {t("caseStudyDetail.duplicate")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => setDeleteConfirmOpen(true)}
-              >
-                <IconTrash className="me-2 h-4 w-4" />
-                {t("common.delete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive border-destructive/30 hover:bg-destructive/10"
+            onClick={() => setDeleteConfirmOpen(true)}
+          >
+            <IconTrash className="h-4 w-4 sm:me-1" />
+            <span className="hidden sm:inline">{t("common.delete")}</span>
+          </Button>
         </div>
       </div>
 
@@ -305,7 +213,7 @@ export function CaseStudyDetailPageClient({
                   {imagingItems.length > 0 && (
                     <div>
                       <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
-                        <IconPhoto className="h-4 w-4" />
+                        <IconCamera className="h-4 w-4" />
                         {t("caseStudyDetail.sectionImaging")}
                       </h3>
                       <div className="space-y-2">
@@ -317,7 +225,7 @@ export function CaseStudyDetailPageClient({
                               className="flex items-center gap-3 p-3 rounded-lg border"
                             >
                               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                <IconPhoto className="h-4 w-4" />
+                                <IconCamera className="h-4 w-4" />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">
@@ -334,7 +242,7 @@ export function CaseStudyDetailPageClient({
                                         href={`/dashboard/documents/${docItem.document?.id}`}
                                         className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
                                       >
-                                        <IconFileDescription className="h-3 w-3 shrink-0" />
+                                        <IconFolder className="h-3 w-3 shrink-0" />
                                         <span className="truncate max-w-[120px]">
                                           {docItem.document?.title || t("caseStudyDetail.unknown")}
                                         </span>
@@ -360,7 +268,7 @@ export function CaseStudyDetailPageClient({
                   {documentItems.length > 0 && (
                     <div>
                       <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
-                        <IconFileDescription className="h-4 w-4" />
+                        <IconFolder className="h-4 w-4" />
                         {t("caseStudyDetail.sectionDocuments")}
                       </h3>
                       <div className="space-y-2">
@@ -370,7 +278,7 @@ export function CaseStudyDetailPageClient({
                             className="flex items-center gap-3 p-3 rounded-lg border"
                           >
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                              <IconFileDescription className="h-4 w-4" />
+                              <IconFolder className="h-4 w-4" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">
@@ -424,7 +332,7 @@ export function CaseStudyDetailPageClient({
                                 </p>
                               </div>
                               <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                                <Link href={`/dashboard/medications/${medication.id}`}>
+                                <Link href="/dashboard/medications">
                                   <IconEye className="h-4 w-4" />
                                   <span className="sr-only">{t("common.view")}</span>
                                 </Link>
@@ -518,95 +426,6 @@ export function CaseStudyDetailPageClient({
             </Card>
           )}
 
-          {/* Share History */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle>{t("caseStudyDetail.shareHistory")}</CardTitle>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/dashboard/shares/new?caseStudyId=${caseStudy.id}`}>
-                    <IconShare className="h-4 w-4 me-1" />
-                    {t("caseStudyDetail.newShare")}
-                  </Link>
-                </Button>
-              </div>
-              <CardDescription>
-                {t("caseStudyDetail.shareHistoryDesc")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {(() => {
-                const visibleShares = caseStudy.shares.filter((s) => s.status !== "revoked");
-                if (visibleShares.length === 0) {
-                  return (
-                    <div className="text-center py-6 text-muted-foreground">
-                      <p className="text-sm">{t("caseStudyDetail.noSharesYet")}</p>
-                      <p className="text-xs mt-1">
-                        {t("caseStudyDetail.shareWithProviders")}
-                      </p>
-                    </div>
-                  );
-                }
-                return (
-                  <div className="space-y-3 max-h-[340px] overflow-y-auto">
-                    {visibleShares.map((share) => {
-                      const statusInfo = getShareStatusInfo(share, t);
-                      const StatusIcon = statusInfo.icon;
-
-                      return (
-                        <div
-                          key={share.id}
-                          className="p-3 rounded-lg border space-y-2"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <Badge variant={statusInfo.variant} className="text-xs">
-                              <StatusIcon className="h-3 w-3 me-1" />
-                              {statusInfo.label}
-                            </Badge>
-                            <span className="text-xs text-muted-foreground">
-                              {formatDate(share.created_at, locale)}
-                            </span>
-                          </div>
-                          {share.expires_at && (
-                            <div className="text-xs text-muted-foreground">
-                              <span>{t("caseStudyDetail.expires")}: {formatDate(share.expires_at, locale)}</span>
-                            </div>
-                          )}
-                          {share.short_code && (
-                            <div className="flex items-center gap-1 pt-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 text-xs"
-                                onClick={() => handleCopyLink(share.short_code!)}
-                              >
-                                <IconCopy className="h-3 w-3 me-1" />
-                                {t("caseStudyDetail.copyLink")}
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 text-xs"
-                                asChild
-                              >
-                                <Link
-                                  href={`/share/${share.short_code}`}
-                                  target="_blank"
-                                >
-                                  <IconExternalLink className="h-3 w-3 me-1" />
-                                  {t("caseStudyDetail.open")}
-                                </Link>
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
-            </CardContent>
-          </Card>
         </div>
       </div>
 
