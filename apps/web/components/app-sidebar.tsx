@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   IconActivity,
   IconAlertTriangle,
-  IconCamera,
+  IconRadioactive,
   IconDashboard,
   IconFolder,
   IconHelp,
@@ -61,7 +61,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
 
   const navRecords = [
     { title: t('nav.documents'), url: '/dashboard/documents', icon: IconFolder },
-    { title: t('nav.imaging'), url: '/dashboard/imaging', icon: IconCamera },
+    { title: t('nav.imaging'), url: '/dashboard/imaging', icon: IconRadioactive },
     { title: t('nav.medications'), url: '/dashboard/medications', icon: IconPill },
     { title: t('nav.voiceNotes'), url: '/dashboard/voice-notes', icon: IconMicrophone },
   ];

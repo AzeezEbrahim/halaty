@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { IconCamera, IconFolder, IconPill, IconMicrophone, IconCheck } from "@tabler/icons-react";
+import { IconRadioactive, IconFolder, IconPill, IconMicrophone, IconCheck } from "@tabler/icons-react";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
@@ -39,7 +39,7 @@ export function WizardStepDetails({
           <Label>{t("caseStudies.wizard.summary")}</Label>
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary" className="gap-1">
-              <IconCamera className="h-3 w-3" />
+              <IconRadioactive className="h-3 w-3" />
               {t("caseStudies.wizard.summaryImaging").replace("{count}", String(imagingCount))}
             </Badge>
             <Badge variant="secondary" className="gap-1">

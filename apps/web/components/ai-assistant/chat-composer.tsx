@@ -8,7 +8,7 @@ import {
   IconX,
   IconFolder,
   IconPill,
-  IconCamera,
+  IconRadioactive,
   IconTestPipe,
   IconMicrophone,
   IconAt,
@@ -35,7 +35,7 @@ function getReferenceIcon(type: string) {
     case "medication":
       return <IconPill className="h-3 w-3" />;
     case "imaging":
-      return <IconCamera className="h-3 w-3" />;
+      return <IconRadioactive className="h-3 w-3" />;
     case "lab_result":
       return <IconTestPipe className="h-3 w-3" />;
     case "voice_note":

@@ -5,7 +5,7 @@
  */
 export {
   IconFolder as DocumentsIcon,
-  IconCamera as ImagingIcon,
+  IconRadioactive as ImagingIcon,
   IconPill as MedicationsIcon,
   IconMicrophone as VoiceNotesIcon,
   IconPresentation as CaseStudiesIcon,

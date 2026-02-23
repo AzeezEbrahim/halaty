@@ -21,7 +21,7 @@ import {
   IconArrowUp,
   IconArrowDown,
   IconArrowsUpDown,
-  IconEdit,
+  IconPencil,
   IconTrash,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
@@ -305,7 +305,7 @@ export function ImagingDataTable({
                       router.push(`/dashboard/imaging/${study.id}?edit=true`);
                     }}
                   >
-                    <IconEdit className="h-4 w-4" />
+                    <IconPencil className="h-4 w-4" />
                     <span className="sr-only">{t("dataTable.actions.edit")}</span>
                   </Button>
                 </TooltipTrigger>

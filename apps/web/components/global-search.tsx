@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   IconSearch,
   IconFolder,
-  IconCamera,
+  IconRadioactive,
   IconPill,
   IconPresentation,
   IconClock,
@@ -46,7 +46,7 @@ const MAX_RECENT_SEARCHES = 5;
 // Type icons
 const TYPE_ICONS = {
   document: IconFolder,
-  imaging: IconCamera,
+  imaging: IconRadioactive,
   medication: IconPill,
   case_study: IconPresentation,
 };
@@ -217,7 +217,7 @@ export function GlobalSearch() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeSearch()}>
-      <DialogContent className="p-0 max-w-2xl top-[20%] translate-y-0" dir={direction}>
+      <DialogContent className="p-0 max-w-2xl top-[20%] translate-y-0" dir={direction} showCloseButton={false}>
         <DialogTitle className="sr-only">{t('common.search')}</DialogTitle>
 
         {/* Search Input */}
@@ -296,7 +296,7 @@ export function GlobalSearch() {
                   {results.imaging.length > 0 && (
                     <ResultGroup
                       title="Imaging"
-                      icon={IconCamera}
+                      icon={IconRadioactive}
                       items={results.imaging}
                       selectedIndex={selectedIndex}
                       baseIndex={results.documents.length}

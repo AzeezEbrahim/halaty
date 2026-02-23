@@ -9,7 +9,7 @@ import {
   IconCheck,
   IconSwitchHorizontal,
   IconFolder,
-  IconCamera,
+  IconRadioactive,
   IconPill,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
@@ -181,7 +181,7 @@ export function ProfileCard({
               <div className="text-xs text-muted-foreground">Docs</div>
             </div>
             <div className="flex flex-col items-center gap-1" title="Imaging Studies">
-              <IconCamera className="h-4 w-4 text-muted-foreground" />
+              <IconRadioactive className="h-4 w-4 text-muted-foreground" />
               <div className="font-medium">{profile.imagingStudiesCount}</div>
               <div className="text-xs text-muted-foreground">Imaging</div>
             </div>

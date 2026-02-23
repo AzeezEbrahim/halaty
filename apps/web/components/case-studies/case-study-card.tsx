@@ -6,7 +6,7 @@ import {
   IconPresentation,
   IconCalendar,
   IconFolder,
-  IconCamera,
+  IconRadioactive,
   IconEye,
   IconPencil,
   IconTrash,
@@ -116,7 +116,7 @@ export function CaseStudyCard({
               <span>0</span>
             </span>
             <span className="flex items-center gap-1">
-              <IconCamera className="h-3 w-3" />
+              <IconRadioactive className="h-3 w-3" />
               <span>0</span>
             </span>
           </div>

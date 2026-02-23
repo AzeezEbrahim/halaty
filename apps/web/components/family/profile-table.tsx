@@ -22,7 +22,7 @@ import {
   IconCheck,
   IconSwitchHorizontal,
   IconFolder,
-  IconCamera,
+  IconRadioactive,
   IconPill,
   IconMicrophone,
   IconPresentation,
@@ -266,7 +266,7 @@ export function ProfileTable({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex items-center gap-1 text-muted-foreground">
-                    <IconCamera className="h-4 w-4" />
+                    <IconRadioactive className="h-4 w-4" />
                     <span className="text-sm">{profile.imagingStudiesCount}</span>
                   </div>
                 </TooltipTrigger>

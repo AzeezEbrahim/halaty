@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   IconFolder,
-  IconCamera,
+  IconRadioactive,
   IconPill,
   IconUsers,
   IconMicrophone,
@@ -82,7 +82,7 @@ export default async function DashboardPage() {
           <QuickActionCard
             title={t("dashboard.actions.uploadImaging")}
             description={t("dashboard.actions.uploadImagingDesc")}
-            icon={<IconCamera className="h-6 w-6" />}
+            icon={<IconRadioactive className="h-6 w-6" />}
             href="/dashboard/imaging"
           />
           <QuickActionCard

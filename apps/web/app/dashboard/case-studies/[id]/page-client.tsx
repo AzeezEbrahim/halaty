@@ -7,7 +7,7 @@ import {
   IconArrowLeft,
   IconPresentation,
   IconFolder,
-  IconCamera,
+  IconRadioactive,
   IconPill,
   IconPencil,
   IconTrash,
@@ -213,7 +213,7 @@ export function CaseStudyDetailPageClient({
                   {imagingItems.length > 0 && (
                     <div>
                       <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
-                        <IconCamera className="h-4 w-4" />
+                        <IconRadioactive className="h-4 w-4" />
                         {t("caseStudyDetail.sectionImaging")}
                       </h3>
                       <div className="space-y-2">
@@ -225,7 +225,7 @@ export function CaseStudyDetailPageClient({
                               className="flex items-center gap-3 p-3 rounded-lg border"
                             >
                               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                <IconCamera className="h-4 w-4" />
+                                <IconRadioactive className="h-4 w-4" />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">

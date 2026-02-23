@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconCamera } from "@tabler/icons-react";
+import { IconRadioactive } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { ImagingCard } from "@/components/imaging/imaging-card";
 import { ImagingDataTable } from "@/components/imaging/imaging-data-table";
@@ -76,7 +76,7 @@ export function ImagingList({
   if (studies.length === 0) {
     return (
       <EmptyState
-        icon={<IconCamera className="h-12 w-12" />}
+        icon={<IconRadioactive className="h-12 w-12" />}
         title={t("imaging.noStudies")}
         description={t("imaging.emptyDescription")}
         action={

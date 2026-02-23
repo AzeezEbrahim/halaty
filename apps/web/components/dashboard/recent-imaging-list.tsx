@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { ar, enUS } from "date-fns/locale";
-import { IconCamera, IconChevronRight } from "@tabler/icons-react";
+import { IconRadioactive, IconChevronRight } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Badge } from "@workspace/ui/components/badge";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -25,7 +25,7 @@ export function RecentImagingList({
   if (studies.length === 0) {
     return (
       <div className={cn("text-center py-8 text-muted-foreground", className)}>
-        <IconCamera className="h-8 w-8 mx-auto mb-2 opacity-50" />
+        <IconRadioactive className="h-8 w-8 mx-auto mb-2 opacity-50" />
         <p className="text-sm">{t("imaging.noStudies")}</p>
       </div>
     );
@@ -40,7 +40,7 @@ export function RecentImagingList({
           className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors group"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-            <IconCamera className="h-5 w-5 text-muted-foreground" />
+            <IconRadioactive className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FC } from "react";
 import {
   IconFolder,
   IconPill,
-  IconCamera,
+  IconRadioactive,
   IconTestPipe,
   IconMicrophone,
   IconLoader2,
@@ -33,7 +33,7 @@ function getTypeIcon(type: string) {
     case "medication":
       return <IconPill className="h-4 w-4 text-green-500" />;
     case "imaging":
-      return <IconCamera className="h-4 w-4 text-purple-500" />;
+      return <IconRadioactive className="h-4 w-4 text-purple-500" />;
     case "lab_result":
       return <IconTestPipe className="h-4 w-4 text-orange-500" />;
     case "voice_note":
