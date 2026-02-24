@@ -17,7 +17,7 @@ export default function HealthDataLoading() {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats Cards — 4 cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
           <Card key={i}>
@@ -33,35 +33,33 @@ export default function HealthDataLoading() {
         ))}
       </div>
 
-      {/* Main Content */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
-        {/* Left: Results List */}
-        <Card>
-          <CardHeader className="pb-4">
-            <Skeleton className="h-6 w-24" />
-            <Skeleton className="h-4 w-48" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Skeleton className="h-9 w-full" />
-            <div className="space-y-2">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-20 w-full rounded-lg" />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Trend Chart — full width */}
+      <Card>
+        <CardHeader className="pb-4">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-9 w-[200px]" />
+          </div>
+          <Skeleton className="h-4 w-48" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-[300px] w-full" />
+        </CardContent>
+      </Card>
 
-        {/* Right: Chart */}
-        <Card>
-          <CardHeader className="pb-4">
-            <Skeleton className="h-6 w-24" />
-            <Skeleton className="h-4 w-48" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-[250px] w-full" />
-          </CardContent>
-        </Card>
+      {/* Tabs skeleton */}
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-full rounded-lg" />
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-9 w-64" />
+            <Skeleton className="h-6 w-20" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-lg" />
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-lg" />
+          ))}
+        </div>
       </div>
     </div>
   );

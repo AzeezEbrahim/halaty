@@ -206,8 +206,8 @@ export function HealthDataPageClient({
         )}
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {/* Stats Cards — 4 key metrics */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium">{t("healthData.stats.labResults")}</CardTitle>
@@ -249,142 +249,25 @@ export function HealthDataPageClient({
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium">{t("healthData.stats.medications")}</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("healthData.stats.medications")} & {t("healthData.stats.diagnoses")}</CardTitle>
             <IconPill className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalMedications}</div>
+            <div className="text-2xl font-bold">{stats.totalMedications + stats.totalDiagnoses}</div>
             <p className="text-xs text-muted-foreground">{t("healthData.stats.aiExtracted")}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium">{t("healthData.stats.diagnoses")}</CardTitle>
-            <IconStethoscope className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalDiagnoses}</div>
-            <p className="text-xs text-muted-foreground">
-              {stats.needsReviewCount > 0
-                ? t("healthData.stats.needsReview").replace("{count}", String(stats.needsReviewCount))
-                : t("healthData.stats.aiExtracted")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium">{t("healthData.stats.testTypes")}</CardTitle>
-            <IconChartLine className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{testNames.length}</div>
-            <p className="text-xs text-muted-foreground">{t("healthData.stats.differentTests")}</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Main Content */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
-        {/* Left: Results List */}
-        <Card className="flex flex-col">
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between">
-              <CardTitle>{t("healthData.stats.labResults")}</CardTitle>
-              <Badge variant="secondary">{filteredResults.length} {t("healthData.results")}</Badge>
+      {/* Trend Chart — full width */}
+      <Card>
+        <CardHeader className="pb-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <IconTrendingUp className="h-5 w-5 text-primary" />
+              <CardTitle>{t("healthData.trends.title")}</CardTitle>
             </div>
-            <CardDescription>{t("healthData.clickToView")}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 flex flex-col gap-4">
-            {/* Search */}
-            <div className="relative">
-              <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={t("healthData.searchPlaceholder")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="ps-9"
-              />
-            </div>
-
-            {/* Results Tabs */}
-            <Tabs defaultValue="all" className="flex-1 flex flex-col">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="all">{t("healthData.tabs.all")}</TabsTrigger>
-                <TabsTrigger value="abnormal" className="text-destructive">
-                  {t("healthData.tabs.abnormal")}
-                </TabsTrigger>
-                <TabsTrigger value="grouped">{t("healthData.tabs.byTest")}</TabsTrigger>
-              </TabsList>
-
-              <ScrollArea className="flex-1 h-[400px] mt-4">
-                <TabsContent value="all" className="mt-0 space-y-2">
-                  {filteredResults.length === 0 ? (
-                    <EmptyState
-                      message={t("healthData.noLabResults")}
-                      description={t("healthData.noLabResultsDesc")}
-                    />
-                  ) : (
-                    filteredResults.map((result) => (
-                      <LabResultItem key={result.id} result={result} locale={locale} noDateText={t("healthData.noDate")} criticalText={t("healthData.critical")} abnormalText={t("healthData.abnormal")} refText={t("healthData.ref")} />
-                    ))
-                  )}
-                </TabsContent>
-
-                <TabsContent value="abnormal" className="mt-0 space-y-2">
-                  {filteredResults.filter((r) => r.is_abnormal).length === 0 ? (
-                    <EmptyState
-                      message={t("healthData.noAbnormalResults")}
-                      description={t("healthData.allInRange")}
-                    />
-                  ) : (
-                    filteredResults
-                      .filter((r) => r.is_abnormal)
-                      .map((result) => (
-                        <LabResultItem key={result.id} result={result} locale={locale} noDateText={t("healthData.noDate")} criticalText={t("healthData.critical")} abnormalText={t("healthData.abnormal")} refText={t("healthData.ref")} />
-                      ))
-                  )}
-                </TabsContent>
-
-                <TabsContent value="grouped" className="mt-0 space-y-4">
-                  {Object.entries(groupedResults).length === 0 ? (
-                    <EmptyState
-                      message={t("healthData.noLabResults")}
-                      description={t("healthData.noLabResultsDesc")}
-                    />
-                  ) : (
-                    Object.entries(groupedResults).map(([testName, results]) => (
-                      <div key={testName} className="space-y-2">
-                        <div className="flex items-center justify-between px-2">
-                          <span className="text-sm font-medium">{testName}</span>
-                          <Badge variant="outline">{results.length}</Badge>
-                        </div>
-                        {results.map((result) => (
-                          <LabResultItem key={result.id} result={result} compact locale={locale} noDateText={t("healthData.noDate")} criticalText={t("healthData.critical")} abnormalText={t("healthData.abnormal")} refText={t("healthData.ref")} />
-                        ))}
-                      </div>
-                    ))
-                  )}
-                </TabsContent>
-              </ScrollArea>
-            </Tabs>
-          </CardContent>
-        </Card>
-
-        {/* Right column */}
-        <div className="space-y-6">
-          {/* Trend Chart */}
-          <Card>
-            <CardHeader className="pb-4">
-              <div className="flex items-center gap-2">
-                <IconTrendingUp className="h-5 w-5 text-primary" />
-                <CardTitle>{t("healthData.trends.title")}</CardTitle>
-              </div>
-              <CardDescription>{t("healthData.trends.description")}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Test Selector */}
+            <div className="w-[200px]">
               <Select value={selectedTest} onValueChange={setSelectedTest}>
                 <SelectTrigger>
                   <SelectValue placeholder={t("healthData.trends.selectTest")} />
@@ -397,172 +280,258 @@ export function HealthDataPageClient({
                   ))}
                 </SelectContent>
               </Select>
-
-              {/* Chart */}
-              {isLoadingTrend ? (
-                <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-                  {t("healthData.trends.loading")}
-                </div>
-              ) : trendData && trendData.dataPoints.length >= 2 ? (
-                <div className="h-[250px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={trendData.dataPoints.map((d) => ({
-                        ...d,
-                        date: formatChartDate(d.date, locale),
-                      }))}
-                      margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                      <XAxis
-                        dataKey="date"
-                        tick={{ fontSize: 12 }}
-                        className="text-muted-foreground"
-                      />
-                      <YAxis
-                        tick={{ fontSize: 12 }}
-                        className="text-muted-foreground"
-                        domain={["auto", "auto"]}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "hsl(var(--card))",
-                          border: "1px solid hsl(var(--border))",
-                          borderRadius: "8px",
-                        }}
-                        formatter={(value: number) => [
-                          `${value} ${trendData.unit}`,
-                          trendData.testName,
-                        ]}
-                      />
-                      <Legend />
-                      {/* Reference range lines */}
-                      {trendData.referenceMin !== null && (
-                        <ReferenceLine
-                          y={trendData.referenceMin}
-                          stroke="hsl(var(--muted-foreground))"
-                          strokeDasharray="5 5"
-                          label={{ value: t("healthData.trends.min"), position: "right", fontSize: 10 }}
-                        />
-                      )}
-                      {trendData.referenceMax !== null && (
-                        <ReferenceLine
-                          y={trendData.referenceMax}
-                          stroke="hsl(var(--muted-foreground))"
-                          strokeDasharray="5 5"
-                          label={{ value: t("healthData.trends.max"), position: "right", fontSize: 10 }}
-                        />
-                      )}
-                      <Line
-                        type="monotone"
-                        dataKey="value"
-                        name={trendData.testName}
-                        stroke="hsl(var(--primary))"
-                        strokeWidth={2}
-                        dot={(props) => {
-                          const { cx, cy, payload } = props;
-                          return (
-                            <circle
-                              cx={cx}
-                              cy={cy}
-                              r={4}
-                              fill={
-                                payload.isAbnormal
-                                  ? "hsl(var(--destructive))"
-                                  : "hsl(var(--primary))"
-                              }
-                              stroke="hsl(var(--background))"
-                              strokeWidth={2}
-                            />
-                          );
-                        }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : trendData && trendData.dataPoints.length === 1 ? (
-                <div className="h-[250px] flex flex-col items-center justify-center text-muted-foreground text-center">
-                  <IconChartLine className="h-10 w-10 mb-3 opacity-50" />
-                  <p className="text-sm">{t("healthData.trends.oneDataPoint")}</p>
-                  <p className="text-xs">{t("healthData.trends.needMore")}</p>
-                </div>
-              ) : (
-                <div className="h-[250px] flex flex-col items-center justify-center text-muted-foreground text-center">
-                  <IconChartLine className="h-10 w-10 mb-3 opacity-50" />
-                  <p className="text-sm">{t("healthData.trends.selectTest")}</p>
-                  <p className="text-xs">{t("healthData.trends.description")}</p>
-                </div>
-              )}
-
-              {/* Legend */}
-              {trendData && (trendData.referenceMin !== null || trendData.referenceMax !== null) && (
-                <div className="flex items-center gap-4 text-xs text-muted-foreground justify-center">
-                  <span>{t("healthData.trends.referenceRange")}:</span>
-                  <span>
-                    {trendData.referenceMin ?? "—"} - {trendData.referenceMax ?? "—"} {trendData.unit}
-                  </span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Vital Signs Summary */}
-          {vitalSigns.length > 0 && (
-            <Card>
-              <CardHeader className="pb-4">
-                <div className="flex items-center gap-2">
-                  <IconHeart className="h-5 w-5 text-primary" />
-                  <CardTitle>{t("healthData.vitals.title")}</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {vitalSigns.slice(0, 5).map((vital) => (
-                    <div
-                      key={vital.id}
-                      className="flex items-center justify-between p-2 rounded-lg border"
-                    >
-                      <div>
-                        <p className="text-sm font-medium capitalize">
-                          {vital.vital_type.replace(/_/g, " ")}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDate(vital.measurement_date, locale, t("healthData.noDate"))}
-                        </p>
-                      </div>
-                      <div className="text-end">
-                        <p className="text-sm font-medium">
-                          {vital.value_primary}
-                          {vital.value_secondary && `/${vital.value_secondary}`}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{vital.unit}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      </div>
-
-      {/* Medications & Diagnoses */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Medications */}
-        <Card>
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <IconPill className="h-5 w-5 text-primary" />
-                <CardTitle>{t("healthData.medications.title")}</CardTitle>
-              </div>
-              {medications.length > 0 && (
-                <Badge variant="secondary">{medications.length}</Badge>
-              )}
             </div>
-            <CardDescription>{t("healthData.medications.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+          </div>
+          <CardDescription>{t("healthData.trends.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Chart */}
+          {isLoadingTrend ? (
+            <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+              {t("healthData.trends.loading")}
+            </div>
+          ) : trendData && trendData.dataPoints.length >= 2 ? (
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={trendData.dataPoints.map((d) => ({
+                    ...d,
+                    date: formatChartDate(d.date, locale),
+                  }))}
+                  margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 12 }}
+                    className="text-muted-foreground"
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12 }}
+                    className="text-muted-foreground"
+                    domain={["auto", "auto"]}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                    }}
+                    formatter={(value: number) => [
+                      `${value} ${trendData.unit}`,
+                      trendData.testName,
+                    ]}
+                  />
+                  <Legend />
+                  {/* Reference range lines */}
+                  {trendData.referenceMin !== null && (
+                    <ReferenceLine
+                      y={trendData.referenceMin}
+                      stroke="hsl(var(--muted-foreground))"
+                      strokeDasharray="5 5"
+                      label={{ value: t("healthData.trends.min"), position: "right", fontSize: 10 }}
+                    />
+                  )}
+                  {trendData.referenceMax !== null && (
+                    <ReferenceLine
+                      y={trendData.referenceMax}
+                      stroke="hsl(var(--muted-foreground))"
+                      strokeDasharray="5 5"
+                      label={{ value: t("healthData.trends.max"), position: "right", fontSize: 10 }}
+                    />
+                  )}
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    name={trendData.testName}
+                    stroke="hsl(var(--primary))"
+                    strokeWidth={2}
+                    dot={(props) => {
+                      const { cx, cy, payload } = props;
+                      return (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={4}
+                          fill={
+                            payload.isAbnormal
+                              ? "hsl(var(--destructive))"
+                              : "hsl(var(--primary))"
+                          }
+                          stroke="hsl(var(--background))"
+                          strokeWidth={2}
+                        />
+                      );
+                    }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : trendData && trendData.dataPoints.length === 1 ? (
+            <div className="h-[300px] flex flex-col items-center justify-center text-muted-foreground text-center">
+              <IconChartLine className="h-10 w-10 mb-3 opacity-50" />
+              <p className="text-sm">{t("healthData.trends.oneDataPoint")}</p>
+              <p className="text-xs">{t("healthData.trends.needMore")}</p>
+            </div>
+          ) : (
+            <div className="h-[300px] flex flex-col items-center justify-center text-muted-foreground text-center">
+              <IconChartLine className="h-10 w-10 mb-3 opacity-50" />
+              <p className="text-sm">{t("healthData.trends.selectTest")}</p>
+              <p className="text-xs">{t("healthData.trends.description")}</p>
+            </div>
+          )}
+
+          {/* Reference range legend */}
+          {trendData && (trendData.referenceMin !== null || trendData.referenceMax !== null) && (
+            <div className="flex items-center gap-4 text-xs text-muted-foreground justify-center">
+              <span>{t("healthData.trends.referenceRange")}:</span>
+              <span>
+                {trendData.referenceMin ?? "—"} - {trendData.referenceMax ?? "—"} {trendData.unit}
+              </span>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Main Content — Tabbed Interface */}
+      <Tabs defaultValue="lab-results" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="lab-results" className="gap-1.5">
+            <IconFileText className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("healthData.stats.labResults")}</span>
+          </TabsTrigger>
+          <TabsTrigger value="vital-signs" className="gap-1.5">
+            <IconHeart className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("healthData.vitals.title")}</span>
+          </TabsTrigger>
+          <TabsTrigger value="medications" className="gap-1.5">
+            <IconPill className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("healthData.medications.title")}</span>
+          </TabsTrigger>
+          <TabsTrigger value="diagnoses" className="gap-1.5">
+            <IconStethoscope className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("healthData.diagnoses.title")}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Lab Results Tab */}
+        <TabsContent value="lab-results" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="relative flex-1 max-w-sm">
+              <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={t("healthData.searchPlaceholder")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="ps-9"
+              />
+            </div>
+            <Badge variant="secondary">{filteredResults.length} {t("healthData.results")}</Badge>
+          </div>
+
+          <Tabs defaultValue="all">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="all">{t("healthData.tabs.all")}</TabsTrigger>
+              <TabsTrigger value="abnormal" className="text-destructive">
+                {t("healthData.tabs.abnormal")}
+              </TabsTrigger>
+              <TabsTrigger value="grouped">{t("healthData.tabs.byTest")}</TabsTrigger>
+            </TabsList>
+
+            <ScrollArea className="h-[500px] mt-4">
+              <TabsContent value="all" className="mt-0 space-y-2">
+                {filteredResults.length === 0 ? (
+                  <EmptyState
+                    message={t("healthData.noLabResults")}
+                    description={t("healthData.noLabResultsDesc")}
+                  />
+                ) : (
+                  filteredResults.map((result) => (
+                    <LabResultItem key={result.id} result={result} locale={locale} noDateText={t("healthData.noDate")} criticalText={t("healthData.critical")} abnormalText={t("healthData.abnormal")} refText={t("healthData.ref")} />
+                  ))
+                )}
+              </TabsContent>
+
+              <TabsContent value="abnormal" className="mt-0 space-y-2">
+                {filteredResults.filter((r) => r.is_abnormal).length === 0 ? (
+                  <EmptyState
+                    message={t("healthData.noAbnormalResults")}
+                    description={t("healthData.allInRange")}
+                  />
+                ) : (
+                  filteredResults
+                    .filter((r) => r.is_abnormal)
+                    .map((result) => (
+                      <LabResultItem key={result.id} result={result} locale={locale} noDateText={t("healthData.noDate")} criticalText={t("healthData.critical")} abnormalText={t("healthData.abnormal")} refText={t("healthData.ref")} />
+                    ))
+                )}
+              </TabsContent>
+
+              <TabsContent value="grouped" className="mt-0 space-y-4">
+                {Object.entries(groupedResults).length === 0 ? (
+                  <EmptyState
+                    message={t("healthData.noLabResults")}
+                    description={t("healthData.noLabResultsDesc")}
+                  />
+                ) : (
+                  Object.entries(groupedResults).map(([testName, results]) => (
+                    <div key={testName} className="space-y-2">
+                      <div className="flex items-center justify-between px-2">
+                        <span className="text-sm font-medium">{testName}</span>
+                        <Badge variant="outline">{results.length}</Badge>
+                      </div>
+                      {results.map((result) => (
+                        <LabResultItem key={result.id} result={result} compact locale={locale} noDateText={t("healthData.noDate")} criticalText={t("healthData.critical")} abnormalText={t("healthData.abnormal")} refText={t("healthData.ref")} />
+                      ))}
+                    </div>
+                  ))
+                )}
+              </TabsContent>
+            </ScrollArea>
+          </Tabs>
+        </TabsContent>
+
+        {/* Vital Signs Tab */}
+        <TabsContent value="vital-signs">
+          <ScrollArea className="h-[500px]">
+            {vitalSigns.length === 0 ? (
+              <EmptyState
+                message={t("healthData.vitals.title")}
+                description={t("healthData.stats.typesTracked").replace("{count}", "0")}
+                icon={<IconHeart className="h-10 w-10 mx-auto mb-3 opacity-50" />}
+              />
+            ) : (
+              <div className="space-y-2">
+                {vitalSigns.map((vital) => (
+                  <div
+                    key={vital.id}
+                    className="flex items-center justify-between p-3 rounded-lg border"
+                  >
+                    <div>
+                      <p className="text-sm font-medium capitalize">
+                        {vital.vital_type.replace(/_/g, " ")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(vital.measurement_date, locale, t("healthData.noDate"))}
+                      </p>
+                    </div>
+                    <div className="text-end">
+                      <p className="text-sm font-medium">
+                        {vital.value_primary}
+                        {vital.value_secondary && `/${vital.value_secondary}`}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{vital.unit}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </TabsContent>
+
+        {/* Medications Tab */}
+        <TabsContent value="medications">
+          <ScrollArea className="h-[500px]">
             {medications.length === 0 ? (
               <EmptyState
                 message={t("healthData.medications.empty")}
@@ -570,7 +539,7 @@ export function HealthDataPageClient({
                 icon={<IconPill className="h-10 w-10 mx-auto mb-3 opacity-50" />}
               />
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {medications.map((med) => (
                   <div
                     key={med.id}
@@ -610,24 +579,12 @@ export function HealthDataPageClient({
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </ScrollArea>
+        </TabsContent>
 
-        {/* Diagnoses */}
-        <Card>
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <IconStethoscope className="h-5 w-5 text-primary" />
-                <CardTitle>{t("healthData.diagnoses.title")}</CardTitle>
-              </div>
-              {diagnoses.length > 0 && (
-                <Badge variant="secondary">{diagnoses.length}</Badge>
-              )}
-            </div>
-            <CardDescription>{t("healthData.diagnoses.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        {/* Diagnoses Tab */}
+        <TabsContent value="diagnoses">
+          <ScrollArea className="h-[500px]">
             {diagnoses.length === 0 ? (
               <EmptyState
                 message={t("healthData.diagnoses.empty")}
@@ -635,7 +592,7 @@ export function HealthDataPageClient({
                 icon={<IconStethoscope className="h-10 w-10 mx-auto mb-3 opacity-50" />}
               />
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {diagnoses.map((diag) => (
                   <Link key={diag.id} href={`/dashboard/documents/${diag.document_id}`}>
                     <div
@@ -681,9 +638,9 @@ export function HealthDataPageClient({
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </ScrollArea>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
