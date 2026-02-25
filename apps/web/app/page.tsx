@@ -550,9 +550,9 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                       <h4 className="text-sm font-semibold">{t("landing.sharedProfile.documentsReports")}</h4>
                       <span className="text-xs text-muted-foreground ms-auto">6 {t("landing.sharedProfile.files")}</span>
                     </div>
-                    <div className="grid grid-cols-[1fr_1.2fr] gap-0 rounded-xl border border-border bg-card overflow-hidden min-h-[440px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.2fr] gap-0 rounded-xl border border-border bg-card overflow-hidden sm:min-h-[440px]">
                       {/* File list */}
-                      <div className="flex flex-col divide-y divide-border border-e border-border">
+                      <div className="flex flex-col divide-y divide-border sm:border-e sm:border-border">
                         {[
                           { nameKey: "bloodTestResults", meta: "3 pages · 240 KB", Icon: IconFileTypePdf, type: "PDF", active: true, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
                           { nameKey: "radiologyReport", meta: "2 pages · 180 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
@@ -561,7 +561,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           { nameKey: "xrayReport", meta: "5 pages · 3.1 MB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
                           { nameKey: "dischargeSummary", meta: "2 pages · 150 KB", Icon: IconFileTypePdf, type: "PDF", active: false, bg: "bg-red-100 dark:bg-red-900/30", fg: "text-red-500 dark:text-red-400" },
                         ].map((doc) => (
-                          <div key={doc.nameKey} className={`flex items-center gap-2.5 px-3 flex-1 ${doc.active ? "bg-muted/60" : ""}`}>
+                          <div key={doc.nameKey} className={`flex items-center gap-2.5 px-3 py-2.5 sm:py-0 sm:flex-1 ${doc.active ? "bg-muted/60" : ""}`}>
                             <div className={`size-8 rounded-lg flex items-center justify-center shrink-0 ${doc.bg}`}>
                               <doc.Icon className={`size-4 ${doc.fg}`} />
                             </div>
@@ -573,8 +573,8 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                           </div>
                         ))}
                       </div>
-                      {/* Preview pane — Google Drive style paper preview */}
-                      <div className="flex flex-col">
+                      {/* Preview pane — Google Drive style paper preview (hidden on mobile) */}
+                      <div className="hidden sm:flex flex-col">
                         {/* Reader toolbar */}
                         <div className="flex items-center justify-between border-b border-border px-2 py-1.5 bg-muted/40">
                           <div className="flex items-center gap-1">
@@ -706,8 +706,8 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                       <span className="text-xs text-muted-foreground ms-auto">3 {t("landing.medTable.medications")}</span>
                     </div>
                     <div className="rounded-xl border border-border bg-card overflow-hidden flex flex-col">
-                      {/* Row 1: Medication image preview */}
-                      <div className="bg-muted/50 dark:bg-muted/20 p-5 flex items-center justify-center border-b border-border relative overflow-hidden h-[200px]">
+                      {/* Row 1: Medication image preview (desktop only) */}
+                      <div className="hidden sm:flex bg-muted/50 dark:bg-muted/20 p-5 items-center justify-center border-b border-border relative overflow-hidden h-[200px]">
                         {PREVIEW_MEDICATIONS.map((med, idx) => (
                           <div
                             key={med.name}
@@ -727,8 +727,30 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                         ))}
                       </div>
 
-                      {/* Row 2: Medication table */}
-                      <table className="w-full text-xs">
+                      {/* Row 2: Medication cards (mobile) */}
+                      <div className="sm:hidden divide-y divide-border">
+                        {PREVIEW_MEDICATIONS.map((med, idx) => (
+                          <div key={med.name} className={`flex items-center gap-3 px-3 py-2.5 ${idx === 0 ? "bg-muted/60" : ""}`}>
+                            <div className="size-9 rounded-lg bg-muted overflow-hidden shrink-0 ring-1 ring-border/50">
+                              <img src={med.image} alt={med.name} className="size-full object-cover" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-medium truncate">{med.name.toLowerCase()}</p>
+                              <p className="text-[10px] text-muted-foreground">
+                                {med.dose} {med.unit} · {med.frequency}
+                              </p>
+                            </div>
+                            {med.end ? (
+                              <span className="text-[9px] text-muted-foreground shrink-0">{med.end}</span>
+                            ) : (
+                              <span className="text-[9px] border border-border text-muted-foreground px-1.5 py-0.5 rounded-md font-medium shrink-0">{t("landing.medTable.ongoing")}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Row 2: Medication table (desktop) */}
+                      <table className="hidden sm:table w-full text-xs">
                         <thead>
                           <tr className="border-b border-border bg-muted/30">
                             <th className="text-start text-muted-foreground font-medium px-3 py-2">{t("landing.medTable.medication")}</th>
@@ -802,7 +824,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                 </div>
               </div>
 
-              {/* Floating badge - desktop only */}
+              {/* Floating badge — desktop only (absolute positioned) */}
               <div
                 className={`hidden lg:flex absolute -bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background text-sm font-medium shadow-xl transition-all duration-500 whitespace-nowrap ${
                   scrollStep === 6 ? "ring-2 ring-foreground/40 scale-110 shadow-[0_0_40px_-5px_hsl(var(--foreground)/0.3)]" : ""
@@ -812,7 +834,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                 <span>{t("landing.sharedProfile.doctorsWorldwide")}</span>
               </div>
 
-              {/* Mobile: progress dots + step info */}
+              {/* Mobile: progress dots + step info + badge */}
               <div className="lg:hidden">
                 <div className="flex justify-center gap-1.5 mt-3">
                   {PRODUCT_TOUR_STEPS.map((_, di) => (
@@ -851,6 +873,17 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     })()}
                   </motion.div>
                 </AnimatePresence>
+                {/* Mobile badge */}
+                <div className="flex justify-center mt-3">
+                  <div
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground text-background text-xs font-medium shadow-lg transition-all duration-500 whitespace-nowrap ${
+                      scrollStep === 6 ? "ring-2 ring-foreground/40 scale-110 shadow-[0_0_40px_-5px_hsl(var(--foreground)/0.3)]" : ""
+                    }`}
+                  >
+                    <IconWorld className="size-3.5" />
+                    <span>{t("landing.sharedProfile.doctorsWorldwide")}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

@@ -267,32 +267,32 @@ interface HealthAIShowcaseProps {
 
 export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
   return (
-    <div className="space-y-3">
-      {/* Zone 1: Two separate line charts — HDL & LDL (2-col grid) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="space-y-2 sm:space-y-3">
+      {/* Zone 1: Two separate line charts — HDL & LDL (always 2-col grid) */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {/* HDL — higher is better */}
-        <div className="rounded-xl border border-border/60 bg-background p-3">
+        <div className="rounded-xl border border-border/60 bg-background p-2 sm:p-3">
           <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              <span className="text-[10px] sm:text-xs font-medium text-foreground">
                 {t("landing.labResults.hdl")}
               </span>
-              <span className="text-[9px] text-muted-foreground">
+              <span className="hidden sm:inline text-[9px] text-muted-foreground">
                 {HDL_NORMAL_MIN}–{HDL_NORMAL_MAX} {t("landing.labResults.mgdl")}
               </span>
             </div>
             <span
-              className="text-[8px] rounded px-1 py-px font-medium"
+              className="text-[7px] sm:text-[8px] rounded px-1 py-px font-medium"
               style={{ color: "var(--muted-foreground)", border: "1px solid var(--border)" }}
             >
               {t("landing.labResults.normal")}
             </span>
           </div>
           <div className="flex items-baseline gap-1 mb-1.5">
-            <span className="text-lg font-bold tabular-nums leading-none">
+            <span className="text-base sm:text-lg font-bold tabular-nums leading-none">
               62
             </span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-[9px] sm:text-[10px] text-muted-foreground">
               {t("landing.labResults.mgdl")}
             </span>
           </div>
@@ -331,28 +331,28 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
         </div>
 
         {/* LDL — lower is better */}
-        <div className="rounded-xl border border-border/60 bg-background p-3">
+        <div className="rounded-xl border border-border/60 bg-background p-2 sm:p-3">
           <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              <span className="text-[10px] sm:text-xs font-medium text-foreground">
                 {t("landing.labResults.ldl")}
               </span>
-              <span className="text-[9px] text-muted-foreground">
+              <span className="hidden sm:inline text-[9px] text-muted-foreground">
                 {LDL_NORMAL_MIN}–{LDL_NORMAL_MAX} {t("landing.labResults.mgdl")}
               </span>
             </div>
             <span
-              className="text-[8px] rounded px-1 py-px font-medium"
+              className="text-[7px] sm:text-[8px] rounded px-1 py-px font-medium"
               style={{ color: RED, border: `1px solid ${RED}30` }}
             >
               {t("landing.labResults.abnormal")}
             </span>
           </div>
           <div className="flex items-baseline gap-1 mb-1.5">
-            <span className="text-lg font-bold tabular-nums leading-none" style={{ color: RED }}>
+            <span className="text-base sm:text-lg font-bold tabular-nums leading-none" style={{ color: RED }}>
               142
             </span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-[9px] sm:text-[10px] text-muted-foreground">
               {t("landing.labResults.mgdl")}
             </span>
           </div>
@@ -391,13 +391,13 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
       </div>
 
       {/* Zone 2: Blood Pressure bar chart (full width) — shadcn/recharts */}
-      <div className="rounded-xl border border-border/60 bg-background p-3">
+      <div className="rounded-xl border border-border/60 bg-background p-2 sm:p-3">
         <div className="flex items-center justify-between mb-1.5">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-foreground">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <span className="text-[10px] sm:text-xs font-medium text-foreground">
               {t("landing.labResults.bloodPressure")}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="hidden sm:flex items-center gap-1.5">
               <span className="flex items-center gap-1">
                 <span className="size-1.5 rounded-full bg-foreground" />
                 <span className="text-[9px] text-muted-foreground">{t("landing.labResults.systolic")}</span>
@@ -408,11 +408,11 @@ export function HealthAIShowcase({ t }: HealthAIShowcaseProps) {
               </span>
             </div>
           </div>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[9px] sm:text-[10px] text-muted-foreground">
             {t("landing.labResults.january2025")}
           </span>
         </div>
-        <ChartContainer config={bpChartConfig} className="h-[140px] w-full">
+        <ChartContainer config={bpChartConfig} className="h-[100px] sm:h-[140px] w-full">
           <BarChart data={BLOOD_PRESSURE_DATA} barGap={1} barCategoryGap="16%">
             <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.3} />
             <XAxis
