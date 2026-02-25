@@ -9,6 +9,7 @@ import { Button } from "@workspace/ui/components/button";
 import { CaseStudyWizard } from "@/components/case-studies/case-study-wizard";
 import { updateCaseStudyFromWizard } from "@/lib/actions/case-studies";
 import { useLocale } from "@/components/providers/locale-provider";
+import type { ProfileVisibility } from "@workspace/types/schemas";
 
 interface ImagingStudy { id: string; title: string; modality: string; study_date: string | null; body_part: string | null; }
 interface Document { id: string; title: string; document_date: string | null; hospital_name: string | null; doctor_name: string | null; file_format: string; }
@@ -27,6 +28,9 @@ interface ProfileData {
   allergies: string[] | null;
   chronic_conditions: string[] | null;
   important_notes: string | null;
+  is_smoker: boolean;
+  is_nicotine_user: boolean;
+  family_chronic_diseases: string[] | null;
 }
 
 interface CaseStudyEditPageClientProps {
@@ -45,18 +49,7 @@ interface CaseStudyEditPageClientProps {
     selectedMedicationIds: string[];
     documentImagingLinks?: Record<string, string>;
     selectedVoiceNoteId?: string | null;
-    profileVisibility?: {
-      showProfileImage: boolean;
-      showName: boolean;
-      showContactInfo: boolean;
-      showDateOfBirth: boolean;
-      showGender: boolean;
-      showBloodType: boolean;
-      showAllergies: boolean;
-      showChronicConditions: boolean;
-      showMeasurements: boolean;
-      showImportantNotes: boolean;
-    };
+    profileVisibility?: ProfileVisibility;
   };
   maxVoiceNoteDurationSeconds?: number;
 }

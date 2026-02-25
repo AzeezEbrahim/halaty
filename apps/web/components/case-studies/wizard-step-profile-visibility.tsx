@@ -49,7 +49,7 @@ interface WizardStepProfileVisibilityProps {
 const VISIBILITY_FIELDS: {
   key: keyof ProfileVisibility;
   labelKey: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { key: "showProfileImage", labelKey: "caseStudies.wizard.visibilityProfileImage", icon: IconPhoto },
   { key: "showName", labelKey: "caseStudies.wizard.visibilityName", icon: IconUser },

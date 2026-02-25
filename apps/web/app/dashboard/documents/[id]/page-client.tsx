@@ -59,7 +59,7 @@ interface DocumentAiSectionProps {
   labResults: LabResultWithStatus[];
 }
 
-const formatIcons: Record<string, React.ElementType> = {
+const formatIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   pdf: IconFileTypePdf,
   jpg: IconPhoto,
   png: IconPhoto,
@@ -99,7 +99,7 @@ function formatDateTime(dateString: string | null, locale: string = "en"): strin
 interface ProcessingStatusConfig {
   label: string;
   description: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   variant: "default" | "secondary" | "destructive" | "outline";
   className: string;
   iconClassName?: string;

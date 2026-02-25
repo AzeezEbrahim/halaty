@@ -60,6 +60,9 @@ interface ProfileData {
   allergies: string[] | null;
   chronic_conditions: string[] | null;
   important_notes: string | null;
+  is_smoker: boolean;
+  is_nicotine_user: boolean;
+  family_chronic_diseases: string[] | null;
 }
 
 interface CaseStudyNewPageClientProps {

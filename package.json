@@ -20,13 +20,16 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:start": "pnpm dlx supabase@2 start",
     "db:stop": "pnpm dlx supabase@2 stop",
-    "db:reset": "pnpm dlx supabase@2 db reset",
-    "db:generate": "pnpm dlx supabase@2 gen types typescript --local > packages/supabase/src/types/database.ts",
+    "db:reset": "pnpm dlx supabase@2 db reset --local",
+    "db:generate": "pnpm dlx supabase@2 gen types typescript --local | grep -v '^Connecting to' > packages/supabase/src/types/database.ts",
     "db:build": "bash supabase/scripts/build-migrations.sh",
+    "db:lint": "pnpm dlx supabase@2 db lint --local --fail-on warning",
+    "db:diff": "pnpm dlx supabase@2 db diff --local",
     "db:push": "pnpm dlx supabase@2 db push",
-    "db:diff": "pnpm dlx supabase@2 db diff",
     "db:status": "pnpm dlx supabase@2 status",
-    "tunnel": "ngrok http 3000"
+    "db:migration:up": "pnpm dlx supabase@2 migration up --local",
+    "db:migration:list": "pnpm dlx supabase@2 migration list --local",
+    "tunnel": "cloudflared tunnel --url http://localhost:3000"
   },
   "devDependencies": {
     "@workspace/eslint-config": "workspace:*",

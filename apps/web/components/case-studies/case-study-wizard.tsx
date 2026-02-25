@@ -64,6 +64,9 @@ const DEFAULT_VISIBILITY: ProfileVisibility = {
   showChronicConditions: true,
   showMeasurements: true,
   showImportantNotes: true,
+  showSmokerStatus: true,
+  showNicotineStatus: true,
+  showFamilyChronicDiseases: true,
 };
 
 interface ProfileData {
@@ -78,6 +81,9 @@ interface ProfileData {
   allergies: string[] | null;
   chronic_conditions: string[] | null;
   important_notes: string | null;
+  is_smoker: boolean;
+  is_nicotine_user: boolean;
+  family_chronic_diseases: string[] | null;
 }
 
 interface CaseStudyWizardProps {
@@ -170,6 +176,9 @@ export function CaseStudyWizard({
       showChronicConditions: (profile.chronic_conditions?.length ?? 0) > 0,
       showMeasurements: profile.height_cm != null || profile.weight_kg != null,
       showImportantNotes: !!profile.important_notes?.trim(),
+      showSmokerStatus: profile.is_smoker,
+      showNicotineStatus: profile.is_nicotine_user,
+      showFamilyChronicDiseases: (profile.family_chronic_diseases?.length ?? 0) > 0,
     };
     const updated = { ...DEFAULT_VISIBILITY };
     for (const [key, isFilled] of Object.entries(FIELD_FILLED_CHECK)) {

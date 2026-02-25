@@ -296,9 +296,62 @@ export type Database = {
           },
         ]
       }
+      chat_attachments: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size_bytes: number
+          id: string
+          message_id: string
+          mime_type: string
+          storage_bucket: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size_bytes?: number
+          id?: string
+          message_id: string
+          mime_type?: string
+          storage_bucket?: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size_bytes?: number
+          id?: string
+          message_id?: string
+          mime_type?: string
+          storage_bucket?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_attachments_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
+          attachments: Json
           content: string
+          context_references: Json
           conversation_id: string
           created_at: string | null
           id: string
@@ -307,7 +360,9 @@ export type Database = {
           sources: Json | null
         }
         Insert: {
+          attachments?: Json
           content: string
+          context_references?: Json
           conversation_id: string
           created_at?: string | null
           id?: string
@@ -316,7 +371,9 @@ export type Database = {
           sources?: Json | null
         }
         Update: {
+          attachments?: Json
           content?: string
+          context_references?: Json
           conversation_id?: string
           created_at?: string | null
           id?: string
@@ -338,7 +395,10 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
+          is_archived: boolean
           profile_id: string
+          share_token: string | null
+          shared_at: string | null
           title: string
           updated_at: string | null
           user_id: string
@@ -346,7 +406,10 @@ export type Database = {
         Insert: {
           created_at?: string | null
           id?: string
+          is_archived?: boolean
           profile_id: string
+          share_token?: string | null
+          shared_at?: string | null
           title: string
           updated_at?: string | null
           user_id: string
@@ -354,7 +417,10 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
+          is_archived?: boolean
           profile_id?: string
+          share_token?: string | null
+          shared_at?: string | null
           title?: string
           updated_at?: string | null
           user_id?: string
@@ -379,7 +445,7 @@ export type Database = {
       diagnoses: {
         Row: {
           code_system: string | null
-          created_at: string | null
+          created_at: string
           diagnosis_code: string | null
           diagnosis_date: string | null
           document_id: string
@@ -392,7 +458,7 @@ export type Database = {
         }
         Insert: {
           code_system?: string | null
-          created_at?: string | null
+          created_at?: string
           diagnosis_code?: string | null
           diagnosis_date?: string | null
           document_id: string
@@ -405,7 +471,7 @@ export type Database = {
         }
         Update: {
           code_system?: string | null
-          created_at?: string | null
+          created_at?: string
           diagnosis_code?: string | null
           diagnosis_date?: string | null
           document_id?: string

@@ -26,7 +26,7 @@ const sizeMap: Record<FileTypeIconSize, { container: string; icon: string; round
 };
 
 interface IconStyle {
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   bg: string;
   text: string;
 }
@@ -75,7 +75,7 @@ export function getFileTypeStyle(
 }
 
 /** Get the icon component for a document format */
-export function getDocumentFormatIcon(format: string): React.ElementType {
+export function getDocumentFormatIcon(format: string): React.ComponentType<{ className?: string }> {
   return documentFormats[format.toLowerCase()]?.icon ?? defaultDocumentStyle.icon;
 }
 

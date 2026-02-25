@@ -40,7 +40,7 @@ interface NotificationCenterProps {
   userId: string;
 }
 
-const typeIcons: Record<string, React.ElementType> = {
+const typeIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   system: IconSettings,
   upload: IconUpload,
   share: IconShare,

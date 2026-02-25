@@ -133,7 +133,7 @@ export function ProfileTable({
     try {
       const result = await switchProfile(profile.id);
       if (result.success) {
-        toast.success(t("familyTable.toast.switched", { name: profile.first_name }));
+        toast.success(`${t("familyTable.toast.switched")} ${profile.first_name}`);
       } else {
         toast.error(result.error?._form?.[0] ?? t("familyTable.toast.switchFailed"));
       }
@@ -444,7 +444,7 @@ export function ProfileTable({
         title={t("familyTable.deleteProfile.title")}
         description={
           deleteProfile_
-            ? t("familyTable.deleteProfile.description", { name: deleteProfile_.first_name })
+            ? `${t("familyTable.deleteProfile.description")} ${deleteProfile_.first_name}`
             : ""
         }
         confirmLabel={t("familyTable.deleteProfile.confirm")}

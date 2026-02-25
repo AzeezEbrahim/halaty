@@ -18,7 +18,12 @@ import {
   DropdownMenuSeparator,
 } from "@workspace/ui/components/dropdown-menu";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
-import type { CaseStudyGridViewSettings } from "@/app/dashboard/case-studies/page-client";
+
+export interface CaseStudyGridViewSettings {
+  showDescription: boolean;
+  showRecordCount: boolean;
+  showCreatedDate: boolean;
+}
 import { useLocale } from "@/components/providers/locale-provider";
 import { RecordCard } from "@/components/shared/record-card";
 

@@ -147,7 +147,7 @@ function SectionHeader({
   count,
   countLabel,
 }: {
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   count: number;
   countLabel: string;
@@ -166,7 +166,7 @@ function SectionHeader({
 }
 
 /** Full-bleed dashed divider with centered icon + section title — spans edge to edge */
-function SectionDivider({ icon: Icon, title }: { icon: React.ElementType; title: string }) {
+function SectionDivider({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
   return (
     <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 py-4 print:hidden">
       {/* Left dashed line */}
@@ -200,7 +200,7 @@ function SectionDivider({ icon: Icon, title }: { icon: React.ElementType; title:
 
 interface SectionEntry {
   key: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   content: React.ReactNode;
   tinted: boolean;

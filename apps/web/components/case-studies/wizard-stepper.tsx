@@ -15,7 +15,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 
 interface WizardStepperProps {
   currentStep: number;
-  steps: { icon: React.ElementType; labelKey: string }[];
+  steps: { icon: React.ComponentType<{ className?: string }>; labelKey: string }[];
   onStepClick?: (step: number) => void;
 }
 

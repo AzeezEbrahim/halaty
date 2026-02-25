@@ -397,7 +397,7 @@ export function GlobalSearch() {
 // Result group component
 interface ResultGroupProps {
   title: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   items: SearchResultItem[];
   selectedIndex: number;
   baseIndex: number;

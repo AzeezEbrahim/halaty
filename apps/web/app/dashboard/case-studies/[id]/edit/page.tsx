@@ -6,6 +6,7 @@ import { getImagingStudies } from "@/lib/queries/imaging";
 import { getMedications } from "@/lib/queries/medications";
 import { getVoiceNotes } from "@/lib/queries/voice-notes";
 import { CaseStudyEditPageClient } from "./page-client";
+import type { ProfileVisibility } from "@workspace/types/schemas";
 
 interface CaseStudyEditPageProps {
   params: Promise<{ id: string }>;
@@ -81,18 +82,7 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
         selectedMedicationIds,
         documentImagingLinks,
         selectedVoiceNoteId: caseStudy.voice_note_id ?? null,
-        profileVisibility: (caseStudy.profile_visibility as Record<string, boolean> | null) as {
-          showProfileImage: boolean;
-          showName: boolean;
-          showContactInfo: boolean;
-          showDateOfBirth: boolean;
-          showGender: boolean;
-          showBloodType: boolean;
-          showAllergies: boolean;
-          showChronicConditions: boolean;
-          showMeasurements: boolean;
-          showImportantNotes: boolean;
-        } | undefined ?? undefined,
+        profileVisibility: (caseStudy.profile_visibility as ProfileVisibility | null) ?? undefined,
       }}
     />
   );
