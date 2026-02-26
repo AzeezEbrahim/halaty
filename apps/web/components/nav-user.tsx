@@ -55,15 +55,15 @@ function AvatarWithProgress({
 }) {
   const isComplete = percentage >= 100;
   const showRing = !isComplete || !!color;
-  // SVG circle params for a 44x44 container (h-11 w-11)
-  const size = 44;
+  // SVG circle params for a 48x48 container (size-12)
+  const size = 48;
   const strokeWidth = 2.5;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = isComplete ? 0 : circumference - (percentage / 100) * circumference;
 
   return (
-    <div className="relative h-11 w-11 shrink-0">
+    <div className="relative size-12 shrink-0">
       {showRing && (
         <svg
           className="absolute inset-0 -rotate-90"
@@ -96,7 +96,7 @@ function AvatarWithProgress({
           />
         </svg>
       )}
-      <Avatar className="h-10 w-10 rounded-full absolute top-0.5 start-0.5">
+      <Avatar className="size-11 rounded-full absolute top-0.5 start-0.5">
         <AvatarImage src={src} alt={alt} />
         <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
       </Avatar>

@@ -3,17 +3,14 @@
 import { useTransition } from 'react';
 import {
   IconCheck,
-  IconChevronDown,
   IconPlus,
-  IconUsers,
   IconSwitchHorizontal,
+  IconUsers,
 } from '@tabler/icons-react';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-  AvatarBadge,
-  AvatarGroup,
 } from '@workspace/ui/components/avatar';
 import {
   DropdownMenu,
@@ -23,7 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@workspace/ui/components/dropdown-menu';
-import { Button } from '@workspace/ui/components/button';
 import { switchProfile } from '@/lib/actions/profile';
 import type { Profile } from '@/lib/queries/profile';
 import { getAvatarUrl, getInitials as getInitialsUtil } from '@/lib/utils/avatar';
@@ -69,7 +65,6 @@ export function ProfileSwitcher({
   };
 
   const getRelationshipLabel = (profile: Profile) => {
-    // Owner profiles show "You" regardless of relationship
     if (profile.profile_type === 'owner') {
       return t('profileSwitcher.relationships.you');
     }
@@ -80,94 +75,94 @@ export function ProfileSwitcher({
     return t(`profileSwitcher.relationships.${relationshipKey}`) || profile.relationship;
   };
 
-  // Show up to 3 avatars in the group, plus count for more
+  // Show up to 3 avatars inline, rest go in dropdown
   const visibleProfiles = profiles.slice(0, 3);
-  const remainingCount = profiles.length - 3;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          className="flex h-10 items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5"
-          disabled={isPending}
-        >
-          {/* Avatar Group showing family members — hidden on mobile, show only active avatar */}
-          <AvatarGroup className="hidden sm:flex">
-            {visibleProfiles.map((profile) => (
-              <Avatar key={profile.id} size="sm">
-                <AvatarImage src={getProfileAvatar(profile)} alt={getProfileName(profile)} />
-                <AvatarFallback>{getInitials(profile)}</AvatarFallback>
-                {profile.id === activeProfile?.id && (
-                  <AvatarBadge className="bg-green-600 dark:bg-green-800" />
-                )}
-              </Avatar>
-            ))}
-            {remainingCount > 0 && (
-              <Avatar size="sm">
-                <AvatarFallback>+{remainingCount}</AvatarFallback>
-              </Avatar>
-            )}
-          </AvatarGroup>
-          {/* Mobile: show only active avatar */}
-          {activeProfile && (
-            <Avatar size="sm" className="sm:hidden">
-              <AvatarImage src={getProfileAvatar(activeProfile)} alt={getProfileName(activeProfile)} />
-              <AvatarFallback>{getInitials(activeProfile)}</AvatarFallback>
-            </Avatar>
-          )}
-          <div className="flex items-center gap-1.5 text-sm">
-            <IconSwitchHorizontal className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium hidden sm:inline">
-              {activeProfile ? activeProfile.first_name : t('profileSwitcher.switch')}
-            </span>
-          </div>
-          <IconChevronDown className="h-4 w-4 opacity-50 shrink-0" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuLabel className="flex items-center gap-2">
-          <IconUsers className="h-4 w-4" />
-          {t('profileSwitcher.switchProfile')}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {profiles.map((profile) => (
-          <DropdownMenuItem
+    <div className="flex items-center -space-x-2">
+      {visibleProfiles.map((profile) => {
+        const isActive = profile.id === activeProfile?.id;
+        return (
+          <button
             key={profile.id}
+            type="button"
             onClick={() => handleSwitchProfile(profile.id)}
             disabled={isPending}
-            className="flex items-center gap-2"
+            className={`relative cursor-pointer disabled:opacity-50 ${isActive ? 'z-10' : ''}`}
+            title={getProfileName(profile)}
           >
-            <Avatar size="sm">
+            <Avatar className="ring-background ring-2">
               <AvatarImage src={getProfileAvatar(profile)} alt={getProfileName(profile)} />
-              <AvatarFallback>
-                {getInitials(profile)}
-              </AvatarFallback>
-              {profile.id === activeProfile?.id && (
-                <AvatarBadge className="bg-green-600 dark:bg-green-800" />
-              )}
+              <AvatarFallback className="text-xs">{getInitials(profile)}</AvatarFallback>
             </Avatar>
-            <div className="flex flex-1 flex-col">
-              <span className="text-sm">{getProfileName(profile)}</span>
-              <span className="text-muted-foreground text-xs">
-                {getRelationshipLabel(profile)}
-              </span>
-            </div>
-            {profile.id === activeProfile?.id && (
-              <IconCheck className="h-4 w-4 text-primary" />
+            {isActive && (
+              <span className="border-background absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 bg-green-500" />
             )}
-          </DropdownMenuItem>
-        ))}
-        {canAddProfile && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onAddProfile} disabled={isPending}>
-              <IconPlus className="me-2 h-4 w-4" />
-              {t('profileSwitcher.addFamilyMember')}
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </button>
+        );
+      })}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            disabled={isPending}
+            className="bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground ring-background flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full ring-2 transition-colors disabled:opacity-50"
+          >
+            <IconPlus className="size-4" />
+            <span className="sr-only">{t('profileSwitcher.switchProfile')}</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="flex items-center gap-2">
+            <IconUsers className="h-4 w-4" />
+            {t('profileSwitcher.switchProfile')}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {profiles.map((profile) => {
+            const isActive = profile.id === activeProfile?.id;
+            return (
+              <DropdownMenuItem
+                key={profile.id}
+                onClick={() => handleSwitchProfile(profile.id)}
+                disabled={isPending}
+                className="flex cursor-pointer items-center gap-2"
+              >
+                <div className="relative">
+                  <Avatar size="sm">
+                    <AvatarImage src={getProfileAvatar(profile)} alt={getProfileName(profile)} />
+                    <AvatarFallback className="text-xs">
+                      {getInitials(profile)}
+                    </AvatarFallback>
+                  </Avatar>
+                  {isActive && (
+                    <span className="border-background absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 bg-green-500" />
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col">
+                  <span className="text-sm">{getProfileName(profile)}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {getRelationshipLabel(profile)}
+                  </span>
+                </div>
+                {isActive ? (
+                  <IconCheck className="h-4 w-4 text-primary" />
+                ) : (
+                  <IconSwitchHorizontal className="text-muted-foreground h-4 w-4" />
+                )}
+              </DropdownMenuItem>
+            );
+          })}
+          {canAddProfile && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onAddProfile} disabled={isPending}>
+                <IconPlus className="me-2 h-4 w-4" />
+                {t('profileSwitcher.addFamilyMember')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

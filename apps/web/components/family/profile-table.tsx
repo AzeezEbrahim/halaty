@@ -315,23 +315,23 @@ export function ProfileTable({
 
           return (
             <div className="flex items-center justify-center gap-1">
-              {!isActive && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      disabled={isProfileSwitching}
-                      onClick={() => handleSwitch(profile)}
-                    >
-                      <IconSwitchHorizontal className="h-4 w-4" />
-                      <span className="sr-only">{t("familyTable.switch")}</span>
-                    </Button>
-                  </TooltipTrigger>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={cn("h-8 w-8", isActive && "invisible")}
+                    disabled={isProfileSwitching || isActive}
+                    onClick={() => handleSwitch(profile)}
+                  >
+                    <IconSwitchHorizontal className="h-4 w-4" />
+                    <span className="sr-only">{t("familyTable.switch")}</span>
+                  </Button>
+                </TooltipTrigger>
+                {!isActive && (
                   <TooltipContent side="top"><p>{t("familyTable.switch")}</p></TooltipContent>
-                </Tooltip>
-              )}
+                )}
+              </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
