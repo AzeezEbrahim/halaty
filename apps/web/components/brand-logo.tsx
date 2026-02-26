@@ -19,12 +19,16 @@ export function BrandLogo({ className, height = 32 }: BrandLogoProps) {
       <img
         src={lightSrc}
         alt="Halaty"
+        width={Math.round(height * 3.5)}
+        height={height}
         className={cn('dark:hidden w-auto', className)}
         style={{ height }}
       />
       <img
         src={darkSrc}
         alt="Halaty"
+        width={Math.round(height * 3.5)}
+        height={height}
         className={cn('hidden dark:block w-auto', className)}
         style={{ height }}
       />

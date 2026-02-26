@@ -317,14 +317,16 @@ function ChartInner({
           <clipPath id="chart-area-grow-clip">
             <rect
               height={innerHeight + 20}
-              style={{
-                transition: isLoaded
-                  ? "none"
-                  : `width ${animationDuration}ms cubic-bezier(0.85, 0, 0.15, 1)`,
-              }}
-              width={isLoaded ? innerWidth : 0}
+              width={innerWidth}
               x={0}
               y={0}
+              style={{
+                transformOrigin: "0 0",
+                transform: `scaleX(${isLoaded ? 1 : 0})`,
+                transition: isLoaded
+                  ? "none"
+                  : `transform ${animationDuration}ms cubic-bezier(0.85, 0, 0.15, 1)`,
+              }}
             />
           </clipPath>
         </defs>

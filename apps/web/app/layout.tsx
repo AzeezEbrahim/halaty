@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google"
 import { cookies } from "next/headers"
 import Script from "next/script";
@@ -23,6 +24,15 @@ const fontArabic = Noto_Sans_Arabic({
   variable: "--font-arabic",
   weight: ["400", "500", "600", "700"],
 })
+
+export const metadata: Metadata = {
+  title: {
+    default: "Halaty — Your Personal Health Records",
+    template: "%s | Halaty",
+  },
+  description:
+    "Store medical documents, imaging studies, lab results, medications, and vital signs — all in one secure place. AI-powered extraction, family profiles, and easy sharing with doctors.",
+}
 
 export default async function RootLayout({
   children,

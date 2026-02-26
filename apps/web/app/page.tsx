@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, Suspense } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
+import Image from "next/image"
 import Link from "next/link"
 import { motion, AnimatePresence, useScroll, useSpring, useInView, useTransform, useMotionValueEvent } from "framer-motion"
 import { Button } from "@workspace/ui/components/button"
@@ -35,7 +36,10 @@ import {
   IconPhone,
   IconAlertTriangle,
 } from "@tabler/icons-react"
-import { HealthAIShowcase } from "@/components/landing/health-ai-showcase"
+const HealthAIShowcase = dynamic(
+  () => import("@/components/landing/health-ai-showcase").then(mod => ({ default: mod.HealthAIShowcase })),
+  { ssr: false }
+)
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLocale } from "@/components/providers/locale-provider"
@@ -47,8 +51,22 @@ import dynamic from "next/dynamic"
 
 const DotScreenShader = dynamic(
   () => import("@/components/dot-shader-background").then(mod => ({ default: mod.DotScreenShader })),
-  { ssr: false }
+  { ssr: false, loading: () => <DotPatternFallback /> }
 )
+
+/** Lightweight CSS-only dot pattern shown while the WebGL shader loads */
+function DotPatternFallback() {
+  return (
+    <div
+      className="absolute inset-0"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle, hsl(var(--foreground) / 0.15) 1px, transparent 1px)",
+        backgroundSize: "24px 24px",
+      }}
+    />
+  )
+}
 
 // ============================================================================
 // CARD STARS - Floating medical card elements as ambient background
@@ -97,45 +115,37 @@ const CARD_SIZES = {
 function CardStars() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {/* CSS float animation — runs on compositor thread, doesn't block main thread */}
+      <style>{`
+        @keyframes card-float {
+          0%, 100% { transform: translateY(0) rotate(0deg); }
+          25% { transform: translateY(var(--float-y)) rotate(3deg); }
+          50% { transform: translateY(0) rotate(0deg); }
+          75% { transform: translateY(calc(var(--float-y) * -0.6)) rotate(-3deg); }
+        }
+        @keyframes card-fade-in {
+          from { opacity: 0; transform: scale(0.6); }
+          to { opacity: var(--card-opacity); transform: scale(1); }
+        }
+      `}</style>
       {CARD_STARS.map((card, i) => {
         const sizeConfig = CARD_SIZES[card.size]
         const Icon = card.icon
-        const floatY = 10 + (i % 3) * 5 // 10-20px drift
+        const floatY = 10 + (i % 3) * 5
 
         return (
-          <motion.div
+          <div
             key={`${card.label}-${i}`}
             className="absolute hidden sm:block"
             style={{
               left: `${card.x}%`,
               top: `${card.y}%`,
-              willChange: "transform",
-            }}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{
               opacity: card.opacity,
-              scale: 1,
-              y: [0, -floatY, 0, floatY * 0.6, 0],
-              rotate: [0, 3, 0, -3, 0],
-            }}
-            transition={{
-              opacity: { delay: 0.3 + card.delay * 0.15, duration: 0.8 },
-              scale: { delay: 0.3 + card.delay * 0.15, duration: 0.8 },
-              y: {
-                delay: card.delay,
-                duration: card.duration,
-                repeat: Infinity,
-                repeatType: "mirror",
-                ease: "easeInOut",
-              },
-              rotate: {
-                delay: card.delay + 1,
-                duration: card.duration * 1.2,
-                repeat: Infinity,
-                repeatType: "mirror",
-                ease: "easeInOut",
-              },
-            }}
+              "--float-y": `-${floatY}px`,
+              "--card-opacity": card.opacity,
+              animation: `card-fade-in 0.8s ${0.3 + card.delay * 0.15}s ease both, card-float ${card.duration}s ${card.delay}s ease-in-out infinite`,
+              willChange: "transform",
+            } as React.CSSProperties}
           >
             <div
               className={`flex flex-col items-center ${sizeConfig.gap} ${sizeConfig.padding} rounded-2xl bg-card/80 backdrop-blur-sm border border-border shadow-xl`}
@@ -150,7 +160,7 @@ function CardStars() {
                 {card.label}
               </span>
             </div>
-          </motion.div>
+          </div>
         )
       })}
     </div>
@@ -193,7 +203,7 @@ const PRODUCT_TOUR_STEPS = [
 
 const PREVIEW_MEDICATIONS = [
   { name: "Apixaban", dose: "5", unit: "mg", frequency: "Twice daily", start: "Jan 15, 2025", end: null, image: "/images/medication/apixaban.jpeg" },
-  { name: "Astatin", dose: "40", unit: "mg", frequency: "Twice daily", start: "Mar 8, 2024", end: "Dec 15, 2024", image: "/images/medication/astatin.png" },
+  { name: "Astatin", dose: "40", unit: "mg", frequency: "Twice daily", start: "Mar 8, 2024", end: "Dec 15, 2024", image: "/images/medication/astatin.webp" },
   { name: "Exforge", dose: "10", unit: "mg", frequency: "Once daily", start: "Jun 20, 2024", end: null, image: "/images/medication/exforge.webp" },
 ] as const
 
@@ -233,10 +243,10 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
 
   // Auto-cycle imaging studies when step 2 (imaging) is active
   const IMAGING_STUDIES = [
-    { name: "MRI Brain", src: "/images/mri-preview.jpg" },
-    { name: "Chest X-Ray", src: "/images/xray-preview.jpg" },
-    { name: "CT Abdomen", src: "/images/abdominal-preview.jpg" },
-    { name: "Echo", src: "/images/echo-preview.jpg" },
+    { name: "MRI Brain", src: "/images/mri-preview.webp" },
+    { name: "Chest X-Ray", src: "/images/xray-preview.webp" },
+    { name: "CT Abdomen", src: "/images/abdominal-preview.webp" },
+    { name: "Echo", src: "/images/echo-preview.webp" },
   ] as const
   const [activeStudy, setActiveStudy] = useState(0)
 
@@ -259,23 +269,24 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
     if (step === prevStepRef.current) return
     prevStepRef.current = step
 
-    const el = spotlightRefs.current[step]
-    const container = previewScrollRef.current
-    if (!el || !container) return
-    {
+    // Batch DOM reads/writes in the next animation frame to avoid forced reflows
+    requestAnimationFrame(() => {
+      const el = spotlightRefs.current[step]
+      const container = previewScrollRef.current
+      if (!el || !container) return
       const chromeHeight = 48
       const containerRect = container.getBoundingClientRect()
       const elRect = el.getBoundingClientRect()
       const scrollTop = container.scrollTop + elRect.top - containerRect.top - chromeHeight - 12
       container.scrollTo({ top: Math.max(0, scrollTop), behavior: "smooth" })
-    }
+    })
   })
 
   // Spotlight helper: active section glows brightly, others fade out
   const spot = (idx: number) =>
     scrollStep === idx
       ? "ring-2 ring-foreground/30 shadow-[0_0_40px_-5px_hsl(var(--foreground)/0.25)] scale-[1.01]"
-      : "opacity-[0.15] blur-[0.5px]"
+      : "opacity-[0.15]"
 
   return (
     <section ref={sectionRef} className="relative">
@@ -372,6 +383,8 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                         <img
                           src="https://api.dicebear.com/9.x/lorelei/svg?seed=Abdulaziz"
                           alt=""
+                          width={48}
+                          height={48}
                           className="size-full object-cover"
                         />
                       </div>
@@ -530,6 +543,9 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                               key={study.name}
                               src={study.src}
                               alt={study.name}
+                              width={400}
+                              height={400}
+                              loading="lazy"
                               className={`max-w-[80%] max-h-full rounded object-contain transition-opacity duration-500 ${
                                 idx === activeStudy ? "opacity-100" : "opacity-0 absolute inset-0 p-6 m-auto"
                               }`}
@@ -717,10 +733,14 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                             data-med-preview={idx}
                           >
                             <div className="relative size-40 rounded-2xl bg-white dark:bg-zinc-900 shadow-lg ring-1 ring-black/[0.05] dark:ring-white/[0.08] overflow-hidden p-3 flex items-center justify-center">
-                              <img
+                              <Image
                                 src={med.image}
                                 alt={med.name}
+                                width={128}
+                                height={128}
                                 className="max-w-full max-h-full object-contain rounded-lg"
+                                loading="lazy"
+                                quality={80}
                               />
                             </div>
                           </div>
@@ -732,7 +752,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                         {PREVIEW_MEDICATIONS.map((med, idx) => (
                           <div key={med.name} className={`flex items-center gap-3 px-3 py-2.5 ${idx === 0 ? "bg-muted/60" : ""}`}>
                             <div className="size-9 rounded-lg bg-muted overflow-hidden shrink-0 ring-1 ring-border/50">
-                              <img src={med.image} alt={med.name} className="size-full object-cover" />
+                              <Image src={med.image} alt={med.name} width={36} height={36} className="size-full object-cover" loading="lazy" quality={80} />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-xs font-medium truncate">{med.name.toLowerCase()}</p>
@@ -782,7 +802,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                               <td className="px-3 py-2.5">
                                 <div className="flex items-center gap-3">
                                   <div className="size-9 rounded-lg bg-muted overflow-hidden shrink-0 ring-1 ring-border/50">
-                                    <img src={med.image} alt={med.name} className="size-full object-cover" />
+                                    <Image src={med.image} alt={med.name} width={36} height={36} className="size-full object-cover" loading="lazy" quality={80} />
                                   </div>
                                   <span className="font-medium">{med.name.toLowerCase()}</span>
                                 </div>
@@ -967,16 +987,6 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                               animation: isActive ? `${isRtl ? "beam-flow-rtl" : "beam-flow"} 5s linear infinite` : "none",
                             }}
                           />
-                          {/* Noise grain texture */}
-                          {isActive && (
-                            <svg className="absolute inset-0 w-full h-full mix-blend-soft-light" style={{ opacity: 0.2 }} aria-hidden="true">
-                              <filter id={`grain-${i}`}>
-                                <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="4" seed={i * 7 + 3} />
-                                <feColorMatrix type="saturate" values="0" />
-                              </filter>
-                              <rect width="100%" height="100%" filter={`url(#grain-${i})`} />
-                            </svg>
-                          )}
                         </div>
                       </div>
 
@@ -1120,6 +1130,18 @@ export default function LandingPage() {
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
   const [isScrolled, setIsScrolled] = useState(false)
   const [getStartedHref, setGetStartedHref] = useState("/signup")
+  const [showShader, setShowShader] = useState(false)
+
+  // Defer heavy WebGL shader until browser is idle
+  useEffect(() => {
+    const cb = () => setShowShader(true)
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(cb, { timeout: 2000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(cb, 100)
+    return () => clearTimeout(id)
+  }, [])
 
   useMotionValueEvent(scrollY, "change", (v) => setIsScrolled(v > 50))
 
@@ -1203,24 +1225,21 @@ export default function LandingPage() {
 
       {/* Hero Section with Dot Shader */}
       <section className="relative min-h-svh flex flex-col items-center justify-center px-6 overflow-hidden">
-        {/* Shader background */}
+        {/* Shader background — deferred until idle, CSS fallback shows instantly */}
         <div className="absolute inset-0">
-          <DotScreenShader />
+          {showShader ? <DotScreenShader /> : <DotPatternFallback />}
         </div>
         {/* Bottom fade — shader blends into page background */}
         <div className="absolute inset-x-0 bottom-0 h-[40vh] bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none z-[1]" />
 
         {/* Hero content */}
         <div className="relative z-10 max-w-4xl mx-auto text-center pointer-events-none">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+          <h1
             className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-6 text-foreground"
           >
             {t("landing.hero.title")}<br />
             <span className="text-muted-foreground">{t("landing.hero.titleHighlight")}</span>
-          </motion.h1>
+          </h1>
 
           <motion.p
             initial={{ opacity: 0, y: 20 }}

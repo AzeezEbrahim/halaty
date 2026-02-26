@@ -1,17 +1,29 @@
 "use client"
 
 import createGlobe from "cobe"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 export function CobeGlobe({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [isInView, setIsInView] = useState(false)
+
+  // Only render globe when canvas is in viewport
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry) setIsInView(entry.isIntersecting) },
+      { rootMargin: "100px" }
+    )
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
-    let phi = 0
+    if (!isInView || !canvasRef.current) return
 
-    if (!canvasRef.current) {
-      return
-    }
+    let phi = 0
 
     const globe = createGlobe(canvasRef.current, {
       devicePixelRatio: 2,
@@ -42,7 +54,7 @@ export function CobeGlobe({ className }: { className?: string }) {
     return () => {
       globe.destroy()
     }
-  }, [])
+  }, [isInView])
 
   return (
     <canvas

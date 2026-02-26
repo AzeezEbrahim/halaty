@@ -11,7 +11,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
 
     if (!key) return
 
-    posthog.init(key, {
+    const init = () => posthog.init(key, {
       api_host: host || "https://us.i.posthog.com",
       defaults: "2026-01-30",
       person_profiles: "identified_only",
@@ -44,6 +44,14 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         return event
       },
     })
+
+    // Defer initialization until browser is idle
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(init, { timeout: 4000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(init, 200)
+    return () => clearTimeout(id)
   }, [])
 
   return <PHProvider client={posthog}>{children}</PHProvider>

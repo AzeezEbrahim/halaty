@@ -260,12 +260,16 @@ function FamilyVisual({ t }: { t: (key: string) => string }) {
           src="/illustrations/family-figure-2.svg"
           alt=""
           aria-hidden="true"
+          width={100}
+          height={144}
           className="h-36 w-auto opacity-[0.12] dark:invert dark:opacity-[0.18]"
         />
         <img
           src="/illustrations/family-figure-1.svg"
           alt=""
           aria-hidden="true"
+          width={112}
+          height={160}
           className="-ms-8 h-40 w-auto opacity-[0.12] dark:invert dark:opacity-[0.18]"
         />
       </div>

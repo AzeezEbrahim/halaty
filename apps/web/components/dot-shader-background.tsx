@@ -104,7 +104,7 @@ function Scene() {
   const { resolvedTheme } = useTheme()
 
   const rotation = 0
-  const gridSize = 160
+  const gridSize = 100
 
   const getThemeColors = () => {
     switch (resolvedTheme) {
@@ -132,7 +132,7 @@ function Scene() {
   const themeColors = getThemeColors()
 
   const [trail, onMove] = useTrailTexture({
-    size: 512,
+    size: 256,
     radius: 0.1,
     maxAge: 400,
     interpolate: 1,
@@ -179,8 +179,9 @@ function Scene() {
 export function DotScreenShader() {
   return (
     <Canvas
+      dpr={[1, 1.5]}
       gl={{
-        antialias: true,
+        antialias: false,
         powerPreference: 'high-performance',
         outputColorSpace: THREE.SRGBColorSpace,
         toneMapping: THREE.NoToneMapping

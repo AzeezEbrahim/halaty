@@ -257,15 +257,17 @@ export function Area({
           <clipPath id={`grow-clip-area-${dataKey}`}>
             <rect
               height={innerHeight + 20}
-              style={{
-                transition:
-                  !isLoaded && clipWidth > 0
-                    ? `width ${animationDuration}ms ${easing}`
-                    : "none",
-              }}
-              width={isLoaded ? innerWidth : clipWidth}
+              width={innerWidth}
               x={0}
               y={0}
+              style={{
+                transformOrigin: "0 0",
+                transform: `scaleX(${isLoaded ? 1 : clipWidth > 0 ? clipWidth / innerWidth : 0})`,
+                transition:
+                  !isLoaded && clipWidth > 0
+                    ? `transform ${animationDuration}ms ${easing}`
+                    : "none",
+              }}
             />
           </clipPath>
         </defs>
