@@ -22,6 +22,10 @@ export function OhifIframeViewer({ src, studyTitle, studyInstanceUid, hideMaximi
   const [status, setStatus] = React.useState<"loading" | "ready" | "error" | "timeout">("loading");
   const [retryCount, setRetryCount] = React.useState(0);
   const [internalFullscreen, setInternalFullscreen] = React.useState(false);
+  // Defer iframe rendering until after hydration so the onLoad handler
+  // is attached before the browser starts loading the iframe content.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => { setMounted(true); }, []);
 
   // Use controlled or internal fullscreen state
   const isFullscreen = fullscreen ?? internalFullscreen;
@@ -184,16 +188,19 @@ export function OhifIframeViewer({ src, studyTitle, studyInstanceUid, hideMaximi
         </div>
       )}
 
-      {/* Iframe - key includes retryCount so retry forces a fresh load */}
-      <iframe
-        key={`${src}-${retryCount}`}
-        src={src}
-        title={`DICOM Viewer — ${studyTitle}`}
-        className="w-full h-full border-0"
-        allow="fullscreen"
-        onLoad={handleLoad}
-        onError={handleError}
-      />
+      {/* Iframe - deferred until after mount to avoid hydration race;
+          key includes retryCount so retry forces a fresh load */}
+      {mounted && (
+        <iframe
+          key={`${src}-${retryCount}`}
+          src={src}
+          title={`DICOM Viewer — ${studyTitle}`}
+          className="w-full h-full border-0"
+          allow="fullscreen"
+          onLoad={handleLoad}
+          onError={handleError}
+        />
+      )}
     </div>
   );
 }
