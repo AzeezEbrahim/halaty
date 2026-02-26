@@ -510,7 +510,7 @@ export function ImagingUploadDialog({
           );
 
           if (result.success && result.path) {
-            const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid}`;
+            const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid || fileInfo.file.name}`;
             uploadedPaths.set(key, result.path);
           }
           uploadedCount++;
@@ -576,7 +576,7 @@ export function ImagingUploadDialog({
         modality: modality,
         instances: series.files
           .map((fileInfo) => {
-            const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid}`;
+            const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid || fileInfo.file.name}`;
             const filePath = uploadedPaths.get(key);
             if (!filePath) return null;
             return {
