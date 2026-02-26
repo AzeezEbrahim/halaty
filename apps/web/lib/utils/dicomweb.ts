@@ -140,9 +140,11 @@ export function instanceToDicomJson(row: InstanceRow) {
       : {}),
   };
 
-  // Merge cached dicom_metadata JSONB if available (rich metadata wins)
+  // Merge cached dicom_metadata JSONB if available.
+  // base wins so SOPInstanceUID/SeriesInstanceUID/StudyInstanceUID stay
+  // consistent with the DB columns used by the WADO lookup.
   if (row.dicom_metadata && typeof row.dicom_metadata === "object") {
-    return { ...base, ...row.dicom_metadata };
+    return { ...row.dicom_metadata, ...base };
   }
 
   return base;
