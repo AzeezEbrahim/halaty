@@ -40,7 +40,7 @@ export function BboxHighlightProvider({
 }: BboxHighlightProviderProps) {
   const [hoveredEntityId, setHoveredEntityId] = React.useState<string | null>(null);
 
-  // Build a map of entity_id -> BoundingBox[] from extraction_sources
+  // Build a map of entity_id -> BoundingBox[]
   const entityBboxMap = React.useMemo(() => {
     const map = new Map<string, BoundingBox[]>();
     for (const source of extractionSources) {
