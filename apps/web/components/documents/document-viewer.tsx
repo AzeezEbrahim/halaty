@@ -16,6 +16,15 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
 
+export interface BboxOverlay {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  page_width: number;
+  page_height: number;
+}
+
 interface DocumentViewerProps {
   signedUrl: string | null;
   fileName: string;
@@ -24,6 +33,7 @@ interface DocumentViewerProps {
   hideDownload?: boolean;
   showFullscreen?: boolean;
   imageDisplayMode?: "interactive" | "fit";
+  bboxOverlays?: BboxOverlay[];
 }
 
 function ZoomControls() {
@@ -70,6 +80,7 @@ export function DocumentViewer({
   hideDownload,
   showFullscreen = false,
   imageDisplayMode = "interactive",
+  bboxOverlays,
 }: DocumentViewerProps) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [hasError, setHasError] = React.useState(false);
@@ -320,15 +331,29 @@ export function DocumentViewer({
                 justifyContent: "center",
               }}
             >
-              <img
-                ref={imgRef}
-                src={signedUrl}
-                alt={fileName}
-                className="rounded shadow-lg max-w-full max-h-full object-contain"
-                onLoad={handleLoad}
-                onError={handleError}
-                draggable={false}
-              />
+              <div className="relative inline-block">
+                <img
+                  ref={imgRef}
+                  src={signedUrl}
+                  alt={fileName}
+                  className="rounded shadow-lg max-w-full max-h-full object-contain"
+                  onLoad={handleLoad}
+                  onError={handleError}
+                  draggable={false}
+                />
+                {bboxOverlays?.map((bbox, i) => (
+                  <div
+                    key={i}
+                    className="absolute border-2 border-primary/60 bg-primary/10 rounded-sm pointer-events-none animate-in fade-in duration-200"
+                    style={{
+                      left: `${(bbox.x1 / bbox.page_width) * 100}%`,
+                      top: `${(bbox.y1 / bbox.page_height) * 100}%`,
+                      width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
+                      height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
+                    }}
+                  />
+                ))}
+              </div>
             </TransformComponent>
           </TransformWrapper>
         </div>

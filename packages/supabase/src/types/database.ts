@@ -160,6 +160,62 @@ export type Database = {
           },
         ]
       }
+      canonical_concepts: {
+        Row: {
+          aliases: string[] | null
+          canonical_code: string | null
+          canonical_name: string
+          canonical_unit: string | null
+          category: string | null
+          code_system: string | null
+          concept_type: string
+          created_at: string | null
+          embedding: string | null
+          id: string
+          metadata: Json | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          aliases?: string[] | null
+          canonical_code?: string | null
+          canonical_name: string
+          canonical_unit?: string | null
+          category?: string | null
+          code_system?: string | null
+          concept_type: string
+          created_at?: string | null
+          embedding?: string | null
+          id?: string
+          metadata?: Json | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          aliases?: string[] | null
+          canonical_code?: string | null
+          canonical_name?: string
+          canonical_unit?: string | null
+          category?: string | null
+          code_system?: string | null
+          concept_type?: string
+          created_at?: string | null
+          embedding?: string | null
+          id?: string
+          metadata?: Json | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "canonical_concepts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       case_studies: {
         Row: {
           created_at: string
@@ -1786,6 +1842,25 @@ export type Database = {
           max_storage_bytes: number
           max_voice_note_duration_seconds: number
           max_voice_notes: number
+        }[]
+      }
+      match_canonical_concepts: {
+        Args: {
+          match_count?: number
+          p_concept_type: string
+          p_user_id?: string
+          query_embedding: string
+          threshold?: number
+        }
+        Returns: {
+          aliases: string[]
+          canonical_code: string
+          canonical_name: string
+          canonical_unit: string
+          category: string
+          code_system: string
+          id: string
+          similarity: number
         }[]
       }
       match_document_embeddings: {

@@ -16,9 +16,14 @@ function escapeLike(input: string): string {
 
 export type Document = Tables<'documents'>;
 export type LabResult = Tables<'lab_results'>;
+export type Medication = Tables<'medications'>;
+export type VitalSign = Tables<'vital_signs'>;
+export type Diagnosis = Tables<'diagnoses'>;
+export type ExtractionSource = Tables<'extraction_sources'>;
+export type ProcessingJob = Tables<'processing_jobs'>;
 
 export interface LabResultWithStatus extends LabResult {
-  status: 'normal' | 'high' | 'low' | 'unknown';
+  status: 'normal' | 'abnormal' | 'unknown';
 }
 
 // All supported image formats
@@ -228,20 +233,17 @@ export async function getLabResultsForDocument(
 
   // Map lab results with computed status
   return (data ?? []).map((result: LabResult) => {
-    let status: 'normal' | 'high' | 'low' | 'unknown' = 'unknown';
+    let status: 'normal' | 'abnormal' | 'unknown' = 'unknown';
 
-    if (result.reference_min !== null && result.reference_max !== null) {
+    if (result.is_abnormal) {
+      status = 'abnormal';
+    } else if (result.reference_min !== null && result.reference_max !== null) {
       const value = Number(result.value);
-      if (value < result.reference_min) {
-        status = 'low';
-      } else if (value > result.reference_max) {
-        status = 'high';
-      } else {
-        status = 'normal';
-      }
-    } else if (result.is_abnormal) {
-      // Fallback to is_abnormal flag if no reference range
-      status = 'high'; // Default abnormal to high
+      status = (value < result.reference_min || value > result.reference_max)
+        ? 'abnormal'
+        : 'normal';
+    } else if (result.is_abnormal === false) {
+      status = 'normal';
     }
 
     return {
@@ -300,4 +302,120 @@ export async function getLabResultsForProfile(
       status,
     };
   });
+}
+
+/**
+ * Get medications extracted from a specific document.
+ */
+export async function getMedicationsForDocument(
+  documentId: string
+): Promise<Medication[]> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('medications')
+    .select('*')
+    .eq('source_document_id', documentId)
+    .order('name', { ascending: true });
+
+  if (error) {
+    console.error('Error fetching medications:', error);
+    return [];
+  }
+
+  return (data ?? []) as Medication[];
+}
+
+/**
+ * Get vital signs extracted from a specific document.
+ */
+export async function getVitalSignsForDocument(
+  documentId: string
+): Promise<VitalSign[]> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('vital_signs')
+    .select('*')
+    .eq('document_id', documentId)
+    .order('vital_type', { ascending: true });
+
+  if (error) {
+    console.error('Error fetching vital signs:', error);
+    return [];
+  }
+
+  return (data ?? []) as VitalSign[];
+}
+
+/**
+ * Get diagnoses extracted from a specific document.
+ */
+export async function getDiagnosesForDocument(
+  documentId: string
+): Promise<Diagnosis[]> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('diagnoses')
+    .select('*')
+    .eq('document_id', documentId)
+    .order('name', { ascending: true });
+
+  if (error) {
+    console.error('Error fetching diagnoses:', error);
+    return [];
+  }
+
+  return (data ?? []) as Diagnosis[];
+}
+
+/**
+ * Get extraction sources (bounding boxes) for a specific document.
+ */
+export async function getExtractionSourcesForDocument(
+  documentId: string
+): Promise<ExtractionSource[]> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('extraction_sources')
+    .select('*')
+    .eq('document_id', documentId);
+
+  if (error) {
+    console.error('Error fetching extraction sources:', error);
+    return [];
+  }
+
+  return (data ?? []) as ExtractionSource[];
+}
+
+/**
+ * Get the most recent processing job for a document.
+ */
+export async function getLatestProcessingJob(
+  documentId: string
+): Promise<ProcessingJob | null> {
+  const supabase = await createServerClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('processing_jobs')
+    .select('*')
+    .eq('document_id', documentId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Error fetching processing job:', error);
+    return null;
+  }
+
+  return data as ProcessingJob | null;
 }

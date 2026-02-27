@@ -82,7 +82,8 @@
   "tags": {
     "labTests": "تحاليل مخبرية",
     "medication": "دواء",
-    "vitalSign": "علامة حيوية"
+    "vitalSign": "علامة حيوية",
+    "diagnosis": "تشخيص"
   },
   "avatarUpload": {
     "label": "رفع صورة (اختياري)",
@@ -352,6 +353,29 @@
       "processingStarted": "بدأ تحليل الـ AI",
       "processingStartedDesc": "رح نعلمك لما يخلص.",
       "processingFailed": "فشل التحليل",
+      "medications": "الأدوية",
+      "vitalSigns": "العلامات الحيوية",
+      "diagnoses": "التشخيصات",
+      "medication": "الدواء",
+      "dosage": "الجرعة",
+      "frequency": "التكرار",
+      "code": "الرمز",
+      "type": "النوع",
+      "unit": "الوحدة",
+      "date": "التاريخ",
+      "diagnosis": "التشخيص",
+      "codeSystem": "نظام الترميز",
+      "noData": "ما في بيانات مستخرجة",
+      "bboxNotSupported": "التظليل ما يشتغل مع PDF",
+      "steps": {
+        "ingestion": "الاستلام",
+        "ocr": "التعرف الضوئي",
+        "extraction": "الاستخراج",
+        "normalization": "التوحيد",
+        "mapping": "الربط",
+        "embedding": "التضمين",
+        "saving": "الحفظ"
+      },
       "status": {
         "processed": "تم التحليل",
         "processedDesc": "اكتمل تحليل الـ AI",

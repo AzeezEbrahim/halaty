@@ -65,3 +65,7 @@ CREATE TRIGGER set_voice_notes_updated_at
 CREATE TRIGGER set_updated_at_conversations
     BEFORE UPDATE ON public.conversations
     FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+CREATE TRIGGER set_updated_at_canonical_concepts
+    BEFORE UPDATE ON public.canonical_concepts
+    FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

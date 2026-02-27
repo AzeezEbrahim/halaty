@@ -20,3 +20,8 @@ GRANT EXECUTE ON FUNCTION public.save_extraction_results(uuid, uuid, jsonb, text
 REVOKE ALL ON FUNCTION public.match_document_embeddings(extensions.vector, uuid, float, int) FROM public;
 REVOKE ALL ON FUNCTION public.match_document_embeddings(extensions.vector, uuid, float, int) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.match_document_embeddings(extensions.vector, uuid, float, int) TO service_role;
+
+-- match_canonical_concepts: service_role only
+REVOKE ALL ON FUNCTION public.match_canonical_concepts(extensions.vector, text, uuid, float, int) FROM public;
+REVOKE ALL ON FUNCTION public.match_canonical_concepts(extensions.vector, text, uuid, float, int) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.match_canonical_concepts(extensions.vector, text, uuid, float, int) TO service_role;

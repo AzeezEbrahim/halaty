@@ -31,7 +31,7 @@ import { DOCUMENT_ACCEPT_ATTRIBUTE } from "@/lib/constants/documents";
 import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 import { cn } from "@workspace/ui/lib/utils";
 
-const MAX_FILES = 10;
+const MAX_FILES = 1;
 
 interface DocumentUploadDialogProps {
   open: boolean;
@@ -269,6 +269,18 @@ export function DocumentUploadDialog({
     });
   }, [files, profileId, t]);
 
+  // Reset all state when dialog opens fresh
+  React.useEffect(() => {
+    if (open) {
+      setFiles([]);
+      uploadingIdsRef.current.clear();
+      duplicateCheckedRef.current.clear();
+      prefillDoneRef.current = false;
+      setIsPrefilling(false);
+      setFormData({ documentDate: "", hospitalName: "", doctorName: "", tags: "", notes: "" });
+    }
+  }, [open]);
+
   // Handle initial files from drag-and-drop
   React.useEffect(() => {
     if (initialFiles && initialFiles.length > 0 && open && files.length === 0) {
@@ -325,7 +337,7 @@ export function DocumentUploadDialog({
   // Files that will actually be created: non-duplicates + duplicates the user chose to replace
   const filesToSubmit = files.filter((f) => !f.isDuplicate || f.replaceExisting);
   const skippedCount = files.filter((f) => f.isDuplicate && !f.replaceExisting).length;
-  const canSubmit = allUploaded && allTitlesValid && !isSaving && filesToSubmit.length > 0;
+  const canSubmit = allUploaded && allTitlesValid && !isSaving && !isPrefilling && filesToSubmit.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -412,7 +424,6 @@ export function DocumentUploadDialog({
                   accept={DOCUMENT_ACCEPT_ATTRIBUTE}
                   onChange={handleFileSelect}
                   className="hidden"
-                  multiple
                 />
                 <IconUpload className="h-10 w-10 mx-auto text-muted-foreground" />
                 <p className="mt-2 text-sm font-medium">

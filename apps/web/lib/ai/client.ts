@@ -36,16 +36,18 @@ export interface PrefillResponse {
 
 export async function triggerExtraction(
   documentId: string,
+  startFromLayer?: string,
 ): Promise<ProcessResponse> {
+  const body: Record<string, string> = { document_id: documentId };
+  if (startFromLayer) body.start_from_layer = startFromLayer;
+
   const response = await fetch(`${AI_SERVICE_URL}/documents/process`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
     },
-    body: JSON.stringify({
-      document_id: documentId,
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {

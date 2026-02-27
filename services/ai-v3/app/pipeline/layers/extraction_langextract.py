@@ -1,0 +1,257 @@
+"""Stage A: LangExtract entity extraction + grounding.
+
+Uses LLM to extract raw entities with char offsets, then maps offsets
+to PaddleOCR bounding boxes for source grounding.
+"""
+
+import json
+
+import structlog
+
+from app.config import settings
+from app.extraction_examples.few_shot_examples import FEW_SHOT_EXAMPLES
+from app.models.extraction import (
+    DiagnosisEntity,
+    ExtractionSourceEntity,
+    LabResultEntity,
+    MedicationEntity,
+    VitalSignEntity,
+)
+from app.models.ocr import MergedOCRResult
+from app.prompts.extraction import build_langextract_messages
+from app.services.llm_client import MultiLLMClient, _extract_json
+from app.utils.grounding import build_char_offset_map, find_bboxes_for_text
+
+logger = structlog.get_logger()
+
+
+async def run_langextract(
+    text: str,
+    ocr_result: MergedOCRResult | None,
+    llm: MultiLLMClient,
+    document_date: str | None = None,
+) -> tuple[
+    list[LabResultEntity],
+    list[MedicationEntity],
+    list[VitalSignEntity],
+    list[DiagnosisEntity],
+    list[ExtractionSourceEntity],
+]:
+    """Stage A: Extract entities using LLM with few-shot examples.
+
+    Returns (lab_results, medications, vital_signs, diagnoses, extraction_sources).
+    """
+    lab_results: list[LabResultEntity] = []
+    medications: list[MedicationEntity] = []
+    vital_signs: list[VitalSignEntity] = []
+    diagnoses: list[DiagnosisEntity] = []
+    sources: list[ExtractionSourceEntity] = []
+
+    # Build offset map for grounding (if PaddleOCR boxes available)
+    # paddle_text is PaddleOCR's own concatenated text — we must search against
+    # it (not GLM text) for correct bbox lookups in dual mode.
+    offset_map = None
+    paddle_text = None
+    if ocr_result and ocr_result.paddle_pages:
+        offset_map, paddle_text = build_char_offset_map(ocr_result.paddle_pages)
+
+    # Run LangExtract with few-shot examples
+    messages = build_langextract_messages(text, FEW_SHOT_EXAMPLES)
+
+    raw_content = await llm.chat_completion(
+        messages=messages,
+        provider="gemini",
+        max_tokens=8000,
+        temperature=0.1,
+    )
+
+    if not raw_content:
+        logger.warning("langextract_empty_response")
+        return lab_results, medications, vital_signs, diagnoses, sources
+
+    # Parse response
+    parsed = _extract_json(raw_content)
+    if not parsed:
+        logger.warning("langextract_json_parse_failed", content=raw_content[:200])
+        return lab_results, medications, vital_signs, diagnoses, sources
+
+    entities = parsed if isinstance(parsed, list) else parsed.get("entities", [])
+
+    for entity in entities:
+        if not isinstance(entity, dict):
+            continue
+
+        entity_type = entity.get("entity_type", "")
+        source_text = entity.get("source_text", "")
+
+        # Build grounding source — use paddle_text for bbox lookup, full text for char interval
+        source_entry = _build_source(entity, source_text, text, offset_map, paddle_text)
+
+        try:
+            if entity_type == "lab_result":
+                lab = _parse_lab_result(entity, document_date)
+                lab_results.append(lab)
+                if source_entry:
+                    source_entry.entity_type = "lab_result"
+                    source_entry.entity_table = "lab_results"
+                    source_entry.entity_index = len(lab_results) - 1
+                    sources.append(source_entry)
+
+            elif entity_type == "medication":
+                med = _parse_medication(entity)
+                medications.append(med)
+                if source_entry:
+                    source_entry.entity_type = "medication"
+                    source_entry.entity_table = "medications"
+                    source_entry.entity_index = len(medications) - 1
+                    sources.append(source_entry)
+
+            elif entity_type == "vital_sign":
+                vital = _parse_vital_sign(entity, document_date)
+                vital_signs.append(vital)
+                if source_entry:
+                    source_entry.entity_type = "vital_sign"
+                    source_entry.entity_table = "vital_signs"
+                    source_entry.entity_index = len(vital_signs) - 1
+                    sources.append(source_entry)
+
+            elif entity_type == "diagnosis":
+                diag = _parse_diagnosis(entity)
+                diagnoses.append(diag)
+                if source_entry:
+                    source_entry.entity_type = "diagnosis"
+                    source_entry.entity_table = "diagnoses"
+                    source_entry.entity_index = len(diagnoses) - 1
+                    sources.append(source_entry)
+
+        except Exception as e:
+            logger.warning("langextract_entity_parse_error", entity_type=entity_type, error=str(e))
+
+    logger.info(
+        "langextract_complete",
+        labs=len(lab_results),
+        meds=len(medications),
+        vitals=len(vital_signs),
+        diagnoses=len(diagnoses),
+    )
+
+    return lab_results, medications, vital_signs, diagnoses, sources
+
+
+def _parse_lab_result(entity: dict, document_date: str | None) -> LabResultEntity:
+    value = entity.get("value")
+    if isinstance(value, str):
+        try:
+            value = float(value)
+        except (ValueError, TypeError):
+            value = None
+
+    return LabResultEntity(
+        test_name=entity.get("name", entity.get("test_name", "")),
+        value=value,
+        raw_value_text=entity.get("raw_value_text", str(value) if value is not None else None),
+        unit=entity.get("unit"),
+        reference_min=_safe_float(entity.get("reference_min")),
+        reference_max=_safe_float(entity.get("reference_max")),
+        is_abnormal=entity.get("is_abnormal", False),
+        test_date=entity.get("test_date", document_date),
+        extraction_confidence=entity.get("confidence", 0.5),
+        source_text=entity.get("source_text", ""),
+    )
+
+
+def _parse_medication(entity: dict) -> MedicationEntity:
+    return MedicationEntity(
+        name=entity.get("name", ""),
+        dosage_amount=_safe_float(entity.get("dosage_amount")),
+        dosage_unit=entity.get("dosage_unit"),
+        frequency_count=_safe_int(entity.get("frequency_count")),
+        frequency_unit=entity.get("frequency_unit"),
+        source_text=entity.get("source_text", ""),
+    )
+
+
+def _parse_vital_sign(entity: dict, document_date: str | None) -> VitalSignEntity:
+    return VitalSignEntity(
+        vital_type=entity.get("vital_type", ""),
+        value_primary=_safe_float(entity.get("value_primary", entity.get("value"))),
+        value_secondary=_safe_float(entity.get("value_secondary")),
+        unit=entity.get("unit"),
+        measurement_date=entity.get("measurement_date", document_date),
+        source_text=entity.get("source_text", ""),
+    )
+
+
+def _parse_diagnosis(entity: dict) -> DiagnosisEntity:
+    return DiagnosisEntity(
+        name=entity.get("name", ""),
+        diagnosis_date=entity.get("diagnosis_date"),
+        extraction_confidence=entity.get("confidence", 0.5),
+        source_text=entity.get("source_text", ""),
+    )
+
+
+def _build_source(
+    entity: dict,
+    source_text: str,
+    full_text: str,
+    offset_map: list | None,
+    paddle_text: str | None = None,
+) -> ExtractionSourceEntity | None:
+    """Build a source entry with grounding information.
+
+    In dual mode, paddle_text is PaddleOCR's concatenated text (matches the offset_map).
+    We search source_text against paddle_text for bbox lookup, not against GLM's full_text,
+    because the offset map was built from PaddleOCR's text ordering.
+    """
+    if not source_text:
+        return None
+
+    source = ExtractionSourceEntity(
+        raw_text=source_text,
+        confidence=entity.get("confidence", 0.5),
+    )
+
+    # Try to find bounding box via PaddleOCR offset map
+    # IMPORTANT: search against paddle_text (PaddleOCR's own text), not full_text (GLM)
+    if offset_map:
+        search_in = paddle_text if paddle_text else full_text
+        bboxes = find_bboxes_for_text(source_text, search_in, offset_map)
+        if bboxes:
+            bbox = bboxes[0]
+            source.source_type = "bounding_box"
+            source.bounding_box = bbox.model_dump()
+            source.page_number = bbox.page
+            return source
+
+    # Fallback to char interval (in the actual displayed text)
+    idx = full_text.find(source_text)
+    if idx >= 0:
+        source.source_type = "char_interval"
+        source.char_interval = {"start": idx, "end": idx + len(source_text), "text": source_text}
+    else:
+        # Try case-insensitive
+        idx = full_text.lower().find(source_text.lower())
+        if idx >= 0:
+            source.source_type = "char_interval"
+            source.char_interval = {"start": idx, "end": idx + len(source_text), "text": source_text}
+
+    return source
+
+
+def _safe_float(v) -> float | None:
+    if v is None:
+        return None
+    try:
+        return float(v)
+    except (ValueError, TypeError):
+        return None
+
+
+def _safe_int(v) -> int | None:
+    if v is None:
+        return None
+    try:
+        return int(v)
+    except (ValueError, TypeError):
+        return None

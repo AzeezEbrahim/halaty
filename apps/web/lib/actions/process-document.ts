@@ -434,6 +434,35 @@ export async function getPrefillSuggestions(
 }
 
 /**
+ * Rerun the pipeline from a specific layer (sandbox debug feature).
+ * Creates a new job with start_from_layer hint.
+ */
+export async function rerunFromLayer(
+  documentId: string,
+  layerName: string,
+): Promise<ProcessResult> {
+  const authClient = await createServerClient();
+  const { data: { user: caller } } = await authClient.auth.getUser();
+  if (!caller) {
+    return { success: false, error: 'Authentication required' };
+  }
+
+  if (!isAIServiceConfigured()) {
+    return { success: false, error: 'AI service not configured' };
+  }
+
+  try {
+    await triggerExtraction(documentId, layerName);
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to trigger rerun',
+    };
+  }
+}
+
+/**
  * Process a document via the Python AI service (async job-based).
  *
  * Creates a job on the Python service, then polls for completion.

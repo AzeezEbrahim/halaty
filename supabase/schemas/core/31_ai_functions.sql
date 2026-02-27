@@ -25,7 +25,7 @@ CREATE OR REPLACE FUNCTION public.save_extraction_results(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path TO 'public', 'extensions'
 AS $$
 DECLARE
   _lab jsonb;
@@ -37,6 +37,12 @@ DECLARE
   _vital_id uuid;
   _med_id uuid;
   _diag_id uuid;
+  _source_id uuid;
+  _entity_index int;
+  _lab_ids uuid[] := '{}';
+  _vital_ids uuid[] := '{}';
+  _med_ids uuid[] := '{}';
+  _diag_ids uuid[] := '{}';
   _result jsonb := '{"lab_result_ids": [], "vital_sign_ids": [], "medication_ids": [], "diagnosis_ids": []}'::jsonb;
 BEGIN
   -- 0. Assert document belongs to profile (prevent cross-profile linkage)
@@ -45,6 +51,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'document % does not belong to profile %', p_document_id, p_profile_id;
   END IF;
+
+  -- 0b. Delete old extraction data for this document (idempotent re-analysis)
+  DELETE FROM extraction_sources WHERE document_id = p_document_id;
+  DELETE FROM document_embeddings WHERE document_id = p_document_id;
+  DELETE FROM lab_results WHERE document_id = p_document_id;
+  DELETE FROM vital_signs WHERE document_id = p_document_id;
+  DELETE FROM diagnoses WHERE document_id = p_document_id;
+  DELETE FROM medications WHERE source_document_id = p_document_id AND ai_suggested = true;
 
   -- 1. Update document with extracted text, summary, metadata
   UPDATE documents SET
@@ -68,8 +82,8 @@ BEGIN
       p_document_id, p_profile_id,
       _lab->>'test_name',
       _lab->>'test_code',
-      (_lab->>'value')::numeric,
-      _lab->>'unit',
+      COALESCE((_lab->>'value')::numeric, 0),
+      COALESCE(_lab->>'unit', ''),
       (_lab->>'reference_min')::numeric,
       (_lab->>'reference_max')::numeric,
       COALESCE((_lab->>'is_abnormal')::boolean, false),
@@ -88,6 +102,7 @@ BEGIN
     RETURNING id INTO _lab_id;
 
     IF _lab_id IS NOT NULL THEN
+      _lab_ids := array_append(_lab_ids, _lab_id);
       _result := jsonb_set(_result, '{lab_result_ids}', _result->'lab_result_ids' || to_jsonb(_lab_id));
     END IF;
   END LOOP;
@@ -102,15 +117,16 @@ BEGIN
     ) VALUES (
       p_document_id, p_profile_id,
       _vital->>'vital_type',
-      (_vital->>'value_primary')::numeric,
+      COALESCE((_vital->>'value_primary')::numeric, 0),
       (_vital->>'value_secondary')::numeric,
-      _vital->>'unit',
+      COALESCE(_vital->>'unit', ''),
       (_vital->>'measurement_date')::date
     )
     ON CONFLICT DO NOTHING
     RETURNING id INTO _vital_id;
 
     IF _vital_id IS NOT NULL THEN
+      _vital_ids := array_append(_vital_ids, _vital_id);
       _result := jsonb_set(_result, '{vital_sign_ids}', _result->'vital_sign_ids' || to_jsonb(_vital_id));
     END IF;
   END LOOP;
@@ -142,6 +158,7 @@ BEGIN
     RETURNING id INTO _med_id;
 
     IF _med_id IS NOT NULL THEN
+      _med_ids := array_append(_med_ids, _med_id);
       _result := jsonb_set(_result, '{medication_ids}', _result->'medication_ids' || to_jsonb(_med_id));
     END IF;
   END LOOP;
@@ -168,13 +185,39 @@ BEGIN
     RETURNING id INTO _diag_id;
 
     IF _diag_id IS NOT NULL THEN
+      _diag_ids := array_append(_diag_ids, _diag_id);
       _result := jsonb_set(_result, '{diagnosis_ids}', _result->'diagnosis_ids' || to_jsonb(_diag_id));
     END IF;
   END LOOP;
 
-  -- 6. Insert extraction_sources
+  -- 6. Insert extraction_sources (with entity_id resolved via entity_index)
   FOR _source IN SELECT * FROM jsonb_array_elements(p_extraction_data->'extraction_sources')
   LOOP
+    -- Resolve entity_id from the collected ID arrays using entity_index
+    _entity_index := (_source->>'entity_index')::int;
+    _source_id := NULL;
+    IF _entity_index IS NOT NULL THEN
+      CASE _source->>'entity_type'
+        WHEN 'lab_result' THEN
+          IF _entity_index + 1 <= array_length(_lab_ids, 1) THEN
+            _source_id := _lab_ids[_entity_index + 1]; -- 1-based array
+          END IF;
+        WHEN 'vital_sign' THEN
+          IF _entity_index + 1 <= array_length(_vital_ids, 1) THEN
+            _source_id := _vital_ids[_entity_index + 1];
+          END IF;
+        WHEN 'medication' THEN
+          IF _entity_index + 1 <= array_length(_med_ids, 1) THEN
+            _source_id := _med_ids[_entity_index + 1];
+          END IF;
+        WHEN 'diagnosis' THEN
+          IF _entity_index + 1 <= array_length(_diag_ids, 1) THEN
+            _source_id := _diag_ids[_entity_index + 1];
+          END IF;
+        ELSE NULL;
+      END CASE;
+    END IF;
+
     INSERT INTO extraction_sources (
       document_id, profile_id,
       entity_type, entity_table,
@@ -186,7 +229,7 @@ BEGIN
       p_document_id, p_profile_id,
       _source->>'entity_type',
       _source->>'entity_table',
-      (_source->>'entity_id')::uuid,
+      _source_id,
       _source->>'source_type',
       (_source->>'page_number')::integer,
       _source->>'raw_text',
@@ -197,6 +240,51 @@ BEGIN
   END LOOP;
 
   RETURN _result;
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+
+-- match_canonical_concepts: vector similarity search on canonical_concepts
+CREATE OR REPLACE FUNCTION public.match_canonical_concepts(
+  query_embedding extensions.vector(768),
+  p_concept_type text,
+  p_user_id uuid DEFAULT NULL,
+  threshold float DEFAULT 0.65,
+  match_count int DEFAULT 5
+)
+RETURNS TABLE (
+  id uuid,
+  canonical_name text,
+  canonical_code text,
+  code_system text,
+  category text,
+  canonical_unit text,
+  aliases text[],
+  similarity float
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions'
+AS $$
+BEGIN
+  RETURN QUERY
+  SELECT
+    cc.id,
+    cc.canonical_name,
+    cc.canonical_code,
+    cc.code_system,
+    cc.category,
+    cc.canonical_unit,
+    cc.aliases,
+    (1 - (cc.embedding <=> query_embedding))::float AS similarity
+  FROM canonical_concepts cc
+  WHERE cc.concept_type = p_concept_type
+    AND cc.embedding IS NOT NULL
+    AND (cc.user_id IS NULL OR cc.user_id = p_user_id)
+    AND (1 - (cc.embedding <=> query_embedding)) >= threshold
+  ORDER BY cc.embedding <=> query_embedding ASC
+  LIMIT match_count;
 END;
 $$;
 
@@ -218,7 +306,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path TO 'public', 'extensions'
 AS $$
 BEGIN
   RETURN QUERY

@@ -46,6 +46,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
+import { createBrowserClient } from "@workspace/supabase/client";
 import type { Document } from "@/lib/queries/documents";
 import { useLocale } from "@/components/providers/locale-provider";
 import { FileTypeIcon } from "@/components/shared/file-type-icon";
@@ -116,6 +117,56 @@ export function DocumentsDataTable({
   className,
 }: DocumentsDataTableProps) {
   const { t, locale } = useLocale();
+
+  // Live processing status — poll processing_jobs for in-flight documents
+  const [statusOverrides, setStatusOverrides] = React.useState<Record<string, string>>({});
+  const liveDocuments = React.useMemo(
+    () =>
+      documents.map((doc) =>
+        statusOverrides[doc.id]
+          ? { ...doc, processing_status: statusOverrides[doc.id] as Document["processing_status"] }
+          : doc
+      ),
+    [documents, statusOverrides]
+  );
+
+  React.useEffect(() => {
+    const hasInflight = documents.some(
+      (d) => d.processing_status === "pending" || d.processing_status === "processing"
+    );
+    if (!hasInflight) return;
+
+    const supabase = createBrowserClient();
+    const inflightIds = documents
+      .filter((d) => d.processing_status === "pending" || d.processing_status === "processing")
+      .map((d) => d.id);
+
+    const interval = setInterval(async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await (supabase as any)
+        .from("processing_jobs")
+        .select("document_id, status")
+        .in("document_id", inflightIds)
+        .order("created_at", { ascending: false });
+
+      if (!data) return;
+      const overrides: Record<string, string> = {};
+      for (const job of data as { document_id: string; status: string }[]) {
+        // Only keep the latest job per document (already ordered desc)
+        if (!overrides[job.document_id]) {
+          overrides[job.document_id] = job.status;
+        }
+      }
+      setStatusOverrides((prev) => {
+        // Only update if something changed
+        const changed = Object.keys(overrides).some((id) => prev[id] !== overrides[id]);
+        return changed ? { ...prev, ...overrides } : prev;
+      });
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [documents]);
+
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "document_date", desc: true },
   ]);
@@ -395,7 +446,7 @@ export function DocumentsDataTable({
   );
 
   const table = useReactTable({
-    data: documents,
+    data: liveDocuments,
     columns,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),

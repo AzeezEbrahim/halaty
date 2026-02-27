@@ -2,6 +2,7 @@ export const DEFAULT_DOCUMENT_TAGS = [
   "lab tests",
   "medication",
   "vital sign",
+  "diagnosis",
 ] as const;
 
 export type DefaultDocumentTag = (typeof DEFAULT_DOCUMENT_TAGS)[number];
@@ -14,4 +15,5 @@ export const DOCUMENT_TAG_KEYS: Record<DefaultDocumentTag, string> = {
   "lab tests": "tags.labTests",
   "medication": "tags.medication",
   "vital sign": "tags.vitalSign",
+  "diagnosis": "tags.diagnosis",
 };

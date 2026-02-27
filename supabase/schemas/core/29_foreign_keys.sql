@@ -162,3 +162,7 @@ ALTER TABLE ONLY public.chat_attachments
     ADD CONSTRAINT chat_attachments_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.chat_messages(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.chat_attachments
     ADD CONSTRAINT chat_attachments_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id) ON DELETE CASCADE;
+
+-- canonical_concepts → users (per-user concepts)
+ALTER TABLE ONLY public.canonical_concepts
+    ADD CONSTRAINT canonical_concepts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;

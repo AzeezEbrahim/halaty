@@ -82,7 +82,8 @@
   "tags": {
     "labTests": "Lab Tests",
     "medication": "Medication",
-    "vitalSign": "Vital Sign"
+    "vitalSign": "Vital Sign",
+    "diagnosis": "Diagnosis"
   },
   "avatarUpload": {
     "label": "Upload Photo (Optional)",
@@ -352,6 +353,29 @@
       "processingStarted": "AI processing started",
       "processingStartedDesc": "You'll be notified when analysis is complete.",
       "processingFailed": "Failed to retry processing",
+      "medications": "Medications",
+      "vitalSigns": "Vital Signs",
+      "diagnoses": "Diagnoses",
+      "medication": "Medication",
+      "dosage": "Dosage",
+      "frequency": "Frequency",
+      "code": "Code",
+      "type": "Type",
+      "unit": "Unit",
+      "date": "Date",
+      "diagnosis": "Diagnosis",
+      "codeSystem": "Code System",
+      "noData": "No data extracted",
+      "bboxNotSupported": "Highlight not supported for PDFs",
+      "steps": {
+        "ingestion": "Ingestion",
+        "ocr": "OCR",
+        "extraction": "Extraction",
+        "normalization": "Normalization",
+        "mapping": "Mapping",
+        "embedding": "Embedding",
+        "saving": "Saving"
+      },
       "status": {
         "processed": "Processed",
         "processedDesc": "AI analysis complete",

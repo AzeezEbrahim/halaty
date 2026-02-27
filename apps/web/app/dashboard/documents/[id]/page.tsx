@@ -3,9 +3,20 @@ import Link from "next/link";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { getCurrentUser } from "@/lib/queries/user";
-import { getDocument, getDocumentSignedUrl, getLabResultsForDocument } from "@/lib/queries/documents";
+import {
+  getDocument,
+  getDocumentSignedUrl,
+  getLabResultsForDocument,
+  getMedicationsForDocument,
+  getVitalSignsForDocument,
+  getDiagnosesForDocument,
+  getExtractionSourcesForDocument,
+  getLatestProcessingJob,
+} from "@/lib/queries/documents";
 import { DocumentViewer } from "@/components/documents/document-viewer";
-import { DocumentDetailClient, DocumentAiSection } from "./page-client";
+import { DocumentDetailClient, DocumentAiPanel } from "./page-client";
+import { BboxHighlightProvider } from "./bbox-context";
+import { DocumentViewerWithBbox } from "./viewer-with-bbox";
 
 interface DocumentDetailPageProps {
   params: Promise<{ id: string }>;
@@ -20,7 +31,6 @@ function formatDate(dateString: string | null): string {
     day: "numeric",
   });
 }
-
 
 export default async function DocumentDetailPage({
   params,
@@ -41,8 +51,19 @@ export default async function DocumentDetailPage({
     notFound();
   }
 
-  const signedUrl = await getDocumentSignedUrl(document.file_path);
-  const labResults = await getLabResultsForDocument(id);
+  const isPdf = document.file_format.toLowerCase() === "pdf";
+
+  const [signedUrl, labResults, medications, vitalSigns, diagnoses, extractionSources, processingJob] =
+    await Promise.all([
+      getDocumentSignedUrl(document.file_path),
+      getLabResultsForDocument(id),
+      getMedicationsForDocument(id),
+      getVitalSignsForDocument(id),
+      getDiagnosesForDocument(id),
+      getExtractionSourcesForDocument(id),
+      getLatestProcessingJob(id),
+    ]);
+
   const isEditMode = edit === "true";
 
   return (
@@ -63,22 +84,41 @@ export default async function DocumentDetailPage({
         </div>
       </div>
 
-      {/* Main content - viewer + details side by side */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
-        {/* Document Viewer */}
-        <DocumentViewer
-          signedUrl={signedUrl}
-          fileName={document.file_name}
-          fileFormat={document.file_format}
-          className="lg:sticky lg:top-4 min-h-[400px] sm:min-h-[600px] h-[calc(100vh-160px)]"
-        />
+      {/* Main content — Viewer + AI Panel side by side */}
+      <BboxHighlightProvider extractionSources={extractionSources}>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,1fr)]">
+          {/* Document Viewer with bbox overlays */}
+          {isPdf ? (
+            <DocumentViewer
+              signedUrl={signedUrl}
+              fileName={document.file_name}
+              fileFormat={document.file_format}
+              className="lg:sticky lg:top-4 min-h-[400px] sm:min-h-[600px] h-[calc(100vh-160px)]"
+            />
+          ) : (
+            <DocumentViewerWithBbox
+              signedUrl={signedUrl}
+              fileName={document.file_name}
+              fileFormat={document.file_format}
+              className="lg:sticky lg:top-4 min-h-[400px] sm:min-h-[600px] h-[calc(100vh-160px)]"
+            />
+          )}
 
-        {/* Document Details / Edit Form */}
-        <DocumentDetailClient document={document} isEditMode={isEditMode} />
-      </div>
+          {/* AI Analysis Panel */}
+          <DocumentAiPanel
+            document={document}
+            labResults={labResults}
+            medications={medications}
+            vitalSigns={vitalSigns}
+            diagnoses={diagnoses}
+            processingJob={processingJob}
+            isPdf={isPdf}
+          />
+        </div>
+      </BboxHighlightProvider>
 
-      {/* AI Analysis - full width below */}
-      <DocumentAiSection document={document} labResults={labResults} />
+      {/* Document Metadata — full width below */}
+      <DocumentDetailClient document={document} isEditMode={isEditMode} />
     </div>
   );
 }
