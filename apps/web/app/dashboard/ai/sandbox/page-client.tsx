@@ -24,7 +24,6 @@ import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent,
 } from "@workspace/ui/components/chart";
 import { Badge } from "@workspace/ui/components/badge";
 import {
@@ -506,9 +505,91 @@ function TrendsSection({ labs, vitals }: { labs: ProfileLabResult[]; vitals: Pro
 /** Fixed blue for normal dots/lines — consistent in both light and dark mode */
 const TREND_BLUE = "oklch(0.488 0.243 264.376)";
 
+// ─── Dot Popover (isolated state — hover never re-renders the chart) ─────────
+
+interface DotPopoverHandle {
+  show: (pt: { x: number; y: number; data: Record<string, unknown> }) => void;
+  hide: () => void;
+  reset: () => void;
+}
+
+const DotPopover = React.forwardRef<DotPopoverHandle>(function DotPopover(_props, ref) {
+  const [activePoint, setActivePoint] = React.useState<{
+    x: number; y: number; data: Record<string, unknown>;
+  } | null>(null);
+  const hideTimer = React.useRef<ReturnType<typeof setTimeout>>(null);
+
+  React.useImperativeHandle(ref, () => ({
+    show(pt) {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      setActivePoint(pt);
+    },
+    hide() {
+      hideTimer.current = setTimeout(() => setActivePoint(null), 200);
+    },
+    reset() {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      setActivePoint(null);
+    },
+  }));
+
+  if (!activePoint) return null;
+
+  const d = activePoint.data;
+  const above = activePoint.y > 80;
+
+  return (
+    <div
+      className="absolute z-50 rounded-lg border bg-popover text-popover-foreground px-3 py-2.5 text-xs shadow-xl w-56 pointer-events-auto"
+      style={{
+        left: activePoint.x,
+        top: above ? activePoint.y - 8 : activePoint.y + 16,
+        transform: above ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+      }}
+      onMouseEnter={() => { if (hideTimer.current) clearTimeout(hideTimer.current); }}
+      onMouseLeave={() => { hideTimer.current = setTimeout(() => setActivePoint(null), 200); }}
+    >
+      <p className="text-muted-foreground">
+        Document: <span className="text-foreground font-medium">{String(d.documentTitle)}</span>
+      </p>
+      {Boolean(d.originalTestName) && (
+        <p className="text-muted-foreground mt-0.5">
+          Original: <span className="font-mono">{String(d.originalTestName)}</span>
+        </p>
+      )}
+      <p className="text-muted-foreground mt-0.5">Date: {String(d.date)}</p>
+      <p className="font-mono mt-0.5">
+        Value: {String(d.value)} {String(d.unit)}
+        {d.refMin != null && d.refMax != null && (
+          <span className="text-muted-foreground ml-4">
+            ref: ({String(d.refMin)}–{String(d.refMax)})
+          </span>
+        )}
+      </p>
+      {Boolean(d.wasNormalized) && (
+        <p className="text-muted-foreground mt-0.5 font-mono">
+          raw: {String(d.originalValue)} {String(d.originalUnit)}
+        </p>
+      )}
+      <div className="mt-0.5">
+        Status:{" "}
+        {d.isAbnormal ? (
+          <Badge variant="destructive" className="text-[9px]">Abnormal</Badge>
+        ) : (
+          <Badge variant="secondary" className="text-[9px]">Normal</Badge>
+        )}
+      </div>
+    </div>
+  );
+});
+
 function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selectedTest: string }) {
   const grouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
   const [dateRange, setDateRange] = React.useState<DateRange>("all");
+  const popoverRef = React.useRef<DotPopoverHandle>(null);
+
+  // Reset popover when test or range changes
+  React.useEffect(() => { popoverRef.current?.reset(); }, [selectedTest, dateRange]);
 
   const testData = grouped.get(selectedTest) ?? [];
 
@@ -525,6 +606,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
       isAbnormal: lab.is_abnormal,
       documentTitle: lab.document_title ?? "Unknown",
       documentId: lab.document_id,
+      labId: lab.id,
       originalTestName: lab.test_name,
       originalValue: lab.value,
       originalUnit: lab.unit,
@@ -540,7 +622,51 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
   const refMin = refEntry?.reference_min ?? undefined;
   const refMax = refEntry?.reference_max ?? undefined;
 
+  // Compute Y-axis domain that includes both data values and reference range
+  const allValues = chartData.map((d) => d.value).filter((v): v is number => v != null);
+  const yMin = Math.min(...allValues, refMin ?? Infinity);
+  const yMax = Math.max(...allValues, refMax ?? -Infinity);
+  const yPadding = (yMax - yMin) * 0.1 || 0.5;
+  const yDomain: [number, number] = [
+    Math.max(0, Math.floor((yMin - yPadding) * 100) / 100),
+    Math.ceil((yMax + yPadding) * 100) / 100,
+  ];
+
   const displayUnit = chartData[0]?.unit ?? "";
+
+  const renderDot = React.useCallback((dotProps: Record<string, unknown>) => {
+    const cx = dotProps.cx as number;
+    const cy = dotProps.cy as number;
+    const val = dotProps.value as number | undefined;
+    const pl = dotProps.payload as Record<string, unknown>;
+    const isAbn = (pl as { isAbnormal?: boolean }).isAbnormal;
+    const dotFill = isAbn ? "var(--destructive)" : TREND_BLUE;
+    const textFill = isAbn ? "#fff" : "var(--background)";
+    const displayVal = val != null
+      ? (val % 1 === 0 ? String(val) : val.toFixed(1))
+      : "";
+    const r = Math.max(11, displayVal.length * 3.5 + 4);
+    return (
+      <g
+        key={dotProps.index as number}
+        style={{ cursor: "pointer" }}
+        onMouseEnter={() => popoverRef.current?.show({ x: cx, y: cy, data: pl })}
+        onMouseLeave={() => popoverRef.current?.hide()}
+        onClick={(e) => {
+          e.stopPropagation();
+          const docId = pl.documentId as string;
+          const labId = pl.labId as string;
+          window.open(`/dashboard/documents/${docId}?highlight=${labId}`, "_blank");
+        }}
+      >
+        <circle cx={cx} cy={cy} r={30} fill="transparent" />
+        <circle cx={cx} cy={cy} r={r} fill={dotFill} />
+        <text fill={textFill} x={cx} y={cy} textAnchor="middle" dy={3} fontSize={8} fontWeight={600}>
+          {displayVal}
+        </text>
+      </g>
+    );
+  }, []);
 
   const chartConfig = {
     value: {
@@ -596,13 +722,14 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
         )}
       </CardHeader>
       <CardContent>
-        {chartData.length < 2 ? (
+        {chartData.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-4">
-            {allChartData.length >= 2
+            {allChartData.length > 0
               ? `No data in this range. ${allChartData.length} values total — try a wider range.`
-              : `Need at least 2 values for a trend. This test has ${chartData.length} value${chartData.length !== 1 ? "s" : ""}.`}
+              : "No values for this test."}
           </p>
         ) : (
+          <div className="relative overflow-visible">
           <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
               <LineChart
                 data={chartData}
@@ -634,111 +761,66 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                   axisLine={false}
                   tickMargin={8}
                   width={45}
+                  domain={yDomain}
                   tickFormatter={(v: number) => {
                     if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
                     if (v % 1 === 0) return String(v);
                     return v.toFixed(1);
                   }}
                 />
-                <ChartTooltip
-                  cursor={false}
-                  content={<LabTrendTooltipContent />}
-                />
                 <Line
                   dataKey="value"
                   type="linear"
                   stroke="var(--color-value)"
                   strokeDasharray="4 4"
-                  dot={<LabDot />}
-                  activeDot={() => <></>}
+                  dot={renderDot}
+                  activeDot={false}
+                  isAnimationActive={false}
                 />
-                <Brush
-                  dataKey="date"
-                  height={30}
-                  stroke="var(--foreground)"
-                  fill="var(--muted)"
-                  tickFormatter={formatDateTick}
-                  travellerWidth={10}
-                  startIndex={Math.max(0, chartData.length - 10)}
-                  endIndex={chartData.length - 1}
-                />
+                {chartData.length >= 2 && (
+                  <Brush
+                    dataKey="date"
+                    height={30}
+                    stroke="var(--foreground)"
+                    fill="var(--muted)"
+                    tickFormatter={formatDateTick}
+                    travellerWidth={10}
+                    startIndex={Math.max(0, chartData.length - 10)}
+                    endIndex={chartData.length - 1}
+                  />
+                )}
               </LineChart>
             </ChartContainer>
+            <DotPopover ref={popoverRef} />
+          </div>
         )}
       </CardContent>
     </Card>
   );
 }
 
-const LabDot = (
-  props: React.SVGProps<SVGCircleElement> & {
-    value?: number;
-    payload?: { isAbnormal?: boolean };
-  }
-) => {
-  const { cx, cy, stroke, value, payload } = props;
+
+const LabDot = (props: Record<string, unknown>) => {
+  const cx = props.cx as number;
+  const cy = props.cy as number;
+  const value = props.value as number | undefined;
+  const payload = props.payload as { isAbnormal?: boolean };
   const isAbn = payload?.isAbnormal;
   const dotFill = isAbn ? "var(--destructive)" : TREND_BLUE;
-  // Text: use background color for contrast (white in light, dark in dark), white for abnormal (red bg)
   const textFill = isAbn ? "#fff" : "var(--background)";
   const displayVal = value != null
     ? (value % 1 === 0 ? String(value) : value.toFixed(1))
     : "";
-  // Scale dot size based on text length
   const r = Math.max(11, displayVal.length * 3.5 + 4);
-
   return (
     <g>
       <circle cx={cx} cy={cy} r={r} fill={dotFill} />
-      <text
-        fill={textFill}
-        x={cx}
-        y={cy}
-        textAnchor="middle"
-        dy={3}
-        fontSize={8}
-        fontWeight={600}
-      >
+      <text fill={textFill} x={cx} y={cy} textAnchor="middle" dy={3} fontSize={8} fontWeight={600}>
         {displayVal}
       </text>
     </g>
   );
 };
-
-function LabTrendTooltipContent({ active, payload }: {
-  active?: boolean;
-  payload?: Array<{ payload: Record<string, unknown> }>;
-}) {
-  if (!active || !payload?.length) return null;
-  const d = payload[0]?.payload;
-  if (!d) return null;
-
-  return (
-    <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-xl">
-      <p className="font-medium">{String(d.documentTitle)}</p>
-      {Boolean(d.originalTestName) && (
-        <p className="text-muted-foreground mt-0.5">Original: {String(d.originalTestName)}</p>
-      )}
-      <p className="font-mono mt-1">
-        {String(d.value)} {String(d.unit)}
-        {Boolean(d.wasNormalized) && (
-          <span className="text-muted-foreground ml-1">
-            (raw: {String(d.originalValue)} {String(d.originalUnit)})
-          </span>
-        )}
-      </p>
-      {d.refMin != null && d.refMax != null && (
-        <p className="text-muted-foreground mt-0.5">
-          Ref: {String(d.refMin)}–{String(d.refMax)}
-        </p>
-      )}
-      <p className="text-muted-foreground mt-0.5">{String(d.date)}</p>
-      {Boolean(d.isAbnormal) && (
-        <Badge variant="destructive" className="text-[8px] mt-1">Abnormal</Badge>
-      )}
-    </div>
-  );
-}
 
 // ─── Vital Trend Chart ───────────────────────────────────────────────────────
 
@@ -809,11 +891,11 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
         )}
       </CardHeader>
       <CardContent>
-        {chartData.length < 2 ? (
+        {chartData.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-4">
-            {allChartData.length >= 2
+            {allChartData.length > 0
               ? `No data in this range. ${allChartData.length} values total — try a wider range.`
-              : `Need at least 2 values for a trend. This vital has ${chartData.length} value${chartData.length !== 1 ? "s" : ""}.`}
+              : "No values for this vital."}
           </p>
         ) : (
           <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
@@ -852,16 +934,18 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
                   dot={<LabDot />}
                   activeDot={() => <></>}
                 />
-                <Brush
-                  dataKey="date"
-                  height={30}
-                  stroke="var(--foreground)"
-                  fill="var(--muted)"
-                  tickFormatter={formatDateTick}
-                  travellerWidth={10}
-                  startIndex={Math.max(0, chartData.length - 10)}
-                  endIndex={chartData.length - 1}
-                />
+                {chartData.length >= 2 && (
+                  <Brush
+                    dataKey="date"
+                    height={30}
+                    stroke="var(--foreground)"
+                    fill="var(--muted)"
+                    tickFormatter={formatDateTick}
+                    travellerWidth={10}
+                    startIndex={Math.max(0, chartData.length - 10)}
+                    endIndex={chartData.length - 1}
+                  />
+                )}
               </LineChart>
             </ChartContainer>
         )}
@@ -1004,12 +1088,13 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
   }, [vitalGrouped]);
 
   return (
+    <div>
+      <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+        <IconTable className="h-4 w-4" />
+        Trend Explorer
+      </h3>
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm flex items-center gap-2">
-          <IconTable className="h-4 w-4" />
-          Trend Explorer
-        </CardTitle>
         <Tabs value={activeTab} onValueChange={onTabChange}>
           <TabsList className="h-8">
             <TabsTrigger value="labs" className="text-xs px-3 h-6">
@@ -1023,7 +1108,7 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
           </TabsList>
         </Tabs>
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-0 max-h-[300px] overflow-y-auto">
         {activeTab === "labs" ? (
           labRows.length === 0 ? (
             <div className="py-6 text-center text-muted-foreground text-sm">No lab results found.</div>
@@ -1130,6 +1215,7 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
         )}
       </CardContent>
     </Card>
+    </div>
   );
 }
 
@@ -1145,17 +1231,19 @@ function JobList({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="rounded-lg border overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-xs">Document</TableHead>
-            <TableHead className="text-xs">Status</TableHead>
-            <TableHead className="text-xs">Created</TableHead>
-            <TableHead className="text-xs">Duration</TableHead>
-            <TableHead className="text-xs text-end">Entities</TableHead>
-          </TableRow>
-        </TableHeader>
+    <div>
+      <h3 className="text-sm font-semibold mb-2">Processing Jobs ({jobs.length})</h3>
+      <div className="rounded-lg border overflow-x-auto max-h-[300px] overflow-y-auto">
+        <Table>
+          <TableHeader className="sticky top-0 bg-background z-10">
+            <TableRow>
+              <TableHead className="text-xs">Document</TableHead>
+              <TableHead className="text-xs">Status</TableHead>
+              <TableHead className="text-xs">Created</TableHead>
+              <TableHead className="text-xs">Duration</TableHead>
+              <TableHead className="text-xs text-end">Entities</TableHead>
+            </TableRow>
+          </TableHeader>
         <TableBody>
           {jobs.length === 0 && (
             <TableRow>
@@ -1193,6 +1281,7 @@ function JobList({
           ))}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }
@@ -1456,6 +1545,20 @@ function LayerOutputView({ name, outputs }: { name: string; outputs: LayerOutput
 function LayerTimeline({ layers, outputs, currentLayer, jobStatus, documentId }: { layers: LayerStatus[]; outputs?: LayerOutputs; currentLayer?: string; jobStatus?: string; documentId?: string | null }) {
   const [expandedLayers, setExpandedLayers] = React.useState<Set<string>>(new Set());
   const [rerunningLayer, setRerunningLayer] = React.useState<string | null>(null);
+  const [retrying, setRetrying] = React.useState(false);
+
+  const canReanalyze = !!documentId && (jobStatus === "completed" || jobStatus === "failed");
+
+  const handleReanalyze = async () => {
+    if (!documentId) return;
+    setRetrying(true);
+    try {
+      await retryDocumentProcessing(documentId);
+    } catch {
+      // polling will pick up the new job
+    }
+    setRetrying(false);
+  };
 
   const handleRerunLayer = async (layerName: string) => {
     if (!documentId) return;
@@ -1491,33 +1594,55 @@ function LayerTimeline({ layers, outputs, currentLayer, jobStatus, documentId }:
     }
   }
 
+  const reanalyzeButton = canReanalyze && (
+    <Button
+      variant="outline"
+      size="sm"
+      className="gap-1.5 text-xs shrink-0"
+      onClick={handleReanalyze}
+      disabled={retrying}
+    >
+      {retrying ? (
+        <IconLoader2 className="h-3.5 w-3.5 animate-spin" />
+      ) : (
+        <IconRefresh className="h-3.5 w-3.5" />
+      )}
+      Reanalyze
+    </Button>
+  );
+
   if (displayLayers.length === 0) {
     const isRunning = jobStatus === "processing" || jobStatus === "pending";
     return (
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Pipeline Layers</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isRunning ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <IconLoader2 className="h-4 w-4 animate-spin" />
-              <span>Waiting for layer data...</span>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No layer data available for this job.</p>
-          )}
-        </CardContent>
-      </Card>
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-sm font-semibold">Pipeline Layers</h3>
+          {reanalyzeButton}
+        </div>
+        <Card>
+          <CardContent className="py-6">
+            {isRunning ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <IconLoader2 className="h-4 w-4 animate-spin" />
+                <span>Waiting for layer data...</span>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No layer data available for this job.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm">Pipeline Layers</CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-semibold">Pipeline Layers</h3>
+        {reanalyzeButton}
+      </div>
+      <Card>
+        <CardContent className="p-0">
         <div className="relative">
           {displayLayers.map((layer, i) => {
             const hasOutput = outputs && outputs[layer.name as keyof LayerOutputs];
@@ -1595,6 +1720,7 @@ function LayerTimeline({ layers, outputs, currentLayer, jobStatus, documentId }:
         </div>
       </CardContent>
     </Card>
+    </div>
   );
 }
 
@@ -1873,86 +1999,19 @@ function ErrorPanel({ error }: { error: string }) {
   );
 }
 
-// ─── Raw JSON Panel ──────────────────────────────────────────────────────────
-
-function RawJsonPanel({ data }: { data: unknown }) {
-  const [open, setOpen] = React.useState(false);
-
-  return (
-    <Card>
-      <CardHeader
-        className="pb-3 cursor-pointer select-none"
-        onClick={() => setOpen(!open)}
-      >
-        <div className="flex items-center gap-2">
-          {open ? (
-            <IconChevronDown className="h-4 w-4" />
-          ) : (
-            <IconChevronRight className="h-4 w-4" />
-          )}
-          <CardTitle className="text-sm">Raw JSON</CardTitle>
-        </div>
-      </CardHeader>
-      {open && (
-        <CardContent className="pt-0">
-          <pre className="text-[11px] font-mono bg-muted rounded-lg p-3 overflow-x-auto max-h-[500px] overflow-y-auto whitespace-pre-wrap break-all">
-            {JSON.stringify(data, null, 2)}
-          </pre>
-        </CardContent>
-      )}
-    </Card>
-  );
-}
-
 // ─── Job Detail ──────────────────────────────────────────────────────────────
 
 function JobDetail({ job }: { job: ProcessingJob }) {
   const r = job.result;
   const layers = r?.layer_statuses ?? [];
-  const [retrying, setRetrying] = React.useState(false);
-
-  const handleReanalyze = async () => {
-    if (!job.document_id) return;
-    setRetrying(true);
-    try {
-      await retryDocumentProcessing(job.document_id);
-    } catch {
-      // polling will pick up the new job
-    }
-    setRetrying(false);
-  };
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold truncate">
-          {job.documents?.title ?? "Job Detail"}
-        </h2>
-        {job.document_id && (job.status === "completed" || job.status === "failed") && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs shrink-0"
-            onClick={handleReanalyze}
-            disabled={retrying}
-          >
-            {retrying ? (
-              <IconLoader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <IconRefresh className="h-3.5 w-3.5" />
-            )}
-            Reanalyze
-          </Button>
-        )}
-      </div>
-
       <JobOverview job={job} />
 
       <LayerTimeline layers={layers} outputs={r?.layer_outputs} currentLayer={r?.current_layer} jobStatus={job.status} documentId={job.document_id} />
 
       {job.error && <ErrorPanel error={job.error} />}
-
-      <RawJsonPanel data={{ ...job, documents: undefined }} />
     </div>
   );
 }

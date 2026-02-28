@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useBreadcrumb } from "@/components/breadcrumb-context";
 import {
   IconFile,
@@ -133,7 +133,7 @@ function formatRefRange(min: number | null, max: number | null): string {
 }
 
 function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[]; t: (key: string) => string }) {
-  const { setHoveredEntityId } = useBboxHighlight();
+  const { hoveredEntityId, setHoveredEntityId } = useBboxHighlight();
 
   if (labResults.length === 0) {
     return <EmptyState t={t} />;
@@ -160,7 +160,12 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
             return (
             <TableRow
               key={result.id}
-              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
+              data-entity-id={result.id}
+              className={cn(
+                "cursor-pointer",
+                flagged && "bg-amber-500/10",
+                hoveredEntityId === result.id && "bg-primary/10 ring-1 ring-primary/30",
+              )}
               onMouseEnter={() => setHoveredEntityId(result.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
@@ -234,6 +239,7 @@ function MedicationsTable({ medications, t }: { medications: Medication[]; t: (k
             return (
             <TableRow
               key={med.id}
+              data-entity-id={med.id}
               className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(med.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
@@ -295,6 +301,7 @@ function VitalSignsTable({ vitalSigns, t }: { vitalSigns: VitalSign[]; t: (key: 
             return (
             <TableRow
               key={vs.id}
+              data-entity-id={vs.id}
               className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(vs.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
@@ -347,6 +354,7 @@ function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: str
             return (
             <TableRow
               key={diag.id}
+              data-entity-id={diag.id}
               className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(diag.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
@@ -624,8 +632,22 @@ export function DocumentAiPanel({
   processingJob: initialJob,
 }: DocumentAiPanelProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t, locale } = useLocale();
+  const { setHoveredEntityId } = useBboxHighlight();
   const [isRetrying, setIsRetrying] = React.useState(false);
+
+  // Auto-highlight entity from ?highlight= query param (e.g. from sandbox chart link)
+  React.useEffect(() => {
+    const highlightId = searchParams.get("highlight");
+    if (!highlightId) return;
+    setHoveredEntityId(highlightId);
+    // Scroll the highlighted row into view
+    requestAnimationFrame(() => {
+      const row = window.document.querySelector(`[data-entity-id="${highlightId}"]`);
+      row?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [searchParams, setHoveredEntityId]);
 
   // Realtime state — prefer job status (more recent) over document status
   const [currentStatus, setCurrentStatus] = React.useState<ProcessingStatus>(
