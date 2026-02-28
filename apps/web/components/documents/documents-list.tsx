@@ -18,6 +18,7 @@ interface DocumentsListProps {
   onBulkDelete?: (ids: string[]) => void;
   onUpload?: () => void;
   onSelect?: (doc: Document) => void;
+  onPreview?: (doc: Document) => void;
   activeId?: string;
   selectedIds?: Set<string>;
   onSelectionChange?: (ids: Set<string>) => void;
@@ -32,6 +33,7 @@ export function DocumentsList({
   onBulkDelete,
   onUpload,
   onSelect,
+  onPreview,
   activeId,
   selectedIds: controlledSelectedIds,
   onSelectionChange,
@@ -105,7 +107,7 @@ export function DocumentsList({
           documents={documents}
           onDelete={onDelete}
           onBulkDelete={onBulkDelete}
-          onRowClick={onSelect}
+          onPreview={onPreview}
           activeId={activeId}
           selectedIds={Array.from(selectedIds)}
           onSelectionChange={(ids) => setSelectedIds(new Set(ids))}

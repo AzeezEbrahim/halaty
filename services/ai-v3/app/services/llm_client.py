@@ -227,7 +227,7 @@ class MultiLLMClient:
             raise RuntimeError("GEMINI_API_KEY required for embeddings")
 
         client = genai.Client(api_key=settings.gemini_api_key)
-        result = client.models.embed_content(
+        result = await client.aio.models.embed_content(
             model=settings.embedding_model,
             contents=text,
             config=types.EmbedContentConfig(
@@ -235,6 +235,27 @@ class MultiLLMClient:
             ),
         )
         return list(result.embeddings[0].values)
+
+    async def get_embeddings_batch(self, texts: list[str]) -> list[list[float]]:
+        """Generate embeddings for multiple texts in one API call."""
+        from google import genai
+        from google.genai import types
+
+        if not texts:
+            return []
+
+        if not settings.gemini_api_key:
+            raise RuntimeError("GEMINI_API_KEY required for embeddings")
+
+        client = genai.Client(api_key=settings.gemini_api_key)
+        result = await client.aio.models.embed_content(
+            model=settings.embedding_model,
+            contents=texts,
+            config=types.EmbedContentConfig(
+                output_dimensionality=settings.embedding_dimensions,
+            ),
+        )
+        return [list(e.values) for e in result.embeddings]
 
 
 # Singleton

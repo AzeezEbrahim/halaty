@@ -22,6 +22,7 @@ import {
   IconFlask,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
+import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
 import {
@@ -81,7 +82,6 @@ interface DocumentAiPanelProps {
   vitalSigns: VitalSign[];
   diagnoses: Diagnosis[];
   processingJob: ProcessingJob | null;
-  isPdf: boolean;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -125,6 +125,13 @@ function formatDateTime(dateString: string | null, locale: string = "en"): strin
 
 // ─── Lab Results Table ──────────────────────────────────────────────────────
 
+function formatRefRange(min: number | null, max: number | null): string {
+  if (min !== null && max !== null) return `${min} – ${max}`;
+  if (min !== null) return `> ${min}`;
+  if (max !== null) return `< ${max}`;
+  return "—";
+}
+
 function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[]; t: (key: string) => string }) {
   const { setHoveredEntityId } = useBboxHighlight();
 
@@ -140,15 +147,20 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
             <TableHead className="text-xs">{t("documentDetail.ai.biomarker")}</TableHead>
             <TableHead className="text-xs">{t("documentDetail.ai.value")}</TableHead>
             <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.referenceRange")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.statusLabel")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.refMin")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.refMax")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.statusLabel")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
+            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {labResults.map((result) => (
+          {labResults.map((result) => {
+            const flagged = !!result.ai_notes;
+            return (
             <TableRow
               key={result.id}
-              className="cursor-pointer"
+              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(result.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
@@ -161,16 +173,33 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
               <TableCell className="text-sm text-muted-foreground">
                 {result.unit || "—"}
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
-                {result.reference_min !== null && result.reference_max !== null
-                  ? `${result.reference_min} – ${result.reference_max}`
-                  : "—"}
+              <TableCell className="text-sm font-mono text-muted-foreground">
+                {result.reference_min !== null ? String(result.reference_min) : "—"}
               </TableCell>
-              <TableCell className="text-end">
+              <TableCell className="text-sm font-mono text-muted-foreground">
+                {result.reference_max !== null ? String(result.reference_max) : "—"}
+              </TableCell>
+              <TableCell>
                 <StatusBadge status={result.status} t={t} />
               </TableCell>
+              <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={result.ai_notes ?? undefined}>
+                {result.ai_notes ? (
+                  <span className="flex items-center gap-1">
+                    <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
+                    <span className="truncate">{result.ai_notes}</span>
+                  </span>
+                ) : "—"}
+              </TableCell>
+              <TableCell className="text-end">
+                {result.needs_review && (
+                  <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
+                    {t("documentDetail.ai.review")}
+                  </Badge>
+                )}
+              </TableCell>
             </TableRow>
-          ))}
+            );
+          })}
         </TableBody>
       </Table>
     </div>
@@ -192,35 +221,47 @@ function MedicationsTable({ medications, t }: { medications: Medication[]; t: (k
         <TableHeader>
           <TableRow>
             <TableHead className="text-xs">{t("documentDetail.ai.medication")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.dosage")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.dosageValue")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
             <TableHead className="text-xs">{t("documentDetail.ai.frequency")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.code")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
+            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {medications.map((med) => (
+          {medications.map((med) => {
+            const flagged = !!med.ai_notes;
+            return (
             <TableRow
               key={med.id}
-              className="cursor-pointer"
+              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(med.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
               <TableCell className="text-sm font-medium">{med.name}</TableCell>
-              <TableCell className="text-sm">
-                {med.dosage_amount && med.dosage_unit
-                  ? `${med.dosage_amount} ${med.dosage_unit}`
-                  : "—"}
+              <TableCell className="text-sm font-mono">
+                {med.dosage_amount ?? "—"}
               </TableCell>
-              <TableCell className="text-sm">
+              <TableCell className="text-sm text-muted-foreground">
+                {med.dosage_unit ?? "—"}
+              </TableCell>
+              <TableCell className="text-sm text-muted-foreground">
                 {med.frequency_count && med.frequency_unit
-                  ? `${med.frequency_count}× ${med.frequency_unit}`
+                  ? `${med.frequency_count}×/${med.frequency_unit}`
                   : "—"}
               </TableCell>
-              <TableCell className="text-sm text-end text-muted-foreground font-mono">
-                {med.medication_code || "—"}
+              <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={med.ai_notes ?? undefined}>
+                {med.ai_notes ? (
+                  <span className="flex items-center gap-1">
+                    <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
+                    <span className="truncate">{med.ai_notes}</span>
+                  </span>
+                ) : "—"}
               </TableCell>
+              <TableCell className="text-end" />
             </TableRow>
-          ))}
+            );
+          })}
         </TableBody>
       </Table>
     </div>
@@ -229,7 +270,7 @@ function MedicationsTable({ medications, t }: { medications: Medication[]; t: (k
 
 // ─── Vital Signs Table ──────────────────────────────────────────────────────
 
-function VitalSignsTable({ vitalSigns, t, locale }: { vitalSigns: VitalSign[]; t: (key: string) => string; locale: string }) {
+function VitalSignsTable({ vitalSigns, t }: { vitalSigns: VitalSign[]; t: (key: string) => string }) {
   const { setHoveredEntityId } = useBboxHighlight();
 
   if (vitalSigns.length === 0) {
@@ -241,32 +282,40 @@ function VitalSignsTable({ vitalSigns, t, locale }: { vitalSigns: VitalSign[]; t
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="text-xs">{t("documentDetail.ai.type")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.vitalName")}</TableHead>
             <TableHead className="text-xs">{t("documentDetail.ai.value")}</TableHead>
             <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.date")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
+            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {vitalSigns.map((vs) => (
+          {vitalSigns.map((vs) => {
+            const flagged = !!vs.ai_notes;
+            return (
             <TableRow
               key={vs.id}
-              className="cursor-pointer"
+              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(vs.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
-              <TableCell className="text-sm font-medium">{vs.vital_type}</TableCell>
+              <TableCell className="text-sm font-medium">{vs.vital_type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</TableCell>
               <TableCell className="text-sm font-mono">
-                {vs.value_secondary
-                  ? `${vs.value_primary} / ${vs.value_secondary}`
-                  : String(vs.value_primary ?? "—")}
+                {String(vs.value_primary ?? "—")}
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">{vs.unit || "—"}</TableCell>
-              <TableCell className="text-sm text-end text-muted-foreground">
-                {vs.measurement_date ? formatDate(vs.measurement_date, locale) : "—"}
+              <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={vs.ai_notes ?? undefined}>
+                {vs.ai_notes ? (
+                  <span className="flex items-center gap-1">
+                    <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
+                    <span className="truncate">{vs.ai_notes}</span>
+                  </span>
+                ) : "—"}
               </TableCell>
+              <TableCell className="text-end" />
             </TableRow>
-          ))}
+            );
+          })}
         </TableBody>
       </Table>
     </div>
@@ -275,7 +324,7 @@ function VitalSignsTable({ vitalSigns, t, locale }: { vitalSigns: VitalSign[]; t
 
 // ─── Diagnoses Table ────────────────────────────────────────────────────────
 
-function DiagnosesTable({ diagnoses, t, locale }: { diagnoses: Diagnosis[]; t: (key: string) => string; locale: string }) {
+function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: string) => string }) {
   const { setHoveredEntityId } = useBboxHighlight();
 
   if (diagnoses.length === 0) {
@@ -288,33 +337,81 @@ function DiagnosesTable({ diagnoses, t, locale }: { diagnoses: Diagnosis[]; t: (
         <TableHeader>
           <TableRow>
             <TableHead className="text-xs">{t("documentDetail.ai.diagnosis")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.code")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.codeSystem")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.date")}</TableHead>
+            <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
+            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {diagnoses.map((diag) => (
+          {diagnoses.map((diag) => {
+            const flagged = !!diag.ai_notes;
+            return (
             <TableRow
               key={diag.id}
-              className="cursor-pointer"
+              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(diag.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
               <TableCell className="text-sm font-medium">{diag.name}</TableCell>
-              <TableCell className="text-sm font-mono text-muted-foreground">
-                {diag.diagnosis_code || "—"}
+              <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={diag.ai_notes ?? undefined}>
+                {diag.ai_notes ? (
+                  <span className="flex items-center gap-1">
+                    <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
+                    <span className="truncate">{diag.ai_notes}</span>
+                  </span>
+                ) : "—"}
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
-                {diag.code_system || "—"}
-              </TableCell>
-              <TableCell className="text-sm text-end text-muted-foreground">
-                {diag.diagnosis_date ? formatDate(diag.diagnosis_date, locale) : "—"}
+              <TableCell className="text-end">
+                {diag.needs_review && (
+                  <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
+                    {t("documentDetail.ai.review")}
+                  </Badge>
+                )}
               </TableCell>
             </TableRow>
-          ))}
+            );
+          })}
         </TableBody>
       </Table>
+    </div>
+  );
+}
+
+// ─── Metadata Info Card ──────────────────────────────────────────────────────
+
+function MetadataInfoCard({ document, t, locale }: { document: Document; t: (key: string) => string; locale: string }) {
+  const aiMetadata = document.ai_metadata as Record<string, unknown> | null;
+  const dateFound = aiMetadata?.date_found as boolean | undefined;
+  const metaAiNotes = aiMetadata?.ai_notes as string | null | undefined;
+
+  return (
+    <div className="rounded-lg border divide-y divide-border">
+      <div className="flex items-center justify-between px-4 py-2.5">
+        <span className="text-sm text-muted-foreground">{t("documentDetail.ai.physician")}</span>
+        <span className="text-sm">{document.doctor_name || "—"}</span>
+      </div>
+      <div className="flex items-center justify-between px-4 py-2.5">
+        <span className="text-sm text-muted-foreground">{t("documentDetail.ai.date")}</span>
+        <span className="text-sm">{document.document_date ? formatDate(document.document_date, locale) : "—"}</span>
+      </div>
+      <div className="flex items-center justify-between px-4 py-2.5">
+        <span className="text-sm text-muted-foreground">{t("documentDetail.ai.dateFound")}</span>
+        <span className="text-sm">
+          {dateFound !== undefined ? (
+            <Badge variant={dateFound ? "default" : "outline"} className={`text-xs ${dateFound ? "bg-green-600" : ""}`}>
+              {dateFound ? t("documentDetail.ai.dateFoundYes") : t("documentDetail.ai.dateFoundNo")}
+            </Badge>
+          ) : "—"}
+        </span>
+      </div>
+      {metaAiNotes && (
+        <div className="px-4 py-2.5">
+          <span className="text-sm text-muted-foreground block mb-1">{t("documentDetail.ai.aiNotes")}</span>
+          <p className="text-sm flex items-start gap-1.5">
+            <IconAlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
+            <span>{metaAiNotes}</span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -525,7 +622,6 @@ export function DocumentAiPanel({
   vitalSigns: initialVitalSigns,
   diagnoses: initialDiagnoses,
   processingJob: initialJob,
-  isPdf,
 }: DocumentAiPanelProps) {
   const router = useRouter();
   const { t, locale } = useLocale();
@@ -548,6 +644,9 @@ export function DocumentAiPanel({
 
   const hasAiData = document.ai_summary || labResults.length > 0 || medications.length > 0 || vitalSigns.length > 0 || diagnoses.length > 0;
   const abnormalCount = labResults.filter(r => r.status === "abnormal").length;
+  const needsReviewCount =
+    labResults.filter(r => !!r.needs_review).length +
+    diagnoses.filter(d => !!d.needs_review).length;
   const statusConfig = getProcessingStatusConfig(currentStatus, t);
   const StatusIcon = statusConfig.icon;
 
@@ -628,6 +727,12 @@ export function DocumentAiPanel({
             {abnormalCount > 0 && (
               <Badge variant="destructive" className="text-xs shrink-0">
                 {abnormalCount} {t("documentDetail.ai.abnormal")}
+              </Badge>
+            )}
+            {needsReviewCount > 0 && (
+              <Badge variant="outline" className="text-xs shrink-0 border-amber-500/50 text-amber-600">
+                <IconAlertTriangle className="h-3 w-3 me-1" />
+                {needsReviewCount} {t("documentDetail.ai.needsReview")}
               </Badge>
             )}
           </div>
@@ -743,6 +848,10 @@ export function DocumentAiPanel({
                     </Badge>
                   )}
                 </TabsTrigger>
+                <TabsTrigger value="info" className="flex-1 gap-1.5 text-xs">
+                  <IconInfoCircle className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t("documentDetail.ai.info")}</span>
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="lab" className="mt-3">
@@ -752,19 +861,15 @@ export function DocumentAiPanel({
                 <MedicationsTable medications={medications} t={t} />
               </TabsContent>
               <TabsContent value="vitals" className="mt-3">
-                <VitalSignsTable vitalSigns={vitalSigns} t={t} locale={locale} />
+                <VitalSignsTable vitalSigns={vitalSigns} t={t} />
               </TabsContent>
               <TabsContent value="diagnoses" className="mt-3">
-                <DiagnosesTable diagnoses={diagnoses} t={t} locale={locale} />
+                <DiagnosesTable diagnoses={diagnoses} t={t} />
+              </TabsContent>
+              <TabsContent value="info" className="mt-3">
+                <MetadataInfoCard document={document} t={t} locale={locale} />
               </TabsContent>
             </Tabs>
-
-            {/* PDF bbox note */}
-            {isPdf && (labResults.length > 0 || medications.length > 0 || vitalSigns.length > 0 || diagnoses.length > 0) && (
-              <p className="text-xs text-muted-foreground text-center">
-                {t("documentDetail.ai.bboxNotSupported")}
-              </p>
-            )}
 
             {/* Medical Disclaimer */}
             <Alert>

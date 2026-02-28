@@ -25,6 +25,12 @@ class LabResultEntity(BaseModel):
     mapping_method: str | None = None  # "alias", "embedding", "llm", "unmapped"
     category: str | None = None
     needs_review: bool = False
+    notes: str | None = None
+    ai_notes: str | None = None
+    # Transient — from canonical_concepts.metadata, not saved to DB
+    concept_metadata: dict | None = None
+    concept_id: str | None = None
+    paddle_row_text: str | None = None  # PaddleOCR row text for unit fallback
 
 
 class MedicationEntity(BaseModel):
@@ -36,24 +42,28 @@ class MedicationEntity(BaseModel):
     frequency_count: int | None = None
     frequency_unit: str | None = None
     medication_code: str | None = None
+    start_date: str | None = None  # YYYY-MM-DD
+    end_date: str | None = None  # YYYY-MM-DD
     source_text: str = ""
+    notes: str | None = None  # instructions like "take with food"
     ai_suggested: bool = True
     user_confirmed: bool = False
     # Canonical mapping
     canonical_name: str | None = None
     mapping_method: str | None = None
     needs_review: bool = False
+    ai_notes: str | None = None
 
 
 class VitalSignEntity(BaseModel):
-    """Extracted vital sign — fields match vital_signs DB table."""
+    """Extracted vital sign — one value per entity, no compound values."""
 
     vital_type: str
     value_primary: float | None = None
-    value_secondary: float | None = None  # e.g. diastolic for BP
     unit: str | None = None
     measurement_date: str | None = None  # YYYY-MM-DD
     source_text: str = ""
+    ai_notes: str | None = None
 
 
 class DiagnosisEntity(BaseModel):
@@ -65,6 +75,7 @@ class DiagnosisEntity(BaseModel):
     diagnosis_date: str | None = None  # YYYY-MM-DD
     extraction_confidence: float = 0.5
     source_text: str = ""
+    ai_notes: str | None = None
     # Canonical mapping
     canonical_name: str | None = None
     mapping_method: str | None = None
@@ -81,6 +92,7 @@ class MetadataEntity(BaseModel):
     document_type: str | None = None
     patient_name: str | None = None
     notes: str | None = None
+    ai_notes: str | None = None
 
 
 class ExtractionSourceEntity(BaseModel):

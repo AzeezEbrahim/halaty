@@ -1,9 +1,13 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+# PaddleX env vars must be set before any paddle import
+os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
 from app.config import settings
 
@@ -38,9 +42,7 @@ structlog.configure(
         structlog.processors.add_log_level,
         structlog.processors.TimeStamper(fmt="iso"),
         redact_phi,
-        structlog.dev.ConsoleRenderer()
-        if settings.log_level.upper() == "DEBUG"
-        else structlog.processors.JSONRenderer(),
+        structlog.dev.ConsoleRenderer(),
     ],
     wrapper_class=structlog.make_filtering_bound_logger(
         _NAME_TO_LEVEL.get(settings.log_level.upper(), logging.INFO)
@@ -53,6 +55,14 @@ logger = structlog.get_logger()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("ai_service_v3_starting")
+    # Warm up PaddleOCR so first request isn't slow
+    if settings.ocr_engine in ("dual", "paddle_only"):
+        try:
+            from app.pipeline.layers.ocr import _get_paddle_ocr
+            _get_paddle_ocr()
+            logger.info("paddleocr_warmed_up")
+        except Exception as e:
+            logger.warning("paddleocr_warmup_failed", error=str(e))
     yield
     logger.info("ai_service_v3_stopping")
 

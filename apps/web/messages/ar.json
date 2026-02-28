@@ -330,6 +330,7 @@
       "title": "تحليل الذكاء الاصطناعي",
       "description": "والقيم اللي استخرجناها",
       "abnormal": "غير طبيعية",
+      "needsReview": "تحتاج مراجعة",
       "hide": "إخفاء",
       "show": "عرض",
       "processingStatus": "حالة المعالجة",
@@ -365,6 +366,18 @@
       "date": "التاريخ",
       "diagnosis": "التشخيص",
       "codeSystem": "نظام الترميز",
+      "refMin": "الحد الأدنى",
+      "refMax": "الحد الأعلى",
+      "aiNotes": "ملاحظات AI",
+      "flags": "علامات",
+      "review": "مراجعة",
+      "dosageValue": "الجرعة",
+      "info": "معلومات",
+      "physician": "الطبيب",
+      "dateFound": "التاريخ",
+      "dateFoundYes": "مستخرج",
+      "dateFoundNo": "تلقائي",
+      "vitalName": "العلامة",
       "noData": "ما في بيانات مستخرجة",
       "bboxNotSupported": "التظليل ما يشتغل مع PDF",
       "steps": {
@@ -1428,7 +1441,9 @@
       "description": "الوصف",
       "caseStudy": "ملف طبي",
       "access": "الوصول",
-      "expires": "تنتهي"
+      "expires": "تنتهي",
+      "source": "المصدر",
+      "addedOn": "تاريخ الإضافة"
     },
     "status": {
       "pending": "قيد الانتظار",
@@ -1441,7 +1456,9 @@
       "expired": "منتهي",
       "revoked": "ملغي",
       "notShared": "غير مشارك",
-      "ongoing": "مستمر"
+      "ongoing": "مستمر",
+      "aiExtracted": "AI",
+      "manualUpload": "رفع يدوي"
     },
     "actions": {
       "view": "عرض",

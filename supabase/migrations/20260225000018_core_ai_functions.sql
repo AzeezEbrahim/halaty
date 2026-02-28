@@ -77,7 +77,8 @@ BEGIN
       reference_min, reference_max, is_abnormal, is_critical,
       test_date, extraction_confidence,
       canonical_name, canonical_unit, normalized_value,
-      raw_value_text, mapping_method, category, needs_review
+      raw_value_text, mapping_method, category, needs_review,
+      notes, ai_notes
     ) VALUES (
       p_document_id, p_profile_id,
       _lab->>'test_name',
@@ -96,7 +97,9 @@ BEGIN
       _lab->>'raw_value_text',
       _lab->>'mapping_method',
       _lab->>'category',
-      COALESCE((_lab->>'needs_review')::boolean, false)
+      COALESCE((_lab->>'needs_review')::boolean, false),
+      _lab->>'notes',
+      _lab->>'ai_notes'
     )
     ON CONFLICT DO NOTHING
     RETURNING id INTO _lab_id;
@@ -113,14 +116,15 @@ BEGIN
     INSERT INTO vital_signs (
       document_id, profile_id,
       vital_type, value_primary, value_secondary, unit,
-      measurement_date
+      measurement_date, ai_notes
     ) VALUES (
       p_document_id, p_profile_id,
       _vital->>'vital_type',
       COALESCE((_vital->>'value_primary')::numeric, 0),
       (_vital->>'value_secondary')::numeric,
       COALESCE(_vital->>'unit', ''),
-      (_vital->>'measurement_date')::date
+      (_vital->>'measurement_date')::date,
+      _vital->>'ai_notes'
     )
     ON CONFLICT DO NOTHING
     RETURNING id INTO _vital_id;
@@ -132,16 +136,27 @@ BEGIN
   END LOOP;
 
   -- 4. Insert medications (with ai_suggested + source_document_id)
-  -- BUG FIX: uses frequency_count + frequency_unit instead of nonexistent "frequency" column
+  -- Skip duplicates: don't insert if a medication with the same name already exists for this profile
   FOR _med IN SELECT * FROM jsonb_array_elements(p_extraction_data->'medications')
   LOOP
+    -- Deduplicate: skip if medication with same name (case-insensitive) already exists
+    IF EXISTS (
+      SELECT 1 FROM medications
+      WHERE profile_id = p_profile_id
+        AND lower(trim(name)) = lower(trim(_med->>'name'))
+    ) THEN
+      CONTINUE;
+    END IF;
+
     INSERT INTO medications (
       profile_id,
       source_document_id,
       name, dosage_amount, dosage_unit,
       frequency_count, frequency_unit,
       medication_code,
-      ai_suggested, user_confirmed
+      ai_suggested, user_confirmed,
+      instructions, ai_notes,
+      start_date, end_date
     ) VALUES (
       p_profile_id,
       p_document_id,
@@ -152,7 +167,11 @@ BEGIN
       _med->>'frequency_unit',
       _med->>'medication_code',
       COALESCE((_med->>'ai_suggested')::boolean, true),
-      COALESCE((_med->>'user_confirmed')::boolean, false)
+      COALESCE((_med->>'user_confirmed')::boolean, false),
+      COALESCE(_med->>'instructions', ''),
+      _med->>'ai_notes',
+      (_med->>'start_date')::date,
+      (_med->>'end_date')::date
     )
     ON CONFLICT DO NOTHING
     RETURNING id INTO _med_id;
@@ -170,7 +189,7 @@ BEGIN
       document_id, profile_id,
       name, diagnosis_code, code_system,
       diagnosis_date, extraction_confidence,
-      mapping_method, needs_review
+      mapping_method, needs_review, ai_notes
     ) VALUES (
       p_document_id, p_profile_id,
       _diag->>'name',
@@ -179,7 +198,8 @@ BEGIN
       (_diag->>'diagnosis_date')::date,
       (_diag->>'extraction_confidence')::numeric,
       _diag->>'mapping_method',
-      COALESCE((_diag->>'needs_review')::boolean, false)
+      COALESCE((_diag->>'needs_review')::boolean, false),
+      _diag->>'ai_notes'
     )
     ON CONFLICT DO NOTHING
     RETURNING id INTO _diag_id;
@@ -261,6 +281,7 @@ RETURNS TABLE (
   category text,
   canonical_unit text,
   aliases text[],
+  metadata jsonb,
   similarity float
 )
 LANGUAGE plpgsql
@@ -277,6 +298,7 @@ BEGIN
     cc.category,
     cc.canonical_unit,
     cc.aliases,
+    cc.metadata,
     (1 - (cc.embedding <=> query_embedding))::float AS similarity
   FROM canonical_concepts cc
   WHERE cc.concept_type = p_concept_type

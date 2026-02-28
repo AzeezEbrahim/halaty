@@ -3,6 +3,8 @@
 Level 1: Raw text chunks (document-level)
 Level 2: Canonical fact sentences (row-level)
 Level 3: Full document transcript (transcript-level)
+
+Optimized: single batch embedding API call for all texts.
 """
 
 import structlog
@@ -58,9 +60,8 @@ def build_canonical_facts(result: ExtractionResult) -> list[tuple[str, dict]]:
         facts.append((text, meta))
 
     for v in result.vital_signs:
-        secondary = f"/{v.value_secondary}" if v.value_secondary else ""
         unit = v.unit or ""
-        text = f"{v.vital_type}: {v.value_primary}{secondary} {unit}"
+        text = f"{v.vital_type}: {v.value_primary} {unit}"
         facts.append((text, {"entity_type": "vital_sign"}))
 
     for m in result.medications:
@@ -120,78 +121,98 @@ async def generate_document_embeddings(
     document_title: str | None = None,
     document_date: str | None = None,
 ) -> int:
-    """Generate and store three-level embeddings for a document."""
+    """Generate and store three-level embeddings for a document (batched)."""
     llm = get_llm_client()
-    embeddings_to_insert = []
-    chunk_idx = 0
 
-    # Level 1: Raw text chunk embeddings (document-level)
+    # ── Collect all texts upfront ────────────────────────────────────────
+    chunks: list[str] = []
     if extracted_text:
         chunks = chunk_text(extracted_text)
-        for chunk in chunks:
-            try:
-                embedding = await llm.get_embedding(chunk)
-                embeddings_to_insert.append({
-                    "document_id": document_id,
-                    "profile_id": profile_id,
-                    "chunk_index": chunk_idx,
-                    "chunk_text": chunk[:2000],
-                    "embedding": embedding,
-                    "metadata": {
-                        "chunk_type": "raw_text",
-                        "document_type": result.metadata.document_type,
-                        "document_title": document_title,
-                        "document_date": document_date,
-                    },
-                })
-                chunk_idx += 1
-            except Exception as e:
-                logger.warning("embedding_failed", chunk_idx=chunk_idx, error=str(e))
 
-    # Level 2: Canonical fact embeddings (row-level)
     facts = build_canonical_facts(result)
-    for fact_text, fact_meta in facts:
-        try:
-            embedding = await llm.get_embedding(fact_text)
-            embeddings_to_insert.append({
-                "document_id": document_id,
-                "profile_id": profile_id,
-                "chunk_index": chunk_idx,
-                "chunk_text": fact_text,
-                "embedding": embedding,
-                "metadata": {
-                    "chunk_type": "canonical_fact",
-                    "document_type": result.metadata.document_type,
-                    "document_title": document_title,
-                    "document_date": document_date,
-                    **fact_meta,
-                },
-            })
-            chunk_idx += 1
-        except Exception as e:
-            logger.warning("fact_embedding_failed", chunk_idx=chunk_idx, error=str(e))
+    fact_texts = [text for text, _ in facts]
 
-    # Level 3: Transcript embedding (whole-document summary)
     transcript = build_transcript(extracted_text, result)
+
+    all_texts = chunks + fact_texts
     if transcript:
-        try:
-            embedding = await llm.get_embedding(transcript)
-            embeddings_to_insert.append({
-                "document_id": document_id,
-                "profile_id": profile_id,
-                "chunk_index": chunk_idx,
-                "chunk_text": transcript[:2000],
-                "embedding": embedding,
-                "metadata": {
-                    "chunk_type": "transcript",
-                    "document_type": result.metadata.document_type,
-                    "document_title": document_title,
-                    "document_date": document_date,
-                },
-            })
-            chunk_idx += 1
-        except Exception as e:
-            logger.warning("transcript_embedding_failed", error=str(e))
+        all_texts.append(transcript)
+
+    if not all_texts:
+        return 0
+
+    # ── Single batch embedding call ──────────────────────────────────────
+    try:
+        all_embeddings = await llm.get_embeddings_batch(all_texts)
+    except Exception as e:
+        logger.error("batch_embedding_failed", error=str(e), count=len(all_texts))
+        return 0
+
+    if len(all_embeddings) != len(all_texts):
+        logger.error(
+            "embedding_count_mismatch",
+            expected=len(all_texts),
+            got=len(all_embeddings),
+        )
+        return 0
+
+    # ── Assign embeddings back by index ──────────────────────────────────
+    embeddings_to_insert = []
+    idx = 0
+    chunk_idx = 0
+
+    # Level 1: Raw text chunks
+    for chunk in chunks:
+        embeddings_to_insert.append({
+            "document_id": document_id,
+            "profile_id": profile_id,
+            "chunk_index": chunk_idx,
+            "chunk_text": chunk[:2000],
+            "embedding": all_embeddings[idx],
+            "metadata": {
+                "chunk_type": "raw_text",
+                "document_type": result.metadata.document_type,
+                "document_title": document_title,
+                "document_date": document_date,
+            },
+        })
+        idx += 1
+        chunk_idx += 1
+
+    # Level 2: Canonical facts
+    for (fact_text, fact_meta) in facts:
+        embeddings_to_insert.append({
+            "document_id": document_id,
+            "profile_id": profile_id,
+            "chunk_index": chunk_idx,
+            "chunk_text": fact_text,
+            "embedding": all_embeddings[idx],
+            "metadata": {
+                "chunk_type": "canonical_fact",
+                "document_type": result.metadata.document_type,
+                "document_title": document_title,
+                "document_date": document_date,
+                **fact_meta,
+            },
+        })
+        idx += 1
+        chunk_idx += 1
+
+    # Level 3: Transcript
+    if transcript:
+        embeddings_to_insert.append({
+            "document_id": document_id,
+            "profile_id": profile_id,
+            "chunk_index": chunk_idx,
+            "chunk_text": transcript[:2000],
+            "embedding": all_embeddings[idx],
+            "metadata": {
+                "chunk_type": "transcript",
+                "document_type": result.metadata.document_type,
+                "document_title": document_title,
+                "document_date": document_date,
+            },
+        })
 
     if embeddings_to_insert:
         await db.insert_embeddings(embeddings_to_insert)

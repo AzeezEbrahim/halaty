@@ -181,17 +181,50 @@ async def get_document_status(
 
 
 async def _ocr_first_page(file_bytes: bytes, mime_type: str):
-    """Run OCR on first page only (for fast prefill)."""
-    # Try GLM-OCR (Ollama or Zhipu)
+    """Run OCR on first page only (for fast prefill).
+
+    For PDFs: renders only page 0, not all pages.
+    Order: PaddleOCR (fast, local) → GLM-OCR → Gemini fallback.
+    """
+    from app.models.ocr import GLMOCRResult
+    from app.pipeline.layers.ocr import (
+        _pdf_page_to_png,
+        run_paddle_ocr_mobile,
+    )
+
+    is_pdf = mime_type == "application/pdf"
+
+    # For PDFs, render only the first page to PNG
+    first_page_bytes = file_bytes
+    first_page_mime = mime_type
+    if is_pdf:
+        try:
+            png_bytes, _w, _h = _pdf_page_to_png(file_bytes, 0)
+            first_page_bytes = png_bytes
+            first_page_mime = "image/png"
+        except Exception as e:
+            logger.warning("prefill_pdf_render_failed", error=str(e))
+            return None
+
+    # 1. PaddleOCR mobile det — fast on GPU, local, no API call
     try:
-        return await run_glm_ocr(file_bytes, mime_type)
+        page = run_paddle_ocr_mobile(first_page_bytes, page_index=0)
+        if page.boxes:
+            text = "\n".join(box.text for box in page.boxes)
+            return GLMOCRResult(md_results=text, num_pages=1)
+    except Exception as e:
+        logger.warning("prefill_paddle_ocr_failed", error=str(e))
+
+    # 2. GLM-OCR (Ollama or Zhipu) — single page
+    try:
+        return await run_glm_ocr(first_page_bytes, first_page_mime)
     except Exception as e:
         logger.warning("prefill_glm_ocr_failed", error=str(e))
 
-    # Fallback: Gemini Vision
+    # 3. Gemini Vision
     if settings.gemini_api_key:
         try:
-            return await run_gemini_ocr(file_bytes, mime_type)
+            return await run_gemini_ocr(first_page_bytes, first_page_mime)
         except Exception as e:
             logger.warning("prefill_gemini_failed", error=str(e))
 

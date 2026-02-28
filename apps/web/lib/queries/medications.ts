@@ -13,7 +13,10 @@ function escapeLike(input: string): string {
   return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
-export type Medication = Tables<'medications'>;
+export type MedicationRow = Tables<'medications'>;
+export type Medication = MedicationRow & {
+  source_document?: { id: string; title: string | null } | null;
+};
 
 export interface MedicationFilters {
   isActive?: boolean;
@@ -33,7 +36,7 @@ export async function getMedications(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let query = (supabase as any)
     .from('medications')
-    .select('*')
+    .select('*, source_document:documents!medications_source_document_id_fkey(id, title)')
     .eq('profile_id', profileId)
     .order('is_active', { ascending: false })
     .order('name', { ascending: true });

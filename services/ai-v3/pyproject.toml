@@ -19,9 +19,11 @@ dependencies = [
     "pymupdf>=1.25.0",
     "python-docx>=1.1.0",
     "python-multipart>=0.0.18",
-    # v3 new dependencies
-    "paddlepaddle>=2.6.0",
-    "paddleocr>=2.9.0",
+    # PaddleOCR v3.4+ (PP-OCRv5 unified)
+    # CPU: pip install paddlepaddle>=3.2.0
+    # GPU: pip install paddlepaddle-gpu>=3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cu126/
+    "numpy<2.4",  # PaddlePaddle breaks on numpy 2.4+
+    "paddleocr>=3.4.0",
     "langextract>=0.1.0",
     "instructor>=1.7.0",
 ]
@@ -34,17 +36,7 @@ dev = [
     "respx>=0.22.0",
     "ruff>=0.8.0",
 ]
-# GPU-accelerated PaddleOCR (requires CUDA 11.8/12.x)
-# Install: pip install ".[gpu]"
-gpu = [
-    "paddlepaddle-gpu>=2.6.0",
-]
-# PaddleOCR-VL (VLM document parser — requires GPU)
-# NOT installable via pip extras — paddlepaddle 3.x is only on PaddlePaddle's repo.
-# Manual install:
-#   pip install paddlepaddle-gpu==3.2.1 -i https://www.paddlepaddle.org.cn/packages/stable/cu118/
-#   pip install paddleocr>=3.0.0
-# Set OCR_ENGINE=paddleocr-vl in .env to use
+# GPU: pip install paddlepaddle-gpu>=3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cu126/
 
 [build-system]
 requires = ["hatchling"]

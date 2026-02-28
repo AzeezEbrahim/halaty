@@ -176,11 +176,11 @@ await (supabase as any)
 
   const profileIds = profiles.map((p: { id: string }) => p.id);
 
-  // Get unique test names
+  // Get unique test names — prefer canonical_name for dedup
   const { data, error } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('lab_results')
-    .select('test_name')
+    .select('test_name, canonical_name')
     .in('profile_id', profileId ? [profileId] : profileIds)
     .order('test_name');
 
@@ -188,8 +188,12 @@ await (supabase as any)
     return [];
   }
 
-  // Get unique values
-  const uniqueNames = [...new Set(data.map((r: { test_name: string }) => r.test_name))];
+  // Deduplicate by canonical_name (fallback to test_name)
+  const uniqueNames = [...new Set(
+    data.map((r: { test_name: string; canonical_name: string | null }) =>
+      r.canonical_name || r.test_name
+    )
+  )].sort();
   return uniqueNames as string[];
 }
 
@@ -236,12 +240,12 @@ await (supabase as any)
 
   const profileIds = profiles.map((p: { id: string }) => p.id);
 
-  // Get all results for this test, ordered by date
+  // Get all results for this test — match by canonical_name first, fallback to test_name
   const { data, error } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('lab_results')
-    .select('value, unit, reference_min, reference_max, is_abnormal, test_date, document_id')
-    .eq('test_name', testName)
+    .select('value, unit, normalized_value, canonical_unit, reference_min, reference_max, is_abnormal, test_date, document_id')
+    .or(`canonical_name.eq.${testName},test_name.eq.${testName}`)
     .in('profile_id', profileId ? [profileId] : profileIds)
     .not('test_date', 'is', null)
     .order('test_date', { ascending: true });
@@ -250,21 +254,22 @@ await (supabase as any)
     return null;
   }
 
-  // Build trend data
+  // Build trend data — use normalized values for consistent units
   const firstResult = data[0];
   return {
     testName,
-    unit: firstResult.unit as string,
+    unit: (firstResult.canonical_unit || firstResult.unit) as string,
     referenceMin: firstResult.reference_min as number | null,
     referenceMax: firstResult.reference_max as number | null,
     dataPoints: data.map((r: {
       test_date: string;
       value: number;
+      normalized_value: number | null;
       is_abnormal: boolean;
       document_id: string;
     }) => ({
       date: r.test_date,
-      value: Number(r.value),
+      value: Number(r.normalized_value ?? r.value),
       isAbnormal: r.is_abnormal,
       documentId: r.document_id,
     })),
@@ -518,10 +523,10 @@ await (supabase as any)
       .select('*', { count: 'exact', head: true })
       .in('profile_id', filterIds)
       .eq('is_abnormal', true),
-    // Recent test names
+    // Recent test names — select canonical_name for dedup
     supabase
       .from('lab_results')
-      .select('test_name')
+      .select('test_name, canonical_name')
       .in('profile_id', filterIds)
       .order('test_date', { ascending: false, nullsFirst: false })
       .limit(10),
@@ -557,7 +562,7 @@ await (supabase as any)
       .eq('needs_review', true),
   ]);
 
-  const recentTestNames = [...new Set((recentTests || []).map((t: { test_name: string }) => t.test_name))] as string[];
+  const recentTestNames = [...new Set((recentTests || []).map((t: { test_name: string; canonical_name: string | null }) => t.canonical_name || t.test_name))] as string[];
   const vitalTypes = [...new Set((vitals || []).map((v: { vital_type: string }) => v.vital_type))] as string[];
 
   return {

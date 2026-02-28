@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   flexRender,
   getCoreRowModel,
@@ -56,7 +57,7 @@ interface DocumentsDataTableProps {
   documents: Document[];
   onDelete?: (id: string) => void;
   onBulkDelete?: (ids: string[]) => void;
-  onRowClick?: (doc: Document) => void;
+  onPreview?: (doc: Document) => void;
   activeId?: string;
   selectedIds?: string[];
   onSelectionChange?: (ids: string[]) => void;
@@ -110,13 +111,14 @@ export function DocumentsDataTable({
   documents,
   onDelete,
   onBulkDelete: _onBulkDelete,
-  onRowClick,
+  onPreview,
   activeId,
   selectedIds,
   onSelectionChange,
   className,
 }: DocumentsDataTableProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
 
   // Live processing status — poll processing_jobs for in-flight documents
   const [statusOverrides, setStatusOverrides] = React.useState<Record<string, string>>({});
@@ -168,7 +170,7 @@ export function DocumentsDataTable({
   }, [documents]);
 
   const [sorting, setSorting] = React.useState<SortingState>([
-    { id: "document_date", desc: true },
+    { id: "uploaded", desc: true },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
@@ -264,6 +266,21 @@ export function DocumentsDataTable({
             {row.original.file_format}
           </Badge>
         ),
+      },
+      {
+        id: "uploaded",
+        accessorKey: "created_at",
+        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.uploadDate")}</SortableHeader>,
+        cell: ({ row }) => (
+          <span className="text-muted-foreground text-xs whitespace-nowrap">
+            {formatDate(row.original.created_at, locale)}
+          </span>
+        ),
+        sortingFn: (rowA, rowB) => {
+          const a = rowA.original.created_at;
+          const b = rowB.original.created_at;
+          return new Date(a).getTime() - new Date(b).getTime();
+        },
       },
       {
         accessorKey: "document_date",
@@ -403,11 +420,14 @@ export function DocumentsDataTable({
             <div className="flex items-center justify-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                    <Link href={`/dashboard/documents/${doc.id}`}>
-                      <IconEye className="h-4 w-4" />
-                      <span className="sr-only">{t("dataTable.actions.view")}</span>
-                    </Link>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => onPreview?.(doc)}
+                  >
+                    <IconEye className="h-4 w-4" />
+                    <span className="sr-only">{t("dataTable.actions.view")}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top"><p>{t("dataTable.actions.view")}</p></TooltipContent>
@@ -442,7 +462,7 @@ export function DocumentsDataTable({
         },
       },
     ],
-    [onDelete, t, locale]
+    [onDelete, onPreview, t, locale]
   );
 
   const table = useReactTable({
@@ -493,13 +513,13 @@ export function DocumentsDataTable({
                   data-state={row.getIsSelected() && "selected"}
                   data-active={activeId === row.original.id || undefined}
                   className={cn(
-                    onRowClick && "cursor-pointer",
+                    "cursor-pointer",
                     activeId === row.original.id && "bg-muted/50"
                   )}
                   onClick={(e) => {
                     const target = e.target as HTMLElement;
                     if (target.closest("a, button, input, [role=checkbox]")) return;
-                    onRowClick?.(row.original);
+                    router.push(`/dashboard/documents/${row.original.id}`);
                   }}
                 >
                   {row.getVisibleCells().map((cell) => (

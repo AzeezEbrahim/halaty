@@ -37,6 +37,8 @@ CREATE TABLE public.lab_results (
     mapping_method text,
     category text,
     needs_review boolean DEFAULT false,
+    notes text,
+    ai_notes text,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT lab_results_pkey PRIMARY KEY (id),
@@ -68,6 +70,7 @@ CREATE TABLE public.vital_signs (
     measurement_date date,
     measurement_method text,
     notes text DEFAULT ''::text NOT NULL,
+    ai_notes text,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT vital_signs_pkey PRIMARY KEY (id)
@@ -92,6 +95,7 @@ CREATE TABLE public.diagnoses (
     extraction_confidence numeric(3,2),
     mapping_method text,
     needs_review boolean DEFAULT false,
+    ai_notes text,
     created_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT diagnoses_pkey PRIMARY KEY (id)
 );

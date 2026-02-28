@@ -571,6 +571,33 @@ class SupabaseClient:
             json=data,
         )
 
+    async def update_concept_metadata(self, concept_id: str, metadata_patch: dict) -> None:
+        """Merge keys into a concept's metadata jsonb (fetch-then-update).
+
+        Used to write back LLM-discovered conversions/ranges to the DB.
+        """
+        try:
+            resp = await self._client.get(
+                "/canonical_concepts",
+                params={"id": f"eq.{concept_id}", "select": "metadata"},
+            )
+            rows = resp.json()
+            if not rows:
+                return
+
+            current: dict = rows[0].get("metadata") or {}
+            # Deep merge: for nested dicts like unit_conversions, merge keys
+            for key, val in metadata_patch.items():
+                if isinstance(val, dict) and isinstance(current.get(key), dict):
+                    current[key] = {**current[key], **val}
+                else:
+                    current[key] = val
+
+            await self.update_canonical_concept(concept_id, {"metadata": current})
+            logger.debug("concept_metadata_updated", concept_id=concept_id, keys=list(metadata_patch.keys()))
+        except Exception as e:
+            logger.debug("concept_metadata_update_failed", concept_id=concept_id, error=str(e))
+
 
 # Singleton
 _client: SupabaseClient | None = None

@@ -500,6 +500,7 @@ export type Database = {
       }
       diagnoses: {
         Row: {
+          ai_notes: string | null
           code_system: string | null
           created_at: string
           diagnosis_code: string | null
@@ -513,6 +514,7 @@ export type Database = {
           profile_id: string
         }
         Insert: {
+          ai_notes?: string | null
           code_system?: string | null
           created_at?: string
           diagnosis_code?: string | null
@@ -526,6 +528,7 @@ export type Database = {
           profile_id: string
         }
         Update: {
+          ai_notes?: string | null
           code_system?: string | null
           created_at?: string
           diagnosis_code?: string | null
@@ -930,6 +933,7 @@ export type Database = {
       }
       lab_results: {
         Row: {
+          ai_notes: string | null
           canonical_name: string | null
           canonical_unit: string | null
           category: string | null
@@ -942,6 +946,7 @@ export type Database = {
           mapping_method: string | null
           needs_review: boolean | null
           normalized_value: number | null
+          notes: string | null
           profile_id: string
           raw_value_text: string | null
           reference_max: number | null
@@ -955,6 +960,7 @@ export type Database = {
           verified_by_user: boolean
         }
         Insert: {
+          ai_notes?: string | null
           canonical_name?: string | null
           canonical_unit?: string | null
           category?: string | null
@@ -967,6 +973,7 @@ export type Database = {
           mapping_method?: string | null
           needs_review?: boolean | null
           normalized_value?: number | null
+          notes?: string | null
           profile_id: string
           raw_value_text?: string | null
           reference_max?: number | null
@@ -980,6 +987,7 @@ export type Database = {
           verified_by_user?: boolean
         }
         Update: {
+          ai_notes?: string | null
           canonical_name?: string | null
           canonical_unit?: string | null
           category?: string | null
@@ -992,6 +1000,7 @@ export type Database = {
           mapping_method?: string | null
           needs_review?: boolean | null
           normalized_value?: number | null
+          notes?: string | null
           profile_id?: string
           raw_value_text?: string | null
           reference_max?: number | null
@@ -1023,6 +1032,7 @@ export type Database = {
       }
       medications: {
         Row: {
+          ai_notes: string | null
           ai_suggested: boolean | null
           created_at: string
           dosage_amount: number | null
@@ -1047,6 +1057,7 @@ export type Database = {
           user_confirmed: boolean | null
         }
         Insert: {
+          ai_notes?: string | null
           ai_suggested?: boolean | null
           created_at?: string
           dosage_amount?: number | null
@@ -1071,6 +1082,7 @@ export type Database = {
           user_confirmed?: boolean | null
         }
         Update: {
+          ai_notes?: string | null
           ai_suggested?: boolean | null
           created_at?: string
           dosage_amount?: number | null
@@ -1674,6 +1686,7 @@ export type Database = {
       }
       vital_signs: {
         Row: {
+          ai_notes: string | null
           created_at: string
           document_id: string | null
           id: string
@@ -1688,6 +1701,7 @@ export type Database = {
           vital_type: string
         }
         Insert: {
+          ai_notes?: string | null
           created_at?: string
           document_id?: string | null
           id?: string
@@ -1702,6 +1716,7 @@ export type Database = {
           vital_type: string
         }
         Update: {
+          ai_notes?: string | null
           created_at?: string
           document_id?: string | null
           id?: string
@@ -1860,6 +1875,7 @@ export type Database = {
           category: string
           code_system: string
           id: string
+          metadata: Json
           similarity: number
         }[]
       }

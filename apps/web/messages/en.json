@@ -330,6 +330,7 @@
       "title": "AI Analysis",
       "description": "AI-extracted insights and values",
       "abnormal": "abnormal",
+      "needsReview": "needs review",
       "hide": "Hide",
       "show": "Show",
       "processingStatus": "Processing Status",
@@ -365,6 +366,18 @@
       "date": "Date",
       "diagnosis": "Diagnosis",
       "codeSystem": "Code System",
+      "refMin": "Ref Min",
+      "refMax": "Ref Max",
+      "aiNotes": "AI Notes",
+      "flags": "Flags",
+      "review": "REVIEW",
+      "dosageValue": "Dosage",
+      "info": "Info",
+      "physician": "Physician",
+      "dateFound": "Date Found",
+      "dateFoundYes": "Extracted",
+      "dateFoundNo": "Auto-filled",
+      "vitalName": "Vital",
       "noData": "No data extracted",
       "bboxNotSupported": "Highlight not supported for PDFs",
       "steps": {
@@ -1428,7 +1441,9 @@
       "description": "Description",
       "caseStudy": "Case Study",
       "access": "Access",
-      "expires": "Expires"
+      "expires": "Expires",
+      "source": "Source",
+      "addedOn": "Added On"
     },
     "status": {
       "pending": "Pending",
@@ -1441,7 +1456,9 @@
       "expired": "Expired",
       "revoked": "Revoked",
       "notShared": "Not Shared",
-      "ongoing": "Ongoing"
+      "ongoing": "Ongoing",
+      "aiExtracted": "AI",
+      "manualUpload": "Upload"
     },
     "actions": {
       "view": "View",

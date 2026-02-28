@@ -6,6 +6,7 @@ import {
   IconDotsVertical,
   IconPencil,
   IconTrash,
+  IconSparkles,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
@@ -18,6 +19,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Medication } from "@/lib/queries/medications";
@@ -176,6 +182,14 @@ export function MedicationCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="font-medium truncate" dir="auto">{medication.name}</h3>
+            {medication.ai_suggested && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <IconSparkles className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("healthData.medications.aiSuggested")}</p></TooltipContent>
+              </Tooltip>
+            )}
             <Badge variant={medication.is_active ? "default" : "secondary"}>
               {medication.is_active ? "Active" : "Inactive"}
             </Badge>
@@ -243,7 +257,17 @@ export function MedicationCard({
       >
         {/* Row 1: Name + active toggle */}
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-semibold text-sm truncate" dir="auto">{medication.name}</h3>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h3 className="font-semibold text-sm truncate" dir="auto">{medication.name}</h3>
+            {medication.ai_suggested && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <IconSparkles className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+                </TooltipTrigger>
+                <TooltipContent side="top"><p>{t("healthData.medications.aiSuggested")}</p></TooltipContent>
+              </Tooltip>
+            )}
+          </div>
           <div className="flex items-center gap-1 shrink-0">
             <span className="text-[10px] font-medium text-muted-foreground">
               {medication.is_active ? t("dataTable.status.active") : t("dataTable.status.inactive")}

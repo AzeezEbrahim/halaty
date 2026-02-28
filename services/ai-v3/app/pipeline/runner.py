@@ -3,8 +3,8 @@
 Layer 1: Ingestion      (5-10%)   — file routing, text extraction, OCR flagging
 Layer 2: Dual OCR       (10-30%)  — PaddleOCR (bbox) + GLM-OCR (semantic), merge
 Layer 3: Extraction     (30-60%)  — LangExtract -> grounding -> Instructor
-Layer 4: Normalization  (60-70%)  — deterministic unit conversion
-Layer 5: Canonical Map  (70-85%)  — alias -> embedding similarity -> LLM arbitration
+Layer 4: Canonical Map  (60-75%)  — alias -> embedding similarity -> LLM arbitration
+Layer 5: Normalization  (75-85%)  — deterministic unit conversion (uses canonical_name)
 Layer 6: Embedding      (85-95%)  — document + row + transcript level
 Save + Complete         (95-100%) — save_extraction_results() + notify user
 """
@@ -21,6 +21,7 @@ from app.pipeline.layers.embedding import run_embedding
 from app.pipeline.layers.extraction import run_extraction
 from app.pipeline.layers.ingestion import is_image, needs_ocr, read_file
 from app.pipeline.layers.normalization import run_normalization
+from app.pipeline.layers.validation import run_validation
 from app.pipeline.layers.ocr import run_dual_ocr
 from app.pipeline.prefill import clean_text, preprocess_full
 from app.services.llm_client import get_llm_client
@@ -47,7 +48,7 @@ _FORMAT_TO_MIME = {
 }
 
 
-_LAYER_ORDER = ["ingestion", "ocr", "extraction", "normalization", "canonical", "embedding"]
+_LAYER_ORDER = ["ingestion", "ocr", "extraction", "canonical", "normalization", "embedding"]
 
 
 async def run_single_layer(
@@ -144,8 +145,8 @@ async def run_single_layer(
             layer_outputs["extraction"] = {
                 "labs": [{"test_name": l.test_name, "value": l.value, "unit": l.unit, "ref_min": l.reference_min, "ref_max": l.reference_max, "is_abnormal": l.is_abnormal, "confidence": l.extraction_confidence} for l in extraction_result.lab_results],
                 "medications": [{"name": m.name, "dosage": f"{m.dosage_amount} {m.dosage_unit}" if m.dosage_amount else None, "frequency": f"{m.frequency_count}x {m.frequency_unit}" if m.frequency_count else None} for m in extraction_result.medications],
-                "vitals": [{"type": v.vital_type, "value": v.value_primary, "secondary": v.value_secondary, "unit": v.unit} for v in extraction_result.vital_signs],
-                "diagnoses": [{"name": d.name, "code": d.diagnosis_code, "system": d.code_system, "confidence": d.extraction_confidence} for d in extraction_result.diagnoses],
+                "vitals": [{"type": v.vital_type, "value": v.value_primary, "unit": v.unit} for v in extraction_result.vital_signs],
+                "diagnoses": [{"name": d.name, "confidence": d.extraction_confidence} for d in extraction_result.diagnoses],
                 "metadata": extraction_result.metadata.model_dump(exclude_none=True),
             }
 
@@ -155,7 +156,8 @@ async def run_single_layer(
             pre_norm = {l.test_name: {"value": l.value, "unit": l.unit} for l in extraction_result.lab_results}
 
             layer_start = time.monotonic()
-            extraction_result = run_normalization(extraction_result)
+            extraction_result = await run_normalization(extraction_result, db=db, llm=llm)
+            extraction_result = run_validation(extraction_result)
             layer_time = int((time.monotonic() - layer_start) * 1000)
 
             norm_changes = []
@@ -280,7 +282,7 @@ async def _reconstruct_extraction_from_db(db: SupabaseClient, document_id: str):
     for r in vitals_raw:
         result.vital_signs.append(VitalSignEntity(
             vital_type=r["vital_type"], value_primary=r.get("value_primary"),
-            value_secondary=r.get("value_secondary"), unit=r.get("unit"),
+            unit=r.get("unit"),
         ))
     for r in diags_raw:
         result.diagnoses.append(DiagnosisEntity(
@@ -323,6 +325,12 @@ async def run_extraction_pipeline(
                 pass
 
     try:
+        # Mark document as processing
+        try:
+            await db.update_document(document_id, {"processing_status": "processing"})
+        except Exception:
+            pass
+
         # ============================================================
         # Download document
         # ============================================================
@@ -349,11 +357,8 @@ async def run_extraction_pipeline(
         layer_start = time.monotonic()
         ocr_result = None
 
-        if not is_image(mime_type):
-            reader_result = read_file(file_bytes, mime_type)
-            if reader_result and not needs_ocr(reader_result.text):
-                ocr_result = reader_result
-                pipeline_result.input_method = "reader"
+        # Skip reader path — PaddleOCR on GPU is <1s/page and gives
+        # accurate bboxes for all PDFs (text, scanned, or mixed).
 
         layer_time = int((time.monotonic() - layer_start) * 1000)
         pipeline_result.layer_statuses.append(LayerStatus(
@@ -467,11 +472,11 @@ async def run_extraction_pipeline(
                 for m in extraction_result.medications
             ],
             "vitals": [
-                {"type": v.vital_type, "value": v.value_primary, "secondary": v.value_secondary, "unit": v.unit}
+                {"type": v.vital_type, "value": v.value_primary, "unit": v.unit}
                 for v in extraction_result.vital_signs
             ],
             "diagnoses": [
-                {"name": d.name, "code": d.diagnosis_code, "system": d.code_system, "confidence": d.extraction_confidence}
+                {"name": d.name, "confidence": d.extraction_confidence}
                 for d in extraction_result.diagnoses
             ],
             "metadata": extraction_result.metadata.model_dump(exclude_none=True),
@@ -479,37 +484,7 @@ async def run_extraction_pipeline(
         await _update_progress(60, "Extraction complete")
 
         # ============================================================
-        # Layer 4: Normalization
-        # ============================================================
-        layer_start = time.monotonic()
-        # Snapshot pre-normalization values for diff
-        pre_norm = {l.test_name: {"value": l.value, "unit": l.unit} for l in extraction_result.lab_results}
-        extraction_result = run_normalization(extraction_result)
-
-        norm_changes = []
-        for lab in extraction_result.lab_results:
-            old = pre_norm.get(lab.test_name)
-            if old and lab.normalized_value is not None:
-                norm_changes.append({
-                    "test_name": lab.test_name,
-                    "original": f"{old['value']} {old['unit']}",
-                    "normalized": f"{lab.normalized_value} {lab.canonical_unit}",
-                })
-
-        layer_time = int((time.monotonic() - layer_start) * 1000)
-        pipeline_result.layer_statuses.append(LayerStatus(
-            name="normalization",
-            status="completed",
-            duration_ms=layer_time,
-            details={"normalized_count": len(norm_changes)},
-        ))
-        layer_outputs["normalization"] = {
-            "changes": norm_changes,
-        }
-        await _update_progress(70, "Normalization complete")
-
-        # ============================================================
-        # Layer 5: Canonical Mapping
+        # Layer 4: Canonical Mapping (sets canonical_name for normalization)
         # ============================================================
         layer_start = time.monotonic()
 
@@ -544,7 +519,43 @@ async def run_extraction_pipeline(
             details={"mapped": len(mappings), "unmapped": total_entities - len(mappings)},
         ))
         layer_outputs["canonical"] = {"mappings": mappings}
-        await _update_progress(85, "Canonical mapping complete")
+        await _update_progress(75, "Canonical mapping complete")
+
+        # ============================================================
+        # Layer 5: Normalization (uses canonical_name for reliable lookup)
+        # ============================================================
+        layer_start = time.monotonic()
+        # Snapshot pre-normalization values for diff
+        pre_norm = {l.test_name: {"value": l.value, "unit": l.unit} for l in extraction_result.lab_results}
+        extraction_result = await run_normalization(extraction_result, db=db, llm=llm)
+
+        norm_changes = []
+        for lab in extraction_result.lab_results:
+            old = pre_norm.get(lab.test_name)
+            if old and lab.normalized_value is not None:
+                norm_changes.append({
+                    "test_name": lab.test_name,
+                    "original": f"{old['value']} {old['unit']}",
+                    "normalized": f"{lab.normalized_value} {lab.canonical_unit}",
+                })
+
+        layer_time = int((time.monotonic() - layer_start) * 1000)
+        pipeline_result.layer_statuses.append(LayerStatus(
+            name="normalization",
+            status="completed",
+            duration_ms=layer_time,
+            details={"normalized_count": len(norm_changes)},
+        ))
+        layer_outputs["normalization"] = {
+            "changes": norm_changes,
+        }
+        await _update_progress(82, "Normalization complete")
+
+        # ============================================================
+        # Layer 5b: Validation (flag issues in ai_notes)
+        # ============================================================
+        extraction_result = run_validation(extraction_result)
+        await _update_progress(85, "Validation complete")
 
         # ============================================================
         # Save to DB
@@ -564,8 +575,37 @@ async def run_extraction_pipeline(
         )
         pipeline_result.document_type = extraction_result.metadata.document_type or "Unknown"
 
+        # Date fallback: fill missing entity dates from document date or today
+        doc_date = extraction_result.metadata.document_date or document_date
+        date_found = doc_date is not None
+        if not doc_date:
+            doc_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        for lab in extraction_result.lab_results:
+            if not lab.test_date:
+                lab.test_date = doc_date
+        for v in extraction_result.vital_signs:
+            if not v.measurement_date:
+                v.measurement_date = doc_date
+        for d in extraction_result.diagnoses:
+            if not d.diagnosis_date:
+                d.diagnosis_date = doc_date
+        for m in extraction_result.medications:
+            if not m.start_date:
+                m.start_date = doc_date
+            # Fix "as needed" in notes → move to frequency_unit
+            if not m.frequency_unit and m.notes:
+                notes_lower = m.notes.lower().strip()
+                if notes_lower in (
+                    "as needed", "as-needed", "prn", "when needed",
+                    "use as needed", "take as needed",
+                    "عند الحاجة", "عند اللزوم",
+                ):
+                    m.frequency_unit = "as_needed"
+                    m.frequency_count = None
+                    m.notes = None
+
         # Build extraction data for save_extraction_results RPC
-        extraction_data = _build_extraction_data(extraction_result, extracted_text, preprocess)
+        extraction_data = _build_extraction_data(extraction_result, extracted_text, preprocess, date_found)
 
         save_result = await db.save_extraction_results(
             document_id=document_id,
@@ -644,6 +684,12 @@ async def run_extraction_pipeline(
                 },
             })
 
+        # Mark document as completed
+        try:
+            await db.update_document(document_id, {"processing_status": "completed"})
+        except Exception:
+            pass
+
         # Notify user
         try:
             if user_id:
@@ -701,7 +747,7 @@ async def run_extraction_pipeline(
         raise
 
 
-def _build_extraction_data(extraction_result, extracted_text: str, preprocess) -> dict:
+def _build_extraction_data(extraction_result, extracted_text: str, preprocess, date_found: bool = True) -> dict:
     """Build the extraction_data dict for save_extraction_results RPC."""
     # Build summary
     parts = []
@@ -722,6 +768,8 @@ def _build_extraction_data(extraction_result, extracted_text: str, preprocess) -
             "pipeline_version": "v3",
             "document_type": extraction_result.metadata.document_type,
             "language": preprocess.language,
+            "date_found": date_found,
+            "ai_notes": extraction_result.metadata.ai_notes,
         },
         "lab_results": [
             {
@@ -742,6 +790,8 @@ def _build_extraction_data(extraction_result, extracted_text: str, preprocess) -
                 "mapping_method": lab.mapping_method,
                 "category": lab.category,
                 "needs_review": lab.needs_review,
+                "notes": lab.notes,
+                "ai_notes": lab.ai_notes,
             }
             for lab in extraction_result.lab_results
         ],
@@ -749,9 +799,9 @@ def _build_extraction_data(extraction_result, extracted_text: str, preprocess) -
             {
                 "vital_type": v.vital_type,
                 "value_primary": v.value_primary,
-                "value_secondary": v.value_secondary,
                 "unit": v.unit,
                 "measurement_date": v.measurement_date,
+                "ai_notes": v.ai_notes,
             }
             for v in extraction_result.vital_signs
         ],
@@ -765,6 +815,10 @@ def _build_extraction_data(extraction_result, extracted_text: str, preprocess) -
                 "medication_code": m.medication_code,
                 "ai_suggested": m.ai_suggested,
                 "user_confirmed": m.user_confirmed,
+                "instructions": m.notes or "",
+                "ai_notes": m.ai_notes,
+                "start_date": m.start_date,
+                "end_date": m.end_date,
             }
             for m in extraction_result.medications
         ],
@@ -777,6 +831,7 @@ def _build_extraction_data(extraction_result, extracted_text: str, preprocess) -
                 "extraction_confidence": d.extraction_confidence,
                 "mapping_method": d.mapping_method,
                 "needs_review": d.needs_review,
+                "ai_notes": d.ai_notes,
             }
             for d in extraction_result.diagnoses
         ],

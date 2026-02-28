@@ -27,16 +27,13 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
 
-    # OCR engine: "dual" (PP-OCRv5 + GLM-OCR) or "paddleocr-vl" (PaddleOCR-VL only)
+    # OCR engine: "dual" (PP-OCRv5 + GLM-OCR), "glm_only", or "paddle_only"
     ocr_engine: str = "dual"
 
-    # PaddleOCR (English only for now)
+    # PaddleOCR v5
     paddleocr_lang: str = "en"
     paddleocr_use_gpu: bool = False
-
-    # PaddleOCR-VL (requires paddlepaddle-gpu >= 3.2.1 + paddleocr >= 3.0)
-    paddleocr_vl_version: str = "v1.5"
-    paddleocr_vl_use_layout: bool = True
+    paddleocr_det_model: str = "PP-OCRv5_server_det"
 
     # LangExtract (Stage A)
     langextract_model: str = "gemini-2.0-flash"

@@ -122,7 +122,7 @@ export function DocumentGridCard({
     </DropdownMenuContent>
   );
 
-  const handleClick = onClick ? () => onClick(document) : undefined;
+  // Grid cards use Link elements on thumbnail/title for navigation to detail page
 
   const hasThumbnailContent = (isPdf && !thumbnailError) || (thumbnailUrl && !thumbnailError);
 
@@ -135,7 +135,7 @@ export function DocumentGridCard({
         selectLabel={`Select ${document.title}`}
         className={className}
         menuContent={menuContent}
-        onClick={handleClick}
+        onClick={undefined}
         thumbnailClassName="aspect-[3/4]"
         thumbnail={
           <Link href={`/dashboard/documents/${document.id}`} className="block h-full">
@@ -249,7 +249,7 @@ export function DocumentGridCard({
       selectLabel={`Select ${document.title}`}
       className={className}
       menuContent={menuContent}
-      onClick={handleClick}
+      onClick={undefined}
       headerIcon={
         <FileTypeIcon type="document" format={document.file_format} size="xs" />
       }

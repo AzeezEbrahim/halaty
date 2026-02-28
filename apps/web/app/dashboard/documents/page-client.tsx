@@ -501,6 +501,7 @@ export function DocumentsPageClient({
             onBulkDelete={handleBulkDelete}
             onUpload={() => setShowUploadDialog(true)}
             onSelect={handleDocumentSelect}
+            onPreview={handleDocumentSelect}
             activeId={selectedDocument?.id}
             selectedIds={selectedIds}
             onSelectionChange={setSelectedIds}

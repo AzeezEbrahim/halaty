@@ -54,8 +54,11 @@ def read_file(file_bytes: bytes, mime_type: str) -> MergedOCRResult | None:
 
 
 def _read_pdf(file_bytes: bytes) -> MergedOCRResult | None:
-    """Extract embedded text from a PDF using PyMuPDF."""
+    """Extract embedded text + word-level bboxes from a PDF using PyMuPDF."""
     import fitz
+
+    from app.models.common import BoundingBox
+    from app.models.ocr import PaddleOCRBox, PaddleOCRPage
 
     doc = fitz.open(stream=file_bytes, filetype="pdf")
     num_pages = len(doc)
@@ -65,8 +68,32 @@ def _read_pdf(file_bytes: bytes) -> MergedOCRResult | None:
         return None
 
     page_texts: list[str] = []
-    for page in doc:
+    paddle_pages: list[PaddleOCRPage] = []
+
+    for page_index, page in enumerate(doc):
         page_texts.append(page.get_text("text").strip())
+
+        # Extract word-level bboxes for grounding (same format as PaddleOCR)
+        pw, ph = page.rect.width, page.rect.height
+        words = page.get_text("words", sort=True)
+        boxes: list[PaddleOCRBox] = []
+        for w in words:
+            x0, y0, x1, y1, text = w[0], w[1], w[2], w[3], w[4]
+            boxes.append(PaddleOCRBox(
+                text=text,
+                confidence=1.0,
+                bbox=BoundingBox(
+                    page=page_index,
+                    x1=x0, y1=y0, x2=x1, y2=y1,
+                    page_width=pw, page_height=ph,
+                ),
+            ))
+        paddle_pages.append(PaddleOCRPage(
+            page_index=page_index,
+            boxes=boxes,
+            page_width=pw,
+            page_height=ph,
+        ))
 
     doc.close()
 
@@ -77,9 +104,15 @@ def _read_pdf(file_bytes: bytes) -> MergedOCRResult | None:
 
     combined = "\n\n---\n\n".join(page_texts)
 
-    logger.info("reader_pdf", num_pages=num_pages, total_chars=total_chars)
+    logger.info("reader_pdf", num_pages=num_pages, total_chars=total_chars,
+                total_words=sum(len(p.boxes) for p in paddle_pages))
 
-    return MergedOCRResult(text=combined, num_pages=num_pages, method="reader")
+    return MergedOCRResult(
+        text=combined,
+        num_pages=num_pages,
+        paddle_pages=paddle_pages,
+        method="reader",
+    )
 
 
 def _read_docx(file_bytes: bytes) -> MergedOCRResult | None:

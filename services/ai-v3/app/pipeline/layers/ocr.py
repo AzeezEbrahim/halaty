@@ -2,7 +2,8 @@
 
 Engines:
   - "dual" (default): PaddleOCR v5 (bbox) + GLM-OCR (semantic text), merged.
-  - "paddleocr-vl": PaddleOCR-VL (VLM document parser) — provides both text + bboxes.
+  - "glm_only": GLM-OCR only (Ollama/Zhipu/Gemini fallback). No bboxes.
+  - "paddle_only": PaddleOCR v5 only. Bboxes but less accurate text.
 """
 
 import base64
@@ -30,54 +31,77 @@ _GEMINI_SUPPORTED_MIME = {
 
 # Lazy-loaded PaddleOCR instances
 _paddle_ocr = None
-_paddle_ocr_vl = None
+_paddle_ocr_mobile = None
 
 
 def _get_paddle_ocr():
-    """Lazy-load PaddleOCR v5 (2.x API) to avoid import cost at startup."""
+    """Lazy-load PaddleOCR v3 (PP-OCRv5) with configured det model."""
     global _paddle_ocr
     if _paddle_ocr is None:
         from paddleocr import PaddleOCR
+        device = "gpu:0" if settings.paddleocr_use_gpu else "cpu"
         _paddle_ocr = PaddleOCR(
-            use_angle_cls=True,
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False,
+            text_detection_model_name=settings.paddleocr_det_model,
             lang=settings.paddleocr_lang,
-            use_gpu=settings.paddleocr_use_gpu,
-            show_log=False,
+            device=device,
+            # PaddlePaddle 3.3+ PIR compiler breaks OneDNN CPU kernels.
+            enable_mkldnn=False if device == "cpu" else True,
         )
     return _paddle_ocr
 
 
-def _get_paddle_ocr_vl():
-    """Lazy-load PaddleOCR-VL (requires paddlepaddle-gpu >= 3.2.1 + paddleocr >= 3.0)."""
-    global _paddle_ocr_vl
-    if _paddle_ocr_vl is None:
-        from paddleocr import PaddleOCRVL
+def _get_paddle_ocr_mobile():
+    """Lazy-load lightweight PaddleOCR with mobile det model (faster, for prefill)."""
+    global _paddle_ocr_mobile
+    if _paddle_ocr_mobile is None:
+        from paddleocr import PaddleOCR
         device = "gpu:0" if settings.paddleocr_use_gpu else "cpu"
-        _paddle_ocr_vl = PaddleOCRVL(
-            pipeline_version=settings.paddleocr_vl_version,
-            use_layout_detection=settings.paddleocr_vl_use_layout,
+        _paddle_ocr_mobile = PaddleOCR(
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False,
+            text_detection_model_name="PP-OCRv5_mobile_det",
+            lang=settings.paddleocr_lang,
             device=device,
+            enable_mkldnn=False if device == "cpu" else True,
         )
-    return _paddle_ocr_vl
+    return _paddle_ocr_mobile
 
 
-def _pdf_to_png_pages(file_bytes: bytes) -> list[tuple[bytes, float, float]]:
-    """Convert PDF to PNG images per page. Returns (png_bytes, width, height)."""
+def _pdf_page_count(file_bytes: bytes) -> int:
+    """Return the number of pages in a PDF without rendering."""
     import fitz
 
     doc = fitz.open(stream=file_bytes, filetype="pdf")
-    pages: list[tuple[bytes, float, float]] = []
-    for page in doc:
-        pix = page.get_pixmap(dpi=200)
-        pages.append((pix.tobytes("png"), float(pix.width), float(pix.height)))
+    count = len(doc)
     doc.close()
-    return pages
+    return count
+
+
+def _pdf_page_to_png(file_bytes: bytes, page_index: int, dpi: int = 150) -> tuple[bytes, float, float]:
+    """Render a single PDF page to PNG. Returns (png_bytes, width, height).
+
+    Opens and closes the document per call to avoid holding all pages in memory.
+    """
+    import fitz
+
+    doc = fitz.open(stream=file_bytes, filetype="pdf")
+    page = doc.load_page(page_index)
+    pix = page.get_pixmap(dpi=dpi)
+    png_bytes = pix.tobytes("png")
+    w, h = float(pix.width), float(pix.height)
+    doc.close()
+    return png_bytes, w, h
 
 
 # -- PaddleOCR ---------------------------------------------------------
 
 def run_paddle_ocr_on_bytes(image_bytes: bytes, page_index: int = 0) -> PaddleOCRPage:
-    """Run PaddleOCR on a single image and return structured boxes."""
+    """Run PaddleOCR v3 on a single image and return structured boxes."""
+    import gc
     import io
     import numpy as np
     from PIL import Image
@@ -86,17 +110,14 @@ def run_paddle_ocr_on_bytes(image_bytes: bytes, page_index: int = 0) -> PaddleOC
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     img_array = np.array(img)
     width, height = img.size
+    # Free the PIL image early — we only need the numpy array now
+    del img
 
-    result = ocr.ocr(img_array, cls=True)
-
+    # v3 API: .predict() returns iterator of dict-like OCRResult objects
     boxes: list[PaddleOCRBox] = []
-    if result and result[0]:
-        for line in result[0]:
-            polygon = line[0]  # [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
-            text = line[1][0]
-            confidence = float(line[1][1])
-
-            # Convert polygon to axis-aligned bbox
+    for res in ocr.predict(input=img_array):
+        for text, score, poly in zip(res["rec_texts"], res["rec_scores"], res["rec_polys"]):
+            polygon = poly.tolist()
             xs = [p[0] for p in polygon]
             ys = [p[1] for p in polygon]
             bbox = BoundingBox(
@@ -108,10 +129,56 @@ def run_paddle_ocr_on_bytes(image_bytes: bytes, page_index: int = 0) -> PaddleOC
             )
             boxes.append(PaddleOCRBox(
                 text=text,
-                confidence=confidence,
+                confidence=float(score),
                 bbox=bbox,
                 polygon=polygon,
             ))
+
+    # Free numpy array immediately
+    del img_array
+    gc.collect()
+
+    return PaddleOCRPage(
+        page_index=page_index,
+        boxes=boxes,
+        page_width=float(width),
+        page_height=float(height),
+    )
+
+
+def run_paddle_ocr_mobile(image_bytes: bytes, page_index: int = 0) -> PaddleOCRPage:
+    """Run PaddleOCR with mobile det model (faster, for prefill)."""
+    import io
+    import numpy as np
+    from PIL import Image
+
+    ocr = _get_paddle_ocr_mobile()
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    img_array = np.array(img)
+    width, height = img.size
+    del img
+
+    boxes: list[PaddleOCRBox] = []
+    for res in ocr.predict(input=img_array):
+        for text, score, poly in zip(res["rec_texts"], res["rec_scores"], res["rec_polys"]):
+            polygon = poly.tolist()
+            xs = [p[0] for p in polygon]
+            ys = [p[1] for p in polygon]
+            bbox = BoundingBox(
+                page=page_index,
+                x1=min(xs), y1=min(ys),
+                x2=max(xs), y2=max(ys),
+                page_width=float(width),
+                page_height=float(height),
+            )
+            boxes.append(PaddleOCRBox(
+                text=text,
+                confidence=float(score),
+                bbox=bbox,
+                polygon=polygon,
+            ))
+
+    del img_array
 
     return PaddleOCRPage(
         page_index=page_index,
@@ -122,126 +189,36 @@ def run_paddle_ocr_on_bytes(image_bytes: bytes, page_index: int = 0) -> PaddleOC
 
 
 def run_paddle_ocr(file_bytes: bytes, mime_type: str) -> list[PaddleOCRPage]:
-    """Run PaddleOCR on file (PDF or image). Returns list of pages with boxes."""
+    """Run PaddleOCR on file (PDF or image). Returns list of pages with boxes.
+
+    Processes one page at a time to avoid OOM on multi-page PDFs.
+    """
     if mime_type == "application/pdf":
-        png_pages = _pdf_to_png_pages(file_bytes)
-        logger.info("paddle_ocr_pdf", num_pages=len(png_pages))
+        num_pages = _pdf_page_count(file_bytes)
+        logger.info("paddle_ocr_pdf", num_pages=num_pages)
         pages = []
-        for i, (png_bytes, _w, _h) in enumerate(png_pages):
+        for i in range(num_pages):
+            png_bytes, _w, _h = _pdf_page_to_png(file_bytes, i)
             page = run_paddle_ocr_on_bytes(png_bytes, page_index=i)
+            del png_bytes  # free PNG bytes immediately
             pages.append(page)
         return pages
     else:
         return [run_paddle_ocr_on_bytes(file_bytes, page_index=0)]
 
 
-# -- PaddleOCR-VL (VLM document parser) --------------------------------
-
-def _parse_vl_block_bbox(block_bbox: list, page_index: int, page_width: float, page_height: float) -> BoundingBox:
-    """Convert PaddleOCR-VL block_bbox [x1, y1, x2, y2] to BoundingBox."""
-    return BoundingBox(
-        page=page_index,
-        x1=float(block_bbox[0]),
-        y1=float(block_bbox[1]),
-        x2=float(block_bbox[2]),
-        y2=float(block_bbox[3]),
-        page_width=page_width,
-        page_height=page_height,
-    )
-
-
-def _run_paddle_ocr_vl_on_file(file_path: str) -> tuple[list[PaddleOCRPage], str]:
-    """Run PaddleOCR-VL on a file path. Returns (paddle_pages, markdown_text)."""
-    pipeline = _get_paddle_ocr_vl()
-    output = pipeline.predict(file_path)
-
-    all_pages: list[PaddleOCRPage] = []
-    all_text_parts: list[str] = []
-
-    for page_idx, res in enumerate(output):
-        parsing = res.get("parsing_res_list", []) if isinstance(res, dict) else []
-        # Try to get page dimensions from the first block or use defaults
-        page_width = 0.0
-        page_height = 0.0
-
-        boxes: list[PaddleOCRBox] = []
-        page_text_parts: list[str] = []
-
-        for block in parsing:
-            block_bbox = block.get("block_bbox", [0, 0, 0, 0])
-            block_content = block.get("block_content", "")
-            block_label = block.get("block_label", "text")
-
-            if not block_content.strip():
-                continue
-
-            # Track max extents for page dimensions
-            if len(block_bbox) >= 4:
-                page_width = max(page_width, float(block_bbox[2]))
-                page_height = max(page_height, float(block_bbox[3]))
-
-            bbox = _parse_vl_block_bbox(block_bbox, page_idx, 1.0, 1.0)  # dimensions patched below
-            boxes.append(PaddleOCRBox(
-                text=block_content,
-                confidence=1.0,  # VL doesn't give per-block confidence
-                bbox=bbox,
-                polygon=[],
-            ))
-            page_text_parts.append(block_content)
-
-        # Patch page dimensions now that we know them
-        page_width = page_width if page_width > 0 else 1.0
-        page_height = page_height if page_height > 0 else 1.0
-        for box in boxes:
-            box.bbox.page_width = page_width
-            box.bbox.page_height = page_height
-
-        all_pages.append(PaddleOCRPage(
-            page_index=page_idx,
-            boxes=boxes,
-            page_width=page_width,
-            page_height=page_height,
-        ))
-        all_text_parts.append("\n".join(page_text_parts))
-
-    markdown_text = "\n\n---\n\n".join(all_text_parts)
-    return all_pages, markdown_text
-
-
-def run_paddle_ocr_vl(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
-    """Run PaddleOCR-VL on file bytes. Returns MergedOCRResult with both text and bboxes."""
-    import tempfile
-    import os
-
-    # PaddleOCR-VL needs a file path, not bytes
-    ext = ".pdf" if mime_type == "application/pdf" else ".png"
-    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
-        tmp.write(file_bytes)
-        tmp_path = tmp.name
-
-    try:
-        paddle_pages, markdown_text = _run_paddle_ocr_vl_on_file(tmp_path)
-        logger.info(
-            "paddleocr_vl_complete",
-            num_pages=len(paddle_pages),
-            total_boxes=sum(len(p.boxes) for p in paddle_pages),
-            text_length=len(markdown_text),
-        )
-        return MergedOCRResult(
-            text=markdown_text,
-            num_pages=len(paddle_pages),
-            paddle_pages=paddle_pages,
-            glm_text="",
-            method="paddleocr_vl",
-        )
-    except Exception as e:
-        logger.error("paddleocr_vl_failed", error=str(e))
-        raise
-    finally:
-        os.unlink(tmp_path)
-
-
 # -- GLM-OCR -----------------------------------------------------------
+
+def _normalize_image_to_png(image_bytes: bytes) -> bytes:
+    """Normalize any image to RGB PNG via PIL (handles format edge cases)."""
+    import io
+    from PIL import Image
+
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
 
 async def _glm_ocr_ollama(
     client: httpx.AsyncClient,
@@ -250,7 +227,8 @@ async def _glm_ocr_ollama(
     model: str,
 ) -> str:
     """Send a single image to GLM-OCR via Ollama native /api/chat endpoint."""
-    b64 = base64.b64encode(image_bytes).decode("utf-8")
+    png_bytes = _normalize_image_to_png(image_bytes)
+    b64 = base64.b64encode(png_bytes).decode("utf-8")
 
     resp = await client.post(
         f"{base_url}/api/chat",
@@ -342,15 +320,17 @@ async def run_glm_ocr(file_bytes: bytes, mime_type: str) -> GLMOCRResult:
 
     async with httpx.AsyncClient(timeout=OCR_TIMEOUT) as client:
         if mime_type == "application/pdf":
-            png_pages = _pdf_to_png_pages(file_bytes)
-            logger.info("glm_ocr_pdf", num_pages=len(png_pages), provider="ollama" if use_ollama else "cloud")
+            num_pages = _pdf_page_count(file_bytes)
+            logger.info("glm_ocr_pdf", num_pages=num_pages, provider="ollama" if use_ollama else "cloud")
             page_texts: list[str] = []
-            for i, (png_bytes, _w, _h) in enumerate(png_pages):
+            for i in range(num_pages):
+                png_bytes, _w, _h = _pdf_page_to_png(file_bytes, i)
                 text = await _ocr_single(client, png_bytes, "image/png")
+                del png_bytes
                 page_texts.append(text)
-                logger.info("glm_ocr_page_done", page=i + 1, total=len(png_pages))
+                logger.info("glm_ocr_page_done", page=i + 1, total=num_pages)
             combined = "\n\n---\n\n".join(page_texts)
-            return GLMOCRResult(md_results=combined, num_pages=len(png_pages))
+            return GLMOCRResult(md_results=combined, num_pages=num_pages)
 
         elif mime_type in _VLLM_IMAGE_MIME:
             text = await _ocr_single(client, file_bytes, mime_type)
@@ -405,17 +385,8 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
       - "dual" (default): PaddleOCR v5 (bbox) + GLM-OCR (semantic text), merged.
       - "glm_only": GLM-OCR only (Ollama/Zhipu/Gemini fallback). No bboxes.
       - "paddle_only": PaddleOCR v5 only. Bboxes but less accurate text.
-      - "paddleocr-vl": PaddleOCR-VL only (VLM — text + bboxes in one pass).
     """
     engine = settings.ocr_engine
-
-    # ── PaddleOCR-VL ─────────────────────────────────────────────────
-    if engine == "paddleocr-vl":
-        try:
-            return run_paddle_ocr_vl(file_bytes, mime_type)
-        except Exception as e:
-            logger.warning("paddleocr_vl_failed_falling_back_to_dual", error=str(e))
-            engine = "dual"  # Fall through to dual
 
     # ── GLM-only ─────────────────────────────────────────────────────
     if engine == "glm_only":

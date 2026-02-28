@@ -23,6 +23,7 @@ export interface BboxOverlay {
   y2: number;
   page_width: number;
   page_height: number;
+  page_number?: number;
 }
 
 interface DocumentViewerProps {
@@ -72,6 +73,126 @@ function ZoomControls() {
   );
 }
 
+// ─── PDF Bbox Overlay (renders only the highlighted page on hover) ───────────
+
+interface PdfBboxOverlayProps {
+  signedUrl: string;
+  bboxOverlays: BboxOverlay[];
+}
+
+/**
+ * Floats on top of the PDF iframe. When bboxOverlays has items, renders only
+ * the specific page(s) that contain bboxes as canvas, positioned to fill the
+ * viewer. Renders nothing when bboxOverlays is empty.
+ */
+function PdfBboxOverlay({ signedUrl, bboxOverlays }: PdfBboxOverlayProps) {
+  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const [rendered, setRendered] = React.useState(false);
+  const [canvasSize, setCanvasSize] = React.useState<{ width: number; height: number } | null>(null);
+
+  // Which page to render (use the first bbox's page)
+  const targetPage = bboxOverlays[0]?.page_number ?? 0;
+
+  // Render only the target page when bboxes change
+  React.useEffect(() => {
+    if (bboxOverlays.length === 0) {
+      setRendered(false);
+      setCanvasSize(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function renderPage() {
+      try {
+        const pdfjsLib = await import("pdfjs-dist");
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+        const pdf = await pdfjsLib.getDocument(signedUrl).promise;
+        if (cancelled) return;
+
+        // pdfjs pages are 1-indexed
+        const pageNum = Math.min(targetPage + 1, pdf.numPages);
+        const page = await pdf.getPage(pageNum);
+        if (cancelled) return;
+
+        const viewport = page.getViewport({ scale: 1 });
+        const scale = 900 / viewport.width;
+        const scaledViewport = page.getViewport({ scale });
+
+        const canvas = canvasRef.current;
+        if (!canvas || cancelled) return;
+
+        canvas.width = scaledViewport.width;
+        canvas.height = scaledViewport.height;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({
+          canvasContext: ctx,
+          canvas,
+          viewport: scaledViewport,
+        }).promise;
+
+        if (!cancelled) {
+          setCanvasSize({ width: scaledViewport.width, height: scaledViewport.height });
+          setRendered(true);
+        }
+      } catch {
+        // Silently fail — iframe is still showing the PDF
+      }
+    }
+
+    renderPage();
+    return () => { cancelled = true; };
+  }, [signedUrl, targetPage, bboxOverlays.length]);
+
+  if (bboxOverlays.length === 0) return null;
+
+  // Scroll to the first bbox when overlay appears
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!rendered || !canvasSize || !containerRef.current) return;
+    const firstBbox = bboxOverlays.find((b) => (b.page_number ?? 0) === targetPage);
+    if (!firstBbox) return;
+    const container = containerRef.current;
+    // Calculate the bbox vertical position relative to container
+    const bboxTopRatio = firstBbox.y1 / firstBbox.page_height;
+    const scrollTarget = bboxTopRatio * container.scrollHeight - container.clientHeight / 3;
+    container.scrollTo({ top: Math.max(0, scrollTarget), behavior: "smooth" });
+  }, [rendered, canvasSize, bboxOverlays, targetPage]);
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 z-10 overflow-auto bg-black/80">
+      <div className="flex min-h-full items-start justify-center p-4">
+        <div className="relative inline-block">
+          <canvas ref={canvasRef} className="rounded shadow-lg max-w-full" />
+          {rendered && canvasSize && bboxOverlays
+            .filter((b) => (b.page_number ?? 0) === targetPage)
+            .map((bbox, i) => (
+              <div
+                key={i}
+                className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
+                style={{
+                  left: `${(bbox.x1 / bbox.page_width) * 100}%`,
+                  top: `${(bbox.y1 / bbox.page_height) * 100}%`,
+                  width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
+                  height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
+                }}
+              />
+            ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main DocumentViewer ────────────────────────────────────────────────────
+
 export function DocumentViewer({
   signedUrl,
   fileName,
@@ -108,14 +229,14 @@ export function DocumentViewer({
     };
   }, [isFullscreen]);
 
-  const handleLoad = () => {
+  const handleLoad = React.useCallback(() => {
     setIsLoading(false);
-  };
+  }, []);
 
-  const handleError = () => {
+  const handleError = React.useCallback(() => {
     setIsLoading(false);
     setHasError(true);
-  };
+  }, []);
 
   // Check if image is already loaded (cached) on source change
   React.useEffect(() => {
@@ -125,6 +246,14 @@ export function DocumentViewer({
       setIsLoading(false);
     }
   }, [signedUrl, isPdf]);
+
+  // PDF iframe fallback: onLoad can miss if iframe loads before React hydrates.
+  // Clear loading state after a short timeout as the browser PDF viewer has its own spinner.
+  React.useEffect(() => {
+    if (!isPdf || !signedUrl) return;
+    const timer = setTimeout(() => setIsLoading(false), 1500);
+    return () => clearTimeout(timer);
+  }, [isPdf, signedUrl]);
 
   if (!signedUrl) {
     return (
@@ -235,6 +364,10 @@ export function DocumentViewer({
             onLoad={handleLoad}
             onError={handleError}
           />
+          {/* Bbox overlay — renders only the highlighted page on hover */}
+          {bboxOverlays && bboxOverlays.length > 0 && (
+            <PdfBboxOverlay signedUrl={signedUrl} bboxOverlays={bboxOverlays} />
+          )}
         </div>
       ) : imageDisplayMode === "fit" ? (
         <div className="flex-1 relative min-h-0 bg-black">
@@ -344,7 +477,7 @@ export function DocumentViewer({
                 {bboxOverlays?.map((bbox, i) => (
                   <div
                     key={i}
-                    className="absolute border-2 border-primary/60 bg-primary/10 rounded-sm pointer-events-none animate-in fade-in duration-200"
+                    className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
                     style={{
                       left: `${(bbox.x1 / bbox.page_width) * 100}%`,
                       top: `${(bbox.y1 / bbox.page_height) * 100}%`,

@@ -63,10 +63,10 @@ async def run_instructor(
         except Exception as e:
             logger.warning("instructor_med_parse_error", error=str(e))
 
-    # Parse vital signs
+    # Parse vital signs (splits compound vitals like BP into separate rows)
     for item in parsed.get("vital_signs", []):
         try:
-            result.vital_signs.append(_parse_vital(item, document_date))
+            result.vital_signs.extend(_parse_vital(item, document_date))
         except Exception as e:
             logger.warning("instructor_vital_parse_error", error=str(e))
 
@@ -86,6 +86,7 @@ async def run_instructor(
             hospital_name=meta.get("hospital_name"),
             doctor_name=meta.get("doctor_name"),
             document_type=meta.get("document_type"),
+            ai_notes=meta.get("ai_notes"),
         )
 
     logger.info(
@@ -118,6 +119,8 @@ def _parse_lab(item: dict, document_date: str | None) -> LabResultEntity:
         test_date=item.get("test_date", document_date),
         extraction_confidence=item.get("confidence", item.get("extraction_confidence", 0.5)),
         source_text=item.get("source_text", ""),
+        notes=item.get("notes"),
+        ai_notes=item.get("ai_notes"),
     )
 
 
@@ -129,18 +132,29 @@ def _parse_medication(item: dict) -> MedicationEntity:
         frequency_count=_safe_int(item.get("frequency_count")),
         frequency_unit=item.get("frequency_unit"),
         source_text=item.get("source_text", ""),
+        notes=item.get("notes"),
+        ai_notes=item.get("ai_notes"),
     )
 
 
-def _parse_vital(item: dict, document_date: str | None) -> VitalSignEntity:
-    return VitalSignEntity(
-        vital_type=item.get("vital_type", ""),
-        value_primary=_safe_float(item.get("value_primary")),
-        value_secondary=_safe_float(item.get("value_secondary")),
-        unit=item.get("unit"),
-        measurement_date=item.get("measurement_date", document_date),
-        source_text=item.get("source_text", ""),
-    )
+def _parse_vital(item: dict, document_date: str | None) -> list[VitalSignEntity]:
+    """Parse a vital sign. Splits compound vitals (BP) into separate rows."""
+    vital_type = item.get("vital_type", "")
+    value_primary = _safe_float(item.get("value_primary"))
+    value_secondary = _safe_float(item.get("value_secondary"))
+    unit = item.get("unit")
+    date = item.get("measurement_date", document_date)
+    source = item.get("source_text", "")
+
+    ai_notes = item.get("ai_notes")
+
+    if vital_type == "blood_pressure" and value_primary is not None and value_secondary is not None:
+        return [
+            VitalSignEntity(vital_type="systolic_blood_pressure", value_primary=value_primary, unit=unit, measurement_date=date, source_text=source, ai_notes=ai_notes),
+            VitalSignEntity(vital_type="diastolic_blood_pressure", value_primary=value_secondary, unit=unit, measurement_date=date, source_text=source, ai_notes=ai_notes),
+        ]
+
+    return [VitalSignEntity(vital_type=vital_type, value_primary=value_primary, unit=unit, measurement_date=date, source_text=source, ai_notes=ai_notes)]
 
 
 def _parse_diagnosis(item: dict) -> DiagnosisEntity:
@@ -151,6 +165,7 @@ def _parse_diagnosis(item: dict) -> DiagnosisEntity:
         diagnosis_date=item.get("diagnosis_date"),
         extraction_confidence=item.get("confidence", item.get("extraction_confidence", 0.5)),
         source_text=item.get("source_text", ""),
+        ai_notes=item.get("ai_notes"),
     )
 
 

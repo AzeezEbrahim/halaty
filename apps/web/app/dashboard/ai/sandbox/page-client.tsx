@@ -12,7 +12,20 @@ import {
   IconFlask,
   IconBrain,
   IconRefresh,
+  IconTrendingUp,
+  IconTrendingDown,
+  IconArrowRight,
+  IconChartLine,
+  IconTable,
+  IconHeartbeat,
 } from "@tabler/icons-react";
+import { Brush, CartesianGrid, Line, LineChart, XAxis, YAxis, ReferenceArea } from "recharts";
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@workspace/ui/components/chart";
 import { Badge } from "@workspace/ui/components/badge";
 import {
   Card,
@@ -125,6 +138,8 @@ interface LabResult {
   mapping_method: string | null;
   needs_review: boolean;
   extraction_confidence: number | null;
+  notes: string | null;
+  ai_notes: string | null;
 }
 
 interface MedicationRow {
@@ -135,6 +150,7 @@ interface MedicationRow {
   frequency_count: number | null;
   frequency_unit: string | null;
   medication_code: string | null;
+  ai_notes: string | null;
 }
 
 interface VitalSignRow {
@@ -144,6 +160,7 @@ interface VitalSignRow {
   value_secondary: number | null;
   unit: string | null;
   measurement_date: string | null;
+  ai_notes: string | null;
 }
 
 interface DiagnosisRow {
@@ -154,6 +171,7 @@ interface DiagnosisRow {
   diagnosis_date: string | null;
   mapping_method: string | null;
   needs_review: boolean;
+  ai_notes: string | null;
 }
 
 interface DocumentEntities {
@@ -251,6 +269,863 @@ function useDocumentEntities(documentId: string | null): {
   }, [documentId]);
 
   return { entities, loading };
+}
+
+// ─── Profile Lab Trends Hook ─────────────────────────────────────────────────
+
+interface ProfileLabResult {
+  id: string;
+  test_name: string;
+  canonical_name: string | null;
+  value: number;
+  normalized_value: number | null;
+  unit: string;
+  canonical_unit: string | null;
+  reference_min: number | null;
+  reference_max: number | null;
+  is_abnormal: boolean;
+  mapping_method: string | null;
+  test_date: string | null;
+  document_id: string;
+  document_title: string | null;
+  needs_review: boolean | null;
+}
+
+function useProfileLabTrends(profileId: string | null): {
+  labs: ProfileLabResult[];
+  loading: boolean;
+} {
+  const [labs, setLabs] = React.useState<ProfileLabResult[]>([]);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!profileId) {
+      setLabs([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const supabase = createBrowserClient();
+
+    // Fetch all lab results for this profile, join with documents for title
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("lab_results")
+      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, is_abnormal, mapping_method, test_date, document_id, needs_review, documents(title)")
+      .eq("profile_id", profileId)
+      .order("test_date", { ascending: true })
+      .then(({ data }: { data: unknown[] | null }) => {
+        if (cancelled) return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mapped = (data ?? []).map((r: any) => ({
+          ...r,
+          document_title: r.documents?.title ?? null,
+          documents: undefined,
+        })) as ProfileLabResult[];
+        setLabs(mapped);
+        setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [profileId]);
+
+  return { labs, loading };
+}
+
+/** Group labs by display name (canonical_name ?? test_name) */
+function groupLabsByTest(labs: ProfileLabResult[]): Map<string, ProfileLabResult[]> {
+  const groups = new Map<string, ProfileLabResult[]>();
+  for (const lab of labs) {
+    const key = lab.canonical_name || lab.test_name;
+    const existing = groups.get(key);
+    if (existing) existing.push(lab);
+    else groups.set(key, [lab]);
+  }
+  return groups;
+}
+
+// ─── Date Helpers ────────────────────────────────────────────────────────────
+
+/** Normalize incomplete dates: "2023" → "2023-01-01", "2023-05" → "2023-05-01" */
+function normalizeDate(raw: string): string {
+  if (!raw) return raw;
+  // Already full date YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  // Year-month only YYYY-MM
+  if (/^\d{4}-\d{2}$/.test(raw)) return `${raw}-01`;
+  // Year only YYYY
+  if (/^\d{4}$/.test(raw)) return `${raw}-01-01`;
+  return raw;
+}
+
+/** Format date for XAxis tick: YYYY-MM-DD */
+function formatDateTick(v: string): string {
+  if (!v) return v;
+  const d = normalizeDate(v);
+  // Return as-is if already YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  return v;
+}
+
+type DateRange = "7d" | "1m" | "3m" | "6m" | "1y" | "all";
+
+const DATE_RANGES: { key: DateRange; label: string }[] = [
+  { key: "7d", label: "7D" },
+  { key: "1m", label: "1M" },
+  { key: "3m", label: "3M" },
+  { key: "6m", label: "6M" },
+  { key: "1y", label: "1Y" },
+  { key: "all", label: "All" },
+];
+
+function getDateCutoff(range: DateRange): Date | null {
+  if (range === "all") return null;
+  const now = new Date();
+  switch (range) {
+    case "7d": now.setDate(now.getDate() - 7); break;
+    case "1m": now.setMonth(now.getMonth() - 1); break;
+    case "3m": now.setMonth(now.getMonth() - 3); break;
+    case "6m": now.setMonth(now.getMonth() - 6); break;
+    case "1y": now.setFullYear(now.getFullYear() - 1); break;
+  }
+  return now;
+}
+
+function filterByDateRange<T extends { date: string }>(data: T[], range: DateRange): T[] {
+  const cutoff = getDateCutoff(range);
+  if (!cutoff) return data;
+  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  return data.filter((d) => normalizeDate(d.date) >= cutoffStr);
+}
+
+// ─── Profile Vital Signs ─────────────────────────────────────────────────────
+
+interface ProfileVitalResult {
+  id: string;
+  vital_type: string;
+  value_primary: number;
+  value_secondary: number | null;
+  unit: string;
+  measurement_date: string | null;
+  measurement_method: string | null;
+  document_id: string;
+  document_title: string | null;
+  ai_notes: string | null;
+}
+
+function useProfileVitalTrends(profileId: string | null): {
+  vitals: ProfileVitalResult[];
+  loading: boolean;
+} {
+  const [vitals, setVitals] = React.useState<ProfileVitalResult[]>([]);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!profileId) {
+      setVitals([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const supabase = createBrowserClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("vital_signs")
+      .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, measurement_method, ai_notes, document_id, documents(title)")
+      .eq("profile_id", profileId)
+      .order("measurement_date", { ascending: true })
+      .then(({ data }: { data: unknown[] | null }) => {
+        if (cancelled) return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mapped = (data ?? []).map((r: any) => ({
+          ...r,
+          document_title: r.documents?.title ?? null,
+          documents: undefined,
+        })) as ProfileVitalResult[];
+        setVitals(mapped);
+        setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [profileId]);
+
+  return { vitals, loading };
+}
+
+function groupVitalsByType(vitals: ProfileVitalResult[]): Map<string, ProfileVitalResult[]> {
+  const groups = new Map<string, ProfileVitalResult[]>();
+  for (const v of vitals) {
+    const key = v.vital_type;
+    const existing = groups.get(key);
+    if (existing) existing.push(v);
+    else groups.set(key, [v]);
+  }
+  return groups;
+}
+
+/** Human-readable vital type names */
+function formatVitalType(type: string): string {
+  return type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// ─── Trends Section ──────────────────────────────────────────────────────────
+
+function TrendsSection({ labs, vitals }: { labs: ProfileLabResult[]; vitals: ProfileVitalResult[] }) {
+  const [selectedItem, setSelectedItem] = React.useState<string>("");
+  const [activeTab, setActiveTab] = React.useState<"labs" | "vitals">("labs");
+
+  // Reset selection when switching tabs
+  const handleTabChange = React.useCallback((tab: string) => {
+    setActiveTab(tab as "labs" | "vitals");
+    setSelectedItem("");
+  }, []);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {activeTab === "labs" ? (
+        <LabTrendChart labs={labs} selectedTest={selectedItem} />
+      ) : (
+        <VitalTrendChart vitals={vitals} selectedVital={selectedItem} />
+      )}
+      <TrendTableExplorer
+        labs={labs}
+        vitals={vitals}
+        selectedItem={selectedItem}
+        onSelectItem={setSelectedItem}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+      />
+    </div>
+  );
+}
+
+function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selectedTest: string }) {
+  const grouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
+  const [dateRange, setDateRange] = React.useState<DateRange>("all");
+
+  const testData = grouped.get(selectedTest) ?? [];
+
+  // Build chart data points
+  const allChartData = testData.map((lab) => {
+    const displayValue = lab.normalized_value ?? lab.value;
+    const displayUnit = lab.canonical_unit || lab.unit;
+    return {
+      date: normalizeDate(lab.test_date ?? lab.document_id.slice(0, 8)),
+      value: displayValue,
+      unit: displayUnit,
+      refMin: lab.reference_min,
+      refMax: lab.reference_max,
+      isAbnormal: lab.is_abnormal,
+      documentTitle: lab.document_title ?? "Unknown",
+      documentId: lab.document_id,
+      originalTestName: lab.test_name,
+      originalValue: lab.value,
+      originalUnit: lab.unit,
+      wasNormalized: lab.normalized_value !== null,
+      mappingMethod: lab.mapping_method,
+    };
+  });
+
+  const chartData = filterByDateRange(allChartData, dateRange);
+
+  // Get reference range from the latest entry that has one
+  const refEntry = [...testData].reverse().find((l) => l.reference_min !== null && l.reference_max !== null);
+  const refMin = refEntry?.reference_min ?? undefined;
+  const refMax = refEntry?.reference_max ?? undefined;
+
+  const displayUnit = chartData[0]?.unit ?? "";
+
+  const chartConfig = {
+    value: {
+      label: selectedTest,
+      color: "var(--chart-1)",
+    },
+  } satisfies ChartConfig;
+
+  if (!selectedTest) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-muted-foreground">
+          <IconChartLine className="h-6 w-6 mx-auto mb-2 opacity-50" />
+          <p className="text-sm">Click a test in the table to view its trend chart.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <IconChartLine className="h-4 w-4" />
+            {selectedTest}
+          </CardTitle>
+          <div className="flex items-center gap-0.5">
+            {DATE_RANGES.map((r) => (
+              <Button
+                key={r.key}
+                variant={dateRange === r.key ? "default" : "ghost"}
+                size="sm"
+                className="h-5 px-1.5 text-[10px]"
+                onClick={() => setDateRange(r.key)}
+              >
+                {r.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+        {chartData.length > 0 && (
+          <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
+            <span>{chartData.length}{chartData.length !== allChartData.length ? `/${allChartData.length}` : ""} values</span>
+            {displayUnit && <span>Unit: <span className="font-mono">{displayUnit}</span></span>}
+            {chartData[0]?.wasNormalized && (
+              <Badge variant="outline" className="text-[9px] px-1 h-4">normalized</Badge>
+            )}
+            {chartData[0]?.mappingMethod && (
+              <Badge variant="outline" className="text-[9px] px-1 h-4">{chartData[0].mappingMethod}</Badge>
+            )}
+          </div>
+        )}
+      </CardHeader>
+      <CardContent>
+        {chartData.length < 2 ? (
+          <p className="text-xs text-muted-foreground text-center py-4">
+            {allChartData.length >= 2
+              ? `No data in this range. ${allChartData.length} values total — try a wider range.`
+              : `Need at least 2 values for a trend. This test has ${chartData.length} value${chartData.length !== 1 ? "s" : ""}.`}
+          </p>
+        ) : (
+          <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
+              <LineChart
+                data={chartData}
+                margin={{ top: 16, right: 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid vertical={false} />
+                {/* Reference range shading */}
+                {refMin !== undefined && refMax !== undefined && (
+                  <ReferenceArea
+                    y1={refMin}
+                    y2={refMax}
+                    fill="hsl(142 71% 45%)"
+                    fillOpacity={0.12}
+                    stroke="hsl(142 71% 45%)"
+                    strokeOpacity={0.4}
+                    strokeDasharray="3 3"
+                    label={{ value: `Ref: ${refMin}–${refMax}`, position: "insideTopRight", fontSize: 9, fill: "hsl(142 71% 45%)" }}
+                  />
+                )}
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  tickFormatter={formatDateTick}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  width={45}
+                  tickFormatter={(v: number) => {
+                    if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
+                    if (v % 1 === 0) return String(v);
+                    return v.toFixed(1);
+                  }}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={<LabTrendTooltipContent />}
+                />
+                <Line
+                  dataKey="value"
+                  type="linear"
+                  stroke="var(--color-value)"
+                  strokeDasharray="4 4"
+                  dot={<LabDot />}
+                  activeDot={() => <></>}
+                />
+                <Brush
+                  dataKey="date"
+                  height={30}
+                  stroke="var(--color-value)"
+                  fill="hsl(var(--muted))"
+                  tickFormatter={formatDateTick}
+                  travellerWidth={10}
+                  startIndex={Math.max(0, chartData.length - 10)}
+                  endIndex={chartData.length - 1}
+                />
+              </LineChart>
+            </ChartContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const LabDot = (
+  props: React.SVGProps<SVGCircleElement> & {
+    value?: number;
+    payload?: { isAbnormal?: boolean };
+  }
+) => {
+  const { cx, cy, stroke, value, payload } = props;
+  const isAbn = payload?.isAbnormal;
+  const dotFill = isAbn ? "var(--destructive)" : stroke;
+  const displayVal = value != null
+    ? (value % 1 === 0 ? String(value) : value.toFixed(1))
+    : "";
+  // Scale dot size based on text length
+  const r = Math.max(11, displayVal.length * 3.5 + 4);
+
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill={dotFill} />
+      <text
+        className="dark:fill-black fill-white"
+        x={cx}
+        y={cy}
+        textAnchor="middle"
+        dy={3}
+        fontSize={8}
+        fontWeight={600}
+      >
+        {displayVal}
+      </text>
+    </g>
+  );
+};
+
+function LabTrendTooltipContent({ active, payload }: {
+  active?: boolean;
+  payload?: Array<{ payload: Record<string, unknown> }>;
+}) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0]?.payload;
+  if (!d) return null;
+
+  return (
+    <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-xl">
+      <p className="font-medium">{String(d.documentTitle)}</p>
+      {Boolean(d.originalTestName) && (
+        <p className="text-muted-foreground mt-0.5">Original: {String(d.originalTestName)}</p>
+      )}
+      <p className="font-mono mt-1">
+        {String(d.value)} {String(d.unit)}
+        {Boolean(d.wasNormalized) && (
+          <span className="text-muted-foreground ml-1">
+            (raw: {String(d.originalValue)} {String(d.originalUnit)})
+          </span>
+        )}
+      </p>
+      {d.refMin != null && d.refMax != null && (
+        <p className="text-muted-foreground mt-0.5">
+          Ref: {String(d.refMin)}–{String(d.refMax)}
+        </p>
+      )}
+      <p className="text-muted-foreground mt-0.5">{String(d.date)}</p>
+      {Boolean(d.isAbnormal) && (
+        <Badge variant="destructive" className="text-[8px] mt-1">Abnormal</Badge>
+      )}
+    </div>
+  );
+}
+
+// ─── Vital Trend Chart ───────────────────────────────────────────────────────
+
+function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult[]; selectedVital: string }) {
+  const grouped = React.useMemo(() => groupVitalsByType(vitals), [vitals]);
+  const [dateRange, setDateRange] = React.useState<DateRange>("all");
+
+  const vitalData = grouped.get(selectedVital) ?? [];
+
+  const allChartData = vitalData.map((v) => ({
+    date: normalizeDate(v.measurement_date ?? v.document_id.slice(0, 8)),
+    value: Number(v.value_primary),
+    unit: v.unit,
+    documentTitle: v.document_title ?? "Unknown",
+    documentId: v.document_id,
+    isAbnormal: false,
+  }));
+
+  const chartData = filterByDateRange(allChartData, dateRange);
+
+  const chartConfig = {
+    value: {
+      label: selectedVital ? formatVitalType(selectedVital) : "Vital",
+      color: "var(--chart-2)",
+    },
+  } satisfies ChartConfig;
+
+  if (!selectedVital) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-muted-foreground">
+          <IconChartLine className="h-6 w-6 mx-auto mb-2 opacity-50" />
+          <p className="text-sm">Click a vital in the table to view its trend chart.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const displayUnit = chartData[0]?.unit ?? "";
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <IconChartLine className="h-4 w-4" />
+            {formatVitalType(selectedVital)}
+          </CardTitle>
+          <div className="flex items-center gap-0.5">
+            {DATE_RANGES.map((r) => (
+              <Button
+                key={r.key}
+                variant={dateRange === r.key ? "default" : "ghost"}
+                size="sm"
+                className="h-5 px-1.5 text-[10px]"
+                onClick={() => setDateRange(r.key)}
+              >
+                {r.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+        {chartData.length > 0 && (
+          <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
+            <span>{chartData.length}{chartData.length !== allChartData.length ? `/${allChartData.length}` : ""} values</span>
+            {displayUnit && <span>Unit: <span className="font-mono">{displayUnit}</span></span>}
+          </div>
+        )}
+      </CardHeader>
+      <CardContent>
+        {chartData.length < 2 ? (
+          <p className="text-xs text-muted-foreground text-center py-4">
+            {allChartData.length >= 2
+              ? `No data in this range. ${allChartData.length} values total — try a wider range.`
+              : `Need at least 2 values for a trend. This vital has ${chartData.length} value${chartData.length !== 1 ? "s" : ""}.`}
+          </p>
+        ) : (
+          <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
+              <LineChart
+                data={chartData}
+                margin={{ top: 16, right: 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  tickFormatter={formatDateTick}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  width={45}
+                  tickFormatter={(v: number) => {
+                    if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
+                    if (v % 1 === 0) return String(v);
+                    return v.toFixed(1);
+                  }}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={<VitalTrendTooltipContent />}
+                />
+                <Line
+                  dataKey="value"
+                  type="linear"
+                  stroke="var(--color-value)"
+                  strokeDasharray="4 4"
+                  dot={<LabDot />}
+                  activeDot={() => <></>}
+                />
+                <Brush
+                  dataKey="date"
+                  height={30}
+                  stroke="var(--color-value)"
+                  fill="hsl(var(--muted))"
+                  tickFormatter={formatDateTick}
+                  travellerWidth={10}
+                  startIndex={Math.max(0, chartData.length - 10)}
+                  endIndex={chartData.length - 1}
+                />
+              </LineChart>
+            </ChartContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function VitalTrendTooltipContent({ active, payload }: {
+  active?: boolean;
+  payload?: Array<{ payload: Record<string, unknown> }>;
+}) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0]?.payload;
+  if (!d) return null;
+
+  return (
+    <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-xl">
+      <p className="font-medium">{String(d.documentTitle)}</p>
+      <p className="font-mono mt-1">{String(d.value)} {String(d.unit)}</p>
+      <p className="text-muted-foreground mt-0.5">{String(d.date)}</p>
+    </div>
+  );
+}
+
+// ─── Trend Table Explorer ─────────────────────────────────────────────────────
+
+function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTab, onTabChange }: {
+  labs: ProfileLabResult[];
+  vitals: ProfileVitalResult[];
+  selectedItem: string;
+  onSelectItem: (name: string) => void;
+  activeTab: "labs" | "vitals";
+  onTabChange: (tab: string) => void;
+}) {
+  const labGrouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
+  const vitalGrouped = React.useMemo(() => groupVitalsByType(vitals), [vitals]);
+
+  // Build lab summary rows
+  const labRows = React.useMemo(() => {
+    const rows: {
+      key: string;
+      lastValue: number;
+      lastUnit: string;
+      status: "normal" | "abnormal" | "unknown";
+      trend: string;
+      trendDirection: "up" | "down" | "stable" | null;
+      refRange: string;
+      count: number;
+      mappingMethod: string | null;
+      needsReview: boolean;
+    }[] = [];
+
+    for (const [testName, results] of labGrouped) {
+      if (results.length === 0) continue;
+      const sorted = [...results].sort((a, b) => (a.test_date ?? "").localeCompare(b.test_date ?? ""));
+      const last = sorted[sorted.length - 1]!;
+      const lastDisplayValue = last.normalized_value ?? last.value;
+      const lastDisplayUnit = last.canonical_unit || last.unit;
+      const status: "normal" | "abnormal" | "unknown" = last.is_abnormal
+        ? "abnormal"
+        : last.reference_min !== null && last.reference_max !== null ? "normal" : "unknown";
+      const last3 = sorted.slice(-3);
+      const trend = last3.map((l) => {
+        const v = l.normalized_value ?? l.value;
+        const u = l.canonical_unit || l.unit;
+        return `${v % 1 === 0 ? v : v.toFixed(1)} ${u}`;
+      }).join(" → ");
+      let trendDirection: "up" | "down" | "stable" | null = null;
+      if (sorted.length >= 2) {
+        const prev = sorted[sorted.length - 2]!;
+        const diff = lastDisplayValue - (prev.normalized_value ?? prev.value);
+        if (Math.abs(diff) < 0.001) trendDirection = "stable";
+        else if (diff > 0) trendDirection = "up";
+        else trendDirection = "down";
+      }
+      const refEntry = [...sorted].reverse().find((l) => l.reference_min !== null && l.reference_max !== null);
+      const refRange = refEntry?.reference_min != null && refEntry?.reference_max != null
+        ? `${refEntry.reference_min}–${refEntry.reference_max}` : "—";
+
+      rows.push({
+        key: testName,
+        lastValue: lastDisplayValue,
+        lastUnit: lastDisplayUnit,
+        status,
+        trend,
+        trendDirection,
+        refRange,
+        count: results.length,
+        mappingMethod: last.mapping_method,
+        needsReview: !!last.needs_review,
+      });
+    }
+    return rows.sort((a, b) => a.key.localeCompare(b.key));
+  }, [labGrouped]);
+
+  // Build vital summary rows
+  const vitalRows = React.useMemo(() => {
+    const rows: {
+      key: string;
+      displayName: string;
+      lastValue: number;
+      lastUnit: string;
+      trend: string;
+      trendDirection: "up" | "down" | "stable" | null;
+      count: number;
+      method: string | null;
+    }[] = [];
+
+    for (const [vitalType, results] of vitalGrouped) {
+      if (results.length === 0) continue;
+      const sorted = [...results].sort((a, b) => (a.measurement_date ?? "").localeCompare(b.measurement_date ?? ""));
+      const last = sorted[sorted.length - 1]!;
+      const lastVal = Number(last.value_primary);
+      const last3 = sorted.slice(-3);
+      const trend = last3.map((v) => {
+        const val = Number(v.value_primary);
+        return `${val % 1 === 0 ? val : val.toFixed(1)} ${v.unit}`;
+      }).join(" → ");
+      let trendDirection: "up" | "down" | "stable" | null = null;
+      if (sorted.length >= 2) {
+        const prev = sorted[sorted.length - 2]!;
+        const diff = lastVal - Number(prev.value_primary);
+        if (Math.abs(diff) < 0.001) trendDirection = "stable";
+        else if (diff > 0) trendDirection = "up";
+        else trendDirection = "down";
+      }
+      rows.push({
+        key: vitalType,
+        displayName: formatVitalType(vitalType),
+        lastValue: lastVal,
+        lastUnit: last.unit,
+        trend,
+        trendDirection,
+        count: results.length,
+        method: last.measurement_method,
+      });
+    }
+    return rows.sort((a, b) => a.displayName.localeCompare(b.displayName));
+  }, [vitalGrouped]);
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm flex items-center gap-2">
+          <IconTable className="h-4 w-4" />
+          Trend Explorer
+        </CardTitle>
+        <Tabs value={activeTab} onValueChange={onTabChange}>
+          <TabsList className="h-8">
+            <TabsTrigger value="labs" className="text-xs px-3 h-6">
+              <IconFlask className="h-3 w-3 mr-1" />
+              Labs ({labRows.length})
+            </TabsTrigger>
+            <TabsTrigger value="vitals" className="text-xs px-3 h-6">
+              <IconHeartbeat className="h-3 w-3 mr-1" />
+              Vitals ({vitalRows.length})
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </CardHeader>
+      <CardContent className="p-0">
+        {activeTab === "labs" ? (
+          labRows.length === 0 ? (
+            <div className="py-6 text-center text-muted-foreground text-sm">No lab results found.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-[11px]">Test</TableHead>
+                    <TableHead className="text-[11px]">Last Value</TableHead>
+                    <TableHead className="text-[11px]">Status</TableHead>
+                    <TableHead className="text-[11px]">Trend (last 3)</TableHead>
+                    <TableHead className="text-[11px]">Ref Range</TableHead>
+                    <TableHead className="text-[11px] text-end">Method</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {labRows.map((row) => (
+                    <TableRow
+                      key={row.key}
+                      className={`cursor-pointer transition-colors ${selectedItem === row.key ? "bg-primary/10" : row.needsReview ? "bg-amber-500/10" : "hover:bg-muted/50"}`}
+                      onClick={() => onSelectItem(row.key)}
+                    >
+                      <TableCell className="text-xs font-medium">
+                        {row.key}
+                        <span className="text-muted-foreground font-normal ml-1">({row.count})</span>
+                      </TableCell>
+                      <TableCell className="text-xs font-mono">
+                        {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} {row.lastUnit}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {row.status === "abnormal" ? (
+                          <Badge variant="destructive" className="text-[9px] px-1">Abnormal</Badge>
+                        ) : row.status === "normal" ? (
+                          <Badge variant="secondary" className="text-[9px] px-1">Normal</Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs font-mono max-w-[250px]">
+                        <span className="flex items-center gap-1.5">
+                          {row.trendDirection === "up" && <IconTrendingUp className="h-3.5 w-3.5 text-red-500 shrink-0" />}
+                          {row.trendDirection === "down" && <IconTrendingDown className="h-3.5 w-3.5 text-green-500 shrink-0" />}
+                          {row.trendDirection === "stable" && <IconArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
+                          <span className="truncate">{row.trend}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-xs font-mono text-muted-foreground">{row.refRange}</TableCell>
+                      <TableCell className="text-xs text-end space-x-1">
+                        {row.mappingMethod && <Badge variant="outline" className="text-[9px] px-1">{row.mappingMethod}</Badge>}
+                        {row.needsReview && <Badge variant="outline" className="text-[9px] px-1 border-amber-500/50 text-amber-600">REVIEW</Badge>}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )
+        ) : (
+          vitalRows.length === 0 ? (
+            <div className="py-6 text-center text-muted-foreground text-sm">No vital signs found.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-[11px]">Vital</TableHead>
+                    <TableHead className="text-[11px]">Last Value</TableHead>
+                    <TableHead className="text-[11px]">Trend (last 3)</TableHead>
+                    <TableHead className="text-[11px] text-end">Method</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {vitalRows.map((row) => (
+                    <TableRow
+                      key={row.key}
+                      className={`cursor-pointer transition-colors ${selectedItem === row.key ? "bg-primary/10" : "hover:bg-muted/50"}`}
+                      onClick={() => onSelectItem(row.key)}
+                    >
+                      <TableCell className="text-xs font-medium">
+                        {row.displayName}
+                        <span className="text-muted-foreground font-normal ml-1">({row.count})</span>
+                      </TableCell>
+                      <TableCell className="text-xs font-mono">
+                        {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(1)} {row.lastUnit}
+                      </TableCell>
+                      <TableCell className="text-xs font-mono max-w-[250px]">
+                        <span className="flex items-center gap-1.5">
+                          {row.trendDirection === "up" && <IconTrendingUp className="h-3.5 w-3.5 text-red-500 shrink-0" />}
+                          {row.trendDirection === "down" && <IconTrendingDown className="h-3.5 w-3.5 text-green-500 shrink-0" />}
+                          {row.trendDirection === "stable" && <IconArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
+                          <span className="truncate">{row.trend}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-xs text-end">
+                        {row.method && <Badge variant="outline" className="text-[9px] px-1">{row.method}</Badge>}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 // ─── Job List ────────────────────────────────────────────────────────────────
@@ -800,6 +1675,7 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                       <TableHead className="text-[11px]">Ref</TableHead>
                       <TableHead className="text-[11px]">Canonical</TableHead>
                       <TableHead className="text-[11px]">Method</TableHead>
+                      <TableHead className="text-[11px]">AI Notes</TableHead>
                       <TableHead className="text-[11px] text-end">Flags</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -829,6 +1705,9 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                         <TableCell className="text-xs text-muted-foreground font-mono">
                           {lab.mapping_method ?? "—"}
                         </TableCell>
+                        <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={lab.ai_notes ?? undefined}>
+                          {lab.ai_notes ?? "—"}
+                        </TableCell>
                         <TableCell className="text-xs text-end space-x-1">
                           {lab.is_abnormal && <Badge variant="destructive" className="text-[9px] px-1">ABN</Badge>}
                           {lab.is_critical && <Badge variant="destructive" className="text-[9px] px-1">CRIT</Badge>}
@@ -856,7 +1735,8 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                       <TableHead className="text-[11px]">Name</TableHead>
                       <TableHead className="text-[11px]">Dosage</TableHead>
                       <TableHead className="text-[11px]">Frequency</TableHead>
-                      <TableHead className="text-[11px] text-end">Code</TableHead>
+                      <TableHead className="text-[11px]">Code</TableHead>
+                      <TableHead className="text-[11px] text-end">AI Notes</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -873,8 +1753,11 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                             ? `${med.frequency_count}x ${med.frequency_unit}`
                             : "—"}
                         </TableCell>
-                        <TableCell className="text-xs text-end text-muted-foreground font-mono">
+                        <TableCell className="text-xs text-muted-foreground font-mono">
                           {med.medication_code ?? "—"}
+                        </TableCell>
+                        <TableCell className="text-xs text-end text-muted-foreground max-w-[100px] truncate" title={med.ai_notes ?? undefined}>
+                          {med.ai_notes ?? "—"}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -895,6 +1778,7 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                       <TableHead className="text-[11px]">Type</TableHead>
                       <TableHead className="text-[11px]">Value</TableHead>
                       <TableHead className="text-[11px]">Unit</TableHead>
+                      <TableHead className="text-[11px]">AI Notes</TableHead>
                       <TableHead className="text-[11px] text-end">Date</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -908,6 +1792,9 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                             : String(vs.value_primary ?? "—")}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">{vs.unit ?? "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={vs.ai_notes ?? undefined}>
+                          {vs.ai_notes ?? "—"}
+                        </TableCell>
                         <TableCell className="text-xs text-end text-muted-foreground">
                           {vs.measurement_date ?? "—"}
                         </TableCell>
@@ -931,6 +1818,7 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                       <TableHead className="text-[11px]">Code</TableHead>
                       <TableHead className="text-[11px]">System</TableHead>
                       <TableHead className="text-[11px]">Method</TableHead>
+                      <TableHead className="text-[11px]">AI Notes</TableHead>
                       <TableHead className="text-[11px] text-end">Flags</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -946,6 +1834,9 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                         </TableCell>
                         <TableCell className="text-xs font-mono text-muted-foreground">
                           {dx.mapping_method ?? "—"}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={dx.ai_notes ?? undefined}>
+                          {dx.ai_notes ?? "—"}
                         </TableCell>
                         <TableCell className="text-xs text-end">
                           {dx.needs_review && <Badge variant="outline" className="text-[9px] px-1">REVIEW</Badge>}
@@ -1073,6 +1964,31 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
     selectedJob?.status === "completed" ? selectedJob.document_id : null
   );
 
+  // Resolve profile_id from the selected document for profile-wide trend queries
+  const [profileId, setProfileId] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const docId = selectedJob?.document_id;
+    if (!docId) {
+      setProfileId(null);
+      return;
+    }
+    const supabase = createBrowserClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("documents")
+      .select("profile_id")
+      .eq("id", docId)
+      .single()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .then(({ data }: { data: any }) => {
+        setProfileId(data?.profile_id ?? null);
+      });
+  }, [selectedJob?.document_id]);
+
+  const { labs: profileLabs, loading: labsLoading } = useProfileLabTrends(profileId);
+  const { vitals: profileVitals, loading: vitalsLoading } = useProfileVitalTrends(profileId);
+  const trendsLoading = labsLoading || vitalsLoading;
+
   // Poll for job updates — reliable regardless of realtime/RLS quirks
   React.useEffect(() => {
     const hasInFlight = jobs.some(
@@ -1107,6 +2023,17 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
           </p>
         </div>
       </div>
+
+      {/* Trend sections — full width above the split layout */}
+      {(profileLabs.length > 0 || profileVitals.length > 0) && (
+        <TrendsSection labs={profileLabs} vitals={profileVitals} />
+      )}
+      {trendsLoading && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <IconLoader2 className="h-4 w-4 animate-spin" />
+          Loading profile trends...
+        </div>
+      )}
 
       {/* Layout: list + entities (left) | job detail (right) */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

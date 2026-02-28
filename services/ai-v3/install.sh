@@ -12,7 +12,7 @@ echo "  Halaty AI Service v3 — Installer"
 echo "============================================="
 echo ""
 
-# Base install
+# Base install (includes PP-OCRv5 via paddleocr>=3.4.0)
 echo "Installing base dependencies..."
 pip install -e .
 echo ""
@@ -23,35 +23,15 @@ echo "GPU Support (CUDA)"
 echo ""
 echo "  Replaces paddlepaddle (CPU) with paddlepaddle-gpu."
 echo "  Speeds up PaddleOCR bounding box detection."
-echo "  Requires: NVIDIA GPU + CUDA 11.8 or 12.x"
+echo "  Requires: NVIDIA GPU + CUDA 12.x"
 echo ""
 read -p "Install GPU support? [y/N] " -n 1 -r
 echo ""
 if [[ $REPLY =~ ^[Yy]$ ]]; then
-    echo "Installing paddlepaddle-gpu..."
-    pip install ".[gpu]"
+    echo "Installing paddlepaddle-gpu from PaddlePaddle repo..."
+    pip install paddlepaddle-gpu>=3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cu126/
     echo ""
     echo "  Set PADDLEOCR_USE_GPU=true in .env to enable."
-    echo ""
-fi
-
-# PaddleOCR-VL
-echo "---------------------------------------------"
-echo "PaddleOCR-VL (Vision-Language document parser)"
-echo ""
-echo "  Alternative OCR engine that does text + bboxes in one pass."
-echo "  Requires: NVIDIA GPU + CUDA 11.8+"
-echo "  WARNING: This installs paddlepaddle 3.x (from PaddlePaddle repo)"
-echo "           and paddleocr v3.x (breaking change from v2.x)."
-echo ""
-read -p "Install PaddleOCR-VL? [y/N] " -n 1 -r
-echo ""
-if [[ $REPLY =~ ^[Yy]$ ]]; then
-    echo "Installing PaddleOCR-VL dependencies from PaddlePaddle repo..."
-    pip install paddlepaddle-gpu==3.2.1 -i https://www.paddlepaddle.org.cn/packages/stable/cu118/
-    pip install "paddleocr>=3.0.0"
-    echo ""
-    echo "  Set OCR_ENGINE=paddleocr-vl in .env to enable."
     echo ""
 fi
 

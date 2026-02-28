@@ -221,17 +221,7 @@ export function DocumentUploadDialog({
           tags: prev.tags || (suggestions.tags.length > 0 ? suggestions.tags.join(", ") : ""),
           notes: prev.notes || suggestions.notes || "",
         }));
-        // Update file titles if AI suggested one and the user hasn't changed it
-        if (suggestions.title) {
-          setFiles((prev) =>
-            prev.map((f) => {
-              if (f.id === firstSuccess.id && f.title === firstSuccess.file.name.replace(/\.[^/.]+$/, "")) {
-                return { ...f, title: suggestions.title! };
-              }
-              return f;
-            })
-          );
-        }
+        // Title stays as the original filename (without extension) — no AI override
       })
       .catch(() => {/* prefill is best-effort */})
       .finally(() => setIsPrefilling(false));
@@ -489,16 +479,7 @@ export function DocumentUploadDialog({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          {entry.status === "success" ? (
-                            <Input
-                              value={entry.title}
-                              onChange={(e) => updateFileTitle(entry.id, e.target.value)}
-                              className="h-7 text-sm flex-1"
-                              placeholder={t("documentUpload.titlePlaceholder")}
-                            />
-                          ) : (
-                            <p className="text-sm font-medium truncate">{entry.file.name}</p>
-                          )}
+                          <p className="text-sm font-medium truncate">{entry.file.name}</p>
                           {entry.isDuplicate && (
                             <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 flex-shrink-0">
                               {t("documentUpload.duplicate")}
@@ -523,7 +504,9 @@ export function DocumentUploadDialog({
                           <p className="text-xs text-destructive mt-0.5">{entry.error}</p>
                         )}
                         {entry.status === "success" && !entry.isDuplicate && (
-                          <p className="text-xs text-muted-foreground mt-0.5">{entry.file.name}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {(entry.file.size / 1024).toFixed(1)} KB
+                          </p>
                         )}
 
                         {/* Duplicate info block */}
@@ -590,6 +573,21 @@ export function DocumentUploadDialog({
                       AI suggesting...
                     </span>
                   )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="documentTitle">
+                    {t("documentUpload.titleLabel")} <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="documentTitle"
+                    name="documentTitle"
+                    placeholder={t("documentUpload.titlePlaceholder")}
+                    value={files[0]?.title ?? ""}
+                    onChange={(e) => {
+                      if (files[0]) updateFileTitle(files[0].id, e.target.value);
+                    }}
+                  />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">

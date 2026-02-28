@@ -5,10 +5,14 @@ Run as: python -m app.worker
 
 import asyncio
 import logging
+import os
 import signal
 
 import asyncpg
 import structlog
+
+# PaddleX env vars must be set before any paddle import
+os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
 from app.config import settings
 
@@ -43,9 +47,7 @@ structlog.configure(
         structlog.processors.add_log_level,
         structlog.processors.TimeStamper(fmt="iso"),
         redact_phi,
-        structlog.dev.ConsoleRenderer()
-        if settings.log_level.upper() == "DEBUG"
-        else structlog.processors.JSONRenderer(),
+        structlog.dev.ConsoleRenderer(),
     ],
     wrapper_class=structlog.make_filtering_bound_logger(
         _NAME_TO_LEVEL.get(settings.log_level.upper(), logging.INFO)
@@ -121,6 +123,15 @@ async def run_worker() -> None:
     """Main worker loop with auto-reconnection."""
     global _shutdown
     logger.info("worker_starting")
+
+    # Warm up PaddleOCR so first job isn't slow
+    if settings.ocr_engine in ("dual", "paddle_only"):
+        try:
+            from app.pipeline.layers.ocr import _get_paddle_ocr
+            _get_paddle_ocr()
+            logger.info("paddleocr_warmed_up")
+        except Exception as e:
+            logger.warning("paddleocr_warmup_failed", error=str(e))
 
     backoff = 1
     while not _shutdown:

@@ -224,7 +224,7 @@ export async function getLabResultsForDocument(
     .from('lab_results')
     .select('*')
     .eq('document_id', documentId)
-    .order('test_name', { ascending: true });
+    .order('created_at', { ascending: true });
 
   if (error) {
     console.error('Error fetching lab results:', error);
@@ -317,7 +317,7 @@ export async function getMedicationsForDocument(
     .from('medications')
     .select('*')
     .eq('source_document_id', documentId)
-    .order('name', { ascending: true });
+    .order('created_at', { ascending: true });
 
   if (error) {
     console.error('Error fetching medications:', error);
@@ -340,7 +340,7 @@ export async function getVitalSignsForDocument(
     .from('vital_signs')
     .select('*')
     .eq('document_id', documentId)
-    .order('vital_type', { ascending: true });
+    .order('created_at', { ascending: true });
 
   if (error) {
     console.error('Error fetching vital signs:', error);
@@ -363,7 +363,7 @@ export async function getDiagnosesForDocument(
     .from('diagnoses')
     .select('*')
     .eq('document_id', documentId)
-    .order('name', { ascending: true });
+    .order('created_at', { ascending: true });
 
   if (error) {
     console.error('Error fetching diagnoses:', error);

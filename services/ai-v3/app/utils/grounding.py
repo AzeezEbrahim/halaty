@@ -67,34 +67,86 @@ def find_bboxes_for_text(
     search_text: str,
     full_text: str,
     offset_map: list[tuple[int, int, BoundingBox, str]],
+    entity_value: str | None = None,
 ) -> list[BoundingBox]:
     """Find all bboxes that contain parts of the search text.
 
     Uses exact substring match first, then falls back to fragment matching
     for lab results and other multi-box entities where PaddleOCR splits
     the text across multiple boxes with different formatting than GLM.
-    """
-    # 1. Try exact substring match
-    idx = full_text.find(search_text)
-    if idx == -1:
-        idx = full_text.lower().find(search_text.lower())
 
-    if idx != -1:
+    When entity_value is provided (e.g., "14.8"), disambiguates between
+    multiple occurrences by preferring the match that has the value in the
+    same row (within 2% vertical distance). This prevents matching a section
+    header like "LYMPHOCYTES" instead of the actual test row "LYMPH  45  K/uL".
+    """
+    search_lower = search_text.lower()
+
+    # 1. Collect ALL exact substring matches (not just the first)
+    candidates: list[list[BoundingBox]] = []
+    start_search = 0
+    text_lower = full_text.lower()
+    while True:
+        idx = text_lower.find(search_lower, start_search)
+        if idx == -1:
+            break
         interval = CharInterval(start=idx, end=idx + len(search_text), text=search_text)
         boxes = []
-        for start, end, bbox, _text in offset_map:
-            overlap_start = max(interval.start, start)
-            overlap_end = min(interval.end, end)
-            if overlap_start < overlap_end:
+        for s, e, bbox, _text in offset_map:
+            if max(interval.start, s) < min(interval.end, e):
                 boxes.append(bbox)
         if boxes:
-            return boxes
+            candidates.append(boxes)
+        start_search = idx + 1
+
+    if candidates:
+        # If only one match or no value to disambiguate, return the first
+        if len(candidates) == 1 or not entity_value:
+            return candidates[0]
+
+        # Disambiguate: prefer the candidate whose row contains the value
+        value_str = str(entity_value)
+        for boxes in candidates:
+            ref_bbox = boxes[0]
+            for _s, _e, box_bbox, box_text in offset_map:
+                if box_bbox.page != ref_bbox.page:
+                    continue
+                y_dist = abs(box_bbox.y1 - ref_bbox.y1) / max(box_bbox.page_height, 1)
+                if y_dist < 0.02 and value_str in box_text:
+                    return boxes
+        # No value match found — return the first candidate
+        return candidates[0]
 
     # 2. Fragment matching — search for key parts of the source text directly
     #    against individual PaddleOCR boxes. This handles lab results where
     #    GLM formats "WBC: 14.8 x 10^9/L (4.0-11.0)" but PaddleOCR has
     #    separate boxes for "WBC", "14.8", "x 10^9/L", "(4.0-11.0)".
     return _find_bboxes_by_fragments(search_text, offset_map)
+
+
+def get_row_text(
+    bboxes: list[BoundingBox],
+    offset_map: list[tuple[int, int, BoundingBox, str]],
+) -> str:
+    """Get concatenated PaddleOCR text from the same row as the given bboxes.
+
+    Finds all offset_map entries on the same page within 2% vertical distance
+    of any of the input bboxes, and concatenates their text.
+    """
+    if not bboxes or not offset_map:
+        return ""
+
+    ref_bbox = bboxes[0]
+    row_texts: list[str] = []
+
+    for _start, _end, box_bbox, box_text in offset_map:
+        if box_bbox.page != ref_bbox.page:
+            continue
+        y_distance = abs(box_bbox.y1 - ref_bbox.y1) / max(box_bbox.page_height, 1)
+        if y_distance < 0.02:
+            row_texts.append(box_text)
+
+    return " ".join(row_texts)
 
 
 def _find_bboxes_by_fragments(

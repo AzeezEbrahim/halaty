@@ -13,7 +13,6 @@ import {
   getExtractionSourcesForDocument,
   getLatestProcessingJob,
 } from "@/lib/queries/documents";
-import { DocumentViewer } from "@/components/documents/document-viewer";
 import { DocumentDetailClient, DocumentAiPanel } from "./page-client";
 import { BboxHighlightProvider } from "./bbox-context";
 import { DocumentViewerWithBbox } from "./viewer-with-bbox";
@@ -51,8 +50,6 @@ export default async function DocumentDetailPage({
     notFound();
   }
 
-  const isPdf = document.file_format.toLowerCase() === "pdf";
-
   const [signedUrl, labResults, medications, vitalSigns, diagnoses, extractionSources, processingJob] =
     await Promise.all([
       getDocumentSignedUrl(document.file_path),
@@ -88,21 +85,12 @@ export default async function DocumentDetailPage({
       <BboxHighlightProvider extractionSources={extractionSources}>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,1fr)]">
           {/* Document Viewer with bbox overlays */}
-          {isPdf ? (
-            <DocumentViewer
-              signedUrl={signedUrl}
-              fileName={document.file_name}
-              fileFormat={document.file_format}
-              className="lg:sticky lg:top-4 min-h-[400px] sm:min-h-[600px] h-[calc(100vh-160px)]"
-            />
-          ) : (
-            <DocumentViewerWithBbox
-              signedUrl={signedUrl}
-              fileName={document.file_name}
-              fileFormat={document.file_format}
-              className="lg:sticky lg:top-4 min-h-[400px] sm:min-h-[600px] h-[calc(100vh-160px)]"
-            />
-          )}
+          <DocumentViewerWithBbox
+            signedUrl={signedUrl}
+            fileName={document.file_name}
+            fileFormat={document.file_format}
+            className="lg:sticky lg:top-4 min-h-[400px] sm:min-h-[600px] h-[calc(100vh-160px)]"
+          />
 
           {/* AI Analysis Panel */}
           <DocumentAiPanel
@@ -112,7 +100,6 @@ export default async function DocumentDetailPage({
             vitalSigns={vitalSigns}
             diagnoses={diagnoses}
             processingJob={processingJob}
-            isPdf={isPdf}
           />
         </div>
       </BboxHighlightProvider>

@@ -17,12 +17,16 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 import { toast } from "sonner";
+import Link from "next/link";
 import {
   IconArrowUp,
   IconArrowDown,
   IconArrowsUpDown,
   IconPencil,
   IconTrash,
+  IconSparkles,
+  IconUpload,
+  IconFileText,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -33,6 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
@@ -384,6 +389,41 @@ export function MedicationsDataTable({
             <span className="truncate max-w-[150px] block">
               {t("medicationDialog.everyN").replace("{count}", String(count)).replace("{unit}", t(`medicationDialog.frequencyUnitsPlural.${unit}`))}
             </span>
+          );
+        },
+      },
+      {
+        id: "source",
+        header: t("dataTable.columns.source"),
+        cell: ({ row }) => {
+          const med = row.original;
+          if (med.ai_suggested && med.source_document) {
+            return (
+              <div className="flex items-center gap-2 min-w-[140px]">
+                <Badge variant="secondary" className="gap-1 shrink-0 text-[11px] px-1.5 py-0">
+                  <IconSparkles className="h-3 w-3" />
+                  {t("dataTable.status.aiExtracted")}
+                </Badge>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={`/dashboard/documents/${med.source_document.id}`}
+                      className="text-sm text-muted-foreground truncate max-w-[120px] flex items-center gap-1 hover:underline hover:text-foreground transition-colors"
+                    >
+                      <IconFileText className="h-3.5 w-3.5 shrink-0" />
+                      {med.source_document.title || "-"}
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="top"><p>{med.source_document.title}</p></TooltipContent>
+                </Tooltip>
+              </div>
+            );
+          }
+          return (
+            <Badge variant="outline" className="gap-1 text-[11px] px-1.5 py-0">
+              <IconUpload className="h-3 w-3" />
+              {t("dataTable.status.manualUpload")}
+            </Badge>
           );
         },
       },
