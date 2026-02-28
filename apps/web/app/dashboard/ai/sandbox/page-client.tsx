@@ -503,6 +503,9 @@ function TrendsSection({ labs, vitals }: { labs: ProfileLabResult[]; vitals: Pro
   );
 }
 
+/** Fixed blue for normal dots/lines — consistent in both light and dark mode */
+const TREND_BLUE = "oklch(0.488 0.243 264.376)";
+
 function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selectedTest: string }) {
   const grouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
   const [dateRange, setDateRange] = React.useState<DateRange>("all");
@@ -542,7 +545,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
   const chartConfig = {
     value: {
       label: selectedTest,
-      color: "var(--chart-1)",
+      color: TREND_BLUE,
     },
   } satisfies ChartConfig;
 
@@ -652,8 +655,8 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                 <Brush
                   dataKey="date"
                   height={30}
-                  stroke="var(--color-value)"
-                  fill="hsl(var(--muted))"
+                  stroke="var(--foreground)"
+                  fill="var(--muted)"
                   tickFormatter={formatDateTick}
                   travellerWidth={10}
                   startIndex={Math.max(0, chartData.length - 10)}
@@ -675,7 +678,9 @@ const LabDot = (
 ) => {
   const { cx, cy, stroke, value, payload } = props;
   const isAbn = payload?.isAbnormal;
-  const dotFill = isAbn ? "var(--destructive)" : stroke;
+  const dotFill = isAbn ? "var(--destructive)" : TREND_BLUE;
+  // Text: use background color for contrast (white in light, dark in dark), white for abnormal (red bg)
+  const textFill = isAbn ? "#fff" : "var(--background)";
   const displayVal = value != null
     ? (value % 1 === 0 ? String(value) : value.toFixed(1))
     : "";
@@ -686,7 +691,7 @@ const LabDot = (
     <g>
       <circle cx={cx} cy={cy} r={r} fill={dotFill} />
       <text
-        className="dark:fill-black fill-white"
+        fill={textFill}
         x={cx}
         y={cy}
         textAnchor="middle"
@@ -850,8 +855,8 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
                 <Brush
                   dataKey="date"
                   height={30}
-                  stroke="var(--color-value)"
-                  fill="hsl(var(--muted))"
+                  stroke="var(--foreground)"
+                  fill="var(--muted)"
                   tickFormatter={formatDateTick}
                   travellerWidth={10}
                   startIndex={Math.max(0, chartData.length - 10)}
