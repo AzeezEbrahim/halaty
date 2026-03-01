@@ -494,13 +494,16 @@ class SupabaseClient:
     async def get_canonical_by_alias(
         self, term: str, concept_type: str, user_id: str | None = None
     ) -> dict | None:
-        """Exact alias lookup in canonical_concepts."""
+        """Exact alias lookup in canonical_concepts (case-insensitive)."""
+        term_lower = term.lower().strip()
+        # PostgREST cs.{} treats commas as array delimiters — quote if needed
+        alias_val = f'"{term_lower}"' if "," in term_lower else term_lower
         # Search global concepts first, then user-specific
         resp = await self._client.get(
             "/canonical_concepts",
             params={
                 "concept_type": f"eq.{concept_type}",
-                "aliases": f"cs.{{{term}}}",
+                "aliases": f"cs.{{{alias_val}}}",
                 "select": "*",
                 "order": "user_id.nullsfirst",
                 "limit": "1",
@@ -522,6 +525,26 @@ class SupabaseClient:
         )
         rows = resp.json()
         return rows[0] if rows else None
+
+    async def get_canonical_by_alias_all(
+        self, term: str, concept_type: str, user_id: str | None = None
+    ) -> list[dict]:
+        """Return ALL concepts matching alias (for dimension guard filtering)."""
+        term_lower = term.lower().strip()
+        # PostgREST cs.{} treats commas as array delimiters — quote if needed
+        alias_val = f'"{term_lower}"' if "," in term_lower else term_lower
+        params: dict[str, str] = {
+            "concept_type": f"eq.{concept_type}",
+            "aliases": f"cs.{{{alias_val}}}",
+            "select": "*",
+            "order": "user_id.nullsfirst",
+        }
+        if user_id:
+            params["or"] = f"(user_id.is.null,user_id.eq.{user_id})"
+        else:
+            params["user_id"] = "is.null"
+        resp = await self._client.get("/canonical_concepts", params=params)
+        return resp.json() or []
 
     async def match_canonical_concepts(
         self,

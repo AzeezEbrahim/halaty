@@ -282,6 +282,8 @@ interface ProfileLabResult {
   canonical_unit: string | null;
   reference_min: number | null;
   reference_max: number | null;
+  original_reference_min: number | null;
+  original_reference_max: number | null;
   is_abnormal: boolean;
   mapping_method: string | null;
   test_date: string | null;
@@ -312,7 +314,7 @@ function useProfileLabTrends(profileId: string | null): {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("lab_results")
-      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, is_abnormal, mapping_method, test_date, document_id, needs_review, documents(title)")
+      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_date, document_id, needs_review, documents(title)")
       .eq("profile_id", profileId)
       .order("test_date", { ascending: true })
       .then(({ data }: { data: unknown[] | null }) => {
@@ -504,6 +506,8 @@ function TrendsSection({ labs, vitals }: { labs: ProfileLabResult[]; vitals: Pro
 
 /** Fixed blue for normal dots/lines — consistent in both light and dark mode */
 const TREND_BLUE = "oklch(0.488 0.243 264.376)";
+/** Yellow for borderline: outside document ref but within general ref band */
+const TREND_YELLOW = "oklch(0.795 0.184 86.047)";
 
 // ─── Dot Popover (isolated state — hover never re-renders the chart) ─────────
 
@@ -513,7 +517,7 @@ interface DotPopoverHandle {
   reset: () => void;
 }
 
-const DotPopover = React.forwardRef<DotPopoverHandle>(function DotPopover(_props, ref) {
+const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.RefObject<HTMLDivElement | null> }>(function DotPopover({ containerRef }, ref) {
   const [activePoint, setActivePoint] = React.useState<{
     x: number; y: number; data: Record<string, unknown>;
   } | null>(null);
@@ -536,14 +540,19 @@ const DotPopover = React.forwardRef<DotPopoverHandle>(function DotPopover(_props
   if (!activePoint) return null;
 
   const d = activePoint.data;
-  const above = activePoint.y > 80;
+
+  // Convert SVG-relative coords to fixed viewport coords
+  const rect = containerRef?.current?.getBoundingClientRect();
+  const fixedLeft = (rect?.left ?? 0) + activePoint.x;
+  const fixedTop = (rect?.top ?? 0) + activePoint.y;
+  const above = fixedTop > 200;
 
   return (
     <div
-      className="absolute z-50 rounded-lg border bg-popover text-popover-foreground px-3 py-2.5 text-xs shadow-xl w-56 pointer-events-auto"
+      className="fixed z-[9999] rounded-lg border bg-popover text-popover-foreground px-3 py-2.5 text-xs shadow-xl w-56 pointer-events-auto"
       style={{
-        left: activePoint.x,
-        top: above ? activePoint.y - 8 : activePoint.y + 16,
+        left: fixedLeft,
+        top: above ? fixedTop - 8 : fixedTop + 16,
         transform: above ? "translate(-50%, -100%)" : "translate(-50%, 0)",
       }}
       onMouseEnter={() => { if (hideTimer.current) clearTimeout(hideTimer.current); }}
@@ -559,22 +568,25 @@ const DotPopover = React.forwardRef<DotPopoverHandle>(function DotPopover(_props
       )}
       <p className="text-muted-foreground mt-0.5">Date: {String(d.date)}</p>
       <p className="font-mono mt-0.5">
-        Value: {String(d.value)} {String(d.unit)}
+        {String(d.value)} {String(d.unit)}
         {d.refMin != null && d.refMax != null && (
-          <span className="text-muted-foreground ml-4">
-            ref: ({String(d.refMin)}–{String(d.refMax)})
-          </span>
+          <span className="text-muted-foreground"> ({String(d.refMin)}–{String(d.refMax)})</span>
         )}
       </p>
-      {Boolean(d.wasNormalized) && (
-        <p className="text-muted-foreground mt-0.5 font-mono">
+      {Boolean(d.wasNormalized) && (d.value !== d.originalValue || String(d.unit) !== String(d.originalUnit)) && (
+        <p className="text-muted-foreground mt-0.5 font-mono text-[10px]">
           raw: {String(d.originalValue)} {String(d.originalUnit)}
+          {d.originalRefMin != null && d.originalRefMax != null && (
+            <span> ({String(d.originalRefMin)}–{String(d.originalRefMax)})</span>
+          )}
         </p>
       )}
       <div className="mt-0.5">
         Status:{" "}
-        {d.isAbnormal ? (
+        {d.dotStatus === "abnormal" ? (
           <Badge variant="destructive" className="text-[9px]">Abnormal</Badge>
+        ) : d.dotStatus === "borderline" ? (
+          <Badge className="text-[9px] bg-yellow-500 text-black hover:bg-yellow-600">Abnormal</Badge>
         ) : (
           <Badge variant="secondary" className="text-[9px]">Normal</Badge>
         )}
@@ -587,16 +599,41 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
   const grouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
   const [dateRange, setDateRange] = React.useState<DateRange>("all");
   const popoverRef = React.useRef<DotPopoverHandle>(null);
+  const chartContainerRef = React.useRef<HTMLDivElement>(null);
 
   // Reset popover when test or range changes
   React.useEffect(() => { popoverRef.current?.reset(); }, [selectedTest, dateRange]);
 
   const testData = grouped.get(selectedTest) ?? [];
 
+  // Get reference range: widest (union) across all documents — computed first so
+  // chart data can derive dotStatus (borderline = outside doc ref but inside general band)
+  const allRefMins = testData
+    .map((l) => l.reference_min)
+    .filter((v): v is number => v != null);
+  const allRefMaxs = testData
+    .map((l) => l.reference_max)
+    .filter((v): v is number => v != null);
+  const refMin = allRefMins.length > 0 ? Math.min(...allRefMins) : undefined;
+  const refMax = allRefMaxs.length > 0 ? Math.max(...allRefMaxs) : undefined;
+
   // Build chart data points
   const allChartData = testData.map((lab) => {
     const displayValue = lab.normalized_value ?? lab.value;
     const displayUnit = lab.canonical_unit || lab.unit;
+    // Determine dot status: normal / borderline / abnormal
+    // borderline = outside document's raw ref range but within the general ref band
+    let dotStatus: "normal" | "borderline" | "abnormal" = "normal";
+    if (lab.is_abnormal) {
+      if (
+        refMin != null && refMax != null && displayValue != null &&
+        displayValue >= refMin && displayValue <= refMax
+      ) {
+        dotStatus = "borderline";
+      } else {
+        dotStatus = "abnormal";
+      }
+    }
     return {
       date: normalizeDate(lab.test_date ?? lab.document_id.slice(0, 8)),
       value: displayValue,
@@ -604,23 +641,21 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
       refMin: lab.reference_min,
       refMax: lab.reference_max,
       isAbnormal: lab.is_abnormal,
+      dotStatus,
       documentTitle: lab.document_title ?? "Unknown",
       documentId: lab.document_id,
       labId: lab.id,
       originalTestName: lab.test_name,
       originalValue: lab.value,
       originalUnit: lab.unit,
+      originalRefMin: lab.original_reference_min,
+      originalRefMax: lab.original_reference_max,
       wasNormalized: lab.normalized_value !== null,
       mappingMethod: lab.mapping_method,
     };
   });
 
   const chartData = filterByDateRange(allChartData, dateRange);
-
-  // Get reference range from the latest entry that has one
-  const refEntry = [...testData].reverse().find((l) => l.reference_min !== null && l.reference_max !== null);
-  const refMin = refEntry?.reference_min ?? undefined;
-  const refMax = refEntry?.reference_max ?? undefined;
 
   // Compute Y-axis domain that includes both data values and reference range
   const allValues = chartData.map((d) => d.value).filter((v): v is number => v != null);
@@ -639,9 +674,9 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
     const cy = dotProps.cy as number;
     const val = dotProps.value as number | undefined;
     const pl = dotProps.payload as Record<string, unknown>;
-    const isAbn = (pl as { isAbnormal?: boolean }).isAbnormal;
-    const dotFill = isAbn ? "var(--destructive)" : TREND_BLUE;
-    const textFill = isAbn ? "#fff" : "var(--background)";
+    const status = (pl as { dotStatus?: string }).dotStatus ?? "normal";
+    const dotFill = status === "abnormal" ? "var(--destructive)" : status === "borderline" ? TREND_YELLOW : TREND_BLUE;
+    const textFill = status === "abnormal" ? "#fff" : status === "borderline" ? "#000" : "var(--background)";
     const displayVal = val != null
       ? (val % 1 === 0 ? String(val) : val.toFixed(1))
       : "";
@@ -729,7 +764,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
               : "No values for this test."}
           </p>
         ) : (
-          <div className="relative overflow-visible">
+          <div ref={chartContainerRef} className="relative overflow-visible">
           <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
               <LineChart
                 data={chartData}
@@ -791,7 +826,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                 )}
               </LineChart>
             </ChartContainer>
-            <DotPopover ref={popoverRef} />
+            <DotPopover ref={popoverRef} containerRef={chartContainerRef} />
           </div>
         )}
       </CardContent>
@@ -804,10 +839,10 @@ const LabDot = (props: Record<string, unknown>) => {
   const cx = props.cx as number;
   const cy = props.cy as number;
   const value = props.value as number | undefined;
-  const payload = props.payload as { isAbnormal?: boolean };
-  const isAbn = payload?.isAbnormal;
-  const dotFill = isAbn ? "var(--destructive)" : TREND_BLUE;
-  const textFill = isAbn ? "#fff" : "var(--background)";
+  const payload = props.payload as { dotStatus?: string };
+  const status = payload?.dotStatus ?? "normal";
+  const dotFill = status === "abnormal" ? "var(--destructive)" : status === "borderline" ? TREND_YELLOW : TREND_BLUE;
+  const textFill = status === "abnormal" ? "#fff" : status === "borderline" ? "#000" : "var(--background)";
   const displayVal = value != null
     ? (value % 1 === 0 ? String(value) : value.toFixed(1))
     : "";
@@ -988,9 +1023,10 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
   const labRows = React.useMemo(() => {
     const rows: {
       key: string;
+      originalNames: string;
       lastValue: number;
       lastUnit: string;
-      status: "normal" | "abnormal" | "unknown";
+      status: "normal" | "borderline" | "abnormal" | "unknown";
       trend: string;
       trendDirection: "up" | "down" | "stable" | null;
       refRange: string;
@@ -1005,11 +1041,23 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
       const last = sorted[sorted.length - 1]!;
       const lastDisplayValue = last.normalized_value ?? last.value;
       const lastDisplayUnit = last.canonical_unit || last.unit;
-      const status: "normal" | "abnormal" | "unknown" = last.is_abnormal
-        ? "abnormal"
-        : last.reference_min !== null && last.reference_max !== null ? "normal" : "unknown";
-      const last3 = sorted.slice(-3);
-      const trend = last3.map((l) => {
+      // General ref band: widest across all docs for this test
+      const genRefMins = results.map((r) => r.reference_min).filter((v): v is number => v != null);
+      const genRefMaxs = results.map((r) => r.reference_max).filter((v): v is number => v != null);
+      const genMin = genRefMins.length > 0 ? Math.min(...genRefMins) : null;
+      const genMax = genRefMaxs.length > 0 ? Math.max(...genRefMaxs) : null;
+      let status: "normal" | "borderline" | "abnormal" | "unknown";
+      if (last.is_abnormal) {
+        if (genMin != null && genMax != null && lastDisplayValue >= genMin && lastDisplayValue <= genMax) {
+          status = "borderline";
+        } else {
+          status = "abnormal";
+        }
+      } else {
+        status = last.reference_min !== null && last.reference_max !== null ? "normal" : "unknown";
+      }
+      const last10 = sorted.slice(-10);
+      const trend = last10.map((l) => {
         const v = l.normalized_value ?? l.value;
         const u = l.canonical_unit || l.unit;
         return `${v % 1 === 0 ? v : v.toFixed(1)} ${u}`;
@@ -1026,8 +1074,13 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
       const refRange = refEntry?.reference_min != null && refEntry?.reference_max != null
         ? `${refEntry.reference_min}–${refEntry.reference_max}` : "—";
 
+      // Collect unique original test names
+      const uniqueOriginals = [...new Set(results.map((r) => r.test_name))];
+      const originalNames = uniqueOriginals.join(", ");
+
       rows.push({
         key: testName,
+        originalNames,
         lastValue: lastDisplayValue,
         lastUnit: lastDisplayUnit,
         status,
@@ -1060,8 +1113,8 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
       const sorted = [...results].sort((a, b) => (a.measurement_date ?? "").localeCompare(b.measurement_date ?? ""));
       const last = sorted[sorted.length - 1]!;
       const lastVal = Number(last.value_primary);
-      const last3 = sorted.slice(-3);
-      const trend = last3.map((v) => {
+      const last10 = sorted.slice(-10);
+      const trend = last10.map((v) => {
         const val = Number(v.value_primary);
         return `${val % 1 === 0 ? val : val.toFixed(1)} ${v.unit}`;
       }).join(" → ");
@@ -1118,9 +1171,10 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-[11px]">Test</TableHead>
+                    <TableHead className="text-[11px]">Original Names</TableHead>
                     <TableHead className="text-[11px]">Last Value</TableHead>
                     <TableHead className="text-[11px]">Status</TableHead>
-                    <TableHead className="text-[11px]">Trend (last 3)</TableHead>
+                    <TableHead className="text-[11px]">Trend (last 10)</TableHead>
                     <TableHead className="text-[11px]">Ref Range</TableHead>
                     <TableHead className="text-[11px] text-end">Method</TableHead>
                   </TableRow>
@@ -1136,24 +1190,29 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
                         {row.key}
                         <span className="text-muted-foreground font-normal ml-1">({row.count})</span>
                       </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {row.originalNames}
+                      </TableCell>
                       <TableCell className="text-xs font-mono">
                         {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} {row.lastUnit}
                       </TableCell>
                       <TableCell className="text-xs">
                         {row.status === "abnormal" ? (
                           <Badge variant="destructive" className="text-[9px] px-1">Abnormal</Badge>
+                        ) : row.status === "borderline" ? (
+                          <Badge className="text-[9px] px-1 bg-yellow-500 text-black hover:bg-yellow-600">Abnormal</Badge>
                         ) : row.status === "normal" ? (
                           <Badge variant="secondary" className="text-[9px] px-1">Normal</Badge>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs font-mono max-w-[250px]">
+                      <TableCell className="text-xs font-mono whitespace-nowrap">
                         <span className="flex items-center gap-1.5">
                           {row.trendDirection === "up" && <IconTrendingUp className="h-3.5 w-3.5 text-red-500 shrink-0" />}
                           {row.trendDirection === "down" && <IconTrendingDown className="h-3.5 w-3.5 text-green-500 shrink-0" />}
                           {row.trendDirection === "stable" && <IconArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
-                          <span className="truncate">{row.trend}</span>
+                          {row.trend}
                         </span>
                       </TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">{row.refRange}</TableCell>
@@ -1177,7 +1236,7 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
                   <TableRow>
                     <TableHead className="text-[11px]">Vital</TableHead>
                     <TableHead className="text-[11px]">Last Value</TableHead>
-                    <TableHead className="text-[11px]">Trend (last 3)</TableHead>
+                    <TableHead className="text-[11px]">Trend (last 10)</TableHead>
                     <TableHead className="text-[11px] text-end">Method</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1195,12 +1254,12 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
                       <TableCell className="text-xs font-mono">
                         {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(1)} {row.lastUnit}
                       </TableCell>
-                      <TableCell className="text-xs font-mono max-w-[250px]">
+                      <TableCell className="text-xs font-mono whitespace-nowrap">
                         <span className="flex items-center gap-1.5">
                           {row.trendDirection === "up" && <IconTrendingUp className="h-3.5 w-3.5 text-red-500 shrink-0" />}
                           {row.trendDirection === "down" && <IconTrendingDown className="h-3.5 w-3.5 text-green-500 shrink-0" />}
                           {row.trendDirection === "stable" && <IconArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
-                          <span className="truncate">{row.trend}</span>
+                          {row.trend}
                         </span>
                       </TableCell>
                       <TableCell className="text-xs text-end">
@@ -1866,7 +1925,6 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                       <TableHead className="text-[11px]">Name</TableHead>
                       <TableHead className="text-[11px]">Dosage</TableHead>
                       <TableHead className="text-[11px]">Frequency</TableHead>
-                      <TableHead className="text-[11px]">Code</TableHead>
                       <TableHead className="text-[11px] text-end">AI Notes</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1883,9 +1941,6 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                           {med.frequency_count && med.frequency_unit
                             ? `${med.frequency_count}x ${med.frequency_unit}`
                             : "—"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono">
-                          {med.medication_code ?? "—"}
                         </TableCell>
                         <TableCell className="text-xs text-end text-muted-foreground max-w-[100px] truncate" title={med.ai_notes ?? undefined}>
                           {med.ai_notes ?? "—"}

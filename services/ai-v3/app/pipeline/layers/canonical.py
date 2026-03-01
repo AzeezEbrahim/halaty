@@ -1,16 +1,19 @@
-"""Layer 4: Canonical mapping — alias -> prefix-strip -> embedding similarity -> LLM arbitration.
+"""Layer 4: Canonical mapping — multi-term alias -> embedding similarity -> LLM arbitration.
 
 Four-tier matching:
-1. Exact alias (instant): check aliases array in canonical_concepts
-1.5 Prefix/suffix stripping (free): strip common medical prefixes/suffixes, retry alias
+1. Multi-term alias (instant): extract search terms from raw name, check aliases
 2. Embedding similarity (fast): vector search, auto-accept if >= 0.85
 3. LLM arbitration (slow): ask Gemini Flash if 0.65-0.85, create new concept if < 0.65
 
+Dimension guard: for lab tests, checks unit compatibility (% vs count_per_vol)
+to prevent mixing e.g. Lymphocytes % with Lymphocytes absolute.
+
 Optimized: batch alias checks, batch embeddings, parallel vector searches.
-Self-learning: stripped-form matches get the original name added as an alias.
+Self-learning: sub-term matches get the original name added as an alias.
 """
 
 import asyncio
+import re
 
 import structlog
 
@@ -19,6 +22,7 @@ from app.models.extraction import ExtractionResult
 from app.prompts.mapping import build_arbitration_messages, build_new_concept_messages
 from app.services.llm_client import MultiLLMClient, _extract_json
 from app.services.supabase_client import SupabaseClient
+from app.utils.unit_converter import classify_unit_dimension
 
 logger = structlog.get_logger()
 
@@ -30,7 +34,7 @@ _ENTITY_TO_CONCEPT = {
     "vital_sign": "vital_sign",
 }
 
-# ── Prefix/suffix stripping (Tier 1.5) ──────────────────────────────────
+# ── Prefix/suffix stripping ──────────────────────────────────────────────
 
 _STRIP_PREFIXES = [
     "serum ", "blood ", "plasma ", "s. ", "total ", "fasting ", "random ",
@@ -67,16 +71,128 @@ def _strip_medical_affixes(name: str) -> str | None:
     return None
 
 
+# ── Multi-term search extraction ─────────────────────────────────────────
+
+# Parenthetical abbreviation extraction (handles ASCII and fullwidth parens)
+_PAREN_RE = re.compile(r"[(\uff08]([^)\uff09]+)[)\uff09]")
+
+
+def _extract_search_terms(raw_name: str) -> list[str]:
+    """Generate multiple lowercase search candidates from a raw test name.
+
+    Returns terms in priority order (most specific first).
+    Example: "HEMATOCRIT (HCT)" -> ["hematocrit (hct)", "hct", "hematocrit"]
+    Example: "LDL CHOL., CALCULATED" -> ["ldl chol., calculated", "ldl chol.", "ldl"]
+    """
+    terms: list[str] = []
+    seen: set[str] = set()
+
+    def _add(t: str) -> None:
+        t = t.strip()
+        if t and t not in seen:
+            seen.add(t)
+            terms.append(t)
+
+    lower = raw_name.lower().strip()
+    _add(lower)  # Full name
+
+    # Extract parenthetical abbreviation: "hematocrit (hct)" -> "hct"
+    paren_match = _PAREN_RE.search(lower)
+    if paren_match:
+        abbrev = paren_match.group(1).strip()
+        _add(abbrev)
+        # Name without parenthetical: "hematocrit"
+        without_parens = _PAREN_RE.sub("", lower).strip()
+        _add(without_parens)
+
+    # Before comma: "ldl chol., calculated" -> "ldl chol."
+    if "," in lower:
+        before_comma = lower.split(",")[0].strip()
+        _add(before_comma)
+
+    # First word if short (likely abbreviation): "ldl" from "ldl chol., calculated"
+    first_word = lower.split()[0] if lower else ""
+    if first_word and len(first_word) <= 6:
+        _add(first_word)
+
+    # Affix-stripped forms of all terms collected so far
+    for t in list(terms):
+        stripped = _strip_medical_affixes(t)
+        if stripped:
+            _add(stripped)
+
+    return terms
+
+
+# ── Dimension guard ──────────────────────────────────────────────────────
+
+def _unit_compatible(entity_unit: str | None, concept_unit: str | None) -> bool:
+    """Check if extracted unit is dimensionally compatible with concept unit.
+
+    Only rejects when CERTAIN of incompatibility: percent vs count/concentration.
+    Lenient for everything else — false negatives (missing a mismatch) are better
+    than false positives (rejecting a valid match) since normalization can still
+    convert between compatible units.
+    """
+    if not entity_unit or not concept_unit:
+        return True  # Missing info — can't reject
+
+    dim_entity = classify_unit_dimension(entity_unit)
+    dim_concept = classify_unit_dimension(concept_unit)
+
+    # Lenient for unknown or unclassifiable units
+    if dim_entity in ("unknown", "other") or dim_concept in ("unknown", "other"):
+        return True
+
+    # Only reject when clearly incompatible
+    # percent vs count/concentration
+    if dim_entity == "percent" and dim_concept in ("count_per_vol", "concentration"):
+        return False
+    if dim_concept == "percent" and dim_entity in ("count_per_vol", "concentration"):
+        return False
+    # concentration vs mass_or_volume (e.g. g/dL vs pg — MCHC vs MCH)
+    if dim_entity == "concentration" and dim_concept == "mass_or_volume":
+        return False
+    if dim_entity == "mass_or_volume" and dim_concept == "concentration":
+        return False
+
+    return True
+
+
 # ── Entity descriptor: lightweight reference to an entity + its type ─────
 
 class _EntityRef:
     """Lightweight reference linking an extracted entity to its concept type."""
-    __slots__ = ("name", "concept_type", "user_id")
+    __slots__ = ("name", "concept_type", "user_id", "unit")
 
-    def __init__(self, name: str, concept_type: str, user_id: str | None):
+    def __init__(self, name: str, concept_type: str, user_id: str | None, unit: str | None = None):
         self.name = name
         self.concept_type = concept_type
         self.user_id = user_id
+        self.unit = unit
+
+
+def _build_match_dict(alias_result: dict, method: str = "alias") -> dict:
+    """Build a match cache entry from a DB concept row."""
+    return {
+        "canonical_name": alias_result["canonical_name"],
+        "method": method,
+        "code": alias_result.get("canonical_code"),
+        "code_system": alias_result.get("code_system"),
+        "category": alias_result.get("category"),
+        "canonical_unit": alias_result.get("canonical_unit"),
+        "metadata": alias_result.get("metadata") or {},
+        "concept_id": alias_result.get("id"),
+        "needs_review": False,
+    }
+
+
+def _dedup_key(ref: _EntityRef) -> tuple:
+    """Build dedup key: (name_lower, concept_type, dim) for lab tests, else (name_lower, concept_type)."""
+    if ref.concept_type == "lab_test" and ref.unit:
+        dim = classify_unit_dimension(ref.unit)
+        return (ref.name.lower(), ref.concept_type, dim)
+    return (ref.name.lower(), ref.concept_type)
 
 
 async def run_canonical_mapping(
@@ -91,7 +207,7 @@ async def run_canonical_mapping(
     entity_refs: list[_EntityRef] = []
     for lab in result.lab_results:
         if lab.test_name and lab.test_name.strip():
-            entity_refs.append(_EntityRef(lab.test_name.strip(), "lab_test", user_id))
+            entity_refs.append(_EntityRef(lab.test_name.strip(), "lab_test", user_id, lab.unit))
     for med in result.medications:
         if med.name and med.name.strip():
             entity_refs.append(_EntityRef(med.name.strip(), "medication", user_id))
@@ -103,10 +219,10 @@ async def run_canonical_mapping(
         logger.info("canonical_mapping_complete", mapped=0, unmapped=0)
         return result
 
-    # Dedup by (name_lower, concept_type) — map unique key → first ref
-    seen: dict[tuple[str, str], _EntityRef] = {}
+    # Dedup by (name_lower, concept_type, dim) — map unique key -> first ref
+    seen: dict[tuple, _EntityRef] = {}
     for ref in entity_refs:
-        key = (ref.name.lower(), ref.concept_type)
+        key = _dedup_key(ref)
         if key not in seen:
             seen[key] = ref
     unique_refs = list(seen.values())
@@ -117,36 +233,50 @@ async def run_canonical_mapping(
         unique_entities=len(unique_refs),
     )
 
-    # ── Step 2: Batch alias check ────────────────────────────────────────
-    # Results cache: (name_lower, concept_type) → match dict or None
-    match_cache: dict[tuple[str, str], dict | None] = {}
+    # ── Step 2: Multi-term alias search with dimension guard ────────────
+    # Results cache: dedup_key -> match dict or None
+    match_cache: dict[tuple, dict | None] = {}
     needs_embedding: list[_EntityRef] = []
 
-    alias_tasks = [
-        db.get_canonical_by_alias(ref.name, ref.concept_type, ref.user_id)
-        for ref in unique_refs
-    ]
-    alias_results = await asyncio.gather(*alias_tasks, return_exceptions=True)
+    for ref in unique_refs:
+        key = _dedup_key(ref)
+        search_terms = _extract_search_terms(ref.name)
+        matched = False
 
-    for ref, alias_result in zip(unique_refs, alias_results):
-        key = (ref.name.lower(), ref.concept_type)
-        if isinstance(alias_result, Exception):
-            logger.warning("canonical_alias_check_failed", term=ref.name, error=str(alias_result))
-            needs_embedding.append(ref)
-            continue
-        if alias_result:
-            match_cache[key] = {
-                "canonical_name": alias_result["canonical_name"],
-                "method": "alias",
-                "code": alias_result.get("canonical_code"),
-                "code_system": alias_result.get("code_system"),
-                "category": alias_result.get("category"),
-                "canonical_unit": alias_result.get("canonical_unit"),
-                "metadata": alias_result.get("metadata") or {},
-                "concept_id": alias_result.get("id"),
-                "needs_review": False,
-            }
-        else:
+        for term in search_terms:
+            try:
+                alias_results = await db.get_canonical_by_alias_all(term, ref.concept_type, ref.user_id)
+            except Exception as e:
+                logger.warning("canonical_alias_check_failed", term=term, error=str(e))
+                continue
+
+            for alias_result in alias_results:
+                # Dimension guard: check unit compatibility for lab tests
+                if ref.concept_type == "lab_test" and not _unit_compatible(
+                    ref.unit, alias_result.get("canonical_unit")
+                ):
+                    logger.debug(
+                        "canonical_dim_mismatch",
+                        term=ref.name,
+                        concept=alias_result["canonical_name"],
+                        entity_unit=ref.unit,
+                        concept_unit=alias_result.get("canonical_unit"),
+                    )
+                    continue  # Skip dimension-incompatible, try next match
+
+                match_cache[key] = _build_match_dict(alias_result, "alias")
+                matched = True
+
+                # Self-learn: if matched via sub-term, add original name as alias
+                if term != ref.name.lower().strip() and alias_result.get("id"):
+                    await _add_alias(db, alias_result["id"], ref.name)
+
+                break  # Found compatible match, stop iterating alias_results
+
+            if matched:
+                break  # Stop iterating search terms
+
+        if not matched:
             needs_embedding.append(ref)
 
     logger.info(
@@ -154,61 +284,6 @@ async def run_canonical_mapping(
         alias_hits=len(unique_refs) - len(needs_embedding),
         needs_embedding=len(needs_embedding),
     )
-
-    # ── Step 2.5: Prefix/suffix stripping (Tier 1.5) ─────────────────────
-    # Free pre-match: strip common prefixes/suffixes and retry alias lookup.
-    # Self-learning: if found, add original name as alias for future instant hits.
-    still_needs_embedding: list[_EntityRef] = []
-
-    if needs_embedding:
-        strip_tasks = []
-        strip_refs: list[tuple[_EntityRef, str]] = []  # (ref, stripped_name)
-        no_strip_refs: list[_EntityRef] = []
-
-        for ref in needs_embedding:
-            stripped = _strip_medical_affixes(ref.name)
-            if stripped:
-                strip_tasks.append(
-                    db.get_canonical_by_alias(stripped, ref.concept_type, ref.user_id)
-                )
-                strip_refs.append((ref, stripped))
-            else:
-                no_strip_refs.append(ref)
-
-        still_needs_embedding.extend(no_strip_refs)
-
-        if strip_tasks:
-            strip_results = await asyncio.gather(*strip_tasks, return_exceptions=True)
-            strip_hit_count = 0
-
-            for (ref, stripped), strip_result in zip(strip_refs, strip_results):
-                key = (ref.name.lower(), ref.concept_type)
-                if isinstance(strip_result, Exception) or not strip_result:
-                    still_needs_embedding.append(ref)
-                    continue
-
-                # Match found via stripping — cache it
-                match_cache[key] = {
-                    "canonical_name": strip_result["canonical_name"],
-                    "method": "alias_stripped",
-                    "code": strip_result.get("canonical_code"),
-                    "code_system": strip_result.get("code_system"),
-                    "category": strip_result.get("category"),
-                    "canonical_unit": strip_result.get("canonical_unit"),
-                    "metadata": strip_result.get("metadata") or {},
-                    "concept_id": strip_result.get("id"),
-                    "needs_review": False,
-                }
-                strip_hit_count += 1
-
-                # Self-learn: add original name as alias for future instant hits
-                if strip_result.get("id"):
-                    await _add_alias(db, strip_result["id"], ref.name)
-
-            if strip_hit_count:
-                logger.info("canonical_strip_hits", count=strip_hit_count)
-
-        needs_embedding = still_needs_embedding
 
     # ── Step 3: Batch embed unmatched names ──────────────────────────────
     if needs_embedding:
@@ -219,7 +294,7 @@ async def run_canonical_mapping(
             logger.error("canonical_batch_embed_failed", error=str(e))
             # Fallback: mark all as unmapped
             for ref in needs_embedding:
-                key = (ref.name.lower(), ref.concept_type)
+                key = _dedup_key(ref)
                 match_cache[key] = None
             embeddings = []
 
@@ -242,7 +317,7 @@ async def run_canonical_mapping(
             needs_creation: list[_EntityRef] = []
 
             for ref, emb, search_result in zip(needs_embedding, embeddings, search_results):
-                key = (ref.name.lower(), ref.concept_type)
+                key = _dedup_key(ref)
 
                 if isinstance(search_result, Exception):
                     logger.warning("canonical_vector_search_failed", term=ref.name, error=str(search_result))
@@ -253,31 +328,38 @@ async def run_canonical_mapping(
                     needs_creation.append(ref)
                     continue
 
-                best = search_result[0]
+                # Find best dimension-compatible candidate
+                accepted = False
+                compatible_candidates: list[dict] = []
+
+                for candidate in search_result:
+                    # Dimension guard for embedding matches too
+                    if ref.concept_type == "lab_test" and not _unit_compatible(
+                        ref.unit, candidate.get("canonical_unit")
+                    ):
+                        continue
+                    compatible_candidates.append(candidate)
+
+                if not compatible_candidates:
+                    needs_creation.append(ref)
+                    continue
+
+                best = compatible_candidates[0]
                 similarity = best.get("similarity", 0)
 
                 if similarity >= settings.canonical_high_threshold:
                     # Auto-accept — add alias for future lookups
                     await _add_alias(db, best["id"], ref.name)
-                    match_cache[key] = {
-                        "canonical_name": best["canonical_name"],
-                        "method": "embedding",
-                        "code": best.get("canonical_code"),
-                        "code_system": best.get("code_system"),
-                        "category": best.get("category"),
-                        "canonical_unit": best.get("canonical_unit"),
-                        "metadata": best.get("metadata") or {},
-                        "concept_id": best.get("id"),
-                        "needs_review": False,
-                    }
+                    match_cache[key] = _build_match_dict(best, "embedding")
+                    accepted = True
                 elif similarity >= settings.canonical_medium_threshold:
-                    needs_arbitration.append((ref, search_result))
+                    needs_arbitration.append((ref, compatible_candidates))
                 else:
                     needs_creation.append(ref)
 
             # ── Step 6: LLM arbitration (sequential — few entities) ──────
             for ref, candidates in needs_arbitration:
-                key = (ref.name.lower(), ref.concept_type)
+                key = _dedup_key(ref)
                 arb_result = await _llm_arbitrate(
                     raw_name=ref.name,
                     concept_type=ref.concept_type,
@@ -290,7 +372,7 @@ async def run_canonical_mapping(
 
             # ── Step 7: Create new concepts (sequential — few entities) ──
             for ref in needs_creation:
-                key = (ref.name.lower(), ref.concept_type)
+                key = _dedup_key(ref)
                 new_result = await _create_new_concept(
                     ref.name, ref.concept_type, db, llm, ref.user_id
                 )
@@ -304,7 +386,9 @@ async def run_canonical_mapping(
         name = (lab.test_name or "").strip()
         if not name:
             continue
-        key = (name.lower(), "lab_test")
+        # Build lookup key with dimension
+        ref = _EntityRef(name, "lab_test", user_id, lab.unit)
+        key = _dedup_key(ref)
         match = match_cache.get(key)
         if match:
             lab.canonical_name = match.get("canonical_name")
@@ -396,17 +480,7 @@ async def _llm_arbitrate(
                 for candidate in candidates:
                     if candidate["canonical_name"].lower() == match_name.lower():
                         await _add_alias(db, candidate["id"], raw_name)
-                        return {
-                            "canonical_name": candidate["canonical_name"],
-                            "method": "llm",
-                            "code": candidate.get("canonical_code"),
-                            "code_system": candidate.get("code_system"),
-                            "category": candidate.get("category"),
-                            "canonical_unit": candidate.get("canonical_unit"),
-                            "metadata": candidate.get("metadata") or {},
-                            "concept_id": candidate.get("id"),
-                            "needs_review": False,
-                        }
+                        return _build_match_dict(candidate, "llm")
 
     except Exception as e:
         logger.warning("canonical_llm_arbitration_failed", term=raw_name, error=str(e))
@@ -447,7 +521,7 @@ async def _create_new_concept(
             return None
 
         # Check if this concept already exists (LLM often recognizes garbled OCR
-        # as an existing concept — e.g. "HENOXOLBIN (HGB)" → "Hemoglobin")
+        # as an existing concept — e.g. "HENOXOLBIN (HGB)" -> "Hemoglobin")
         existing = await db.get_canonical_by_alias(canonical_name, concept_type, user_id)
         if existing:
             # Concept exists — just add the raw OCR name as an alias
@@ -457,17 +531,7 @@ async def _create_new_concept(
                 raw=raw_name,
                 canonical=canonical_name,
             )
-            return {
-                "canonical_name": existing["canonical_name"],
-                "method": "llm",
-                "code": existing.get("canonical_code"),
-                "code_system": existing.get("code_system"),
-                "category": existing.get("category"),
-                "canonical_unit": existing.get("canonical_unit"),
-                "metadata": existing.get("metadata") or {},
-                "concept_id": existing.get("id"),
-                "needs_review": False,
-            }
+            return _build_match_dict(existing, "llm")
 
         # Truly new concept — generate embedding and insert
         embedding = await llm.get_embedding(canonical_name)
@@ -478,7 +542,7 @@ async def _create_new_concept(
             "canonical_name": canonical_name,
             "canonical_code": parsed.get("code"),
             "code_system": parsed.get("code_system"),
-            "aliases": [raw_name],
+            "aliases": [raw_name.lower().strip()],
             "category": parsed.get("category"),
             "embedding": embedding,
         }
@@ -503,7 +567,10 @@ async def _create_new_concept(
 
 
 async def _add_alias(db: SupabaseClient, concept_id: str, alias: str) -> None:
-    """Add an alias to an existing canonical concept (fetch-then-update)."""
+    """Add an alias to an existing canonical concept (fetch-then-update).
+
+    Always stores lowercase to ensure case-insensitive matching.
+    """
     try:
         # Fetch current concept to get existing aliases
         resp = await db._client.get(
@@ -516,14 +583,18 @@ async def _add_alias(db: SupabaseClient, concept_id: str, alias: str) -> None:
 
         current_aliases: list[str] = rows[0].get("aliases") or []
 
-        # Check if alias already exists (case-insensitive)
-        alias_lower = alias.lower()
-        if any(a.lower() == alias_lower for a in current_aliases):
+        # Normalize to lowercase
+        alias_lower = alias.lower().strip()
+        if not alias_lower:
+            return
+
+        # Check if alias already exists
+        if alias_lower in current_aliases:
             return
 
         # Append and update
-        current_aliases.append(alias)
+        current_aliases.append(alias_lower)
         await db.update_canonical_concept(concept_id, {"aliases": current_aliases})
-        logger.debug("alias_added", concept_id=concept_id, alias=alias)
+        logger.debug("alias_added", concept_id=concept_id, alias=alias_lower)
     except Exception as e:
         logger.debug("add_alias_failed", concept_id=concept_id, alias=alias, error=str(e))

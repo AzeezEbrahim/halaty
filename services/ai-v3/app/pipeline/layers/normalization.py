@@ -80,7 +80,8 @@ async def run_normalization(
         if lab.unit:
             db_conversions = (lab.concept_metadata or {}).get("unit_conversions")
             converted, canonical_unit = convert_value(
-                lab.value, lab.unit, lookup_name, db_conversions
+                lab.value, lab.unit, lookup_name, db_conversions,
+                target_unit=lab.canonical_unit,
             )
             if converted is not None:
                 _apply_conversion(lab, converted, canonical_unit)
@@ -90,7 +91,8 @@ async def run_normalization(
                 paddle_unit = _extract_unit_from_row(lab.paddle_row_text, lab.test_name)
                 if paddle_unit:
                     converted2, canonical_unit2 = convert_value(
-                        lab.value, paddle_unit, lookup_name, db_conversions
+                        lab.value, paddle_unit, lookup_name, db_conversions,
+                        target_unit=lab.canonical_unit,
                     )
                     if converted2 is not None:
                         _apply_conversion(lab, converted2, canonical_unit2)
@@ -113,6 +115,18 @@ async def run_normalization(
                     unknown_conversions.append(
                         (i, lookup_name, lab.unit, lab.canonical_unit, lab.concept_id)
                     )
+
+    # ── Pass 1.5: Unitless ratio→% heuristic ────────────────────────────
+    # For percentage tests where value is clearly a ratio (0 < v < 1)
+    for lab in result.lab_results:
+        if lab.normalized_value is not None or lab.value is None:
+            continue  # Already converted or no value
+        if lab.canonical_unit == "%" and 0 < lab.value < 1:
+            _apply_conversion(lab, lab.value * 100, "%")
+            note = "Heuristic: value < 1 for % test, assumed ratio→%"
+            lab.ai_notes = f"{lab.ai_notes}; {note}" if lab.ai_notes else note
+            lab.needs_review = True
+            normalized_count += 1
 
     # ── Pass 2: LLM batch fallback for unknowns ─────────────────────────
     resolved_indices: set[int] = set()
@@ -171,9 +185,19 @@ async def run_normalization(
 
 
 def _apply_conversion(lab, converted: float, canonical_unit: str) -> None:
-    """Apply a unit conversion to a lab result, including reference ranges."""
+    """Apply a unit conversion to a lab result, including reference ranges.
+
+    Saves original reference range before converting so the raw values
+    can be displayed alongside the normalized values in the UI.
+    """
     lab.normalized_value = converted
     lab.canonical_unit = canonical_unit
+
+    # Save original reference range before converting
+    if lab.original_reference_min is None and lab.reference_min is not None:
+        lab.original_reference_min = lab.reference_min
+    if lab.original_reference_max is None and lab.reference_max is not None:
+        lab.original_reference_max = lab.reference_max
 
     # Convert reference ranges using the same factor
     if lab.value != 0:

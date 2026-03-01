@@ -80,15 +80,18 @@ def run_validation(result: ExtractionResult) -> ExtractionResult:
             if _ABNORMAL_FLAG_RE.search(flag_text):
                 lab.is_abnormal = True
                 abnormal_fixes += 1
-            elif (
-                lab.value is not None
-                and lab.reference_min is not None
-                and lab.reference_max is not None
-                and lab.reference_max >= lab.reference_min
-                and not (lab.reference_min <= lab.value <= lab.reference_max)
-            ):
-                lab.is_abnormal = True
-                abnormal_fixes += 1
+            else:
+                # Use normalized_value when available (ref range is already converted)
+                check_val = lab.normalized_value if lab.normalized_value is not None else lab.value
+                if (
+                    check_val is not None
+                    and lab.reference_min is not None
+                    and lab.reference_max is not None
+                    and lab.reference_max >= lab.reference_min
+                    and not (lab.reference_min <= check_val <= lab.reference_max)
+                ):
+                    lab.is_abnormal = True
+                    abnormal_fixes += 1
 
         # 1. Inverted reference range → swap and flag
         if (
