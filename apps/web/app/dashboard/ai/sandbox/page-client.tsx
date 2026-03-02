@@ -1897,9 +1897,9 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                       <TableHead className="text-[11px]">Raw Unit</TableHead>
                       <TableHead className="text-[11px]">Raw Ref</TableHead>
                       <TableHead className="text-[11px] border-s border-dashed w-[100px]" title="Canonical Name">Can. Name</TableHead>
-                      <TableHead className="text-[11px]">Norm Value</TableHead>
-                      <TableHead className="text-[11px]">Norm Unit</TableHead>
-                      <TableHead className="text-[11px]">Norm Ref</TableHead>
+                      <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40">Norm Value</TableHead>
+                      <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40">Norm Unit</TableHead>
+                      <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2">Norm Ref</TableHead>
                       <TableHead className="text-[11px] border-s border-dashed">Method</TableHead>
                       <TableHead className="text-[11px]">AI Notes</TableHead>
                       <TableHead className="text-[11px] text-end">Flags</TableHead>
@@ -1921,19 +1921,32 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                         <TableCell className="text-xs border-s border-dashed max-w-[100px] truncate" title={lab.canonical_name ?? undefined}>
                           {lab.canonical_name ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs font-mono", lab.normalized_value == null && "text-muted-foreground italic")}>
+                        <TableCell className={cn("text-xs font-mono", lab.normalized_value != null && lab.normalized_value !== lab.value ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
                           {lab.normalized_value ?? lab.value ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground", lab.normalized_value == null && "italic")}>
+                        <TableCell className={cn("text-xs text-muted-foreground", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>
                           {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono">
+                        <TableCell className={cn("text-xs text-muted-foreground font-mono", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
                           {lab.reference_min != null && lab.reference_max != null
                             ? `${lab.reference_min}–${lab.reference_max}`
                             : "—"}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono border-s border-dashed">
-                          {lab.mapping_method ?? "—"}
+                        <TableCell className="text-xs border-s border-dashed">
+                          {lab.mapping_method ? (
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "text-[9px] px-1.5 py-0 font-mono",
+                                lab.mapping_method === "alias" && "border-emerald-500/50 text-emerald-600 bg-emerald-500/10",
+                                lab.mapping_method === "embedding" && "border-blue-500/50 text-blue-600 bg-blue-500/10",
+                                lab.mapping_method === "llm" && "border-purple-500/50 text-purple-600 bg-purple-500/10",
+                                lab.mapping_method === "unmapped" && "border-red-500/50 text-red-600 bg-red-500/10",
+                              )}
+                            >
+                              {lab.mapping_method}
+                            </Badge>
+                          ) : "—"}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={lab.ai_notes ?? undefined}>
                           {lab.ai_notes ?? "—"}

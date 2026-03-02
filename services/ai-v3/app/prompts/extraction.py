@@ -76,6 +76,12 @@ might have ["lab tests", "diagnosis"]. A prescription would have ["medication"].
 - type: one of "Lab Report","Prescription","Physical Exam","Discharge Summary","Imaging Report","Other"
 - null for any field you cannot determine
 
+CRITICAL — DO NOT HALLUCINATE:
+- hospital and doctor MUST be extracted ONLY from text that is explicitly written in the document.
+- If no hospital name or doctor name appears in the text, you MUST return null for that field.
+- NEVER guess, infer, or fabricate names. A wrong name is far worse than null.
+- Only extract names you can point to in the actual text.
+
 RESPOND WITH ONLY THE JSON OBJECT. NO OTHER TEXT.
 """
 

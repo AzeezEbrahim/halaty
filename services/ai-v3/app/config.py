@@ -22,6 +22,8 @@ class Settings(BaseSettings):
 
     # Gemini (embeddings + OCR fallback + extraction)
     gemini_api_key: str = ""
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    gemini_model: str = "gemini-2.0-flash"
 
     # Embeddings
     embedding_model: str = "gemini-embedding-001"
@@ -44,6 +46,7 @@ class Settings(BaseSettings):
     instructor_model: str = "gemini-2.0-flash"
 
     # Prefill
+    prefill_model: str = "gemini-2.0-flash-lite"
     prefill_max_chars: int = 3000
     prefill_timeout_seconds: float = 3.0
 

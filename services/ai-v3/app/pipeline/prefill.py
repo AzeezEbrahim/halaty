@@ -103,6 +103,30 @@ def _filter_tags(tags: list) -> list[str]:
     return result
 
 
+def _verify_in_text(name: str | None, text: str, min_token_ratio: float = 0.5) -> str | None:
+    """Verify that an LLM-suggested name actually appears in the OCR text.
+
+    Splits the name into tokens and checks how many appear in the text.
+    Returns the name if enough tokens match, None otherwise.
+    This catches hallucinated names that the LLM fabricated.
+    """
+    if not name or not text:
+        return None
+
+    text_lower = text.lower()
+    # Split into meaningful tokens (words >= 2 chars)
+    tokens = [t for t in re.split(r"[\s.,;:()/-]+", name.lower()) if len(t) >= 2]
+    if not tokens:
+        return None
+
+    matched = sum(1 for t in tokens if t in text_lower)
+    ratio = matched / len(tokens)
+
+    if ratio >= min_token_ratio:
+        return name
+    return None
+
+
 async def preprocess_quick(
     text: str,
     llm: MultiLLMClient,
@@ -125,11 +149,21 @@ async def preprocess_quick(
     if isinstance(llm_result, dict):
         result.suggested_title = llm_result.get("title") or None
         result.suggested_date = validate_date(llm_result.get("date"))
-        result.suggested_hospital = llm_result.get("hospital") or None
-        result.suggested_doctor = llm_result.get("doctor") or None
         result.suggested_tags = _filter_tags(llm_result.get("tags", []))
         result.suggested_notes = (llm_result.get("notes") or "")[:200] or None
         result.suggested_type = llm_result.get("type") or None
+
+        # Post-verify: null out doctor/hospital if not found in OCR text
+        # This catches LLM hallucinations — fabricated names that don't exist
+        raw_hospital = llm_result.get("hospital") or None
+        raw_doctor = llm_result.get("doctor") or None
+        result.suggested_hospital = _verify_in_text(raw_hospital, cleaned)
+        result.suggested_doctor = _verify_in_text(raw_doctor, cleaned)
+
+        if raw_hospital and not result.suggested_hospital:
+            logger.info("prefill_hospital_rejected", suggested=raw_hospital)
+        if raw_doctor and not result.suggested_doctor:
+            logger.info("prefill_doctor_rejected", suggested=raw_doctor)
 
     return result
 

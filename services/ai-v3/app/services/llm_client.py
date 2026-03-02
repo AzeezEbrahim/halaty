@@ -102,19 +102,18 @@ class MultiLLMClient:
 
         # Gemini via OpenAI-compatible endpoint
         if settings.gemini_api_key:
-            gemini_base = "https://generativelanguage.googleapis.com/v1beta/openai/"
             self._clients["gemini"] = AsyncOpenAI(
                 api_key=settings.gemini_api_key,
-                base_url=gemini_base,
+                base_url=settings.gemini_base_url,
             )
-            self._models["gemini"] = "gemini-2.0-flash"
+            self._models["gemini"] = settings.gemini_model
 
-            # Gemini Flash Lite — faster for simple tasks like prefill
+            # Gemini lite — faster/cheaper for simple tasks like prefill
             self._clients["gemini-lite"] = AsyncOpenAI(
                 api_key=settings.gemini_api_key,
-                base_url=gemini_base,
+                base_url=settings.gemini_base_url,
             )
-            self._models["gemini-lite"] = "gemini-2.0-flash-lite"
+            self._models["gemini-lite"] = settings.prefill_model
 
     def get_available_providers(self) -> list[str]:
         return list(self._clients.keys())
