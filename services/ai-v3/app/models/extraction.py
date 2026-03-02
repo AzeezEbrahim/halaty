@@ -13,6 +13,8 @@ class LabResultEntity(BaseModel):
     unit: str | None = None
     reference_min: float | None = None
     reference_max: float | None = None
+    original_reference_min: float | None = None
+    original_reference_max: float | None = None
     is_abnormal: bool = False
     is_critical: bool = False
     test_date: str | None = None  # YYYY-MM-DD

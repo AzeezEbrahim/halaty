@@ -83,7 +83,7 @@ export default async function DocumentDetailPage({
 
       {/* Main content — Viewer + AI Panel side by side */}
       <BboxHighlightProvider extractionSources={extractionSources}>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
           {/* Document Viewer with bbox overlays */}
           <DocumentViewerWithBbox
             signedUrl={signedUrl}

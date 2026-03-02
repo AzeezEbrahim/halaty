@@ -947,6 +947,8 @@ export type Database = {
           needs_review: boolean | null
           normalized_value: number | null
           notes: string | null
+          original_reference_max: number | null
+          original_reference_min: number | null
           profile_id: string
           raw_value_text: string | null
           reference_max: number | null
@@ -974,6 +976,8 @@ export type Database = {
           needs_review?: boolean | null
           normalized_value?: number | null
           notes?: string | null
+          original_reference_max?: number | null
+          original_reference_min?: number | null
           profile_id: string
           raw_value_text?: string | null
           reference_max?: number | null
@@ -1001,6 +1005,8 @@ export type Database = {
           needs_review?: boolean | null
           normalized_value?: number | null
           notes?: string | null
+          original_reference_max?: number | null
+          original_reference_min?: number | null
           profile_id?: string
           raw_value_text?: string | null
           reference_max?: number | null

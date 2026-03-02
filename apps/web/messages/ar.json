@@ -371,6 +371,8 @@
       "aiNotes": "ملاحظات AI",
       "flags": "علامات",
       "review": "مراجعة",
+      "showNormalized": "عرض الموحّد",
+      "showRaw": "عرض الأصلي",
       "dosageValue": "الجرعة",
       "info": "معلومات",
       "physician": "الطبيب",
@@ -1257,7 +1259,11 @@
     "alreadyUploaded": "مرفوع مسبقاً باسم \"{title}\"",
     "replaceExisting": "استبدال المستند الموجود",
     "replaced": "تم الاستبدال",
-    "skipped": "تم التخطي"
+    "skipped": "تم التخطي",
+    "prefilling": "الذكاء الاصطناعي يقترح...",
+    "prefillFailed": "اقتراحات الذكاء الاصطناعي غير متاحة",
+    "expandDetails": "تعديل التفاصيل",
+    "collapseDetails": "إخفاء التفاصيل"
   },
   "imagingUpload": {
     "title": "رفع صور طبية",

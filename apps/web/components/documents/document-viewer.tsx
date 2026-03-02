@@ -14,7 +14,7 @@ import {
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
-import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
+import { TransformWrapper, TransformComponent, useControls, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 
 export interface BboxOverlay {
   x1: number;
@@ -70,6 +70,149 @@ function ZoomControls() {
         <IconZoomIn className="h-4 w-4" />
       </Button>
     </div>
+  );
+}
+
+// ─── Image Viewer with auto-fit ─────────────────────────────────────────────
+
+/**
+ * Wraps react-zoom-pan-pinch so the image is fully visible on load.
+ * After the image loads we compute a scale that fits the full image inside
+ * the wrapper, then call centerView(scale) to show it entirely.
+ */
+function ImageViewer({
+  signedUrl,
+  fileName,
+  imgRef,
+  onLoad,
+  onError,
+  showFullscreen,
+  isFullscreen,
+  onFullscreen,
+  hideDownload,
+  bboxOverlays,
+}: {
+  signedUrl: string;
+  fileName: string;
+  imgRef: React.RefObject<HTMLImageElement | null>;
+  onLoad: () => void;
+  onError: () => void;
+  showFullscreen?: boolean;
+  isFullscreen?: boolean;
+  onFullscreen?: () => void;
+  hideDownload?: boolean;
+  bboxOverlays?: BboxOverlay[];
+}) {
+  const transformRef = React.useRef<ReactZoomPanPinchRef>(null);
+
+  /** Compute scale that fits the full image and center it. */
+  const fitImageToView = React.useCallback(() => {
+    const img = imgRef.current;
+    const wrapper = transformRef.current?.instance?.wrapperComponent;
+    if (!img || !wrapper || !img.naturalWidth || !img.naturalHeight) return;
+
+    const wW = wrapper.clientWidth;
+    const wH = wrapper.clientHeight;
+    if (!wW || !wH) return;
+
+    const scaleX = wW / img.naturalWidth;
+    const scaleY = wH / img.naturalHeight;
+    const scale = Math.min(scaleX, scaleY, 1); // never upscale past 1
+
+    // centerView positions the content centered at the given scale — instant
+    transformRef.current?.centerView(scale, 0);
+  }, [imgRef]);
+
+  const handleImageLoad = React.useCallback(() => {
+    // Fit first, then reveal (hide loading overlay after fitting to avoid flash)
+    requestAnimationFrame(() => {
+      fitImageToView();
+      onLoad();
+    });
+  }, [onLoad, fitImageToView]);
+
+  // Re-fit on window resize
+  React.useEffect(() => {
+    const onResize = () => fitImageToView();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [fitImageToView]);
+
+  return (
+    <TransformWrapper
+      ref={transformRef}
+      initialScale={1}
+      minScale={0.1}
+      maxScale={5}
+      centerOnInit={false}
+      wheel={{ step: 0.1 }}
+      doubleClick={{ mode: "reset" }}
+    >
+      {/* Compact toolbar */}
+      <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5 shrink-0">
+        <p className="text-xs font-medium truncate text-muted-foreground">{fileName}</p>
+        <div className="flex items-center gap-1">
+          <ZoomControls />
+          {showFullscreen && !isFullscreen && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={onFullscreen}
+              title="Fullscreen"
+            >
+              <IconMaximize className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          {!hideDownload && (
+            <Button variant="outline" size="sm" className="h-7 text-xs" asChild>
+              <a href={signedUrl} download={fileName}>
+                <IconDownload className="h-3.5 w-3.5 sm:me-1" />
+                <span className="hidden sm:inline">Download</span>
+              </a>
+            </Button>
+          )}
+          <Button variant="outline" size="sm" className="h-7 text-xs" asChild>
+            <a href={signedUrl} target="_blank" rel="noopener noreferrer">
+              <IconExternalLink className="h-3.5 w-3.5 sm:me-1" />
+              <span className="hidden sm:inline">Open</span>
+            </a>
+          </Button>
+        </div>
+      </div>
+      <TransformComponent
+        wrapperClass="flex-1 !min-h-0"
+        wrapperStyle={{
+          width: "100%",
+          height: "100%",
+          background: "rgb(23 23 23)",
+        }}
+      >
+        <div className="relative inline-block">
+          <img
+            ref={imgRef}
+            src={signedUrl}
+            alt={fileName}
+            className="rounded shadow-lg"
+            onLoad={handleImageLoad}
+            onError={onError}
+            draggable={false}
+          />
+          {bboxOverlays?.map((bbox, i) => (
+            <div
+              key={i}
+              className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
+              style={{
+                left: `${(bbox.x1 / bbox.page_width) * 100}%`,
+                top: `${(bbox.y1 / bbox.page_height) * 100}%`,
+                width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
+                height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
+              }}
+            />
+          ))}
+        </div>
+      </TransformComponent>
+    </TransformWrapper>
   );
 }
 
@@ -409,86 +552,18 @@ export function DocumentViewer({
         </div>
       ) : (
         <div className="flex h-full min-h-0 flex-col">
-          <TransformWrapper
-            initialScale={1}
-            minScale={0.5}
-            maxScale={5}
-            centerOnInit
-            wheel={{ step: 0.1 }}
-            doubleClick={{ mode: "reset" }}
-          >
-            {/* Image Toolbar */}
-            <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2">
-              <p className="text-sm font-medium truncate">{fileName}</p>
-              <div className="flex items-center gap-2">
-                <ZoomControls />
-                {showFullscreen && !isFullscreen && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setIsFullscreen(true)}
-                    title="Fullscreen"
-                  >
-                    <IconMaximize className="h-4 w-4" />
-                  </Button>
-                )}
-                {!hideDownload && (
-                  <Button variant="outline" size="sm" asChild>
-                    <a href={signedUrl} download={fileName}>
-                      <IconDownload className="h-4 w-4 sm:me-2" />
-                      <span className="hidden sm:inline">Download</span>
-                    </a>
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" asChild>
-                  <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                    <IconExternalLink className="h-4 w-4 sm:me-2" />
-                    <span className="hidden sm:inline">Open</span>
-                  </a>
-                </Button>
-              </div>
-            </div>
-            <TransformComponent
-              wrapperClass="flex-1 !min-h-0"
-              contentClass="!h-full !w-full"
-              wrapperStyle={{
-                width: "100%",
-                background: "rgb(23 23 23)",
-              }}
-              contentStyle={{
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <div className="relative inline-block">
-                <img
-                  ref={imgRef}
-                  src={signedUrl}
-                  alt={fileName}
-                  className="rounded shadow-lg max-w-full max-h-full object-contain"
-                  onLoad={handleLoad}
-                  onError={handleError}
-                  draggable={false}
-                />
-                {bboxOverlays?.map((bbox, i) => (
-                  <div
-                    key={i}
-                    className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
-                    style={{
-                      left: `${(bbox.x1 / bbox.page_width) * 100}%`,
-                      top: `${(bbox.y1 / bbox.page_height) * 100}%`,
-                      width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
-                      height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
-                    }}
-                  />
-                ))}
-              </div>
-            </TransformComponent>
-          </TransformWrapper>
+          <ImageViewer
+            signedUrl={signedUrl}
+            fileName={fileName}
+            imgRef={imgRef}
+            onLoad={handleLoad}
+            onError={handleError}
+            showFullscreen={showFullscreen}
+            isFullscreen={isFullscreen}
+            onFullscreen={() => setIsFullscreen(true)}
+            hideDownload={hideDownload}
+            bboxOverlays={bboxOverlays}
+          />
         </div>
       )}
     </div>

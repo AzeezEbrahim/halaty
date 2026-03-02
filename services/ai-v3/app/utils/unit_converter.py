@@ -50,15 +50,25 @@ _OCR_FIXES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\bx?1012/", re.I), "x10^12/"), # RBC
     (re.compile(r"\bx?103/", re.I), "x10^3/"),   # WBC alt (thou/uL)
     (re.compile(r"\bx?106/", re.I), "x10^6/"),   # RBC alt (M/uL)
+    # OCR artifact: ×10⁹ → x10%  (percent sign misread from superscript 9)
+    (re.compile(r"\bx\s*10%/", re.I), "x10^9/"),
+    # Old-style lab notations
+    (re.compile(r"\bGM/DL\b", re.I), "g/dl"),
+    (re.compile(r"\bGM/L\b", re.I), "g/l"),
+    (re.compile(r"\bUNITS/L\b", re.I), "u/l"),
+    (re.compile(r"\bUNITS/\b", re.I), "u/l"),              # truncated
+    (re.compile(r"\bmill?\.?/mm3\b", re.I), "x10^6/ul"),   # MIL./MM3
+    (re.compile(r"\bTHOUS\.?/CU\.?\s*MM\b", re.I), "x10^3/ul"),
+    (re.compile(r"\bMIL\.?/CU\.?\s*MM\b", re.I), "x10^6/ul"),
 ]
 
 # Common shorthands / alternate notations
 _SHORTHAND_MAP: dict[str, str] = {
     "micro": "u",
-    "cu.mm": "mm3",
-    "cu mm": "mm3",
-    "/cmm": "/mm3",
-    "cumm": "mm3",
+    "cu.mm": "/ul",    # cu.mm = per cubic mm = per µL (1 µL = 1 mm³)
+    "cu mm": "/ul",
+    "/cmm": "/ul",
+    "cumm": "/ul",
     "mcg": "ug",
     "thou": "x10^3",
 }
@@ -108,6 +118,7 @@ _UNIT_EQUIVALENCE_GROUPS: list[set[str]] = [
     {"ug/dl", "mcg/dl"},                            # micro concentration
     {"%", "percent"},
     {"ml/min/1.73m2", "ml/min/1.73m^2"},           # eGFR
+    {"/ul", "/mm3", "cells/ul", "cells/mm3"},       # cell count per volume (1 µL = 1 mm³)
 ]
 
 # Build lookup: normalized_unit → set index for O(1) equivalence check
@@ -124,6 +135,46 @@ def _units_equivalent(a: str, b: str) -> bool:
     if idx_a is not None and idx_b is not None and idx_a == idx_b:
         return True
     return False
+
+
+# ── Unit Dimension Classifier ─────────────────────────────────────────
+
+# Pattern-based dimension classification (used by canonical layer's dimension guard)
+_DIM_PERCENT = re.compile(r"^(%|percent)$", re.I)
+_DIM_COUNT_PER_VOL = re.compile(
+    r"(x10\^?\d+/|/[um]l|/mm3|cells/|/cmm|thou/|k/ul|m/ul)", re.I
+)
+_DIM_CONCENTRATION = re.compile(
+    r"(g/[dl]l|mg/[dl]l|ug/[dl]l|ng/[dl]l|ng/ml|pg/ml|mmol/l|umol/l|nmol/l|pmol/l|meq/l|miu/l|u/l|iu/l)", re.I
+)
+_DIM_MASS_OR_VOL = re.compile(r"^(fl|pg|g|mg|ug|ng|ml|dl|l)$", re.I)
+
+
+def classify_unit_dimension(unit: str) -> str:
+    """Classify a normalized unit string into a broad dimension category.
+
+    Returns one of: "percent", "count_per_vol", "concentration",
+    "mass_or_volume", "ratio", "time", "other", "unknown".
+    """
+    if not unit:
+        return "unknown"
+
+    u = normalize_unit_str(unit) if unit != unit.lower().strip() else unit
+
+    if _DIM_PERCENT.match(u):
+        return "percent"
+    if _DIM_COUNT_PER_VOL.search(u):
+        return "count_per_vol"
+    if _DIM_CONCENTRATION.search(u):
+        return "concentration"
+    if _DIM_MASS_OR_VOL.match(u):
+        return "mass_or_volume"
+    if u in ("ratio", "ph"):
+        return "ratio"
+    if u in ("seconds", "sec", "s", "mm/hr", "mm/h"):
+        return "time"
+
+    return "other"
 
 
 # ── Static fallback: Test-specific canonical units + conversion factors ──
@@ -266,12 +317,18 @@ CANONICAL_UNITS: dict[str, dict] = {
     "erythrocyte sedimentation rate": {"canonical_unit": "mm/hr", "conversions": {"mm/h": 1.0}},
     "mean platelet volume": {"canonical_unit": "fL", "conversions": {}},
     "vldl cholesterol": {"canonical_unit": "mg/dL", "conversions": {"mmol/l": 88.57}},
-    # Differentials
+    # Differentials (%)
     "neutrophils": {"canonical_unit": "%", "conversions": {}},
     "lymphocytes": {"canonical_unit": "%", "conversions": {}},
     "monocytes": {"canonical_unit": "%", "conversions": {}},
     "eosinophils": {"canonical_unit": "%", "conversions": {}},
     "basophils": {"canonical_unit": "%", "conversions": {}},
+    # Differentials (absolute)
+    "neutrophils, absolute": {"canonical_unit": "x10^9/L", "conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}},
+    "lymphocytes, absolute": {"canonical_unit": "x10^9/L", "conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}},
+    "monocytes, absolute": {"canonical_unit": "x10^9/L", "conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}},
+    "eosinophils, absolute": {"canonical_unit": "x10^9/L", "conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}},
+    "basophils, absolute": {"canonical_unit": "x10^9/L", "conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}},
 }
 
 
@@ -341,6 +398,12 @@ NORMAL_RANGES: dict[str, tuple[float, float]] = {
     "monocytes": (2.0, 8.0),
     "eosinophils": (1.0, 4.0),
     "basophils": (0.0, 1.0),
+    # Differentials (absolute) — x10^9/L
+    "neutrophils, absolute": (2.0, 7.0),
+    "lymphocytes, absolute": (1.0, 3.5),
+    "monocytes, absolute": (0.2, 0.8),
+    "eosinophils, absolute": (0.04, 0.4),
+    "basophils, absolute": (0.0, 0.1),
     "vldl cholesterol": (5.0, 40.0),
     "alkaline phosphatase": (44.0, 147.0),
     "alanine aminotransferase": (7.0, 56.0),
@@ -402,6 +465,7 @@ def convert_value(
     from_unit: str,
     test_name: str,
     db_conversions: dict | None = None,
+    target_unit: str | None = None,
 ) -> tuple[float | None, str | None]:
     """Convert a lab value to canonical units.
 
@@ -413,6 +477,9 @@ def convert_value(
     5. Static CANONICAL_UNITS fallback
     6. Return (None, None) if nothing works
 
+    target_unit: optional canonical_unit from concept metadata (used when
+    the test name is not in the static CANONICAL_UNITS dict).
+
     Returns (converted_value, canonical_unit) or (None, None).
     """
     test_key = test_name.lower().strip()
@@ -422,11 +489,11 @@ def convert_value(
     if not from_norm:
         return None, None
 
-    # Determine canonical unit — from static dict or DB conversions context
+    # Determine canonical unit — from static dict, fallback to target_unit param
     info = CANONICAL_UNITS.get(test_key)
-    canonical_unit = info["canonical_unit"] if info else None
+    canonical_unit = info["canonical_unit"] if info else target_unit
 
-    # If we don't know the canonical unit from static dict, we can't convert
+    # If we don't know the canonical unit at all, we can't convert
     if not canonical_unit:
         return None, None
 
@@ -524,16 +591,26 @@ def check_abnormal(
 def _lookup_conversion(from_norm: str, conversions: dict) -> float | None | bool:
     """Look up a conversion factor, normalizing keys for comparison.
 
+    Checks exact match first, then equivalence groups (e.g. /mm3 ≡ /ul).
+
     Returns:
     - float: the multiplication factor
     - False: explicitly impossible (null in source)
     - None: not found
     """
+    # Pass 1: exact match
     for unit_key, factor in conversions.items():
         key_norm = normalize_unit_str(unit_key)
         if key_norm == from_norm:
             if factor is None:
                 return False  # Explicitly impossible
+            return factor
+    # Pass 2: equivalence match (e.g. "/mm3" matches "/ul" entry)
+    for unit_key, factor in conversions.items():
+        key_norm = normalize_unit_str(unit_key)
+        if _units_equivalent(key_norm, from_norm):
+            if factor is None:
+                return False
             return factor
     return None
 

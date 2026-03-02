@@ -238,7 +238,8 @@ export async function getLabResultsForDocument(
     if (result.is_abnormal) {
       status = 'abnormal';
     } else if (result.reference_min !== null && result.reference_max !== null) {
-      const value = Number(result.value);
+      // Use normalized_value when available (ref range is already converted)
+      const value = Number(result.normalized_value ?? result.value);
       status = (value < result.reference_min || value > result.reference_max)
         ? 'abnormal'
         : 'normal';
@@ -285,7 +286,7 @@ export async function getLabResultsForProfile(
     let status: 'normal' | 'high' | 'low' | 'unknown' = 'unknown';
 
     if (result.reference_min !== null && result.reference_max !== null) {
-      const value = Number(result.value);
+      const value = Number(result.normalized_value ?? result.value);
       if (value < result.reference_min) {
         status = 'low';
       } else if (value > result.reference_max) {

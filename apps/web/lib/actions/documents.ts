@@ -69,16 +69,16 @@ export interface BatchFileEntry {
   fileName: string;
   fileSizeBytes: number;
   fileFormat: string;
-}
-
-export async function createDocuments(input: {
-  profileId: string;
-  files: BatchFileEntry[];
   documentDate?: string | null;
   hospitalName?: string | null;
   doctorName?: string | null;
   notes?: string;
   tags?: string[];
+}
+
+export async function createDocuments(input: {
+  profileId: string;
+  files: BatchFileEntry[];
 }): Promise<ActionResult<{ documentIds: string[] }>> {
   const supabase = await createServerClient();
 
@@ -134,11 +134,11 @@ export async function createDocuments(input: {
       fileName: file.fileName,
       fileSizeBytes: file.fileSizeBytes,
       fileFormat: file.fileFormat,
-      documentDate: input.documentDate || null,
-      hospitalName: input.hospitalName || null,
-      doctorName: input.doctorName || null,
-      notes: input.notes || '',
-      tags: input.tags || [],
+      documentDate: file.documentDate || null,
+      hospitalName: file.hospitalName || null,
+      doctorName: file.doctorName || null,
+      notes: file.notes || '',
+      tags: file.tags || [],
     });
 
     if (!result.success) {
@@ -180,11 +180,11 @@ export async function createDocuments(input: {
     file_name: file.fileName,
     file_size_bytes: file.fileSizeBytes,
     file_format: file.fileFormat,
-    document_date: input.documentDate ?? null,
-    hospital_name: input.hospitalName ?? null,
-    doctor_name: input.doctorName ?? null,
-    notes: input.notes || '',
-    tags: input.tags || [],
+    document_date: file.documentDate ?? null,
+    hospital_name: file.hospitalName ?? null,
+    doctor_name: file.doctorName ?? null,
+    notes: file.notes || '',
+    tags: file.tags || [],
     processing_status: processingStatus,
   }));
 

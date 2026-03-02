@@ -134,79 +134,112 @@ function formatRefRange(min: number | null, max: number | null): string {
 
 function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[]; t: (key: string) => string }) {
   const { hoveredEntityId, setHoveredEntityId } = useBboxHighlight();
+  const [showNormalized, setShowNormalized] = React.useState(false);
 
   if (labResults.length === 0) {
     return <EmptyState t={t} />;
   }
 
+  const hasNormalized = labResults.some((r) => r.normalized_value != null);
+
   return (
-    <div className="rounded-lg border overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-xs">{t("documentDetail.ai.biomarker")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.value")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.refMin")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.refMax")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.statusLabel")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {labResults.map((result) => {
-            const flagged = !!result.ai_notes;
-            return (
-            <TableRow
-              key={result.id}
-              data-entity-id={result.id}
-              className={cn(
-                "cursor-pointer",
-                flagged && "bg-amber-500/10",
-                hoveredEntityId === result.id && "bg-primary/10 ring-1 ring-primary/30",
-              )}
-              onMouseEnter={() => setHoveredEntityId(result.id)}
-              onMouseLeave={() => setHoveredEntityId(null)}
-            >
-              <TableCell className="text-sm font-medium">
-                {result.test_name}
-              </TableCell>
-              <TableCell className="text-sm font-mono">
-                {result.value}
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
-                {result.unit || "—"}
-              </TableCell>
-              <TableCell className="text-sm font-mono text-muted-foreground">
-                {result.reference_min !== null ? String(result.reference_min) : "—"}
-              </TableCell>
-              <TableCell className="text-sm font-mono text-muted-foreground">
-                {result.reference_max !== null ? String(result.reference_max) : "—"}
-              </TableCell>
-              <TableCell>
-                <StatusBadge status={result.status} t={t} />
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={result.ai_notes ?? undefined}>
-                {result.ai_notes ? (
-                  <span className="flex items-center gap-1">
-                    <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
-                    <span className="truncate">{result.ai_notes}</span>
-                  </span>
-                ) : "—"}
-              </TableCell>
-              <TableCell className="text-end">
-                {result.needs_review && (
-                  <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
-                    {t("documentDetail.ai.review")}
-                  </Badge>
-                )}
-              </TableCell>
+    <div className="space-y-2">
+      {hasNormalized && (
+        <div className="flex items-center justify-end px-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs gap-1.5"
+            onClick={() => setShowNormalized((v) => !v)}
+          >
+            <IconSparkles className="h-3 w-3" />
+            {showNormalized ? t("documentDetail.ai.showRaw") : t("documentDetail.ai.showNormalized")}
+          </Button>
+        </div>
+      )}
+      <div className="rounded-lg border overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-xs">{t("documentDetail.ai.biomarker")}</TableHead>
+              <TableHead className="text-xs">{t("documentDetail.ai.value")}</TableHead>
+              <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
+              <TableHead className="text-xs">{t("documentDetail.ai.refMin")}</TableHead>
+              <TableHead className="text-xs">{t("documentDetail.ai.refMax")}</TableHead>
+              <TableHead className="text-xs">{t("documentDetail.ai.statusLabel")}</TableHead>
+              <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
+              <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
             </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {labResults.map((result) => {
+              const flagged = !!result.ai_notes;
+              const displayValue = showNormalized
+                ? (result.normalized_value ?? result.value)
+                : result.value;
+              const displayUnit = showNormalized
+                ? (result.normalized_value != null ? result.canonical_unit : result.unit)
+                : result.unit;
+              const displayRefMin = showNormalized
+                ? result.reference_min
+                : (result.original_reference_min ?? result.reference_min);
+              const displayRefMax = showNormalized
+                ? result.reference_max
+                : (result.original_reference_max ?? result.reference_max);
+              return (
+              <TableRow
+                key={result.id}
+                data-entity-id={result.id}
+                className={cn(
+                  "cursor-pointer",
+                  flagged && "bg-amber-500/10",
+                  hoveredEntityId === result.id && "bg-primary/10 ring-1 ring-primary/30",
+                )}
+                onMouseEnter={() => setHoveredEntityId(result.id)}
+                onMouseLeave={() => setHoveredEntityId(null)}
+              >
+                <TableCell
+                  className="text-sm font-medium max-w-[140px] truncate"
+                  title={showNormalized ? (result.canonical_name ?? result.test_name) : result.test_name}
+                >
+                  {showNormalized ? (result.canonical_name ?? result.test_name) : result.test_name}
+                </TableCell>
+                <TableCell className="text-sm font-mono">
+                  {displayValue}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {displayUnit || "—"}
+                </TableCell>
+                <TableCell className="text-sm font-mono text-muted-foreground">
+                  {displayRefMin !== null && displayRefMin !== undefined ? String(displayRefMin) : "—"}
+                </TableCell>
+                <TableCell className="text-sm font-mono text-muted-foreground">
+                  {displayRefMax !== null && displayRefMax !== undefined ? String(displayRefMax) : "—"}
+                </TableCell>
+                <TableCell>
+                  <StatusBadge status={result.status} t={t} />
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={result.ai_notes ?? undefined}>
+                  {result.ai_notes ? (
+                    <span className="flex items-center gap-1">
+                      <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
+                      <span className="truncate">{result.ai_notes}</span>
+                    </span>
+                  ) : "—"}
+                </TableCell>
+                <TableCell className="text-end">
+                  {result.needs_review && (
+                    <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
+                      {t("documentDetail.ai.review")}
+                    </Badge>
+                  )}
+                </TableCell>
+              </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

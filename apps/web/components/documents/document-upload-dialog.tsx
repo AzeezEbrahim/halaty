@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconUpload, IconCheck, IconLoader2, IconFolder, IconX, IconAlertCircle } from "@tabler/icons-react";
+import { IconUpload, IconCheck, IconLoader2, IconFolder, IconX, IconAlertCircle, IconChevronDown, IconChevronRight, IconSparkles } from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -31,7 +31,7 @@ import { DOCUMENT_ACCEPT_ATTRIBUTE } from "@/lib/constants/documents";
 import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 import { cn } from "@workspace/ui/lib/utils";
 
-const MAX_FILES = 1;
+const MAX_FILES = 10;
 
 interface DocumentUploadDialogProps {
   open: boolean;
@@ -45,6 +45,15 @@ const ACCEPTED_TYPES = DOCUMENT_ALLOWED_MIME_TYPES;
 const MAX_SIZE = DOCUMENT_MAX_SIZE_BYTES;
 
 type FileUploadStatus = "pending_check" | "uploading" | "success" | "error";
+type PrefillStatus = "idle" | "loading" | "done" | "error";
+
+interface FileMetadata {
+  documentDate: string;
+  hospitalName: string;
+  doctorName: string;
+  tags: string;
+  notes: string;
+}
 
 interface FileEntry {
   id: string;
@@ -57,7 +66,17 @@ interface FileEntry {
   isDuplicate: boolean;
   existingDocument: DuplicateDocumentInfo | null;
   replaceExisting: boolean;
+  metadata: FileMetadata;
+  prefillStatus: PrefillStatus;
 }
+
+const EMPTY_METADATA: FileMetadata = {
+  documentDate: "",
+  hospitalName: "",
+  doctorName: "",
+  tags: "",
+  notes: "",
+};
 
 function getFileFormat(file: File): string {
   const typeMap: Record<string, string> = {
@@ -94,19 +113,10 @@ export function DocumentUploadDialog({
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const uploadingIdsRef = React.useRef(new Set<string>());
   const duplicateCheckedRef = React.useRef(new Set<string>());
+  const prefillStartedRef = React.useRef(new Set<string>());
   const [files, setFiles] = React.useState<FileEntry[]>([]);
   const [isSaving, setIsSaving] = React.useState(false);
-  const [isPrefilling, setIsPrefilling] = React.useState(false);
-  const prefillDoneRef = React.useRef(false);
-
-  // Shared metadata
-  const [formData, setFormData] = React.useState({
-    documentDate: "",
-    hospitalName: "",
-    doctorName: "",
-    tags: "",
-    notes: "",
-  });
+  const [expandedFileId, setExpandedFileId] = React.useState<string | null>(null);
 
   const addFiles = React.useCallback(
     async (newFiles: File[]) => {
@@ -147,6 +157,8 @@ export function DocumentUploadDialog({
           isDuplicate: false,
           existingDocument: null,
           replaceExisting: false,
+          metadata: { ...EMPTY_METADATA },
+          prefillStatus: "idle",
         });
       }
 
@@ -202,29 +214,53 @@ export function DocumentUploadDialog({
     }
   }, [files, authUserId, profileId, t]);
 
-  // AI Prefill: once the first file is uploaded, get AI suggestions for form fields
+  // AI Prefill: run concurrently per-file once each is uploaded
   React.useEffect(() => {
-    if (prefillDoneRef.current) return;
-    const firstSuccess = files.find((f) => f.status === "success" && f.uploadedPath);
-    if (!firstSuccess) return;
+    for (const entry of files) {
+      if (
+        entry.status === "success" &&
+        entry.uploadedPath &&
+        entry.prefillStatus === "idle" &&
+        !prefillStartedRef.current.has(entry.id)
+      ) {
+        prefillStartedRef.current.add(entry.id);
 
-    prefillDoneRef.current = true;
-    setIsPrefilling(true);
+        // Mark as loading
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.id === entry.id ? { ...f, prefillStatus: "loading" as const } : f
+          )
+        );
 
-    getPrefillSuggestions(firstSuccess.uploadedPath!, getFileFormat(firstSuccess.file))
-      .then((suggestions) => {
-        if (!suggestions) return;
-        setFormData((prev) => ({
-          documentDate: prev.documentDate || suggestions.documentDate || "",
-          hospitalName: prev.hospitalName || suggestions.hospitalName || "",
-          doctorName: prev.doctorName || suggestions.doctorName || "",
-          tags: prev.tags || (suggestions.tags.length > 0 ? suggestions.tags.join(", ") : ""),
-          notes: prev.notes || suggestions.notes || "",
-        }));
-        // Title stays as the original filename (without extension) — no AI override
-      })
-      .catch(() => {/* prefill is best-effort */})
-      .finally(() => setIsPrefilling(false));
+        getPrefillSuggestions(entry.uploadedPath, getFileFormat(entry.file))
+          .then((suggestions) => {
+            setFiles((prev) =>
+              prev.map((f) => {
+                if (f.id !== entry.id) return f;
+                if (!suggestions) return { ...f, prefillStatus: "done" as const };
+                return {
+                  ...f,
+                  prefillStatus: "done" as const,
+                  metadata: {
+                    documentDate: f.metadata.documentDate || suggestions.documentDate || "",
+                    hospitalName: f.metadata.hospitalName || suggestions.hospitalName || "",
+                    doctorName: f.metadata.doctorName || suggestions.doctorName || "",
+                    tags: f.metadata.tags || (suggestions.tags.length > 0 ? suggestions.tags.join(", ") : ""),
+                    notes: f.metadata.notes || suggestions.notes || "",
+                  },
+                };
+              })
+            );
+          })
+          .catch(() => {
+            setFiles((prev) =>
+              prev.map((f) =>
+                f.id === entry.id ? { ...f, prefillStatus: "error" as const } : f
+              )
+            );
+          });
+      }
+    }
   }, [files]);
 
   // Check for duplicates once all files are uploaded
@@ -259,15 +295,22 @@ export function DocumentUploadDialog({
     });
   }, [files, profileId, t]);
 
+  // Auto-expand the only file, or the first file when all uploads complete
+  React.useEffect(() => {
+    const successFiles = files.filter((f) => f.status === "success");
+    if (successFiles.length === 1 && expandedFileId === null && successFiles[0]) {
+      setExpandedFileId(successFiles[0].id);
+    }
+  }, [files, expandedFileId]);
+
   // Reset all state when dialog opens fresh
   React.useEffect(() => {
     if (open) {
       setFiles([]);
       uploadingIdsRef.current.clear();
       duplicateCheckedRef.current.clear();
-      prefillDoneRef.current = false;
-      setIsPrefilling(false);
-      setFormData({ documentDate: "", hospitalName: "", doctorName: "", tags: "", notes: "" });
+      prefillStartedRef.current.clear();
+      setExpandedFileId(null);
     }
   }, [open]);
 
@@ -304,6 +347,14 @@ export function DocumentUploadDialog({
     );
   };
 
+  const updateFileMetadata = (id: string, field: keyof FileMetadata, value: string) => {
+    setFiles((prev) =>
+      prev.map((f) =>
+        f.id === id ? { ...f, metadata: { ...f.metadata, [field]: value } } : f
+      )
+    );
+  };
+
   const toggleReplaceExisting = (id: string) => {
     setFiles((prev) =>
       prev.map((f) => (f.id === id ? { ...f, replaceExisting: !f.replaceExisting } : f))
@@ -315,19 +366,20 @@ export function DocumentUploadDialog({
       setFiles([]);
       uploadingIdsRef.current.clear();
       duplicateCheckedRef.current.clear();
-      prefillDoneRef.current = false;
-      setFormData({ documentDate: "", hospitalName: "", doctorName: "", tags: "", notes: "" });
+      prefillStartedRef.current.clear();
+      setExpandedFileId(null);
       onOpenChange(false);
     }
   };
 
   const allUploaded = files.length > 0 && files.every((f) => f.status === "success");
   const someUploading = files.some((f) => f.status === "uploading");
+  const anyPrefilling = files.some((f) => f.prefillStatus === "loading");
   const allTitlesValid = files.every((f) => f.title.trim().length > 0);
   // Files that will actually be created: non-duplicates + duplicates the user chose to replace
   const filesToSubmit = files.filter((f) => !f.isDuplicate || f.replaceExisting);
   const skippedCount = files.filter((f) => f.isDuplicate && !f.replaceExisting).length;
-  const canSubmit = allUploaded && allTitlesValid && !isSaving && !isPrefilling && filesToSubmit.length > 0;
+  const canSubmit = allUploaded && allTitlesValid && !isSaving && !anyPrefilling && filesToSubmit.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -340,10 +392,6 @@ export function DocumentUploadDialog({
         await deleteDocument(f.existingDocument!.id);
       }
 
-      const tags = formData.tags
-        ? formData.tags.split(",").map((t) => t.trim()).filter(Boolean)
-        : [];
-
       const result = await createDocuments({
         profileId,
         files: filesToSubmit.map((f) => ({
@@ -352,12 +400,14 @@ export function DocumentUploadDialog({
           fileName: f.file.name,
           fileSizeBytes: f.file.size,
           fileFormat: getFileFormat(f.file),
+          documentDate: f.metadata.documentDate || null,
+          hospitalName: f.metadata.hospitalName || null,
+          doctorName: f.metadata.doctorName || null,
+          notes: f.metadata.notes || "",
+          tags: f.metadata.tags
+            ? f.metadata.tags.split(",").map((t) => t.trim()).filter(Boolean)
+            : [],
         })),
-        documentDate: formData.documentDate || null,
-        hospitalName: formData.hospitalName || null,
-        doctorName: formData.doctorName || null,
-        notes: formData.notes,
-        tags,
       });
 
       if (result.success) {
@@ -411,6 +461,7 @@ export function DocumentUploadDialog({
                 <input
                   ref={fileInputRef}
                   type="file"
+                  multiple
                   accept={DOCUMENT_ACCEPT_ATTRIBUTE}
                   onChange={handleFileSelect}
                   className="hidden"
@@ -558,130 +609,153 @@ export function DocumentUploadDialog({
               </div>
             )}
 
-            {/* Shared Metadata Form */}
-            {files.length > 0 && (
-              <div className="space-y-4 pt-2 border-t">
-                <div className="flex items-center gap-2 pt-2">
-                  {files.length > 1 && (
-                    <p className="text-xs text-muted-foreground">
-                      {t("documentUpload.sharedMetadataHint")}
-                    </p>
-                  )}
-                  {isPrefilling && (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-primary">
-                      <IconLoader2 className="h-3 w-3 animate-spin" />
-                      AI suggesting...
-                    </span>
-                  )}
-                </div>
+            {/* Per-File Metadata Cards */}
+            {files.filter((f) => f.status === "success").length > 0 && (
+              <div className="space-y-3 pt-2 border-t">
+                <p className="text-xs text-muted-foreground pt-2">
+                  {t("documentUpload.titleLabel")} <span className="text-destructive">*</span>
+                </p>
 
-                <div className="space-y-2">
-                  <Label htmlFor="documentTitle">
-                    {t("documentUpload.titleLabel")} <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="documentTitle"
-                    name="documentTitle"
-                    placeholder={t("documentUpload.titlePlaceholder")}
-                    value={files[0]?.title ?? ""}
-                    onChange={(e) => {
-                      if (files[0]) updateFileTitle(files[0].id, e.target.value);
-                    }}
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="documentDate">{t("documentUpload.dateLabel")}</Label>
-                    <DatePicker
-                      id="documentDate"
-                      name="documentDate"
-                      value={formData.documentDate}
-                      onChange={(value) => setFormData((prev) => ({ ...prev, documentDate: value }))}
-                      placeholder={t("documentUpload.selectDate")}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="hospitalName">{t("documentUpload.hospitalLabel")}</Label>
-                    <Input
-                      id="hospitalName"
-                      name="hospitalName"
-                      placeholder={t("documentUpload.hospitalPlaceholder")}
-                      value={formData.hospitalName}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, hospitalName: e.target.value }))}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="doctorName">{t("documentUpload.doctorLabel")}</Label>
-                  <Input
-                    id="doctorName"
-                    name="doctorName"
-                    placeholder={t("documentUpload.doctorPlaceholder")}
-                    value={formData.doctorName}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, doctorName: e.target.value }))}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="tags">{t("documentUpload.tagsLabel")}</Label>
-                  <Input
-                    id="tags"
-                    name="tags"
-                    placeholder={t("documentUpload.tagsPlaceholder")}
-                    value={formData.tags}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, tags: e.target.value }))}
-                  />
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {DEFAULT_DOCUMENT_TAGS.map((tag) => {
-                      const currentTags = formData.tags
-                        .split(",")
-                        .map((t) => t.trim().toLowerCase())
-                        .filter(Boolean);
-                      const isSelected = currentTags.includes(tag.toLowerCase());
-                      const translationKey = DOCUMENT_TAG_KEYS[tag as DefaultDocumentTag];
-                      const label = translationKey ? t(translationKey) : tag;
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              const newTags = currentTags
-                                .filter((t) => t !== tag.toLowerCase())
-                                .join(", ");
-                              setFormData((prev) => ({ ...prev, tags: newTags }));
-                            } else {
-                              const newTags = formData.tags ? `${formData.tags}, ${tag}` : tag;
-                              setFormData((prev) => ({ ...prev, tags: newTags }));
-                            }
-                          }}
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
-                            isSelected
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted text-muted-foreground hover:bg-muted/80"
-                          }`}
+                {files
+                  .filter((f) => f.status === "success")
+                  .map((entry) => {
+                    const isExpanded = expandedFileId === entry.id;
+                    return (
+                      <div key={entry.id} className="border rounded-lg overflow-hidden">
+                        {/* Card header: file name + prefill status + expand toggle */}
+                        <div
+                          className="flex items-center gap-2 px-3 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors"
+                          onClick={() => setExpandedFileId(isExpanded ? null : entry.id)}
                         >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                          {isExpanded ? (
+                            <IconChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          ) : (
+                            <IconChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          )}
+                          <span className="flex-1 text-sm truncate">{entry.file.name}</span>
+                          {entry.prefillStatus === "loading" && (
+                            <span className="inline-flex items-center gap-1 text-xs text-primary flex-shrink-0">
+                              <IconLoader2 className="h-3 w-3 animate-spin" />
+                              {t("documentUpload.prefilling")}
+                            </span>
+                          )}
+                          {entry.prefillStatus === "done" && (
+                            <IconSparkles className="h-3.5 w-3.5 text-primary/60 flex-shrink-0" />
+                          )}
+                          {entry.prefillStatus === "error" && (
+                            <span className="text-xs text-muted-foreground flex-shrink-0">
+                              {t("documentUpload.prefillFailed")}
+                            </span>
+                          )}
+                        </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="notes">{t("documentUpload.notesLabel")}</Label>
-                  <Textarea
-                    id="notes"
-                    name="notes"
-                    placeholder={t("documentUpload.notesPlaceholder")}
-                    rows={2}
-                    value={formData.notes}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
-                  />
-                </div>
+                        {/* Always-visible title input */}
+                        <div className="px-3 pb-2.5">
+                          <Input
+                            placeholder={t("documentUpload.titlePlaceholder")}
+                            value={entry.title}
+                            onChange={(e) => updateFileTitle(entry.id, e.target.value)}
+                            className="h-8 text-sm"
+                          />
+                        </div>
+
+                        {/* Expandable metadata section */}
+                        {isExpanded && (
+                          <div className="px-3 pb-3 space-y-3 border-t pt-3">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="space-y-1.5">
+                                <Label className="text-xs">{t("documentUpload.dateLabel")}</Label>
+                                <DatePicker
+                                  id={`date-${entry.id}`}
+                                  name={`date-${entry.id}`}
+                                  value={entry.metadata.documentDate}
+                                  onChange={(value) => updateFileMetadata(entry.id, "documentDate", value)}
+                                  placeholder={t("documentUpload.selectDate")}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label className="text-xs">{t("documentUpload.hospitalLabel")}</Label>
+                                <Input
+                                  placeholder={t("documentUpload.hospitalPlaceholder")}
+                                  value={entry.metadata.hospitalName}
+                                  onChange={(e) => updateFileMetadata(entry.id, "hospitalName", e.target.value)}
+                                  className="h-8 text-sm"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label className="text-xs">{t("documentUpload.doctorLabel")}</Label>
+                              <Input
+                                placeholder={t("documentUpload.doctorPlaceholder")}
+                                value={entry.metadata.doctorName}
+                                onChange={(e) => updateFileMetadata(entry.id, "doctorName", e.target.value)}
+                                className="h-8 text-sm"
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label className="text-xs">{t("documentUpload.tagsLabel")}</Label>
+                              <Input
+                                placeholder={t("documentUpload.tagsPlaceholder")}
+                                value={entry.metadata.tags}
+                                onChange={(e) => updateFileMetadata(entry.id, "tags", e.target.value)}
+                                className="h-8 text-sm"
+                              />
+                              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                {DEFAULT_DOCUMENT_TAGS.map((tag) => {
+                                  const currentTags = entry.metadata.tags
+                                    .split(",")
+                                    .map((t) => t.trim().toLowerCase())
+                                    .filter(Boolean);
+                                  const isSelected = currentTags.includes(tag.toLowerCase());
+                                  const translationKey = DOCUMENT_TAG_KEYS[tag as DefaultDocumentTag];
+                                  const tagLabel = translationKey ? t(translationKey) : tag;
+                                  return (
+                                    <button
+                                      key={tag}
+                                      type="button"
+                                      onClick={() => {
+                                        if (isSelected) {
+                                          const newTags = currentTags
+                                            .filter((t) => t !== tag.toLowerCase())
+                                            .join(", ");
+                                          updateFileMetadata(entry.id, "tags", newTags);
+                                        } else {
+                                          const newTags = entry.metadata.tags
+                                            ? `${entry.metadata.tags}, ${tag}`
+                                            : tag;
+                                          updateFileMetadata(entry.id, "tags", newTags);
+                                        }
+                                      }}
+                                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
+                                        isSelected
+                                          ? "bg-primary text-primary-foreground"
+                                          : "bg-muted text-muted-foreground hover:bg-muted/80"
+                                      }`}
+                                    >
+                                      {tagLabel}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label className="text-xs">{t("documentUpload.notesLabel")}</Label>
+                              <Textarea
+                                placeholder={t("documentUpload.notesPlaceholder")}
+                                rows={2}
+                                value={entry.metadata.notes}
+                                onChange={(e) => updateFileMetadata(entry.id, "notes", e.target.value)}
+                                className="text-sm"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
             )}
 

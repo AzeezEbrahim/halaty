@@ -37,6 +37,8 @@ export function RecentLabResultsList({
         const href = result.document_id
           ? `/dashboard/documents/${result.document_id}`
           : "/dashboard/health-data";
+        const displayValue = result.normalized_value ?? result.value;
+        const displayUnit = result.normalized_value != null ? result.canonical_unit : result.unit;
 
         return (
           <Link
@@ -56,7 +58,7 @@ export function RecentLabResultsList({
                   variant={result.is_abnormal ? "destructive" : "secondary"}
                   className="text-xs shrink-0"
                 >
-                  {result.value}{result.unit ? ` ${result.unit}` : ""}
+                  {displayValue}{displayUnit ? ` ${displayUnit}` : ""}
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">

@@ -29,6 +29,9 @@ CREATE TABLE public.lab_results (
     test_date date,
     extraction_confidence numeric(3,2),
     verified_by_user boolean DEFAULT false NOT NULL,
+    -- Original reference range (before unit conversion)
+    original_reference_min numeric(18,6),
+    original_reference_max numeric(18,6),
     -- AI normalization columns
     canonical_name text,
     canonical_unit text,

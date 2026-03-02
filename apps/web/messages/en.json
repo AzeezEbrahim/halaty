@@ -371,6 +371,8 @@
       "aiNotes": "AI Notes",
       "flags": "Flags",
       "review": "REVIEW",
+      "showNormalized": "Show Normalized",
+      "showRaw": "Show Raw",
       "dosageValue": "Dosage",
       "info": "Info",
       "physician": "Physician",
@@ -1257,7 +1259,11 @@
     "alreadyUploaded": "Already uploaded as \"{title}\"",
     "replaceExisting": "Replace existing document",
     "replaced": "replaced",
-    "skipped": "skipped"
+    "skipped": "skipped",
+    "prefilling": "AI suggesting...",
+    "prefillFailed": "AI suggestions unavailable",
+    "expandDetails": "Edit details",
+    "collapseDetails": "Hide details"
   },
   "imagingUpload": {
     "title": "Upload Medical Images",

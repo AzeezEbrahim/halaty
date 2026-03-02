@@ -52,6 +52,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
 import { Button } from "@workspace/ui/components/button";
+import { cn } from "@workspace/ui/lib/utils";
 import { createBrowserClient } from "@workspace/supabase/client";
 import { retryDocumentProcessing, rerunFromLayer } from "@/lib/actions/process-document";
 
@@ -129,6 +130,8 @@ interface LabResult {
   unit: string | null;
   reference_min: number | null;
   reference_max: number | null;
+  original_reference_min: number | null;
+  original_reference_max: number | null;
   is_abnormal: boolean;
   is_critical: boolean;
   canonical_name: string | null;
@@ -712,21 +715,31 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
 
   if (!selectedTest) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          <IconChartLine className="h-6 w-6 mx-auto mb-2 opacity-50" />
-          <p className="text-sm">Click a test in the table to view its trend chart.</p>
-        </CardContent>
-      </Card>
+      <div>
+        <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+          <IconChartLine className="h-4 w-4" />
+          Trend Chart Explorer
+        </h3>
+        <Card>
+          <CardContent className="py-8 text-center text-muted-foreground">
+            <IconChartLine className="h-6 w-6 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">Click a test in the table to view its trend chart.</p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
+    <div>
+      <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+        <IconChartLine className="h-4 w-4" />
+        Trend Chart Explorer
+      </h3>
     <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <IconChartLine className="h-4 w-4" />
             {selectedTest}
           </CardTitle>
           <div className="flex items-center gap-0.5">
@@ -831,6 +844,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
         )}
       </CardContent>
     </Card>
+    </div>
   );
 }
 
@@ -885,23 +899,33 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
 
   if (!selectedVital) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          <IconChartLine className="h-6 w-6 mx-auto mb-2 opacity-50" />
-          <p className="text-sm">Click a vital in the table to view its trend chart.</p>
-        </CardContent>
-      </Card>
+      <div>
+        <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+          <IconChartLine className="h-4 w-4" />
+          Trend Chart Explorer
+        </h3>
+        <Card>
+          <CardContent className="py-8 text-center text-muted-foreground">
+            <IconChartLine className="h-6 w-6 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">Click a vital in the table to view its trend chart.</p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   const displayUnit = chartData[0]?.unit ?? "";
 
   return (
+    <div>
+      <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+        <IconChartLine className="h-4 w-4" />
+        Trend Chart Explorer
+      </h3>
     <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <IconChartLine className="h-4 w-4" />
             {formatVitalType(selectedVital)}
           </CardTitle>
           <div className="flex items-center gap-0.5">
@@ -986,6 +1010,7 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
         )}
       </CardContent>
     </Card>
+    </div>
   );
 }
 
@@ -1170,13 +1195,13 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-[11px]">Test</TableHead>
-                    <TableHead className="text-[11px]">Original Names</TableHead>
-                    <TableHead className="text-[11px]">Last Value</TableHead>
-                    <TableHead className="text-[11px]">Status</TableHead>
-                    <TableHead className="text-[11px]">Trend (last 10)</TableHead>
-                    <TableHead className="text-[11px]">Ref Range</TableHead>
-                    <TableHead className="text-[11px] text-end">Method</TableHead>
+                    <TableHead className="text-[11px] w-[120px]">Test</TableHead>
+                    <TableHead className="text-[11px] w-[90px]">Original</TableHead>
+                    <TableHead className="text-[11px] w-[80px]">Last</TableHead>
+                    <TableHead className="text-[11px] w-[60px]">Status</TableHead>
+                    <TableHead className="text-[11px] w-[140px]">Trend</TableHead>
+                    <TableHead className="text-[11px] w-[60px]">Ref</TableHead>
+                    <TableHead className="text-[11px] w-[50px] text-end">Flags</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1186,39 +1211,39 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
                       className={`cursor-pointer transition-colors ${selectedItem === row.key ? "bg-primary/10" : row.needsReview ? "bg-amber-500/10" : "hover:bg-muted/50"}`}
                       onClick={() => onSelectItem(row.key)}
                     >
-                      <TableCell className="text-xs font-medium">
+                      <TableCell className="text-xs font-medium max-w-[120px] truncate" title={row.key}>
                         {row.key}
                         <span className="text-muted-foreground font-normal ml-1">({row.count})</span>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
+                      <TableCell className="text-xs text-muted-foreground max-w-[90px] truncate" title={row.originalNames}>
                         {row.originalNames}
                       </TableCell>
-                      <TableCell className="text-xs font-mono">
+                      <TableCell className="text-xs font-mono max-w-[80px] truncate" title={`${row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} ${row.lastUnit}`}>
                         {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} {row.lastUnit}
                       </TableCell>
                       <TableCell className="text-xs">
                         {row.status === "abnormal" ? (
                           <Badge variant="destructive" className="text-[9px] px-1">Abnormal</Badge>
                         ) : row.status === "borderline" ? (
-                          <Badge className="text-[9px] px-1 bg-yellow-500 text-black hover:bg-yellow-600">Abnormal</Badge>
+                          <Badge className="text-[9px] px-1 bg-yellow-500 text-black hover:bg-yellow-600">Borderline</Badge>
                         ) : row.status === "normal" ? (
                           <Badge variant="secondary" className="text-[9px] px-1">Normal</Badge>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs font-mono whitespace-nowrap">
-                        <span className="flex items-center gap-1.5">
-                          {row.trendDirection === "up" && <IconTrendingUp className="h-3.5 w-3.5 text-red-500 shrink-0" />}
-                          {row.trendDirection === "down" && <IconTrendingDown className="h-3.5 w-3.5 text-green-500 shrink-0" />}
-                          {row.trendDirection === "stable" && <IconArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
-                          {row.trend}
+                      <TableCell className="text-xs font-mono max-w-[140px] truncate" title={row.trend}>
+                        <span className="flex items-center gap-1">
+                          {row.trendDirection === "up" && <IconTrendingUp className="h-3 w-3 text-red-500 shrink-0" />}
+                          {row.trendDirection === "down" && <IconTrendingDown className="h-3 w-3 text-green-500 shrink-0" />}
+                          {row.trendDirection === "stable" && <IconArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />}
+                          <span className="truncate">{row.trend}</span>
                         </span>
                       </TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">{row.refRange}</TableCell>
-                      <TableCell className="text-xs text-end space-x-1">
-                        {row.mappingMethod && <Badge variant="outline" className="text-[9px] px-1">{row.mappingMethod}</Badge>}
-                        {row.needsReview && <Badge variant="outline" className="text-[9px] px-1 border-amber-500/50 text-amber-600">REVIEW</Badge>}
+                      <TableCell className="text-xs text-end space-x-0.5">
+                        {row.mappingMethod && <Badge variant="outline" className="text-[8px] px-0.5">{row.mappingMethod}</Badge>}
+                        {row.needsReview && <Badge variant="outline" className="text-[8px] px-0.5 border-amber-500/50 text-amber-600">REV</Badge>}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1234,10 +1259,10 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-[11px]">Vital</TableHead>
-                    <TableHead className="text-[11px]">Last Value</TableHead>
-                    <TableHead className="text-[11px]">Trend (last 10)</TableHead>
-                    <TableHead className="text-[11px] text-end">Method</TableHead>
+                    <TableHead className="text-[11px] w-[120px]">Vital</TableHead>
+                    <TableHead className="text-[11px] w-[80px]">Last</TableHead>
+                    <TableHead className="text-[11px] w-[140px]">Trend</TableHead>
+                    <TableHead className="text-[11px] w-[50px] text-end">Method</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1247,23 +1272,23 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
                       className={`cursor-pointer transition-colors ${selectedItem === row.key ? "bg-primary/10" : "hover:bg-muted/50"}`}
                       onClick={() => onSelectItem(row.key)}
                     >
-                      <TableCell className="text-xs font-medium">
+                      <TableCell className="text-xs font-medium max-w-[120px] truncate" title={row.displayName}>
                         {row.displayName}
                         <span className="text-muted-foreground font-normal ml-1">({row.count})</span>
                       </TableCell>
-                      <TableCell className="text-xs font-mono">
+                      <TableCell className="text-xs font-mono max-w-[80px] truncate" title={`${row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(1)} ${row.lastUnit}`}>
                         {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(1)} {row.lastUnit}
                       </TableCell>
-                      <TableCell className="text-xs font-mono whitespace-nowrap">
-                        <span className="flex items-center gap-1.5">
-                          {row.trendDirection === "up" && <IconTrendingUp className="h-3.5 w-3.5 text-red-500 shrink-0" />}
-                          {row.trendDirection === "down" && <IconTrendingDown className="h-3.5 w-3.5 text-green-500 shrink-0" />}
-                          {row.trendDirection === "stable" && <IconArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
-                          {row.trend}
+                      <TableCell className="text-xs font-mono max-w-[140px] truncate" title={row.trend}>
+                        <span className="flex items-center gap-1">
+                          {row.trendDirection === "up" && <IconTrendingUp className="h-3 w-3 text-red-500 shrink-0" />}
+                          {row.trendDirection === "down" && <IconTrendingDown className="h-3 w-3 text-green-500 shrink-0" />}
+                          {row.trendDirection === "stable" && <IconArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />}
+                          <span className="truncate">{row.trend}</span>
                         </span>
                       </TableCell>
                       <TableCell className="text-xs text-end">
-                        {row.method && <Badge variant="outline" className="text-[9px] px-1">{row.method}</Badge>}
+                        {row.method && <Badge variant="outline" className="text-[8px] px-0.5">{row.method}</Badge>}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1291,7 +1316,10 @@ function JobList({
 }) {
   return (
     <div>
-      <h3 className="text-sm font-semibold mb-2">Processing Jobs ({jobs.length})</h3>
+      <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+        <IconBrain className="h-4 w-4" />
+        Processing Jobs ({jobs.length})
+      </h3>
       <div className="rounded-lg border overflow-x-auto max-h-[300px] overflow-y-auto">
         <Table>
           <TableHeader className="sticky top-0 bg-background z-10">
@@ -1375,21 +1403,21 @@ function JobOverview({ job }: { job: ProcessingJob }) {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm">Job Overview</CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="divide-y divide-border">
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex items-center justify-between px-4 py-2">
-              <span className="text-xs text-muted-foreground">{label}</span>
-              <span className="text-xs font-mono truncate max-w-[60%] text-end">{value}</span>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <div>
+      <h3 className="text-sm font-semibold mb-2">Job Overview</h3>
+      <Card>
+        <CardContent className="p-0">
+          <div className="divide-y divide-border">
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex items-center justify-between px-4 py-2">
+                <span className="text-xs text-muted-foreground">{label}</span>
+                <span className="text-xs font-mono truncate max-w-[60%] text-end">{value}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
@@ -1804,22 +1832,27 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
 
   if (total === 0) {
     return (
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Extracted Entities</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">No entities extracted.</p>
-        </CardContent>
-      </Card>
+      <div>
+        <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+          <IconFlask className="h-4 w-4" />
+          Extracted Entities
+        </h3>
+        <Card>
+          <CardContent className="py-6">
+            <p className="text-sm text-muted-foreground">No entities extracted.</p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
+    <div>
+      <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+        <IconFlask className="h-4 w-4" />
+        Extracted Entities ({total})
+      </h3>
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm">Extracted Entities ({total})</CardTitle>
-      </CardHeader>
       <CardContent className="p-0">
         <Tabs defaultValue={labResults.length > 0 ? "labs" : medications.length > 0 ? "meds" : vitalSigns.length > 0 ? "vitals" : "diags"}>
           <div className="px-4 pt-1">
@@ -1860,11 +1893,14 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-[11px]">Test</TableHead>
-                      <TableHead className="text-[11px]">Value</TableHead>
-                      <TableHead className="text-[11px]">Unit</TableHead>
-                      <TableHead className="text-[11px]">Ref</TableHead>
-                      <TableHead className="text-[11px]">Canonical</TableHead>
-                      <TableHead className="text-[11px]">Method</TableHead>
+                      <TableHead className="text-[11px]">Raw Value</TableHead>
+                      <TableHead className="text-[11px]">Raw Unit</TableHead>
+                      <TableHead className="text-[11px]">Raw Ref</TableHead>
+                      <TableHead className="text-[11px] border-s border-dashed w-[100px]" title="Canonical Name">Can. Name</TableHead>
+                      <TableHead className="text-[11px]">Norm Value</TableHead>
+                      <TableHead className="text-[11px]">Norm Unit</TableHead>
+                      <TableHead className="text-[11px]">Norm Ref</TableHead>
+                      <TableHead className="text-[11px] border-s border-dashed">Method</TableHead>
                       <TableHead className="text-[11px]">AI Notes</TableHead>
                       <TableHead className="text-[11px] text-end">Flags</TableHead>
                     </TableRow>
@@ -1876,23 +1912,27 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                         <TableCell className="text-xs font-mono">{lab.value ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{lab.unit ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground font-mono">
-                          {lab.reference_min !== null && lab.reference_max !== null
+                          {(() => {
+                            const rMin = lab.original_reference_min ?? (lab.normalized_value == null ? lab.reference_min : null);
+                            const rMax = lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null);
+                            return rMin != null || rMax != null ? `${rMin ?? "—"}–${rMax ?? "—"}` : "—";
+                          })()}
+                        </TableCell>
+                        <TableCell className="text-xs border-s border-dashed max-w-[100px] truncate" title={lab.canonical_name ?? undefined}>
+                          {lab.canonical_name ?? "—"}
+                        </TableCell>
+                        <TableCell className={cn("text-xs font-mono", lab.normalized_value == null && "text-muted-foreground italic")}>
+                          {lab.normalized_value ?? lab.value ?? "—"}
+                        </TableCell>
+                        <TableCell className={cn("text-xs text-muted-foreground", lab.normalized_value == null && "italic")}>
+                          {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground font-mono">
+                          {lab.reference_min != null && lab.reference_max != null
                             ? `${lab.reference_min}–${lab.reference_max}`
                             : "—"}
                         </TableCell>
-                        <TableCell className="text-xs">
-                          {lab.canonical_name ? (
-                            <span className="text-muted-foreground">
-                              {lab.canonical_name}
-                              {lab.normalized_value !== null && (
-                                <span className="font-mono ml-1">
-                                  ({lab.normalized_value} {lab.canonical_unit})
-                                </span>
-                              )}
-                            </span>
-                          ) : "—"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono">
+                        <TableCell className="text-xs text-muted-foreground font-mono border-s border-dashed">
                           {lab.mapping_method ?? "—"}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={lab.ai_notes ?? undefined}>
@@ -2037,6 +2077,7 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
         </Tabs>
       </CardContent>
     </Card>
+    </div>
   );
 }
 
@@ -2051,23 +2092,6 @@ function ErrorPanel({ error }: { error: string }) {
         {error}
       </AlertDescription>
     </Alert>
-  );
-}
-
-// ─── Job Detail ──────────────────────────────────────────────────────────────
-
-function JobDetail({ job }: { job: ProcessingJob }) {
-  const r = job.result;
-  const layers = r?.layer_statuses ?? [];
-
-  return (
-    <div className="space-y-4">
-      <JobOverview job={job} />
-
-      <LayerTimeline layers={layers} outputs={r?.layer_outputs} currentLayer={r?.current_layer} jobStatus={job.status} documentId={job.document_id} />
-
-      {job.error && <ErrorPanel error={job.error} />}
-    </div>
   );
 }
 
@@ -2143,7 +2167,7 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
         </div>
       </div>
 
-      {/* Trend sections — full width above the split layout */}
+      {/* Row 1: Trend Chart Explorer | Trend Table */}
       {(profileLabs.length > 0 || profileVitals.length > 0) && (
         <TrendsSection labs={profileLabs} vitals={profileVitals} />
       )}
@@ -2154,25 +2178,36 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
         </div>
       )}
 
-      {/* Layout: list + entities (left) | job detail (right) */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="space-y-4">
-          <JobList jobs={jobs} selectedId={selectedId} onSelect={setSelectedId} />
-          <EntityTables entities={entities} loading={entitiesLoading} />
-        </div>
+      {/* Row 2: Extracted Entities (3/4) | Processing Jobs (1/4) */}
+      <div className="grid gap-4 lg:grid-cols-[3fr_1fr]">
+        <EntityTables entities={entities} loading={entitiesLoading} />
+        <JobList jobs={jobs} selectedId={selectedId} onSelect={setSelectedId} />
+      </div>
 
-        <div className="space-y-4">
-          {selectedJob ? (
-            <JobDetail job={selectedJob} />
-          ) : (
-            <Card>
-              <CardContent className="py-12 text-center text-muted-foreground">
-                <IconFlask className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">Select a job to view details</p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+      {/* Row 3: Pipeline Layers | Job Overview */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {selectedJob ? (
+          <>
+            <LayerTimeline
+              layers={selectedJob.result?.layer_statuses ?? []}
+              outputs={selectedJob.result?.layer_outputs}
+              currentLayer={selectedJob.result?.current_layer}
+              jobStatus={selectedJob.status}
+              documentId={selectedJob.document_id}
+            />
+            <div className="space-y-4">
+              <JobOverview job={selectedJob} />
+              {selectedJob.error && <ErrorPanel error={selectedJob.error} />}
+            </div>
+          </>
+        ) : (
+          <Card className="lg:col-span-2">
+            <CardContent className="py-12 text-center text-muted-foreground">
+              <IconFlask className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">Select a job to view pipeline details</p>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

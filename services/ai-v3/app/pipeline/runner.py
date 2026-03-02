@@ -267,6 +267,7 @@ async def _reconstruct_extraction_from_db(db: SupabaseClient, document_id: str):
         result.lab_results.append(LabResultEntity(
             test_name=r["test_name"], value=r.get("value"), unit=r.get("unit"),
             reference_min=r.get("reference_min"), reference_max=r.get("reference_max"),
+            original_reference_min=r.get("original_reference_min"), original_reference_max=r.get("original_reference_max"),
             is_abnormal=r.get("is_abnormal", False), is_critical=r.get("is_critical", False),
             extraction_confidence=r.get("extraction_confidence", 0.5),
             canonical_name=r.get("canonical_name"), canonical_unit=r.get("canonical_unit"),
@@ -779,6 +780,8 @@ def _build_extraction_data(extraction_result, extracted_text: str, preprocess, d
                 "unit": lab.unit,
                 "reference_min": lab.reference_min,
                 "reference_max": lab.reference_max,
+                "original_reference_min": lab.original_reference_min,
+                "original_reference_max": lab.original_reference_max,
                 "is_abnormal": lab.is_abnormal,
                 "is_critical": lab.is_critical,
                 "test_date": lab.test_date,

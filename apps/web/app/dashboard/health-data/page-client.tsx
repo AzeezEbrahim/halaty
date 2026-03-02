@@ -674,6 +674,9 @@ function LabResultItem({
   abnormalText?: string;
   refText?: string;
 }) {
+  const displayValue = result.normalized_value ?? result.value;
+  const displayUnit = result.normalized_value != null ? (result.canonical_unit ?? result.unit) : result.unit;
+
   return (
     <Link href={`/dashboard/documents/${result.document_id}`}>
       <div
@@ -693,9 +696,9 @@ function LabResultItem({
                 result.is_abnormal ? "text-destructive" : "text-foreground"
               )}
             >
-              {Number(result.value).toFixed(2)}
+              {Number(displayValue).toFixed(2)}
             </span>
-            <span className="text-sm text-muted-foreground">{result.unit}</span>
+            <span className="text-sm text-muted-foreground">{displayUnit}</span>
             {result.is_abnormal && (
               <Badge variant="destructive" className="text-[10px] h-5">
                 {result.is_critical ? criticalText : abnormalText}
@@ -704,7 +707,7 @@ function LabResultItem({
           </div>
           {(result.reference_min || result.reference_max) && (
             <p className="text-xs text-muted-foreground mt-1">
-              {refText}: {result.reference_min ?? "—"} - {result.reference_max ?? "—"} {result.unit}
+              {refText}: {result.reference_min ?? "—"} - {result.reference_max ?? "—"} {displayUnit}
             </p>
           )}
         </div>
