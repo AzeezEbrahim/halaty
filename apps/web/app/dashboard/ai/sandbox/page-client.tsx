@@ -550,46 +550,79 @@ const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.Ref
   const fixedTop = (rect?.top ?? 0) + activePoint.y;
   const above = fixedTop > 200;
 
+  const wasNorm = Boolean(d.wasNormalized);
+  const rawVal = d.originalValue != null ? String(d.originalValue) : "—";
+  const rawUnit = String(d.originalUnit || "—");
+  // For raw ref: use original_reference if available (normalization saved it), else fall back to current reference (no conversion happened)
+  const rawRefMin = d.originalRefMin != null ? String(d.originalRefMin) : d.refMin != null ? String(d.refMin) : null;
+  const rawRefMax = d.originalRefMax != null ? String(d.originalRefMax) : d.refMax != null ? String(d.refMax) : null;
+  const rawRef = rawRefMin != null || rawRefMax != null
+    ? `${rawRefMin != null ? (rawRefMax != null ? rawRefMin : `> ${rawRefMin}`) : `< ${rawRefMax}`}${rawRefMin != null && rawRefMax != null ? `–${rawRefMax}` : ""}`
+    : "—";
+  const normVal = wasNorm && d.value != null && d.value !== d.originalValue ? String(d.value) : "—";
+  const normUnit = wasNorm && d.unit && String(d.unit) !== String(d.originalUnit) ? String(d.unit) : "—";
+  const nRefMin = d.refMin != null ? String(d.refMin) : null;
+  const nRefMax = d.refMax != null ? String(d.refMax) : null;
+  const normRef = wasNorm && (d.originalRefMin !== d.refMin || d.originalRefMax !== d.refMax) && (nRefMin != null || nRefMax != null)
+    ? `${nRefMin != null ? (nRefMax != null ? nRefMin : `> ${nRefMin}`) : `< ${nRefMax}`}${nRefMin != null && nRefMax != null ? `–${nRefMax}` : ""}`
+    : "—";
+
   return (
     <div
-      className="fixed z-[9999] rounded-lg border bg-popover text-popover-foreground px-3 py-2.5 text-xs shadow-xl w-56 pointer-events-auto"
+      className="fixed z-[9999] rounded-lg border bg-popover text-popover-foreground px-3 py-2.5 text-xs shadow-xl pointer-events-auto"
       style={{
         left: fixedLeft,
         top: above ? fixedTop - 8 : fixedTop + 16,
         transform: above ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+        minWidth: 220,
       }}
       onMouseEnter={() => { if (hideTimer.current) clearTimeout(hideTimer.current); }}
       onMouseLeave={() => { hideTimer.current = setTimeout(() => setActivePoint(null), 200); }}
     >
+      {/* Header */}
       <p className="text-muted-foreground">
-        Document: <span className="text-foreground font-medium">{String(d.documentTitle)}</span>
+        Document: <span className="text-foreground font-medium">{String(d.documentTitle ?? "—")}</span>
       </p>
-      {Boolean(d.originalTestName) && (
-        <p className="text-muted-foreground mt-0.5">
-          Original: <span className="font-mono">{String(d.originalTestName)}</span>
-        </p>
-      )}
-      <p className="text-muted-foreground mt-0.5">Date: {String(d.date)}</p>
-      <p className="font-mono mt-0.5">
-        {String(d.value)} {String(d.unit)}
-        {d.refMin != null && d.refMax != null && (
-          <span className="text-muted-foreground"> ({String(d.refMin)}–{String(d.refMax)})</span>
-        )}
+      <p className="text-muted-foreground mt-0.5">
+        Original: <span className="font-mono">{String(d.originalTestName || "—")}</span>
       </p>
-      {Boolean(d.wasNormalized) && (d.value !== d.originalValue || String(d.unit) !== String(d.originalUnit)) && (
-        <p className="text-muted-foreground mt-0.5 font-mono text-[10px]">
-          raw: {String(d.originalValue)} {String(d.originalUnit)}
-          {d.originalRefMin != null && d.originalRefMax != null && (
-            <span> ({String(d.originalRefMin)}–{String(d.originalRefMax)})</span>
-          )}
-        </p>
-      )}
-      <div className="mt-0.5">
+      <p className="text-muted-foreground mt-0.5">Date: {String(d.date ?? "—")}</p>
+
+      {/* Two-column Raw | Normalized table */}
+      <table className="w-full mt-1.5 border-t border-border/50 text-[10px]">
+        <thead>
+          <tr className="text-muted-foreground">
+            <th className="text-start font-normal pt-1 pe-3" />
+            <th className="text-start font-medium pt-1 pe-2">Raw</th>
+            <th className="text-start font-medium pt-1">Normalized</th>
+          </tr>
+        </thead>
+        <tbody className="font-mono">
+          <tr>
+            <td className="text-muted-foreground pe-3 py-px">Value</td>
+            <td className="pe-2 py-px">{rawVal}</td>
+            <td className="py-px">{normVal}</td>
+          </tr>
+          <tr>
+            <td className="text-muted-foreground pe-3 py-px">Unit</td>
+            <td className="pe-2 py-px">{rawUnit}</td>
+            <td className="py-px">{normUnit}</td>
+          </tr>
+          <tr>
+            <td className="text-muted-foreground pe-3 py-px">Ref</td>
+            <td className="pe-2 py-px">{rawRef}</td>
+            <td className="py-px">{normRef}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Status */}
+      <div className="mt-1.5 pt-1 border-t border-border/50">
         Status:{" "}
         {d.dotStatus === "abnormal" ? (
           <Badge variant="destructive" className="text-[9px]">Abnormal</Badge>
         ) : d.dotStatus === "borderline" ? (
-          <Badge className="text-[9px] bg-yellow-500 text-black hover:bg-yellow-600">Abnormal</Badge>
+          <Badge className="text-[9px] bg-yellow-500 text-black hover:bg-yellow-600">Borderline</Badge>
         ) : (
           <Badge variant="secondary" className="text-[9px]">Normal</Badge>
         )}
@@ -601,6 +634,9 @@ const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.Ref
 function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selectedTest: string }) {
   const grouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
   const [dateRange, setDateRange] = React.useState<DateRange>("all");
+  const [refMode, setRefMode] = React.useState<"per-doc" | "general">("per-doc");
+  // Track hovered dot's ref range key ("refMin:refMax") to highlight the matching band
+  const [hoveredRefKey, setHoveredRefKey] = React.useState<string | null>(null);
   const popoverRef = React.useRef<DotPopoverHandle>(null);
   const chartContainerRef = React.useRef<HTMLDivElement>(null);
 
@@ -629,8 +665,8 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
     let dotStatus: "normal" | "borderline" | "abnormal" = "normal";
     if (lab.is_abnormal) {
       if (
-        refMin != null && refMax != null && displayValue != null &&
-        displayValue >= refMin && displayValue <= refMax
+        refMode === "general" && (refMin != null || refMax != null) && displayValue != null &&
+        (refMin == null || displayValue >= refMin) && (refMax == null || displayValue <= refMax)
       ) {
         dotStatus = "borderline";
       } else {
@@ -660,15 +696,83 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
 
   const chartData = filterByDateRange(allChartData, dateRange);
 
-  // Compute Y-axis domain that includes both data values and reference range
+  // Brush position ref — stores current indices without causing re-renders during drag.
+  const brushRef = React.useRef({ startIndex: Math.max(0, chartData.length - 10), endIndex: chartData.length - 1, dataLength: chartData.length });
+  if (brushRef.current.dataLength !== chartData.length) {
+    brushRef.current = { startIndex: Math.max(0, chartData.length - 10), endIndex: chartData.length - 1, dataLength: chartData.length };
+  }
+  // Track the last rendered brush indices so we only re-render when they actually change.
+  const renderedBrushRef = React.useRef({ startIndex: brushRef.current.startIndex, endIndex: brushRef.current.endIndex });
+  const brushDirtyRef = React.useRef(false);
+  const [brushVersion, setBrushVersion] = React.useState(0);
+  void brushVersion;
+  React.useEffect(() => {
+    const handlePointerUp = () => {
+      if (!brushDirtyRef.current) return;
+      brushDirtyRef.current = false;
+      // Only re-render if the indices actually changed — avoids snapping the
+      // traveller bar back when the user drags without crossing an index boundary.
+      if (
+        brushRef.current.startIndex !== renderedBrushRef.current.startIndex ||
+        brushRef.current.endIndex !== renderedBrushRef.current.endIndex
+      ) {
+        renderedBrushRef.current = { startIndex: brushRef.current.startIndex, endIndex: brushRef.current.endIndex };
+        setBrushVersion((v) => v + 1);
+      }
+    };
+    document.addEventListener("pointerup", handlePointerUp);
+    return () => document.removeEventListener("pointerup", handlePointerUp);
+  }, []);
+
+  // Slice of chartData currently visible in the brush window
+  const visibleData = chartData.slice(brushRef.current.startIndex, brushRef.current.endIndex + 1);
+
+  // Compute Y-axis domain — includes data values AND ref range values so the green band is visible.
+  // For the active refMode we include the ref values that will actually be rendered.
   const allValues = chartData.map((d) => d.value).filter((v): v is number => v != null);
-  const yMin = Math.min(...allValues, refMin ?? Infinity);
-  const yMax = Math.max(...allValues, refMax ?? -Infinity);
-  const yPadding = (yMax - yMin) * 0.1 || 0.5;
+  const activeRefValues: number[] = [];
+  if (refMode === "general") {
+    if (refMin != null) activeRefValues.push(refMin);
+    if (refMax != null) activeRefValues.push(refMax);
+  } else {
+    // per-doc: collect each point's individual ref values
+    for (const d of chartData) {
+      if (d.refMin != null) activeRefValues.push(d.refMin);
+      if (d.refMax != null) activeRefValues.push(d.refMax);
+    }
+  }
+  const rawYMin = Math.min(...allValues, ...activeRefValues);
+  const rawYMax = Math.max(...allValues, ...activeRefValues);
+  const yPadding = (rawYMax - rawYMin) * 0.1 || 0.5;
   const yDomain: [number, number] = [
-    Math.max(0, Math.floor((yMin - yPadding) * 100) / 100),
-    Math.ceil((yMax + yPadding) * 100) / 100,
+    Math.max(0, Math.floor((rawYMin - yPadding) * 100) / 100),
+    Math.ceil((rawYMax + yPadding) * 100) / 100,
   ];
+
+  // Build per-doc reference range bands from VISIBLE data only (bands disappear with their dots).
+  type RefBand = { y1: number; y2: number; key: number; dates: string[]; rawMin: number | null; rawMax: number | null };
+  const perDocRefBands = (() => {
+    const seen = new Map<string, RefBand>();
+    for (const d of visibleData) {
+      if (d.refMin == null && d.refMax == null) continue;
+      const rKey = `${d.refMin ?? ""}:${d.refMax ?? ""}`;
+      if (!seen.has(rKey)) {
+        seen.set(rKey, {
+          y1: d.refMin ?? yDomain[0], y2: d.refMax ?? yDomain[1],
+          key: seen.size, dates: [d.date], rawMin: d.refMin, rawMax: d.refMax,
+        });
+      } else {
+        seen.get(rKey)!.dates.push(d.date);
+      }
+    }
+    return [...seen.values()];
+  })();
+
+  // General ref range from visible data only (narrows with brush)
+  const visibleRefMins = visibleData.map((d) => d.refMin).filter((v): v is number => v != null);
+  const visibleRefMaxs = visibleData.map((d) => d.refMax).filter((v): v is number => v != null);
+  const visibleRefMin = visibleRefMins.length > 0 ? Math.min(...visibleRefMins) : undefined;
+  const visibleRefMax = visibleRefMaxs.length > 0 ? Math.max(...visibleRefMaxs) : undefined;
 
   const displayUnit = chartData[0]?.unit ?? "";
 
@@ -679,17 +783,27 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
     const pl = dotProps.payload as Record<string, unknown>;
     const status = (pl as { dotStatus?: string }).dotStatus ?? "normal";
     const dotFill = status === "abnormal" ? "var(--destructive)" : status === "borderline" ? TREND_YELLOW : TREND_BLUE;
-    const textFill = status === "abnormal" ? "#fff" : status === "borderline" ? "#000" : "var(--background)";
+    // White text on colored dots for both light and dark mode
+    const textFill = status === "abnormal" ? "#fff" : status === "borderline" ? "#000" : "#fff";
     const displayVal = val != null
       ? (val % 1 === 0 ? String(val) : val.toFixed(1))
       : "";
-    const r = Math.max(11, displayVal.length * 3.5 + 4);
+    // Fixed radius — consistent dot size, enough room for most values
+    const r = 14;
+    const fontSize = displayVal.length > 4 ? 7 : displayVal.length > 3 ? 8 : 9;
+    const dotRefKey = `${(pl.refMin as number | null) ?? ""}:${(pl.refMax as number | null) ?? ""}`;
     return (
       <g
         key={dotProps.index as number}
         style={{ cursor: "pointer" }}
-        onMouseEnter={() => popoverRef.current?.show({ x: cx, y: cy, data: pl })}
-        onMouseLeave={() => popoverRef.current?.hide()}
+        onMouseEnter={() => {
+          setHoveredRefKey(dotRefKey);
+          popoverRef.current?.show({ x: cx, y: cy, data: pl });
+        }}
+        onMouseLeave={() => {
+          setHoveredRefKey(null);
+          popoverRef.current?.hide();
+        }}
         onClick={(e) => {
           e.stopPropagation();
           const docId = pl.documentId as string;
@@ -697,9 +811,9 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
           window.open(`/dashboard/documents/${docId}?highlight=${labId}`, "_blank");
         }}
       >
-        <circle cx={cx} cy={cy} r={30} fill="transparent" />
+        <circle cx={cx} cy={cy} r={28} fill="transparent" />
         <circle cx={cx} cy={cy} r={r} fill={dotFill} />
-        <text fill={textFill} x={cx} y={cy} textAnchor="middle" dy={3} fontSize={8} fontWeight={600}>
+        <text fill={textFill} x={cx} y={cy} textAnchor="middle" dy={3.5} fontSize={fontSize} fontWeight={600}>
           {displayVal}
         </text>
       </g>
@@ -742,18 +856,39 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
           <CardTitle className="text-sm flex items-center gap-2">
             {selectedTest}
           </CardTitle>
-          <div className="flex items-center gap-0.5">
-            {DATE_RANGES.map((r) => (
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-0.5">
               <Button
-                key={r.key}
-                variant={dateRange === r.key ? "default" : "ghost"}
+                variant={refMode === "per-doc" ? "default" : "ghost"}
                 size="sm"
                 className="h-5 px-1.5 text-[10px]"
-                onClick={() => setDateRange(r.key)}
+                onClick={() => setRefMode("per-doc")}
               >
-                {r.label}
+                Per-point Ref
               </Button>
-            ))}
+              <Button
+                variant={refMode === "general" ? "default" : "ghost"}
+                size="sm"
+                className="h-5 px-1.5 text-[10px]"
+                onClick={() => setRefMode("general")}
+              >
+                Global Ref
+              </Button>
+            </div>
+            <div className="w-px h-4 bg-border" />
+            <div className="flex items-center gap-0.5">
+              {DATE_RANGES.map((r) => (
+                <Button
+                  key={r.key}
+                  variant={dateRange === r.key ? "default" : "ghost"}
+                  size="sm"
+                  className="h-5 px-1.5 text-[10px]"
+                  onClick={() => setDateRange(r.key)}
+                >
+                  {r.label}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
         {chartData.length > 0 && (
@@ -784,17 +919,40 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                 margin={{ top: 16, right: 16, left: 0, bottom: 0 }}
               >
                 <CartesianGrid vertical={false} />
-                {/* Reference range shading */}
-                {refMin !== undefined && refMax !== undefined && (
+                {/* Per-doc reference range bands (full-width, one per unique ref range) */}
+                {refMode === "per-doc" && perDocRefBands.map((band) => {
+                  const bandKey = `${band.rawMin ?? ""}:${band.rawMax ?? ""}`;
+                  const isHovered = hoveredRefKey != null && hoveredRefKey === bandKey;
+                  const isHidden = hoveredRefKey != null && !isHovered;
+                  if (isHidden) return null;
+                  const refLabel = band.rawMin != null && band.rawMax != null
+                    ? `${band.rawMin}–${band.rawMax}`
+                    : band.rawMin != null ? `> ${band.rawMin}` : `< ${band.rawMax}`;
+                  return (
+                    <ReferenceArea
+                      key={band.key}
+                      y1={band.y1}
+                      y2={band.y2}
+                      fill="hsl(142 71% 45%)"
+                      fillOpacity={isHovered ? 0.25 : 0.1}
+                      stroke="hsl(142 71% 45%)"
+                      strokeOpacity={isHovered ? 0.6 : 0.25}
+                      strokeDasharray="3 3"
+                      label={isHovered ? { value: refLabel, position: "insideTopRight", fontSize: 8, fill: "hsl(142 71% 45%)" } : undefined}
+                    />
+                  );
+                })}
+                {/* General reference range shading (widest union of visible points, supports one-sided) */}
+                {refMode === "general" && (visibleRefMin !== undefined || visibleRefMax !== undefined) && (
                   <ReferenceArea
-                    y1={refMin}
-                    y2={refMax}
+                    y1={visibleRefMin ?? yDomain[0]}
+                    y2={visibleRefMax ?? yDomain[1]}
                     fill="hsl(142 71% 45%)"
                     fillOpacity={0.12}
                     stroke="hsl(142 71% 45%)"
                     strokeOpacity={0.4}
                     strokeDasharray="3 3"
-                    label={{ value: `Ref: ${refMin}–${refMax}`, position: "insideTopRight", fontSize: 9, fill: "hsl(142 71% 45%)" }}
+                    label={{ value: `Ref: ${visibleRefMin != null ? String(visibleRefMin) : "—"}–${visibleRefMax != null ? String(visibleRefMax) : "—"}`, position: "insideTopRight", fontSize: 9, fill: "hsl(142 71% 45%)" }}
                   />
                 )}
                 <XAxis
@@ -828,13 +986,17 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                 {chartData.length >= 2 && (
                   <Brush
                     dataKey="date"
-                    height={30}
-                    stroke="var(--foreground)"
-                    fill="var(--muted)"
+                    height={28}
+                    stroke="var(--color-border)"
+                    fill="var(--color-muted)"
                     tickFormatter={formatDateTick}
-                    travellerWidth={10}
-                    startIndex={Math.max(0, chartData.length - 10)}
-                    endIndex={chartData.length - 1}
+                    travellerWidth={8}
+                    startIndex={brushRef.current.startIndex}
+                    endIndex={brushRef.current.endIndex}
+                    onChange={(range) => {
+                      brushRef.current = { startIndex: range.startIndex ?? 0, endIndex: range.endIndex ?? 0, dataLength: chartData.length };
+                      brushDirtyRef.current = true;
+                    }}
                   />
                 )}
               </LineChart>
@@ -889,6 +1051,12 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
   }));
 
   const chartData = filterByDateRange(allChartData, dateRange);
+
+  // Brush position ref — stores current indices without causing re-renders.
+  const brushRef = React.useRef({ startIndex: Math.max(0, chartData.length - 10), endIndex: chartData.length - 1, dataLength: chartData.length });
+  if (brushRef.current.dataLength !== chartData.length) {
+    brushRef.current = { startIndex: Math.max(0, chartData.length - 10), endIndex: chartData.length - 1, dataLength: chartData.length };
+  }
 
   const chartConfig = {
     value: {
@@ -996,13 +1164,16 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
                 {chartData.length >= 2 && (
                   <Brush
                     dataKey="date"
-                    height={30}
-                    stroke="var(--foreground)"
-                    fill="var(--muted)"
+                    height={28}
+                    stroke="var(--color-border)"
+                    fill="var(--color-muted)"
                     tickFormatter={formatDateTick}
-                    travellerWidth={10}
-                    startIndex={Math.max(0, chartData.length - 10)}
-                    endIndex={chartData.length - 1}
+                    travellerWidth={8}
+                    startIndex={brushRef.current.startIndex}
+                    endIndex={brushRef.current.endIndex}
+                    onChange={(range) => {
+                      brushRef.current = { startIndex: range.startIndex ?? 0, endIndex: range.endIndex ?? 0, dataLength: chartData.length };
+                    }}
                   />
                 )}
               </LineChart>
@@ -1921,7 +2092,7 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                         <TableCell className="text-xs border-s border-dashed max-w-[100px] truncate" title={lab.canonical_name ?? undefined}>
                           {lab.canonical_name ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs font-mono", lab.normalized_value != null && lab.normalized_value !== lab.value ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
+                        <TableCell className={cn("text-xs font-mono", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
                           {lab.normalized_value ?? lab.value ?? "—"}
                         </TableCell>
                         <TableCell className={cn("text-xs text-muted-foreground", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>

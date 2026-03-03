@@ -45,6 +45,11 @@ import {
   AlertDescription,
 } from "@workspace/ui/components/alert";
 import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@workspace/ui/components/tooltip";
+import {
   Tabs,
   TabsContent,
   TabsList,
@@ -186,6 +191,14 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
               const displayRefMax = showNormalized
                 ? result.reference_max
                 : (result.original_reference_max ?? result.reference_max);
+              // Detect which fields were changed by normalization
+              const nameChanged = showNormalized && result.canonical_name != null && result.canonical_name !== result.test_name;
+              const valueChanged = showNormalized && result.normalized_value != null && result.normalized_value !== result.value;
+              const unitChanged = showNormalized && result.canonical_unit != null && result.unit != null && result.canonical_unit.toLowerCase() !== result.unit.toLowerCase();
+              const refMinChanged = showNormalized && result.original_reference_min != null && result.original_reference_min !== result.reference_min;
+              const refMaxChanged = showNormalized && result.original_reference_max != null && result.original_reference_max !== result.reference_max;
+              const yellowCell = "border border-dashed border-yellow-500/40 bg-yellow-500/5";
+
               return (
               <TableRow
                 key={result.id}
@@ -198,23 +211,59 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
                 onMouseEnter={() => setHoveredEntityId(result.id)}
                 onMouseLeave={() => setHoveredEntityId(null)}
               >
-                <TableCell
-                  className="text-sm font-medium max-w-[140px] truncate"
-                  title={showNormalized ? (result.canonical_name ?? result.test_name) : result.test_name}
-                >
-                  {showNormalized ? (result.canonical_name ?? result.test_name) : result.test_name}
+                <TableCell className={cn("text-sm font-medium max-w-[140px] truncate", nameChanged && yellowCell)}>
+                  {nameChanged ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="truncate cursor-help">{result.canonical_name}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>Raw: {result.test_name}</TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <span className="truncate" title={showNormalized ? (result.canonical_name ?? result.test_name) : result.test_name}>
+                      {showNormalized ? (result.canonical_name ?? result.test_name) : result.test_name}
+                    </span>
+                  )}
                 </TableCell>
-                <TableCell className="text-sm font-mono">
-                  {displayValue}
+                <TableCell className={cn("text-sm font-mono", valueChanged && yellowCell)}>
+                  {valueChanged ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help">{displayValue}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>Raw: {result.value} {result.unit}</TooltipContent>
+                    </Tooltip>
+                  ) : displayValue}
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {displayUnit || "—"}
+                <TableCell className={cn("text-sm text-muted-foreground", unitChanged && yellowCell)}>
+                  {unitChanged ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help">{displayUnit}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>Raw: {result.unit}</TooltipContent>
+                    </Tooltip>
+                  ) : (displayUnit || "—")}
                 </TableCell>
-                <TableCell className="text-sm font-mono text-muted-foreground">
-                  {displayRefMin !== null && displayRefMin !== undefined ? String(displayRefMin) : "—"}
+                <TableCell className={cn("text-sm font-mono text-muted-foreground", refMinChanged && yellowCell)}>
+                  {refMinChanged ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help">{displayRefMin != null ? String(displayRefMin) : "—"}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>Raw: {result.original_reference_min != null ? String(result.original_reference_min) : "—"}</TooltipContent>
+                    </Tooltip>
+                  ) : (displayRefMin !== null && displayRefMin !== undefined ? String(displayRefMin) : "—")}
                 </TableCell>
-                <TableCell className="text-sm font-mono text-muted-foreground">
-                  {displayRefMax !== null && displayRefMax !== undefined ? String(displayRefMax) : "—"}
+                <TableCell className={cn("text-sm font-mono text-muted-foreground", refMaxChanged && yellowCell)}>
+                  {refMaxChanged ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help">{displayRefMax != null ? String(displayRefMax) : "—"}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>Raw: {result.original_reference_max != null ? String(result.original_reference_max) : "—"}</TooltipContent>
+                    </Tooltip>
+                  ) : (displayRefMax !== null && displayRefMax !== undefined ? String(displayRefMax) : "—")}
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={result.status} t={t} />

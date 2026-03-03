@@ -200,6 +200,38 @@ input[type="password"]::-webkit-textfield-decoration-container {
   pointer-events: none;
 }
 
+/* Recharts surface — give chart area a distinct background in dark mode */
+.dark [data-slot="chart"] .recharts-surface {
+  background: oklch(0.21 0 0);
+  border-radius: var(--radius);
+}
+
+/* Recharts Brush — match shadcn theme */
+.recharts-brush-slide {
+  fill: var(--primary);
+  fill-opacity: 0.08;
+}
+.dark .recharts-brush-slide {
+  fill: var(--primary);
+  fill-opacity: 0.15;
+}
+.recharts-brush-traveller rect {
+  fill: var(--muted);
+  stroke: var(--border);
+  rx: 3;
+}
+.dark .recharts-brush-traveller rect {
+  fill: var(--muted);
+  stroke: var(--muted-foreground);
+}
+.recharts-brush-traveller line {
+  stroke: var(--muted-foreground);
+}
+.recharts-brush-texts text {
+  fill: var(--muted-foreground);
+  font-size: 10px;
+}
+
 /* Print styles */
 @media print {
   @page {
