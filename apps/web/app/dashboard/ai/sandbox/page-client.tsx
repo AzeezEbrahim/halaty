@@ -622,7 +622,7 @@ const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.Ref
         {d.dotStatus === "abnormal" ? (
           <Badge variant="destructive" className="text-[9px]">Abnormal</Badge>
         ) : d.dotStatus === "borderline" ? (
-          <Badge className="text-[9px] bg-yellow-500 text-black hover:bg-yellow-600">Borderline</Badge>
+          <Badge className="text-[9px] bg-yellow-500 text-black hover:bg-yellow-600">Abnormal</Badge>
         ) : (
           <Badge variant="secondary" className="text-[9px]">Normal</Badge>
         )}
@@ -1401,7 +1401,7 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
                         {row.status === "abnormal" ? (
                           <Badge variant="destructive" className="text-[9px] px-1">Abnormal</Badge>
                         ) : row.status === "borderline" ? (
-                          <Badge className="text-[9px] px-1 bg-yellow-500 text-black hover:bg-yellow-600">Borderline</Badge>
+                          <Badge className="text-[9px] px-1 bg-yellow-500 text-black hover:bg-yellow-600">Abnormal</Badge>
                         ) : row.status === "normal" ? (
                           <Badge variant="secondary" className="text-[9px] px-1">Normal</Badge>
                         ) : (
