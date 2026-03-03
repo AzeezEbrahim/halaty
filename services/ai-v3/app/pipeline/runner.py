@@ -408,7 +408,7 @@ async def run_extraction_pipeline(
             }
             await _update_progress(30, "OCR complete")
 
-        extracted_text = ocr_result.text if ocr_result else ""
+        extracted_text = clean_text(ocr_result.text) if ocr_result else ""
         pipeline_result.extracted_text = extracted_text
         pipeline_result.page_count = ocr_result.num_pages if ocr_result else 1
 
