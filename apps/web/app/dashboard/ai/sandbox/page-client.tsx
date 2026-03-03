@@ -637,6 +637,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
   const [refMode, setRefMode] = React.useState<"per-doc" | "general">("per-doc");
   // Track hovered dot's ref range key ("refMin:refMax") to highlight the matching band
   const [hoveredRefKey, setHoveredRefKey] = React.useState<string | null>(null);
+  const [hoveredDotIndex, setHoveredDotIndex] = React.useState<number | null>(null);
   const popoverRef = React.useRef<DotPopoverHandle>(null);
   const chartContainerRef = React.useRef<HTMLDivElement>(null);
 
@@ -780,6 +781,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
     const cx = dotProps.cx as number;
     const cy = dotProps.cy as number;
     const val = dotProps.value as number | undefined;
+    const idx = dotProps.index as number;
     const pl = dotProps.payload as Record<string, unknown>;
     const status = (pl as { dotStatus?: string }).dotStatus ?? "normal";
     const dotFill = status === "abnormal" ? "var(--destructive)" : status === "borderline" ? TREND_YELLOW : TREND_BLUE;
@@ -792,15 +794,18 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
     const r = 14;
     const fontSize = displayVal.length > 4 ? 7 : displayVal.length > 3 ? 8 : 9;
     const dotRefKey = `${(pl.refMin as number | null) ?? ""}:${(pl.refMax as number | null) ?? ""}`;
+    const isDimmed = hoveredDotIndex != null && hoveredDotIndex !== idx;
     return (
       <g
-        key={dotProps.index as number}
-        style={{ cursor: "pointer" }}
+        key={idx}
+        style={{ cursor: "pointer", opacity: isDimmed ? 0.25 : 1, transition: "opacity 0.15s" }}
         onMouseEnter={() => {
+          setHoveredDotIndex(idx);
           setHoveredRefKey(dotRefKey);
           popoverRef.current?.show({ x: cx, y: cy, data: pl });
         }}
         onMouseLeave={() => {
+          setHoveredDotIndex(null);
           setHoveredRefKey(null);
           popoverRef.current?.hide();
         }}
@@ -818,7 +823,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
         </text>
       </g>
     );
-  }, []);
+  }, [hoveredDotIndex]);
 
   const chartConfig = {
     value: {
