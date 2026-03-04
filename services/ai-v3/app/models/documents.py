@@ -49,3 +49,64 @@ class DocumentStatusResponse(BaseModel):
     result: dict | None = None
     error: str | None = None
     layer_status: list[LayerStatus] | None = None
+
+
+# ── Fix Lab Result (review system) ──────────────────────────────────────
+
+
+class FixLabResultRequest(BaseModel):
+    """Request to AI-fix a single flagged lab result."""
+
+    lab_result_id: str
+    document_id: str
+
+
+class FixLabResultBatchRequest(BaseModel):
+    """Request to AI-fix multiple flagged lab results."""
+
+    document_id: str
+    lab_result_ids: list[str]
+
+
+class LabResultSuggestion(BaseModel):
+    """AI suggestion for a lab result fix."""
+
+    lab_result_id: str
+    current_value: float | None = None
+    suggested_value: float | None = None
+    current_unit: str | None = None
+    suggested_unit: str | None = None
+    current_ref_min: float | None = None
+    suggested_ref_min: float | None = None
+    current_ref_max: float | None = None
+    suggested_ref_max: float | None = None
+    suggested_is_abnormal: bool | None = None
+    confidence: float = 0.0
+    reasoning: str = ""
+
+
+class FixLabResultResponse(BaseModel):
+    """Response with AI suggestions for lab result fixes."""
+
+    suggestions: list[LabResultSuggestion] = Field(default_factory=list)
+
+
+# ── Renormalize Lab Result (after manual edit) ────────────────────────
+
+
+class RenormalizeLabResultRequest(BaseModel):
+    """Request to re-normalize a single lab result after manual edit."""
+
+    lab_result_id: str
+
+
+class RenormalizeLabResultBatchRequest(BaseModel):
+    """Request to re-normalize multiple lab results after manual edits."""
+
+    lab_result_ids: list[str]
+
+
+class RenormalizeResponse(BaseModel):
+    """Response from re-normalization."""
+
+    normalized_count: int

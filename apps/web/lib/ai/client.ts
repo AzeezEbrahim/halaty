@@ -102,6 +102,109 @@ export async function prefillDocument(
   return response.json();
 }
 
+// ── Lab result fix (service-to-service auth) ────────────────────────────
+
+export interface LabResultSuggestion {
+  lab_result_id: string;
+  current_value: number | null;
+  suggested_value: number | null;
+  current_unit: string | null;
+  suggested_unit: string | null;
+  current_ref_min: number | null;
+  suggested_ref_min: number | null;
+  current_ref_max: number | null;
+  suggested_ref_max: number | null;
+  suggested_is_abnormal: boolean | null;
+  confidence: number;
+  reasoning: string;
+}
+
+export interface FixLabResultResponse {
+  suggestions: LabResultSuggestion[];
+}
+
+export async function fixLabResult(
+  labResultId: string,
+  documentId: string,
+): Promise<FixLabResultResponse> {
+  const response = await fetch(`${AI_SERVICE_URL}/documents/fix-lab-result`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
+    },
+    body: JSON.stringify({
+      lab_result_id: labResultId,
+      document_id: documentId,
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Fix lab result failed: ${response.status} - ${error}`);
+  }
+
+  return response.json();
+}
+
+export async function fixLabResultsBatch(
+  documentId: string,
+  labResultIds: string[],
+): Promise<FixLabResultResponse> {
+  const response = await fetch(`${AI_SERVICE_URL}/documents/fix-lab-results-batch`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
+    },
+    body: JSON.stringify({
+      document_id: documentId,
+      lab_result_ids: labResultIds,
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Batch fix lab results failed: ${response.status} - ${error}`);
+  }
+
+  return response.json();
+}
+
+// ── Re-normalization (service-to-service auth) ──────────────────────────
+
+export async function renormalizeLabResult(labResultId: string): Promise<void> {
+  const response = await fetch(`${AI_SERVICE_URL}/documents/renormalize-lab-result`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
+    },
+    body: JSON.stringify({ lab_result_id: labResultId }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Renormalize failed: ${response.status} - ${error}`);
+  }
+}
+
+export async function renormalizeLabResultsBatch(labResultIds: string[]): Promise<void> {
+  const response = await fetch(`${AI_SERVICE_URL}/documents/renormalize-lab-results-batch`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
+    },
+    body: JSON.stringify({ lab_result_ids: labResultIds }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Batch renormalize failed: ${response.status} - ${error}`);
+  }
+}
+
 // ── Chat (user JWT auth) ───────────────────────────────────────────────
 
 interface ChatSource {

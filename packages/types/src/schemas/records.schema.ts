@@ -204,6 +204,8 @@ export const labResultUpdateSchema = z.object({
     .nullable()
     .optional(),
   verifiedByUser: z.boolean().optional(),
+  needsReview: z.boolean().optional(),
+  aiNotes: z.string().nullable().optional(),
 });
 
 // =============================================================================

@@ -8,10 +8,16 @@ from app.config import settings
 from app.dependencies import verify_service_api_key
 from app.models.documents import (
     DocumentStatusResponse,
+    FixLabResultBatchRequest,
+    FixLabResultRequest,
+    FixLabResultResponse,
     PrefillRequest,
     PrefillResponse,
     ProcessRequest,
     ProcessResponse,
+    RenormalizeLabResultBatchRequest,
+    RenormalizeLabResultRequest,
+    RenormalizeResponse,
 )
 from app.pipeline.layers.ingestion import is_image, read_file
 from app.pipeline.layers.ocr import run_gemini_ocr, run_glm_ocr
@@ -178,6 +184,90 @@ async def get_document_status(
         result=job.get("result"),
         error=job.get("error"),
     )
+
+
+@router.post("/fix-lab-result", response_model=FixLabResultResponse)
+async def fix_lab_result_endpoint(
+    request: FixLabResultRequest,
+    _api_key: str = Depends(verify_service_api_key),
+    db: SupabaseClient = Depends(get_supabase_client),
+):
+    """AI re-verification of a single flagged lab result against its source image."""
+    from app.pipeline.fix_review import fix_lab_result
+
+    try:
+        suggestion = await fix_lab_result(request.lab_result_id, request.document_id, db)
+        return FixLabResultResponse(suggestions=[suggestion])
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.error("fix_lab_result_failed", error=str(e))
+        raise HTTPException(status_code=500, detail="AI fix failed")
+
+
+@router.post("/fix-lab-results-batch", response_model=FixLabResultResponse)
+async def fix_lab_results_batch_endpoint(
+    request: FixLabResultBatchRequest,
+    _api_key: str = Depends(verify_service_api_key),
+    db: SupabaseClient = Depends(get_supabase_client),
+):
+    """AI re-verification of multiple flagged lab results in batch."""
+    from app.pipeline.fix_review import fix_lab_results_batch
+
+    if not request.lab_result_ids:
+        return FixLabResultResponse(suggestions=[])
+
+    if len(request.lab_result_ids) > 50:
+        raise HTTPException(status_code=400, detail="Maximum 50 lab results per batch")
+
+    try:
+        suggestions = await fix_lab_results_batch(
+            request.document_id, request.lab_result_ids, db
+        )
+        return FixLabResultResponse(suggestions=suggestions)
+    except Exception as e:
+        logger.error("fix_lab_results_batch_failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Batch AI fix failed")
+
+
+@router.post("/renormalize-lab-result", response_model=RenormalizeResponse)
+async def renormalize_lab_result_endpoint(
+    request: RenormalizeLabResultRequest,
+    _api_key: str = Depends(verify_service_api_key),
+    db: SupabaseClient = Depends(get_supabase_client),
+):
+    """Re-normalize a single lab result after manual edit."""
+    from app.pipeline.renormalize import renormalize_lab_result
+
+    try:
+        success = await renormalize_lab_result(request.lab_result_id, db)
+        return RenormalizeResponse(normalized_count=1 if success else 0)
+    except Exception as e:
+        logger.error("renormalize_failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Re-normalization failed")
+
+
+@router.post("/renormalize-lab-results-batch", response_model=RenormalizeResponse)
+async def renormalize_lab_results_batch_endpoint(
+    request: RenormalizeLabResultBatchRequest,
+    _api_key: str = Depends(verify_service_api_key),
+    db: SupabaseClient = Depends(get_supabase_client),
+):
+    """Re-normalize multiple lab results after manual edits."""
+    from app.pipeline.renormalize import renormalize_lab_results_batch
+
+    if not request.lab_result_ids:
+        return RenormalizeResponse(normalized_count=0)
+
+    if len(request.lab_result_ids) > 100:
+        raise HTTPException(status_code=400, detail="Maximum 100 lab results per batch")
+
+    try:
+        count = await renormalize_lab_results_batch(request.lab_result_ids, db)
+        return RenormalizeResponse(normalized_count=count)
+    except Exception as e:
+        logger.error("renormalize_batch_failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Batch re-normalization failed")
 
 
 async def _ocr_first_page(file_bytes: bytes, mime_type: str):

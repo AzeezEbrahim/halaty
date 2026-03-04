@@ -20,11 +20,14 @@ import {
   IconHeartbeat,
   IconStethoscope,
   IconFlask,
+  IconX,
+  IconChevronDown,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
+import { Input } from "@workspace/ui/components/input";
 import {
   Card,
   CardContent,
@@ -55,10 +58,24 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@workspace/ui/components/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu";
 
 import { createBrowserClient } from "@workspace/supabase/client";
 import { DocumentEditDialog } from "@/components/documents/document-form";
+import { BatchReviewDialog } from "@/components/documents/batch-review-dialog";
 import { retryDocumentProcessing } from "@/lib/actions/process-document";
+import { updateLabResult, confirmLabResult, requestAIFix, requestAIFixBatch } from "@/lib/actions/lab-results";
+import type { LabResultSuggestion } from "@/lib/ai/client";
 import type { Database } from "@workspace/supabase/types";
 import type {
   Document,
@@ -137,15 +154,348 @@ function formatRefRange(min: number | null, max: number | null): string {
   return "—";
 }
 
-function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[]; t: (key: string) => string }) {
+// ─── Review Popover (for flagged rows) ──────────────────────────────────
+
+interface ReviewPopoverProps {
+  result: LabResultWithStatus;
+  documentId: string;
+  onEdit: () => void;
+  t: (key: string) => string;
+}
+
+function ReviewPopover({ result, documentId, onEdit, t }: ReviewPopoverProps) {
+  const router = useRouter();
+  const [isConfirming, setIsConfirming] = React.useState(false);
+  const [isFixing, setIsFixing] = React.useState(false);
+  const [suggestion, setSuggestion] = React.useState<LabResultSuggestion | null>(null);
+  const [isAccepting, setIsAccepting] = React.useState(false);
+  const [open, setOpen] = React.useState(false);
+
+  const handleConfirm = async () => {
+    setIsConfirming(true);
+    try {
+      const res = await confirmLabResult(result.id);
+      if (res.success) {
+        toast.success(t("documentDetail.ai.confirmSuccess"));
+        setOpen(false);
+        router.refresh();
+      } else {
+        toast.error(t("documentDetail.ai.confirmError"));
+      }
+    } catch {
+      toast.error(t("documentDetail.ai.confirmError"));
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  const handleFixWithAI = async () => {
+    setIsFixing(true);
+    setSuggestion(null);
+    try {
+      const res = await requestAIFix(result.id, documentId);
+      if (res.success && res.data?.suggestions?.length) {
+        setSuggestion(res.data.suggestions[0] ?? null);
+      } else if (res.success) {
+        toast.info(t("documentDetail.ai.noChanges"));
+      } else {
+        toast.error(res.error?._form?.[0] ?? t("documentDetail.ai.editError"));
+      }
+    } catch {
+      toast.error(t("documentDetail.ai.editError"));
+    } finally {
+      setIsFixing(false);
+    }
+  };
+
+  const handleAcceptSuggestion = async () => {
+    if (!suggestion) return;
+    setIsAccepting(true);
+    try {
+      const input: Record<string, unknown> = { needsReview: false, verifiedByUser: true, aiNotes: null };
+      if (suggestion.suggested_value != null) input.value = suggestion.suggested_value;
+      if (suggestion.suggested_unit != null) input.unit = suggestion.suggested_unit;
+      if (suggestion.suggested_ref_min !== undefined) input.referenceMin = suggestion.suggested_ref_min;
+      if (suggestion.suggested_ref_max !== undefined) input.referenceMax = suggestion.suggested_ref_max;
+      if (suggestion.suggested_is_abnormal != null) input.isAbnormal = suggestion.suggested_is_abnormal;
+
+      const res = await updateLabResult(result.id, input);
+      if (res.success) {
+        toast.success(t("documentDetail.ai.editSuccess"));
+        setOpen(false);
+        setSuggestion(null);
+        router.refresh();
+      } else {
+        toast.error(t("documentDetail.ai.editError"));
+      }
+    } catch {
+      toast.error(t("documentDetail.ai.editError"));
+    } finally {
+      setIsAccepting(false);
+    }
+  };
+
+  const hasChanges = suggestion && (
+    (suggestion.suggested_value != null && suggestion.suggested_value !== suggestion.current_value) ||
+    (suggestion.suggested_unit != null && suggestion.suggested_unit !== suggestion.current_unit) ||
+    (suggestion.suggested_ref_min !== undefined && suggestion.suggested_ref_min !== suggestion.current_ref_min) ||
+    (suggestion.suggested_ref_max !== undefined && suggestion.suggested_ref_max !== suggestion.current_ref_max)
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Badge
+          variant="outline"
+          className="text-[10px] border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors"
+        >
+          {t("documentDetail.ai.review")}
+        </Badge>
+      </PopoverTrigger>
+      <PopoverContent className="w-80" align="end">
+        <div className="space-y-3">
+          {/* AI Notes */}
+          {result.ai_notes && (
+            <div className="flex items-start gap-2 p-2 rounded-md bg-amber-500/10 text-sm">
+              <IconAlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+              <span>{result.ai_notes}</span>
+            </div>
+          )}
+
+          {/* Suggestion diff view */}
+          {suggestion && hasChanges ? (
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">{t("documentDetail.ai.aiSuggestion")}</p>
+              <div className="space-y-1.5 text-sm">
+                {suggestion.suggested_value != null && suggestion.suggested_value !== suggestion.current_value && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-14 shrink-0">{t("documentDetail.ai.value")}:</span>
+                    <span className="line-through text-red-500 font-mono">{suggestion.current_value}</span>
+                    <span className="text-green-600 font-bold font-mono">{suggestion.suggested_value}</span>
+                  </div>
+                )}
+                {suggestion.suggested_unit != null && suggestion.suggested_unit !== suggestion.current_unit && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-14 shrink-0">{t("documentDetail.ai.unit")}:</span>
+                    <span className="line-through text-red-500">{suggestion.current_unit ?? "—"}</span>
+                    <span className="text-green-600 font-bold">{suggestion.suggested_unit}</span>
+                  </div>
+                )}
+                {suggestion.suggested_ref_min !== undefined && suggestion.suggested_ref_min !== suggestion.current_ref_min && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-14 shrink-0">{t("documentDetail.ai.refMin")}:</span>
+                    <span className="line-through text-red-500 font-mono">{suggestion.current_ref_min ?? "—"}</span>
+                    <span className="text-green-600 font-bold font-mono">{suggestion.suggested_ref_min ?? "—"}</span>
+                  </div>
+                )}
+                {suggestion.suggested_ref_max !== undefined && suggestion.suggested_ref_max !== suggestion.current_ref_max && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-14 shrink-0">{t("documentDetail.ai.refMax")}:</span>
+                    <span className="line-through text-red-500 font-mono">{suggestion.current_ref_max ?? "—"}</span>
+                    <span className="text-green-600 font-bold font-mono">{suggestion.suggested_ref_max ?? "—"}</span>
+                  </div>
+                )}
+              </div>
+              {suggestion.reasoning && (
+                <p className="text-xs text-muted-foreground italic">{suggestion.reasoning}</p>
+              )}
+              {suggestion.confidence > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {t("documentDetail.ai.aiConfidence")}: {Math.round(suggestion.confidence * 100)}%
+                </p>
+              )}
+              <div className="flex gap-2 pt-1">
+                <Button size="sm" className="flex-1 h-7 text-xs" onClick={handleAcceptSuggestion} disabled={isAccepting}>
+                  {isAccepting ? <IconLoader2 className="h-3 w-3 animate-spin me-1" /> : <IconCheck className="h-3 w-3 me-1" />}
+                  {t("documentDetail.ai.accept")}
+                </Button>
+                <Button size="sm" variant="outline" className="flex-1 h-7 text-xs" onClick={() => setSuggestion(null)}>
+                  {t("documentDetail.ai.reject")}
+                </Button>
+              </div>
+            </div>
+          ) : suggestion && !hasChanges ? (
+            <div className="space-y-2">
+              <div className="text-sm text-muted-foreground text-center py-2">
+                <IconCircleCheck className="h-5 w-5 text-green-500 mx-auto mb-1" />
+                <p>{t("documentDetail.ai.noChanges")}</p>
+              </div>
+              <Button size="sm" className="w-full h-7 text-xs" onClick={handleConfirm} disabled={isConfirming}>
+                {isConfirming ? <IconLoader2 className="h-3 w-3 animate-spin me-1" /> : <IconCheck className="h-3 w-3 me-1" />}
+                {t("documentDetail.ai.confirm")}
+              </Button>
+            </div>
+          ) : null}
+
+          {/* Action buttons (shown when no suggestion is displayed) */}
+          {!suggestion && (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1 h-7 text-xs"
+                onClick={handleConfirm}
+                disabled={isConfirming}
+              >
+                {isConfirming ? <IconLoader2 className="h-3 w-3 animate-spin me-1" /> : <IconCheck className="h-3 w-3 me-1" />}
+                {t("documentDetail.ai.confirm")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1 h-7 text-xs"
+                onClick={() => { onEdit(); setOpen(false); }}
+              >
+                <IconPencil className="h-3 w-3 me-1" />
+                {t("documentDetail.ai.edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1 h-7 text-xs"
+                onClick={handleFixWithAI}
+                disabled={isFixing}
+              >
+                {isFixing ? <IconLoader2 className="h-3 w-3 animate-spin me-1" /> : <IconSparkles className="h-3 w-3 me-1" />}
+                {isFixing ? t("documentDetail.ai.fixingWithAI") : t("documentDetail.ai.fixWithAI")}
+              </Button>
+            </div>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ─── Lab Results Table (with inline edit + review) ──────────────────────
+
+interface EditValues {
+  value: string;
+  unit: string;
+  referenceMin: string;
+  referenceMax: string;
+  isAbnormal: boolean;
+  isAbnormalOverride: boolean;
+  // When editing in normalized view, store info to reverse-convert back to raw
+  isNormalizedEdit: boolean;
+  rawUnit: string;
+  conversionFactor: number | null; // normalized_value / raw_value
+}
+
+function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultWithStatus[]; documentId: string; t: (key: string) => string }) {
+  const router = useRouter();
   const { hoveredEntityId, setHoveredEntityId } = useBboxHighlight();
   const [showNormalized, setShowNormalized] = React.useState(false);
+  const [editingRowId, setEditingRowId] = React.useState<string | null>(null);
+  const [editValues, setEditValues] = React.useState<EditValues>({
+    value: "", unit: "", referenceMin: "", referenceMax: "",
+    isAbnormal: false, isAbnormalOverride: false,
+    isNormalizedEdit: false, rawUnit: "", conversionFactor: null,
+  });
+  const [isSaving, setIsSaving] = React.useState(false);
 
   if (labResults.length === 0) {
     return <EmptyState t={t} />;
   }
 
   const hasNormalized = labResults.some((r) => r.normalized_value != null);
+
+  // Populate edit fields from the currently active view (raw or normalized)
+  const startEdit = (result: LabResultWithStatus) => {
+    setEditingRowId(result.id);
+    if (showNormalized && result.normalized_value != null && result.value != null && result.value !== 0) {
+      // Editing in normalized view — show normalized values, store factor for reverse-convert
+      const factor = result.normalized_value / result.value;
+      setEditValues({
+        value: String(result.normalized_value),
+        unit: result.canonical_unit ?? result.unit ?? "",
+        referenceMin: result.reference_min != null ? String(result.reference_min) : "",
+        referenceMax: result.reference_max != null ? String(result.reference_max) : "",
+        isAbnormal: result.is_abnormal ?? false,
+        isAbnormalOverride: false,
+        isNormalizedEdit: true,
+        rawUnit: result.unit ?? "",
+        conversionFactor: factor,
+      });
+    } else {
+      // Editing in raw view — show raw values
+      setEditValues({
+        value: String(result.value ?? ""),
+        unit: result.unit ?? "",
+        referenceMin: (result.original_reference_min ?? result.reference_min) != null
+          ? String(result.original_reference_min ?? result.reference_min)
+          : "",
+        referenceMax: (result.original_reference_max ?? result.reference_max) != null
+          ? String(result.original_reference_max ?? result.reference_max)
+          : "",
+        isAbnormal: result.is_abnormal ?? false,
+        isAbnormalOverride: false,
+        isNormalizedEdit: false,
+        rawUnit: "",
+        conversionFactor: null,
+      });
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingRowId(null);
+  };
+
+  // Auto-compute is_abnormal when editing
+  const computedIsAbnormal = React.useMemo(() => {
+    if (editValues.isAbnormalOverride) return editValues.isAbnormal;
+    const val = parseFloat(editValues.value);
+    const min = editValues.referenceMin ? parseFloat(editValues.referenceMin) : null;
+    const max = editValues.referenceMax ? parseFloat(editValues.referenceMax) : null;
+    if (isNaN(val)) return false;
+    if (min != null && !isNaN(min) && val < min) return true;
+    if (max != null && !isNaN(max) && val > max) return true;
+    return false;
+  }, [editValues]);
+
+  // Save writes to raw fields. When editing in normalized view, reverse-converts first.
+  const handleSave = async () => {
+    if (!editingRowId) return;
+    setIsSaving(true);
+    try {
+      const input: Record<string, unknown> = { verifiedByUser: true };
+      const val = parseFloat(editValues.value);
+      const refMin = editValues.referenceMin ? parseFloat(editValues.referenceMin) : null;
+      const refMax = editValues.referenceMax ? parseFloat(editValues.referenceMax) : null;
+
+      if (editValues.isNormalizedEdit && editValues.conversionFactor) {
+        // Reverse-convert from normalized → raw before saving
+        const factor = editValues.conversionFactor;
+        if (!isNaN(val)) input.value = val / factor;
+        input.unit = editValues.rawUnit; // preserve original raw unit
+        input.referenceMin = refMin != null && !isNaN(refMin) ? refMin / factor : null;
+        input.referenceMax = refMax != null && !isNaN(refMax) ? refMax / factor : null;
+      } else {
+        // Direct raw edit
+        if (!isNaN(val)) input.value = val;
+        if (editValues.unit) input.unit = editValues.unit;
+        input.referenceMin = refMin;
+        input.referenceMax = refMax;
+      }
+
+      if (editValues.isAbnormalOverride) {
+        input.isAbnormal = editValues.isAbnormal;
+      }
+
+      const res = await updateLabResult(editingRowId, input);
+      if (res.success) {
+        toast.success(t("documentDetail.ai.editSuccess"));
+        setEditingRowId(null);
+        router.refresh();
+      } else {
+        toast.error(t("documentDetail.ai.editError"));
+      }
+    } catch {
+      toast.error(t("documentDetail.ai.editError"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-2">
@@ -167,18 +517,112 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
           <TableHeader>
             <TableRow>
               <TableHead className="text-xs">{t("documentDetail.ai.biomarker")}</TableHead>
-              <TableHead className="text-xs">{t("documentDetail.ai.value")}</TableHead>
-              <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
-              <TableHead className="text-xs">{t("documentDetail.ai.refMin")}</TableHead>
-              <TableHead className="text-xs">{t("documentDetail.ai.refMax")}</TableHead>
-              <TableHead className="text-xs">{t("documentDetail.ai.statusLabel")}</TableHead>
-              <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
-              <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
+              <TableHead className="text-xs text-center">{t("documentDetail.ai.value")}</TableHead>
+              <TableHead className="text-xs text-center">{t("documentDetail.ai.unit")}</TableHead>
+              <TableHead className="text-xs text-center">{t("documentDetail.ai.refMin")}</TableHead>
+              <TableHead className="text-xs text-center">{t("documentDetail.ai.refMax")}</TableHead>
+              <TableHead className="text-xs text-center">{t("documentDetail.ai.statusLabel")}</TableHead>
+              <TableHead className="text-xs text-center">{t("documentDetail.ai.flags")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {labResults.map((result) => {
-              const flagged = !!result.ai_notes;
+              const isEditing = editingRowId === result.id;
+
+              if (isEditing) {
+                return (
+                  <TableRow key={result.id} data-entity-id={result.id} className="bg-muted/30">
+                    <TableCell className="text-sm font-medium max-w-[140px] truncate">
+                      <span className="truncate" title={result.test_name}>{result.test_name}</span>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Input
+                        type="number"
+                        step="any"
+                        className="h-7 w-24 min-w-[5rem] font-mono text-sm mx-auto"
+                        value={editValues.value}
+                        onChange={(e) => setEditValues((v) => ({ ...v, value: e.target.value }))}
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Input
+                        className={cn("h-7 w-20 min-w-[4rem] text-sm mx-auto", editValues.isNormalizedEdit && "opacity-60")}
+                        value={editValues.unit}
+                        readOnly={editValues.isNormalizedEdit}
+                        onChange={(e) => setEditValues((v) => ({ ...v, unit: e.target.value }))}
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Input
+                        type="number"
+                        step="any"
+                        className="h-7 w-24 min-w-[5rem] font-mono text-sm mx-auto"
+                        value={editValues.referenceMin}
+                        placeholder="—"
+                        onChange={(e) => setEditValues((v) => ({ ...v, referenceMin: e.target.value }))}
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Input
+                        type="number"
+                        step="any"
+                        className="h-7 w-24 min-w-[5rem] font-mono text-sm mx-auto"
+                        value={editValues.referenceMax}
+                        placeholder="—"
+                        onChange={(e) => setEditValues((v) => ({ ...v, referenceMax: e.target.value }))}
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <StatusBadge status={computedIsAbnormal ? "abnormal" : "normal"} t={t} />
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              className={cn(
+                                "text-[10px] px-1 py-0.5 rounded border cursor-pointer transition-colors",
+                                editValues.isAbnormalOverride
+                                  ? "bg-primary/10 border-primary/30 text-primary"
+                                  : "border-transparent text-muted-foreground hover:border-border"
+                              )}
+                              onClick={() => setEditValues((v) => ({
+                                ...v,
+                                isAbnormalOverride: !v.isAbnormalOverride,
+                                isAbnormal: !v.isAbnormalOverride ? computedIsAbnormal : v.isAbnormal,
+                              }))}
+                            >
+                              {t("documentDetail.ai.override")}
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom">
+                            {editValues.isAbnormalOverride ? "Manual override active" : "Click to manually set status"}
+                          </TooltipContent>
+                        </Tooltip>
+                        {editValues.isAbnormalOverride && (
+                          <button
+                            type="button"
+                            className="text-[10px] px-1 py-0.5 rounded border cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                            onClick={() => setEditValues((v) => ({ ...v, isAbnormal: !v.isAbnormal }))}
+                          >
+                            {computedIsAbnormal ? t("documentDetail.ai.normal") : t("documentDetail.ai.abnormal")}
+                          </button>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={handleSave} disabled={isSaving}>
+                          {isSaving ? <IconLoader2 className="h-3.5 w-3.5 animate-spin" /> : <IconCheck className="h-3.5 w-3.5 text-green-600" />}
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={cancelEdit} disabled={isSaving}>
+                          <IconX className="h-3.5 w-3.5 text-muted-foreground" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              }
+
               const displayValue = showNormalized
                 ? (result.normalized_value ?? result.value)
                 : result.value;
@@ -204,8 +648,8 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
                 key={result.id}
                 data-entity-id={result.id}
                 className={cn(
-                  "cursor-pointer",
-                  flagged && "bg-amber-500/10",
+                  "group cursor-pointer",
+                  result.needs_review && "bg-amber-500/10",
                   hoveredEntityId === result.id && "bg-primary/10 ring-1 ring-primary/30",
                 )}
                 onMouseEnter={() => setHoveredEntityId(result.id)}
@@ -225,7 +669,7 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
                     </span>
                   )}
                 </TableCell>
-                <TableCell className={cn("text-sm font-mono", valueChanged && yellowCell)}>
+                <TableCell className={cn("text-sm font-mono text-center", valueChanged && yellowCell)}>
                   {valueChanged ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -235,7 +679,7 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
                     </Tooltip>
                   ) : displayValue}
                 </TableCell>
-                <TableCell className={cn("text-sm text-muted-foreground", unitChanged && yellowCell)}>
+                <TableCell className={cn("text-sm text-muted-foreground text-center", unitChanged && yellowCell)}>
                   {unitChanged ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -245,7 +689,7 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
                     </Tooltip>
                   ) : (displayUnit || "—")}
                 </TableCell>
-                <TableCell className={cn("text-sm font-mono text-muted-foreground", refMinChanged && yellowCell)}>
+                <TableCell className={cn("text-sm font-mono text-muted-foreground text-center", refMinChanged && yellowCell)}>
                   {refMinChanged ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -255,7 +699,7 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
                     </Tooltip>
                   ) : (displayRefMin !== null && displayRefMin !== undefined ? String(displayRefMin) : "—")}
                 </TableCell>
-                <TableCell className={cn("text-sm font-mono text-muted-foreground", refMaxChanged && yellowCell)}>
+                <TableCell className={cn("text-sm font-mono text-muted-foreground text-center", refMaxChanged && yellowCell)}>
                   {refMaxChanged ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -265,23 +709,36 @@ function LabResultsTable({ labResults, t }: { labResults: LabResultWithStatus[];
                     </Tooltip>
                   ) : (displayRefMax !== null && displayRefMax !== undefined ? String(displayRefMax) : "—")}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-center">
                   <StatusBadge status={result.status} t={t} />
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={result.ai_notes ?? undefined}>
-                  {result.ai_notes ? (
-                    <span className="flex items-center gap-1">
-                      <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
-                      <span className="truncate">{result.ai_notes}</span>
-                    </span>
-                  ) : "—"}
-                </TableCell>
-                <TableCell className="text-end">
-                  {result.needs_review && (
-                    <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
-                      {t("documentDetail.ai.review")}
-                    </Badge>
-                  )}
+                <TableCell className="text-center">
+                  <div className="flex items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-muted"
+                      onClick={(e) => { e.stopPropagation(); startEdit(result); }}
+                    >
+                      <IconPencil className="h-3.5 w-3.5 text-muted-foreground" />
+                    </button>
+                    {result.needs_review ? (
+                      <ReviewPopover
+                        result={result}
+                        documentId={documentId}
+                        onEdit={() => startEdit(result)}
+                        t={t}
+                      />
+                    ) : result.verified_by_user ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Badge variant="outline" className="text-[10px] border-green-500/50 text-green-600 cursor-default">
+                            {t("documentDetail.ai.confirmed")}
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("documentDetail.ai.verified")}</TooltipContent>
+                      </Tooltip>
+                    ) : null}
+                  </div>
                 </TableCell>
               </TableRow>
               );
@@ -308,11 +765,11 @@ function MedicationsTable({ medications, t }: { medications: Medication[]; t: (k
         <TableHeader>
           <TableRow>
             <TableHead className="text-xs">{t("documentDetail.ai.medication")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.dosageValue")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.frequency")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.dosageValue")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.unit")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.frequency")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.aiNotes")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.flags")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -327,26 +784,26 @@ function MedicationsTable({ medications, t }: { medications: Medication[]; t: (k
               onMouseLeave={() => setHoveredEntityId(null)}
             >
               <TableCell className="text-sm font-medium">{med.name}</TableCell>
-              <TableCell className="text-sm font-mono">
+              <TableCell className="text-sm font-mono text-center">
                 {med.dosage_amount ?? "—"}
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
+              <TableCell className="text-sm text-muted-foreground text-center">
                 {med.dosage_unit ?? "—"}
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
+              <TableCell className="text-sm text-muted-foreground text-center">
                 {med.frequency_count && med.frequency_unit
                   ? `${med.frequency_count}×/${med.frequency_unit}`
                   : "—"}
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={med.ai_notes ?? undefined}>
+              <TableCell className="text-sm text-muted-foreground text-center max-w-[150px] truncate" title={med.ai_notes ?? undefined}>
                 {med.ai_notes ? (
-                  <span className="flex items-center gap-1">
+                  <span className="flex items-center justify-center gap-1">
                     <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
                     <span className="truncate">{med.ai_notes}</span>
                   </span>
                 ) : "—"}
               </TableCell>
-              <TableCell className="text-end" />
+              <TableCell className="text-center" />
             </TableRow>
             );
           })}
@@ -371,10 +828,10 @@ function VitalSignsTable({ vitalSigns, t }: { vitalSigns: VitalSign[]; t: (key: 
         <TableHeader>
           <TableRow>
             <TableHead className="text-xs">{t("documentDetail.ai.vitalName")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.value")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.unit")}</TableHead>
-            <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.value")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.unit")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.aiNotes")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.flags")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -389,19 +846,19 @@ function VitalSignsTable({ vitalSigns, t }: { vitalSigns: VitalSign[]; t: (key: 
               onMouseLeave={() => setHoveredEntityId(null)}
             >
               <TableCell className="text-sm font-medium">{vs.vital_type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</TableCell>
-              <TableCell className="text-sm font-mono">
+              <TableCell className="text-sm font-mono text-center">
                 {String(vs.value_primary ?? "—")}
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">{vs.unit || "—"}</TableCell>
-              <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate" title={vs.ai_notes ?? undefined}>
+              <TableCell className="text-sm text-muted-foreground text-center">{vs.unit || "—"}</TableCell>
+              <TableCell className="text-sm text-muted-foreground text-center max-w-[150px] truncate" title={vs.ai_notes ?? undefined}>
                 {vs.ai_notes ? (
-                  <span className="flex items-center gap-1">
+                  <span className="flex items-center justify-center gap-1">
                     <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
                     <span className="truncate">{vs.ai_notes}</span>
                   </span>
                 ) : "—"}
               </TableCell>
-              <TableCell className="text-end" />
+              <TableCell className="text-center" />
             </TableRow>
             );
           })}
@@ -427,7 +884,7 @@ function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: str
           <TableRow>
             <TableHead className="text-xs">{t("documentDetail.ai.diagnosis")}</TableHead>
             <TableHead className="text-xs">{t("documentDetail.ai.aiNotes")}</TableHead>
-            <TableHead className="text-xs text-end">{t("documentDetail.ai.flags")}</TableHead>
+            <TableHead className="text-xs text-center">{t("documentDetail.ai.flags")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -450,7 +907,7 @@ function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: str
                   </span>
                 ) : "—"}
               </TableCell>
-              <TableCell className="text-end">
+              <TableCell className="text-center">
                 {diag.needs_review && (
                   <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
                     {t("documentDetail.ai.review")}
@@ -718,6 +1175,8 @@ export function DocumentAiPanel({
   const { t, locale } = useLocale();
   const { setHoveredEntityId } = useBboxHighlight();
   const [isRetrying, setIsRetrying] = React.useState(false);
+  const [isBatchFixing, setIsBatchFixing] = React.useState(false);
+  const [batchSuggestions, setBatchSuggestions] = React.useState<LabResultSuggestion[] | null>(null);
 
   // Auto-highlight entity from ?highlight= query param (e.g. from sandbox chart link)
   React.useEffect(() => {
@@ -821,6 +1280,28 @@ export function DocumentAiPanel({
     }
   };
 
+  const flaggedLabResultIds = labResults.filter(r => !!r.needs_review).map(r => r.id);
+  const flaggedCount = flaggedLabResultIds.length;
+
+  const handleBatchReanalyze = async () => {
+    if (flaggedCount === 0) return;
+    setIsBatchFixing(true);
+    try {
+      const res = await requestAIFixBatch(document.id, flaggedLabResultIds);
+      if (res.success && res.data?.suggestions?.length) {
+        setBatchSuggestions(res.data.suggestions);
+      } else if (res.success) {
+        toast.info(t("documentDetail.ai.noChanges"));
+      } else {
+        toast.error(res.error?._form?.[0] ?? t("documentDetail.ai.batchError"));
+      }
+    } catch {
+      toast.error(t("documentDetail.ai.batchError"));
+    } finally {
+      setIsBatchFixing(false);
+    }
+  };
+
   return (
     <Card className="flex flex-col overflow-hidden">
       <CardHeader className="pb-3">
@@ -841,29 +1322,68 @@ export function DocumentAiPanel({
             )}
           </div>
           {currentStatus !== "processing" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRetryProcessing}
-              disabled={isRetrying}
-              className="shrink-0"
-            >
-              {isRetrying ? (
-                <>
-                  <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                  {t("documentDetail.ai.processingBtn")}
-                </>
-              ) : (
-                <>
-                  <IconSparkles className="me-2 h-4 w-4" />
-                  {currentStatus === "completed"
-                    ? t("documentDetail.ai.reanalyze")
-                    : currentStatus === "failed"
-                      ? t("documentDetail.ai.retry")
-                      : t("documentDetail.ai.process")}
-                </>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Batch reanalyze flagged button */}
+              {flaggedCount > 0 && currentStatus === "completed" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBatchReanalyze}
+                  disabled={isBatchFixing}
+                >
+                  {isBatchFixing ? (
+                    <>
+                      <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+                      {t("documentDetail.ai.fixingWithAI")}
+                    </>
+                  ) : (
+                    <>
+                      <IconSparkles className="me-2 h-4 w-4" />
+                      {t("documentDetail.ai.reanalyzeFlagged").replace("{count}", String(flaggedCount))}
+                    </>
+                  )}
+                </Button>
               )}
-            </Button>
+              {/* Full reanalyze / retry / process button */}
+              {flaggedCount > 0 && currentStatus === "completed" ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="h-8 w-8 shrink-0">
+                      <IconChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={handleRetryProcessing} disabled={isRetrying}>
+                      <IconSparkles className="h-4 w-4 me-2" />
+                      {t("documentDetail.ai.fullReanalyze")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRetryProcessing}
+                  disabled={isRetrying}
+                >
+                  {isRetrying ? (
+                    <>
+                      <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+                      {t("documentDetail.ai.processingBtn")}
+                    </>
+                  ) : (
+                    <>
+                      <IconSparkles className="me-2 h-4 w-4" />
+                      {currentStatus === "completed"
+                        ? t("documentDetail.ai.reanalyze")
+                        : currentStatus === "failed"
+                          ? t("documentDetail.ai.retry")
+                          : t("documentDetail.ai.process")}
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
           )}
         </div>
         <CardDescription>{t("documentDetail.ai.description")}</CardDescription>
@@ -959,7 +1479,7 @@ export function DocumentAiPanel({
               </TabsList>
 
               <TabsContent value="lab" className="mt-3">
-                <LabResultsTable labResults={labResults} t={t} />
+                <LabResultsTable labResults={labResults} documentId={document.id} t={t} />
               </TabsContent>
               <TabsContent value="medications" className="mt-3">
                 <MedicationsTable medications={medications} t={t} />
@@ -985,6 +1505,15 @@ export function DocumentAiPanel({
           </>
         ) : null}
       </CardContent>
+
+      {/* Batch Review Dialog */}
+      <BatchReviewDialog
+        open={batchSuggestions !== null && batchSuggestions.length > 0}
+        onOpenChange={(open) => { if (!open) setBatchSuggestions(null); }}
+        suggestions={batchSuggestions ?? []}
+        labResults={labResults}
+        t={t}
+      />
     </Card>
   );
 }
