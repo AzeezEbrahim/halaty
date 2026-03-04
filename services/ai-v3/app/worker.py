@@ -58,6 +58,17 @@ logger = structlog.get_logger()
 
 _shutdown = False
 
+# Semaphore bounds concurrent pipeline runs (initialized in run_worker).
+# Prevents GPU OOM and API rate limit exhaustion.
+_job_semaphore: asyncio.Semaphore | None = None
+
+
+async def _run_with_semaphore(job_id: str) -> None:
+    """Gate a job through the concurrency semaphore."""
+    assert _job_semaphore is not None
+    async with _job_semaphore:
+        await process_job(job_id)
+
 
 async def process_job(job_id: str) -> None:
     """Process a single extraction job."""
@@ -108,21 +119,32 @@ async def process_job(job_id: str) -> None:
 
 
 async def poll_pending_jobs(conn: asyncpg.Connection) -> None:
-    """Poll for pending jobs as fallback (in case NOTIFY was missed)."""
+    """Poll for pending jobs as fallback (in case NOTIFY was missed).
+
+    Runs up to worker_max_concurrent_jobs in parallel via semaphore.
+    """
     rows = await conn.fetch(
         "SELECT id FROM processing_jobs WHERE status = 'pending' AND job_type = 'ocr' ORDER BY created_at ASC LIMIT 5",
     )
 
+    if not rows:
+        return
+
+    tasks = []
     for row in rows:
         job_id = str(row["id"])
         logger.info("poll_found_pending_job", job_id=job_id)
-        await process_job(job_id)
+        tasks.append(_run_with_semaphore(job_id))
+
+    await asyncio.gather(*tasks)
 
 
 async def run_worker() -> None:
     """Main worker loop with auto-reconnection."""
-    global _shutdown
-    logger.info("worker_starting")
+    global _shutdown, _job_semaphore
+
+    _job_semaphore = asyncio.Semaphore(settings.worker_max_concurrent_jobs)
+    logger.info("worker_starting", max_concurrent_jobs=settings.worker_max_concurrent_jobs)
 
     # Warm up PaddleOCR so first job isn't slow
     if settings.ocr_engine in ("dual", "paddle_only"):
@@ -172,9 +194,9 @@ async def run_worker() -> None:
 
 
 def _on_notification(conn, pid, channel, payload):
-    """Handle PG NOTIFY callback."""
+    """Handle PG NOTIFY callback — gated through semaphore."""
     logger.info("notification_received", channel=channel, job_id=payload)
-    asyncio.ensure_future(process_job(payload))
+    asyncio.ensure_future(_run_with_semaphore(payload))
 
 
 def _handle_signal(sig, frame):

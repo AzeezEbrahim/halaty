@@ -1,5 +1,7 @@
 """Document API endpoints — prefill, process, status."""
 
+import asyncio
+
 import asyncpg
 import structlog
 from fastapi import APIRouter, Depends, HTTPException
@@ -65,9 +67,10 @@ async def prefill_document(
         raise HTTPException(status_code=404, detail="Could not download file")
 
     # Extract text (first page / limited chars)
+    # Run in thread pool — read_file (PyMuPDF) is synchronous and blocks the event loop
     text = ""
     if not is_image(mime_type):
-        reader_result = read_file(file_bytes, mime_type)
+        reader_result = await asyncio.to_thread(read_file, file_bytes, mime_type)
         if reader_result and reader_result.text:
             text = reader_result.text
 
@@ -275,6 +278,8 @@ async def _ocr_first_page(file_bytes: bytes, mime_type: str):
 
     For PDFs: renders only page 0, not all pages.
     Order: PaddleOCR (fast, local) → GLM-OCR → Gemini fallback.
+
+    CPU/GPU-bound ops run in thread pool to avoid blocking the event loop.
     """
     from app.models.ocr import GLMOCRResult
     from app.pipeline.layers.ocr import (
@@ -285,11 +290,12 @@ async def _ocr_first_page(file_bytes: bytes, mime_type: str):
     is_pdf = mime_type == "application/pdf"
 
     # For PDFs, render only the first page to PNG
+    # _pdf_page_to_png is synchronous (PyMuPDF) — run in thread pool
     first_page_bytes = file_bytes
     first_page_mime = mime_type
     if is_pdf:
         try:
-            png_bytes, _w, _h = _pdf_page_to_png(file_bytes, 0)
+            png_bytes, _w, _h = await asyncio.to_thread(_pdf_page_to_png, file_bytes, 0)
             first_page_bytes = png_bytes
             first_page_mime = "image/png"
         except Exception as e:
@@ -297,21 +303,22 @@ async def _ocr_first_page(file_bytes: bytes, mime_type: str):
             return None
 
     # 1. PaddleOCR mobile det — fast on GPU, local, no API call
+    # run_paddle_ocr_mobile is synchronous — run in thread pool
     try:
-        page = run_paddle_ocr_mobile(first_page_bytes, page_index=0)
+        page = await asyncio.to_thread(run_paddle_ocr_mobile, first_page_bytes, 0)
         if page.boxes:
             text = "\n".join(box.text for box in page.boxes)
             return GLMOCRResult(md_results=text, num_pages=1)
     except Exception as e:
         logger.warning("prefill_paddle_ocr_failed", error=str(e))
 
-    # 2. GLM-OCR (Ollama or Zhipu) — single page
+    # 2. GLM-OCR (Ollama or Zhipu) — single page (already async)
     try:
         return await run_glm_ocr(first_page_bytes, first_page_mime)
     except Exception as e:
         logger.warning("prefill_glm_ocr_failed", error=str(e))
 
-    # 3. Gemini Vision
+    # 3. Gemini Vision (already async)
     if settings.gemini_api_key:
         try:
             return await run_gemini_ocr(first_page_bytes, first_page_mime)

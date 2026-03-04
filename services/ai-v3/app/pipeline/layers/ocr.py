@@ -7,6 +7,7 @@ Engines:
 """
 
 import base64
+import threading
 
 import httpx
 import structlog
@@ -32,6 +33,8 @@ _GEMINI_SUPPORTED_MIME = {
 # Lazy-loaded PaddleOCR instances
 _paddle_ocr = None
 _paddle_ocr_mobile = None
+# PaddleOCR is not thread-safe — serialize GPU access when called from thread pool
+_paddle_lock = threading.Lock()
 
 
 def _get_paddle_ocr():
@@ -100,39 +103,45 @@ def _pdf_page_to_png(file_bytes: bytes, page_index: int, dpi: int = 150) -> tupl
 # -- PaddleOCR ---------------------------------------------------------
 
 def run_paddle_ocr_on_bytes(image_bytes: bytes, page_index: int = 0) -> PaddleOCRPage:
-    """Run PaddleOCR v3 on a single image and return structured boxes."""
+    """Run PaddleOCR v3 on a single image and return structured boxes.
+
+    Thread-safe: acquires _paddle_lock to serialize GPU access when called
+    concurrently from asyncio.to_thread().
+    """
     import gc
     import io
     import numpy as np
     from PIL import Image
 
-    ocr = _get_paddle_ocr()
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     img_array = np.array(img)
     width, height = img.size
     # Free the PIL image early — we only need the numpy array now
     del img
 
-    # v3 API: .predict() returns iterator of dict-like OCRResult objects
+    # Serialize PaddleOCR GPU access — not thread-safe
     boxes: list[PaddleOCRBox] = []
-    for res in ocr.predict(input=img_array):
-        for text, score, poly in zip(res["rec_texts"], res["rec_scores"], res["rec_polys"]):
-            polygon = poly.tolist()
-            xs = [p[0] for p in polygon]
-            ys = [p[1] for p in polygon]
-            bbox = BoundingBox(
-                page=page_index,
-                x1=min(xs), y1=min(ys),
-                x2=max(xs), y2=max(ys),
-                page_width=float(width),
-                page_height=float(height),
-            )
-            boxes.append(PaddleOCRBox(
-                text=text,
-                confidence=float(score),
-                bbox=bbox,
-                polygon=polygon,
-            ))
+    with _paddle_lock:
+        ocr = _get_paddle_ocr()
+        # v3 API: .predict() returns iterator of dict-like OCRResult objects
+        for res in ocr.predict(input=img_array):
+            for text, score, poly in zip(res["rec_texts"], res["rec_scores"], res["rec_polys"]):
+                polygon = poly.tolist()
+                xs = [p[0] for p in polygon]
+                ys = [p[1] for p in polygon]
+                bbox = BoundingBox(
+                    page=page_index,
+                    x1=min(xs), y1=min(ys),
+                    x2=max(xs), y2=max(ys),
+                    page_width=float(width),
+                    page_height=float(height),
+                )
+                boxes.append(PaddleOCRBox(
+                    text=text,
+                    confidence=float(score),
+                    bbox=bbox,
+                    polygon=polygon,
+                ))
 
     # Free numpy array immediately
     del img_array
@@ -147,36 +156,41 @@ def run_paddle_ocr_on_bytes(image_bytes: bytes, page_index: int = 0) -> PaddleOC
 
 
 def run_paddle_ocr_mobile(image_bytes: bytes, page_index: int = 0) -> PaddleOCRPage:
-    """Run PaddleOCR with mobile det model (faster, for prefill)."""
+    """Run PaddleOCR with mobile det model (faster, for prefill).
+
+    Thread-safe: acquires _paddle_lock to serialize GPU access.
+    """
     import io
     import numpy as np
     from PIL import Image
 
-    ocr = _get_paddle_ocr_mobile()
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     img_array = np.array(img)
     width, height = img.size
     del img
 
+    # Serialize PaddleOCR GPU access — not thread-safe
     boxes: list[PaddleOCRBox] = []
-    for res in ocr.predict(input=img_array):
-        for text, score, poly in zip(res["rec_texts"], res["rec_scores"], res["rec_polys"]):
-            polygon = poly.tolist()
-            xs = [p[0] for p in polygon]
-            ys = [p[1] for p in polygon]
-            bbox = BoundingBox(
-                page=page_index,
-                x1=min(xs), y1=min(ys),
-                x2=max(xs), y2=max(ys),
-                page_width=float(width),
-                page_height=float(height),
-            )
-            boxes.append(PaddleOCRBox(
-                text=text,
-                confidence=float(score),
-                bbox=bbox,
-                polygon=polygon,
-            ))
+    with _paddle_lock:
+        ocr = _get_paddle_ocr_mobile()
+        for res in ocr.predict(input=img_array):
+            for text, score, poly in zip(res["rec_texts"], res["rec_scores"], res["rec_polys"]):
+                polygon = poly.tolist()
+                xs = [p[0] for p in polygon]
+                ys = [p[1] for p in polygon]
+                bbox = BoundingBox(
+                    page=page_index,
+                    x1=min(xs), y1=min(ys),
+                    x2=max(xs), y2=max(ys),
+                    page_width=float(width),
+                    page_height=float(height),
+                )
+                boxes.append(PaddleOCRBox(
+                    text=text,
+                    confidence=float(score),
+                    bbox=bbox,
+                    polygon=polygon,
+                ))
 
     del img_array
 
@@ -385,7 +399,11 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
       - "dual" (default): PaddleOCR v5 (bbox) + GLM-OCR (semantic text), merged.
       - "glm_only": GLM-OCR only (Ollama/Zhipu/Gemini fallback). No bboxes.
       - "paddle_only": PaddleOCR v5 only. Bboxes but less accurate text.
+
+    PaddleOCR (synchronous) runs in thread pool to avoid blocking the event loop.
     """
+    import asyncio
+
     engine = settings.ocr_engine
 
     # ── GLM-only ─────────────────────────────────────────────────────
@@ -414,7 +432,7 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
     # ── Paddle-only ──────────────────────────────────────────────────
     if engine == "paddle_only":
         try:
-            paddle_pages = run_paddle_ocr(file_bytes, mime_type)
+            paddle_pages = await asyncio.to_thread(run_paddle_ocr, file_bytes, mime_type)
             logger.info("paddle_ocr_complete", num_pages=len(paddle_pages), total_boxes=sum(len(p.boxes) for p in paddle_pages))
         except Exception as e:
             logger.error("paddle_ocr_failed", error=str(e))
@@ -435,9 +453,9 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
     paddle_pages: list[PaddleOCRPage] = []
     glm_result: GLMOCRResult | None = None
 
-    # Run PaddleOCR (sync, CPU/GPU)
+    # Run PaddleOCR (sync, CPU/GPU) in thread pool to avoid blocking event loop
     try:
-        paddle_pages = run_paddle_ocr(file_bytes, mime_type)
+        paddle_pages = await asyncio.to_thread(run_paddle_ocr, file_bytes, mime_type)
         logger.info("paddle_ocr_complete", num_pages=len(paddle_pages), total_boxes=sum(len(p.boxes) for p in paddle_pages))
     except Exception as e:
         logger.warning("paddle_ocr_failed", error=str(e))

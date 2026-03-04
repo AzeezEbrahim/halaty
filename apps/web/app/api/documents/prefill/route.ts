@@ -1,0 +1,54 @@
+/**
+ * Route Handler for document prefill — NOT a server action.
+ *
+ * Server actions are serialized per client in Next.js, which means
+ * 50 concurrent prefill calls would execute one at a time (~100s total).
+ * Route Handlers process requests concurrently, so 50 prefills complete
+ * in ~3-5s.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient } from '@workspace/supabase/server';
+import { prefillDocument, isAIServiceConfigured } from '@/lib/ai';
+
+export async function POST(request: NextRequest) {
+  // Verify caller is authenticated
+  const supabase = await createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(null, { status: 401 });
+  }
+
+  if (!isAIServiceConfigured()) {
+    return NextResponse.json(null);
+  }
+
+  const body = await request.json();
+  const { storagePath, fileFormat } = body as {
+    storagePath: string;
+    fileFormat: string;
+  };
+
+  if (!storagePath || !fileFormat) {
+    return NextResponse.json(null, { status: 400 });
+  }
+
+  try {
+    const result = await prefillDocument(storagePath, fileFormat);
+    if (!result.ai_assisted) {
+      return NextResponse.json(null);
+    }
+
+    return NextResponse.json({
+      title: result.title ?? null,
+      documentDate: result.document_date ?? null,
+      hospitalName: result.hospital_name ?? null,
+      doctorName: result.doctor_name ?? null,
+      tags: result.tags ?? [],
+      notes: result.notes ?? null,
+    });
+  } catch (e) {
+    console.warn('[Prefill] Failed:', e);
+    return NextResponse.json(null);
+  }
+}

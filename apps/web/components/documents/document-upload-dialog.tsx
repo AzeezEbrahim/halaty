@@ -19,7 +19,6 @@ import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { uploadFile, validateFile, generateFilePath } from "@/lib/utils/file-upload";
 import { createDocuments, checkDuplicateDocuments, deleteDocument, type DuplicateDocumentInfo } from "@/lib/actions/documents";
-import { getPrefillSuggestions } from "@/lib/actions/process-document";
 import { checkUploadLimits } from "@/lib/actions/check-limits";
 import { useLocale } from "@/components/providers/locale-provider";
 import { DEFAULT_DOCUMENT_TAGS, DOCUMENT_TAG_KEYS, type DefaultDocumentTag } from "@/lib/constants/tags";
@@ -31,7 +30,7 @@ import { DOCUMENT_ACCEPT_ATTRIBUTE } from "@/lib/constants/documents";
 import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
 import { cn } from "@workspace/ui/lib/utils";
 
-const MAX_FILES = 10;
+const MAX_FILES = 50;
 
 interface DocumentUploadDialogProps {
   open: boolean;
@@ -232,7 +231,12 @@ export function DocumentUploadDialog({
           )
         );
 
-        getPrefillSuggestions(entry.uploadedPath, getFileFormat(entry.file))
+        fetch("/api/documents/prefill", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ storagePath: entry.uploadedPath, fileFormat: getFileFormat(entry.file) }),
+        })
+          .then((res) => res.json())
           .then((suggestions) => {
             setFiles((prev) =>
               prev.map((f) => {
@@ -245,7 +249,7 @@ export function DocumentUploadDialog({
                     documentDate: f.metadata.documentDate || suggestions.documentDate || "",
                     hospitalName: f.metadata.hospitalName || suggestions.hospitalName || "",
                     doctorName: f.metadata.doctorName || suggestions.doctorName || "",
-                    tags: f.metadata.tags || (suggestions.tags.length > 0 ? suggestions.tags.join(", ") : ""),
+                    tags: f.metadata.tags || (suggestions.tags?.length > 0 ? suggestions.tags.join(", ") : ""),
                     notes: f.metadata.notes || suggestions.notes || "",
                   },
                 };
@@ -474,6 +478,9 @@ export function DocumentUploadDialog({
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t("documentUpload.supportedFormats")}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground/70">
+                  {t("documentUpload.separateDocsNote")}
                 </p>
               </div>
             )}

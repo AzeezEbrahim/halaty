@@ -62,6 +62,7 @@ class Settings(BaseSettings):
 
     # Worker
     worker_poll_interval_seconds: int = 30
+    worker_max_concurrent_jobs: int = 2
 
     # Credits
     ai_credits_per_extraction: int = 3

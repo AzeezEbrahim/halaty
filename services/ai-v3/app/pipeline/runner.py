@@ -9,6 +9,7 @@ Layer 6: Embedding      (85-95%)  — document + row + transcript level
 Save + Complete         (95-100%) — save_extraction_results() + notify user
 """
 
+import asyncio
 import time
 from datetime import datetime, timezone
 
@@ -99,7 +100,7 @@ async def run_single_layer(
                 layer_start = time.monotonic()
                 ocr_result = None
                 if not is_image(mime_type):
-                    reader_result = read_file(file_bytes, mime_type)
+                    reader_result = await asyncio.to_thread(read_file, file_bytes, mime_type)
                     if reader_result and not needs_ocr(reader_result.text):
                         ocr_result = reader_result
                 layer_time = int((time.monotonic() - layer_start) * 1000)
