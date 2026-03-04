@@ -93,10 +93,10 @@ export async function createDocuments(input: {
     };
   }
 
-  if (!input.files.length || input.files.length > 10) {
+  if (!input.files.length || input.files.length > 50) {
     return {
       success: false,
-      error: { _form: ['You can upload between 1 and 10 files at a time'] },
+      error: { _form: ['You can upload between 1 and 50 files at a time'] },
     };
   }
 
