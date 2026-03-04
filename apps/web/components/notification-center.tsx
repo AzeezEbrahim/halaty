@@ -61,40 +61,85 @@ function translateNotificationContent(
   // Title mapping
   const titleMap: Record<string, string> = {
     'Document Processed': t('notifications.content.documentProcessed'),
+    'Document processed': t('notifications.content.documentProcessed'),
     'AI Analysis Complete': t('notifications.content.aiAnalysisComplete'),
     'AI Analysis Failed': t('notifications.content.aiAnalysisFailed'),
+    'Processing failed': t('notifications.content.processingFailed'),
   };
   const translatedTitle = titleMap[title] ?? title;
 
   // Message pattern matching
   let translatedMessage = message;
 
-  // Pattern: "Extracted N entities from your document."
-  const extractedMatch = message.match(/^Extracted (\d+) entities from your document\.$/);
-  if (extractedMatch?.[1]) {
-    translatedMessage = t('notifications.content.extractedEntities').replace('{count}', extractedMatch[1]);
+  // Entity type translation map
+  const entityTypeMap: Record<string, string> = {
+    'lab results': t('notifications.content.labResults'),
+    'medications': t('notifications.content.medications'),
+    'vital signs': t('notifications.content.vitalSigns'),
+    'diagnoses': t('notifications.content.diagnoses'),
+  };
+
+  // Pattern: '"Title" — 12 lab results, 3 medications. 2 results need review.'
+  const detailedMatch = message.match(/^"(.+)" — (.+?)\.( \d+ results need review\.)?$/);
+  if (detailedMatch?.[1] && detailedMatch[2]) {
+    const docTitle = detailedMatch[1];
+    // Translate each entity segment (e.g. "12 lab results, 3 medications")
+    const entityParts = detailedMatch[2].split(', ').map((part) => {
+      for (const [en, translated] of Object.entries(entityTypeMap)) {
+        if (part.endsWith(en)) {
+          const count = part.replace(en, '').trim();
+          return `${count} ${translated}`;
+        }
+      }
+      return part;
+    });
+    translatedMessage = `"${docTitle}" — ${entityParts.join(', ')}.`;
+
+    // Append review suffix if present
+    if (detailedMatch[3]) {
+      const reviewCount = detailedMatch[3].match(/(\d+)/)?.[1];
+      if (reviewCount) {
+        translatedMessage += ' ' + t('notifications.content.needsReview').replace('{count}', reviewCount);
+      }
+    }
   }
 
-  // Pattern: '"Title" has been processed. Found N entities.'
-  const processedWithEntitiesMatch = message.match(/^"(.+)" has been processed\. Found (\d+) entities\.$/);
-  if (processedWithEntitiesMatch?.[1] && processedWithEntitiesMatch[2]) {
-    translatedMessage = t('notifications.content.documentProcessedWithEntities')
-      .replace('{title}', processedWithEntitiesMatch[1])
-      .replace('{count}', processedWithEntitiesMatch[2]);
+  // Pattern: "Extracted N entities from your document." (legacy)
+  else if (message.match(/^Extracted (\d+) entities from your document\.$/)) {
+    const extractedMatch = message.match(/^Extracted (\d+) entities from your document\.$/);
+    if (extractedMatch?.[1]) {
+      translatedMessage = t('notifications.content.extractedEntities').replace('{count}', extractedMatch[1]);
+    }
+  }
+
+  // Pattern: '"Title" has been processed. Found N entities.' (legacy)
+  else if (message.match(/^"(.+)" has been processed\. Found (\d+) entities\.$/)) {
+    const m = message.match(/^"(.+)" has been processed\. Found (\d+) entities\.$/);
+    if (m?.[1] && m[2]) {
+      translatedMessage = t('notifications.content.documentProcessedWithEntities')
+        .replace('{title}', m[1])
+        .replace('{count}', m[2]);
+    }
   }
 
   // Pattern: '"Title" has been processed.'
-  const processedMatch = message.match(/^"(.+)" has been processed\.$/);
-  if (processedMatch?.[1] && !processedWithEntitiesMatch) {
-    translatedMessage = t('notifications.content.documentHasBeenProcessed')
-      .replace('{title}', processedMatch[1]);
+  else if (message.match(/^"(.+)" has been processed\.$/)) {
+    const m = message.match(/^"(.+)" has been processed\.$/);
+    if (m?.[1]) {
+      translatedMessage = t('notifications.content.documentHasBeenProcessed')
+        .replace('{title}', m[1]);
+    }
   }
 
-  // Pattern: 'Failed to process "Title".'
-  const failedMatch = message.match(/^Failed to process "(.+)"\..*$/);
-  if (failedMatch?.[1]) {
-    translatedMessage = t('notifications.content.documentProcessingFailed')
-      .replace('{title}', failedMatch[1]);
+  // Pattern: 'Failed to process "Title".' or 'Failed to process your document.'
+  else if (message.match(/^Failed to process/)) {
+    const failedMatch = message.match(/^Failed to process "(.+)"\.$/);
+    if (failedMatch?.[1]) {
+      translatedMessage = t('notifications.content.documentProcessingFailed')
+        .replace('{title}', failedMatch[1]);
+    } else {
+      translatedMessage = t('notifications.content.documentProcessingFailedGeneric');
+    }
   }
 
   return { title: translatedTitle, message: translatedMessage };

@@ -15,12 +15,14 @@ from app.utils.unit_converter import CANONICAL_UNITS
 logger = structlog.get_logger()
 
 # Regex to detect abnormality flag indicators in source_text.
-# Matches standalone "H", "HH", "L", "LL", "High", "Low", etc.
+# Only matches UNAMBIGUOUS flags — single-letter "H" and "L" are excluded because
+# they cause false positives with OCR-fragmented units (e.g. "MMOL/ L", "MMOU L").
+# Single-letter H/L are handled by the secondary value-vs-range check below.
 _ABNORMAL_FLAG_RE = re.compile(
     r"""
     (?:^|[\s,;|(])            # preceded by start/whitespace/separator
     (?:
-        HH? | LL?            # H, HH, L, LL (uppercase only — avoid matching units)
+        HH | LL              # double letters only (unambiguous)
         | High | Low
         | Abnormal | Critical
         | مرتفع | منخفض

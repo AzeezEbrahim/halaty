@@ -1222,7 +1222,14 @@
       "extractedEntities": "Extracted {count} entities from your document.",
       "documentHasBeenProcessed": "\"{title}\" has been processed.",
       "documentProcessedWithEntities": "\"{title}\" has been processed. Found {count} entities.",
-      "documentProcessingFailed": "Failed to process \"{title}\"."
+      "documentProcessingFailed": "Failed to process \"{title}\".",
+      "documentProcessingFailedGeneric": "Failed to process your document.",
+      "processingFailed": "Processing Failed",
+      "needsReview": "{count} results need review.",
+      "labResults": "lab results",
+      "medications": "medications",
+      "vitalSigns": "vital signs",
+      "diagnoses": "diagnoses"
     }
   },
   "toast": {

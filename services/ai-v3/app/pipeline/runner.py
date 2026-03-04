@@ -694,13 +694,38 @@ async def run_extraction_pipeline(
         # Notify user
         try:
             if user_id:
+                doc_title = extraction_result.metadata.title or doc.get("title") or "Document"
+
+                # Build entity breakdown parts
+                parts: list[str] = []
+                if pipeline_result.lab_count:
+                    parts.append(f"{pipeline_result.lab_count} lab results")
+                if pipeline_result.medication_count:
+                    parts.append(f"{pipeline_result.medication_count} medications")
+                if pipeline_result.vital_count:
+                    parts.append(f"{pipeline_result.vital_count} vital signs")
+                if pipeline_result.diagnosis_count:
+                    parts.append(f"{pipeline_result.diagnosis_count} diagnoses")
+
+                review_suffix = ""
+                if pipeline_result.needs_review_count > 0:
+                    review_suffix = f" {pipeline_result.needs_review_count} results need review."
+
+                if parts:
+                    message = f'"{doc_title}" — {", ".join(parts)}.{review_suffix}'
+                else:
+                    message = f'"{doc_title}" has been processed.'
+
+                priority = "high" if pipeline_result.needs_review_count > 0 else "normal"
+
                 await db.create_notification(
                     user_id=user_id,
                     notification_type="ai",
                     title="Document processed",
-                    message=f"Extracted {pipeline_result.total_entities} entities from your document.",
+                    message=message,
                     reference_type="document",
                     reference_id=document_id,
+                    priority=priority,
                 )
         except Exception as e:
             logger.warning("pipeline_notification_failed", error=str(e))
@@ -744,6 +769,23 @@ async def run_extraction_pipeline(
                 })
             except Exception:
                 pass
+
+        # Notify user of failure
+        try:
+            if user_id:
+                doc_title = doc.get("title") if doc else None
+                fail_msg = f'Failed to process "{doc_title}".' if doc_title else "Failed to process your document."
+                await db.create_notification(
+                    user_id=user_id,
+                    notification_type="ai",
+                    title="Processing failed",
+                    message=fail_msg,
+                    reference_type="document",
+                    reference_id=document_id,
+                    priority="high",
+                )
+        except Exception:
+            pass
 
         raise
 

@@ -1222,7 +1222,14 @@
       "extractedEntities": "تم استخراج {count} عنصر من المستند.",
       "documentHasBeenProcessed": "تم معالجة \"{title}\".",
       "documentProcessedWithEntities": "تم معالجة \"{title}\". تم العثور على {count} عنصر.",
-      "documentProcessingFailed": "فشل في معالجة \"{title}\"."
+      "documentProcessingFailed": "فشل في معالجة \"{title}\".",
+      "documentProcessingFailedGeneric": "فشل في معالجة المستند.",
+      "processingFailed": "فشلت المعالجة",
+      "needsReview": "{count} نتائج تحتاج مراجعة.",
+      "labResults": "نتائج مخبرية",
+      "medications": "أدوية",
+      "vitalSigns": "علامات حيوية",
+      "diagnoses": "تشخيصات"
     }
   },
   "toast": {

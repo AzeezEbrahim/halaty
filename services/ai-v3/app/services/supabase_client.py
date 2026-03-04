@@ -278,12 +278,14 @@ class SupabaseClient:
         message: str,
         reference_type: str | None = None,
         reference_id: str | None = None,
+        priority: str = "normal",
     ) -> None:
         resp = await self._client.post(
             "/notifications",
             json={
                 "user_id": user_id,
                 "type": notification_type,
+                "priority": priority,
                 "title": title,
                 "message": message,
                 "reference_type": reference_type,
