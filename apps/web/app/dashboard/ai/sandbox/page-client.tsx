@@ -507,48 +507,58 @@ function TrendsSection({ labs, vitals }: { labs: ProfileLabResult[]; vitals: Pro
   );
 }
 
-/** Fixed blue for normal dots/lines — consistent in both light and dark mode */
-const TREND_BLUE = "oklch(0.488 0.243 264.376)";
-/** Yellow for borderline: outside document ref but within general ref band */
-const TREND_YELLOW = "oklch(0.795 0.184 86.047)";
+/** Red for abnormal values — matches landing page style */
+const ABNORMAL_RED = "#ef4444";
 
 // ─── Dot Popover (isolated state — hover never re-renders the chart) ─────────
 
 interface DotPopoverHandle {
-  show: (pt: { x: number; y: number; data: Record<string, unknown> }) => void;
+  show: (pt: { data: Record<string, unknown> }) => void;
   hide: () => void;
   reset: () => void;
 }
 
 const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.RefObject<HTMLDivElement | null> }>(function DotPopover({ containerRef }, ref) {
-  const [activePoint, setActivePoint] = React.useState<{
-    x: number; y: number; data: Record<string, unknown>;
-  } | null>(null);
+  const [data, setData] = React.useState<Record<string, unknown> | null>(null);
+  const [visible, setVisible] = React.useState(false);
+  const [mousePos, setMousePos] = React.useState({ x: 0, y: 0 });
   const hideTimer = React.useRef<ReturnType<typeof setTimeout>>(null);
+  const hasShown = React.useRef(false);
+
+  // Track mouse position over the chart container
+  React.useEffect(() => {
+    const el = containerRef?.current;
+    if (!el) return;
+    const onMove = (e: MouseEvent) => {
+      setMousePos({ x: e.clientX, y: e.clientY });
+    };
+    el.addEventListener("mousemove", onMove);
+    return () => el.removeEventListener("mousemove", onMove);
+  }, [containerRef]);
 
   React.useImperativeHandle(ref, () => ({
     show(pt) {
       if (hideTimer.current) clearTimeout(hideTimer.current);
-      setActivePoint(pt);
+      setData(pt.data);
+      setVisible(true);
+      hasShown.current = true;
     },
     hide() {
-      hideTimer.current = setTimeout(() => setActivePoint(null), 200);
+      hideTimer.current = setTimeout(() => setVisible(false), 200);
     },
     reset() {
       if (hideTimer.current) clearTimeout(hideTimer.current);
-      setActivePoint(null);
+      setData(null);
+      setVisible(false);
+      hasShown.current = false;
     },
   }));
 
-  if (!activePoint) return null;
+  if (!data) return null;
 
-  const d = activePoint.data;
+  const d = data;
 
-  // Convert SVG-relative coords to fixed viewport coords
-  const rect = containerRef?.current?.getBoundingClientRect();
-  const fixedLeft = (rect?.left ?? 0) + activePoint.x;
-  const fixedTop = (rect?.top ?? 0) + activePoint.y;
-  const above = fixedTop > 200;
+  const above = mousePos.y > 200;
 
   const wasNorm = Boolean(d.wasNormalized);
   const rawVal = d.originalValue != null ? String(d.originalValue) : "—";
@@ -569,15 +579,18 @@ const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.Ref
 
   return (
     <div
-      className="fixed z-[9999] rounded-lg border bg-popover text-popover-foreground px-3 py-2.5 text-xs shadow-xl pointer-events-auto"
+      className="fixed z-[9999] rounded-lg border bg-popover text-popover-foreground px-3 py-2.5 text-xs shadow-xl"
       style={{
-        left: fixedLeft,
-        top: above ? fixedTop - 8 : fixedTop + 16,
+        left: mousePos.x,
+        top: above ? mousePos.y - 12 : mousePos.y + 16,
         transform: above ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+        opacity: visible ? 1 : 0,
+        pointerEvents: visible ? "auto" : "none",
+        transition: "opacity 150ms ease-out",
         minWidth: 220,
       }}
-      onMouseEnter={() => { if (hideTimer.current) clearTimeout(hideTimer.current); }}
-      onMouseLeave={() => { hideTimer.current = setTimeout(() => setActivePoint(null), 200); }}
+      onMouseEnter={() => { if (hideTimer.current) clearTimeout(hideTimer.current); setVisible(true); }}
+      onMouseLeave={() => { hideTimer.current = setTimeout(() => setVisible(false), 200); }}
     >
       {/* Header */}
       <p className="text-muted-foreground">
@@ -619,10 +632,8 @@ const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.Ref
       {/* Status */}
       <div className="mt-1.5 pt-1 border-t border-border/50">
         Status:{" "}
-        {d.dotStatus === "abnormal" ? (
+        {d.dotStatus === "abnormal" || d.dotStatus === "borderline" ? (
           <Badge variant="destructive" className="text-[9px]">Abnormal</Badge>
-        ) : d.dotStatus === "borderline" ? (
-          <Badge className="text-[9px] bg-yellow-500 text-black hover:bg-yellow-600">Abnormal</Badge>
         ) : (
           <Badge variant="secondary" className="text-[9px]">Normal</Badge>
         )}
@@ -784,15 +795,11 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
     const idx = dotProps.index as number;
     const pl = dotProps.payload as Record<string, unknown>;
     const status = (pl as { dotStatus?: string }).dotStatus ?? "normal";
-    const dotFill = status === "abnormal" ? "var(--destructive)" : status === "borderline" ? TREND_YELLOW : TREND_BLUE;
-    // White text on colored dots for both light and dark mode
-    const textFill = status === "abnormal" ? "#fff" : status === "borderline" ? "#000" : "#fff";
+    const isAbnormal = status === "abnormal" || status === "borderline";
+    const pointColor = isAbnormal ? ABNORMAL_RED : "var(--foreground)";
     const displayVal = val != null
       ? (val % 1 === 0 ? String(val) : val.toFixed(1))
       : "";
-    // Fixed radius — consistent dot size, enough room for most values
-    const r = 14;
-    const fontSize = displayVal.length > 4 ? 7 : displayVal.length > 3 ? 8 : 9;
     const dotRefKey = `${(pl.refMin as number | null) ?? ""}:${(pl.refMax as number | null) ?? ""}`;
     const isDimmed = hoveredDotIndex != null && hoveredDotIndex !== idx;
     return (
@@ -802,7 +809,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
         onMouseEnter={() => {
           setHoveredDotIndex(idx);
           setHoveredRefKey(dotRefKey);
-          popoverRef.current?.show({ x: cx, y: cy, data: pl });
+          popoverRef.current?.show({ data: pl });
         }}
         onMouseLeave={() => {
           setHoveredDotIndex(null);
@@ -816,9 +823,9 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
           window.open(`/dashboard/documents/${docId}?highlight=${labId}`, "_blank");
         }}
       >
-        <circle cx={cx} cy={cy} r={28} fill="transparent" />
-        <circle cx={cx} cy={cy} r={r} fill={dotFill} />
-        <text fill={textFill} x={cx} y={cy} textAnchor="middle" dy={3.5} fontSize={fontSize} fontWeight={600}>
+        <circle cx={cx} cy={cy} r={20} fill="transparent" />
+        <circle cx={cx} cy={cy} r={4.5} fill={pointColor} stroke="var(--background)" strokeWidth={2} />
+        <text fill={pointColor} x={cx} y={cy - 10} textAnchor="middle" fontSize={9} fontWeight={600}>
           {displayVal}
         </text>
       </g>
@@ -828,7 +835,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
   const chartConfig = {
     value: {
       label: selectedTest,
-      color: TREND_BLUE,
+      color: "var(--foreground)",
     },
   } satisfies ChartConfig;
 
@@ -921,10 +928,10 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
           <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
               <LineChart
                 data={chartData}
-                margin={{ top: 16, right: 16, left: 0, bottom: 0 }}
+                margin={{ top: 24, right: 32, left: 0, bottom: 0 }}
               >
-                <CartesianGrid vertical={false} />
-                {/* Per-doc reference range bands (full-width, one per unique ref range) */}
+                <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.3} />
+                {/* Per-doc reference range bands */}
                 {refMode === "per-doc" && perDocRefBands.map((band) => {
                   const bandKey = `${band.rawMin ?? ""}:${band.rawMax ?? ""}`;
                   const isHovered = hoveredRefKey != null && hoveredRefKey === bandKey;
@@ -938,26 +945,26 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                       key={band.key}
                       y1={band.y1}
                       y2={band.y2}
-                      fill="hsl(142 71% 45%)"
-                      fillOpacity={isHovered ? 0.25 : 0.1}
-                      stroke="hsl(142 71% 45%)"
-                      strokeOpacity={isHovered ? 0.6 : 0.25}
+                      fill="var(--foreground)"
+                      fillOpacity={isHovered ? 0.08 : 0.04}
+                      stroke="var(--foreground)"
+                      strokeOpacity={isHovered ? 0.4 : 0.15}
                       strokeDasharray="3 3"
-                      label={isHovered ? { value: refLabel, position: "insideTopRight", fontSize: 8, fill: "hsl(142 71% 45%)" } : undefined}
+                      label={isHovered ? { value: refLabel, position: "insideTopRight", fontSize: 8, fill: "var(--muted-foreground)" } : undefined}
                     />
                   );
                 })}
-                {/* General reference range shading (widest union of visible points, supports one-sided) */}
+                {/* General reference range shading */}
                 {refMode === "general" && (visibleRefMin !== undefined || visibleRefMax !== undefined) && (
                   <ReferenceArea
                     y1={visibleRefMin ?? yDomain[0]}
                     y2={visibleRefMax ?? yDomain[1]}
-                    fill="hsl(142 71% 45%)"
-                    fillOpacity={0.12}
-                    stroke="hsl(142 71% 45%)"
-                    strokeOpacity={0.4}
+                    fill="var(--foreground)"
+                    fillOpacity={0.04}
+                    stroke="var(--foreground)"
+                    strokeOpacity={0.25}
                     strokeDasharray="3 3"
-                    label={{ value: `Ref: ${visibleRefMin != null ? String(visibleRefMin) : "—"}–${visibleRefMax != null ? String(visibleRefMax) : "—"}`, position: "insideTopRight", fontSize: 9, fill: "hsl(142 71% 45%)" }}
+                    label={{ value: `${visibleRefMin != null ? String(visibleRefMin) : "—"}–${visibleRefMax != null ? String(visibleRefMax) : "—"}`, position: "insideTopRight", fontSize: 8, fill: "var(--muted-foreground)" }}
                   />
                 )}
                 <XAxis
@@ -966,6 +973,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                   axisLine={false}
                   tickMargin={8}
                   tickFormatter={formatDateTick}
+                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
                 />
                 <YAxis
                   tickLine={false}
@@ -973,6 +981,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                   tickMargin={8}
                   width={45}
                   domain={yDomain}
+                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
                   tickFormatter={(v: number) => {
                     if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
                     if (v % 1 === 0) return String(v);
@@ -981,9 +990,9 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                 />
                 <Line
                   dataKey="value"
-                  type="linear"
-                  stroke="var(--color-value)"
-                  strokeDasharray="4 4"
+                  type="monotone"
+                  stroke="var(--foreground)"
+                  strokeWidth={1.5}
                   dot={renderDot}
                   activeDot={false}
                   isAnimationActive={false}
@@ -992,8 +1001,8 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                   <Brush
                     dataKey="date"
                     height={28}
-                    stroke="var(--color-border)"
-                    fill="var(--color-muted)"
+                    stroke="var(--border)"
+                    fill="var(--muted)"
                     tickFormatter={formatDateTick}
                     travellerWidth={8}
                     startIndex={brushRef.current.startIndex}
@@ -1020,18 +1029,17 @@ const LabDot = (props: Record<string, unknown>) => {
   const cx = props.cx as number;
   const cy = props.cy as number;
   const value = props.value as number | undefined;
-  const payload = props.payload as { dotStatus?: string };
+  const payload = props.payload as { dotStatus?: string; isAbnormal?: boolean };
   const status = payload?.dotStatus ?? "normal";
-  const dotFill = status === "abnormal" ? "var(--destructive)" : status === "borderline" ? TREND_YELLOW : TREND_BLUE;
-  const textFill = status === "abnormal" ? "#fff" : status === "borderline" ? "#000" : "var(--background)";
+  const isAbnormal = status === "abnormal" || status === "borderline" || payload?.isAbnormal;
+  const pointColor = isAbnormal ? ABNORMAL_RED : "var(--foreground)";
   const displayVal = value != null
     ? (value % 1 === 0 ? String(value) : value.toFixed(1))
     : "";
-  const r = Math.max(11, displayVal.length * 3.5 + 4);
   return (
     <g>
-      <circle cx={cx} cy={cy} r={r} fill={dotFill} />
-      <text fill={textFill} x={cx} y={cy} textAnchor="middle" dy={3} fontSize={8} fontWeight={600}>
+      <circle cx={cx} cy={cy} r={4.5} fill={pointColor} stroke="var(--background)" strokeWidth={2} />
+      <text fill={pointColor} x={cx} y={cy - 10} textAnchor="middle" fontSize={9} fontWeight={600}>
         {displayVal}
       </text>
     </g>
@@ -1066,7 +1074,7 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
   const chartConfig = {
     value: {
       label: selectedVital ? formatVitalType(selectedVital) : "Vital",
-      color: "var(--chart-2)",
+      color: "var(--foreground)",
     },
   } satisfies ChartConfig;
 
@@ -1133,21 +1141,23 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
           <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
               <LineChart
                 data={chartData}
-                margin={{ top: 16, right: 16, left: 0, bottom: 0 }}
+                margin={{ top: 24, right: 32, left: 0, bottom: 0 }}
               >
-                <CartesianGrid vertical={false} />
+                <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.3} />
                 <XAxis
                   dataKey="date"
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
                   tickFormatter={formatDateTick}
+                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
                   width={45}
+                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
                   tickFormatter={(v: number) => {
                     if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
                     if (v % 1 === 0) return String(v);
@@ -1160,9 +1170,9 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
                 />
                 <Line
                   dataKey="value"
-                  type="linear"
-                  stroke="var(--color-value)"
-                  strokeDasharray="4 4"
+                  type="monotone"
+                  stroke="var(--foreground)"
+                  strokeWidth={1.5}
                   dot={<LabDot />}
                   activeDot={() => <></>}
                 />
@@ -1170,8 +1180,8 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
                   <Brush
                     dataKey="date"
                     height={28}
-                    stroke="var(--color-border)"
-                    fill="var(--color-muted)"
+                    stroke="var(--border)"
+                    fill="var(--muted)"
                     tickFormatter={formatDateTick}
                     travellerWidth={8}
                     startIndex={brushRef.current.startIndex}
@@ -2334,8 +2344,7 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
       const { data } = await (supabase as any)
         .from("processing_jobs")
         .select("*, documents(id, title, file_path, file_format)")
-        .order("created_at", { ascending: false })
-        .limit(50);
+        .order("created_at", { ascending: false });
 
       if (data) setJobs(data);
     }, 2000);
