@@ -757,7 +757,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
   }
   const rawYMin = Math.min(...allValues, ...activeRefValues);
   const rawYMax = Math.max(...allValues, ...activeRefValues);
-  const yPadding = (rawYMax - rawYMin) * 0.1 || 0.5;
+  const yPadding = (rawYMax - rawYMin) * 0.15 || 0.5;
   const yDomain: [number, number] = [
     Math.max(0, Math.floor((rawYMin - yPadding) * 100) / 100),
     Math.ceil((rawYMax + yPadding) * 100) / 100,
@@ -1044,6 +1044,9 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                 )}
               </LineChart>
             </ChartContainer>
+            {chartData.length >= 2 && (
+              <p className="text-[10px] text-muted-foreground/60 text-center mt-1">Drag to select date range</p>
+            )}
             <DotPopover ref={popoverRef} containerRef={chartContainerRef} />
           </div>
         )}
@@ -1177,6 +1180,7 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
               : "No values for this vital."}
           </p>
         ) : (
+          <>
           <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full rounded-lg bg-muted/40">
               <LineChart
                 data={chartData}
@@ -1232,6 +1236,10 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
                 )}
               </LineChart>
             </ChartContainer>
+            {chartData.length >= 2 && (
+              <p className="text-[10px] text-muted-foreground/60 text-center mt-1">Drag to select date range</p>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
