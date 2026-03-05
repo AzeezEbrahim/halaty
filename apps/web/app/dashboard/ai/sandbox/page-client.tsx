@@ -364,13 +364,15 @@ function normalizeDate(raw: string): string {
   return raw;
 }
 
-/** Format date for XAxis tick: YYYY-MM-DD */
+/** Format date for XAxis tick: "Jan '25" or "Mar 15" */
 function formatDateTick(v: string): string {
   if (!v) return v;
   const d = normalizeDate(v);
-  // Return as-is if already YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
-  return v;
+  const date = new Date(d + "T00:00:00");
+  if (Number.isNaN(date.getTime())) return v;
+  const month = date.toLocaleDateString("en-US", { month: "short" });
+  const year = String(date.getFullYear()).slice(2);
+  return `${month} '${year}`;
 }
 
 type DateRange = "7d" | "1m" | "3m" | "6m" | "1y" | "all";
@@ -825,7 +827,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
       >
         <circle cx={cx} cy={cy} r={20} fill="transparent" />
         <circle cx={cx} cy={cy} r={4.5} fill={pointColor} stroke="var(--background)" strokeWidth={2} />
-        <text fill={pointColor} x={cx} y={cy - 10} textAnchor="middle" fontSize={9} fontWeight={600}>
+        <text fill={pointColor} x={cx} y={cy - 12} textAnchor="middle" fontSize={12} fontWeight={600}>
           {displayVal}
         </text>
       </g>
@@ -856,6 +858,12 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
     );
   }
 
+  // Derive latest value + status for the header display
+  const latestPoint = chartData[chartData.length - 1];
+  const latestValue = latestPoint?.value;
+  const latestStatus = (latestPoint as Record<string, unknown> | undefined)?.dotStatus as string | undefined ?? "normal";
+  const isLatestAbnormal = latestStatus === "abnormal" || latestStatus === "borderline";
+
   return (
     <div>
       <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
@@ -863,58 +871,79 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
         Trend Chart Explorer
       </h3>
     <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-sm flex items-center gap-2">
-            {selectedTest}
-          </CardTitle>
+      <CardHeader className="pb-2">
+        {/* Row 1: Test name + abnormal badge */}
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-0.5">
-              <Button
-                variant={refMode === "per-doc" ? "default" : "ghost"}
-                size="sm"
-                className="h-5 px-1.5 text-[10px]"
-                onClick={() => setRefMode("per-doc")}
+            <CardTitle className="text-base">{selectedTest}</CardTitle>
+            {isLatestAbnormal && (
+              <span
+                className="text-[9px] rounded px-1.5 py-0.5 font-medium"
+                style={{ color: ABNORMAL_RED, border: `1px solid ${ABNORMAL_RED}30` }}
               >
-                Per-point Ref
-              </Button>
-              <Button
-                variant={refMode === "general" ? "default" : "ghost"}
-                size="sm"
-                className="h-5 px-1.5 text-[10px]"
-                onClick={() => setRefMode("general")}
-              >
-                Global Ref
-              </Button>
-            </div>
-            <div className="w-px h-4 bg-border" />
-            <div className="flex items-center gap-0.5">
-              {DATE_RANGES.map((r) => (
-                <Button
-                  key={r.key}
-                  variant={dateRange === r.key ? "default" : "ghost"}
-                  size="sm"
-                  className="h-5 px-1.5 text-[10px]"
-                  onClick={() => setDateRange(r.key)}
-                >
-                  {r.label}
-                </Button>
-              ))}
-            </div>
+                Abnormal
+              </span>
+            )}
           </div>
         </div>
-        {chartData.length > 0 && (
-          <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
-            <span>{chartData.length}{chartData.length !== allChartData.length ? `/${allChartData.length}` : ""} values</span>
-            {displayUnit && <span>Unit: <span className="font-mono">{displayUnit}</span></span>}
-            {chartData[0]?.wasNormalized && (
-              <Badge variant="outline" className="text-[9px] px-1 h-4">normalized</Badge>
-            )}
-            {chartData[0]?.mappingMethod && (
-              <Badge variant="outline" className="text-[9px] px-1 h-4">{chartData[0].mappingMethod}</Badge>
-            )}
+
+        {/* Row 2: Metadata — unit, data count */}
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+          {displayUnit && <span>{displayUnit}</span>}
+          {chartData.length > 0 && (
+            <>
+              {displayUnit && <span className="text-border">·</span>}
+              <span>{chartData.length} result{chartData.length !== 1 ? "s" : ""}</span>
+            </>
+          )}
+        </div>
+
+        {/* Row 3: Controls — ref mode toggle | date range pills */}
+        <div className="flex items-center justify-between mt-2.5">
+          <div className="flex items-center rounded-md border border-border/60 p-0.5">
+            <button
+              type="button"
+              className={cn(
+                "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                refMode === "per-doc"
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setRefMode("per-doc")}
+            >
+              Per-point
+            </button>
+            <button
+              type="button"
+              className={cn(
+                "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                refMode === "general"
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setRefMode("general")}
+            >
+              Global
+            </button>
           </div>
-        )}
+          <div className="flex items-center rounded-md border border-border/60 p-0.5">
+            {DATE_RANGES.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                className={cn(
+                  "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                  dateRange === r.key
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+                onClick={() => setDateRange(r.key)}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
@@ -925,12 +954,12 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
           </p>
         ) : (
           <div ref={chartContainerRef} className="relative overflow-visible">
-          <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
+          <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full rounded-lg bg-muted/40">
               <LineChart
                 data={chartData}
-                margin={{ top: 24, right: 32, left: 0, bottom: 0 }}
+                margin={{ top: 28, right: 36, left: 4, bottom: 4 }}
               >
-                <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.3} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--foreground)" strokeOpacity={0.06} />
                 {/* Per-doc reference range bands */}
                 {refMode === "per-doc" && perDocRefBands.map((band) => {
                   const bandKey = `${band.rawMin ?? ""}:${band.rawMax ?? ""}`;
@@ -950,7 +979,7 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                       stroke="var(--foreground)"
                       strokeOpacity={isHovered ? 0.4 : 0.15}
                       strokeDasharray="3 3"
-                      label={isHovered ? { value: refLabel, position: "insideTopRight", fontSize: 8, fill: "var(--muted-foreground)" } : undefined}
+                      label={isHovered ? { value: refLabel, position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" } : undefined}
                     />
                   );
                 })}
@@ -964,24 +993,24 @@ function LabTrendChart({ labs, selectedTest }: { labs: ProfileLabResult[]; selec
                     stroke="var(--foreground)"
                     strokeOpacity={0.25}
                     strokeDasharray="3 3"
-                    label={{ value: `${visibleRefMin != null ? String(visibleRefMin) : "—"}–${visibleRefMax != null ? String(visibleRefMax) : "—"}`, position: "insideTopRight", fontSize: 8, fill: "var(--muted-foreground)" }}
+                    label={{ value: `${visibleRefMin != null ? String(visibleRefMin) : "—"}–${visibleRefMax != null ? String(visibleRefMax) : "—"}`, position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" }}
                   />
                 )}
                 <XAxis
                   dataKey="date"
                   tickLine={false}
                   axisLine={false}
-                  tickMargin={8}
+                  tickMargin={10}
                   tickFormatter={formatDateTick}
-                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
+                  tick={{ fontSize: 12, fill: "var(--foreground)", fillOpacity: 0.5 }}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  width={45}
+                  width={50}
                   domain={yDomain}
-                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
+                  tick={{ fontSize: 12, fill: "var(--foreground)", fillOpacity: 0.5 }}
                   tickFormatter={(v: number) => {
                     if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
                     if (v % 1 === 0) return String(v);
@@ -1039,7 +1068,7 @@ const LabDot = (props: Record<string, unknown>) => {
   return (
     <g>
       <circle cx={cx} cy={cy} r={4.5} fill={pointColor} stroke="var(--background)" strokeWidth={2} />
-      <text fill={pointColor} x={cx} y={cy - 10} textAnchor="middle" fontSize={9} fontWeight={600}>
+      <text fill={pointColor} x={cx} y={cy - 12} textAnchor="middle" fontSize={12} fontWeight={600}>
         {displayVal}
       </text>
     </g>
@@ -1104,31 +1133,41 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
         Trend Chart Explorer
       </h3>
     <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-sm flex items-center gap-2">
-            {formatVitalType(selectedVital)}
-          </CardTitle>
-          <div className="flex items-center gap-0.5">
+      <CardHeader className="pb-2">
+        {/* Row 1: Vital name */}
+        <CardTitle className="text-base">{formatVitalType(selectedVital)}</CardTitle>
+
+        {/* Row 2: Metadata */}
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+          {displayUnit && <span>{displayUnit}</span>}
+          {chartData.length > 0 && (
+            <>
+              {displayUnit && <span className="text-border">·</span>}
+              <span>{chartData.length} result{chartData.length !== 1 ? "s" : ""}</span>
+            </>
+          )}
+        </div>
+
+        {/* Row 3: Date range pills */}
+        <div className="flex items-center justify-end mt-2.5">
+          <div className="flex items-center rounded-md border border-border/60 p-0.5">
             {DATE_RANGES.map((r) => (
-              <Button
+              <button
                 key={r.key}
-                variant={dateRange === r.key ? "default" : "ghost"}
-                size="sm"
-                className="h-5 px-1.5 text-[10px]"
+                type="button"
+                className={cn(
+                  "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                  dateRange === r.key
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
                 onClick={() => setDateRange(r.key)}
               >
                 {r.label}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
-        {chartData.length > 0 && (
-          <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
-            <span>{chartData.length}{chartData.length !== allChartData.length ? `/${allChartData.length}` : ""} values</span>
-            {displayUnit && <span>Unit: <span className="font-mono">{displayUnit}</span></span>}
-          </div>
-        )}
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
@@ -1138,26 +1177,26 @@ function VitalTrendChart({ vitals, selectedVital }: { vitals: ProfileVitalResult
               : "No values for this vital."}
           </p>
         ) : (
-          <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
+          <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full rounded-lg bg-muted/40">
               <LineChart
                 data={chartData}
-                margin={{ top: 24, right: 32, left: 0, bottom: 0 }}
+                margin={{ top: 28, right: 36, left: 4, bottom: 4 }}
               >
-                <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.3} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--foreground)" strokeOpacity={0.06} />
                 <XAxis
                   dataKey="date"
                   tickLine={false}
                   axisLine={false}
-                  tickMargin={8}
+                  tickMargin={10}
                   tickFormatter={formatDateTick}
-                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
+                  tick={{ fontSize: 12, fill: "var(--foreground)", fillOpacity: 0.5 }}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  width={45}
-                  tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
+                  width={50}
+                  tick={{ fontSize: 12, fill: "var(--foreground)", fillOpacity: 0.5 }}
                   tickFormatter={(v: number) => {
                     if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
                     if (v % 1 === 0) return String(v);
