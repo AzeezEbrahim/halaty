@@ -40,13 +40,16 @@ cp .env.example .env
 # 2. Install dependencies
 pip install -e .
 
-# 3. Seed canonical concepts (run once)
+# 3. Start AI infrastructure (Ollama + LiteLLM + Redis — all LLM calls route through LiteLLM)
+cd ../litellm && docker compose up -d
+
+# 4. Seed canonical concepts (run once)
 python -m app.seed.run_seed
 
-# 4. Start the service
+# 5. Start the service
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 5. Or start the background worker
+# 6. Start the background worker
 python -m app.worker
 ```
 
@@ -57,10 +60,11 @@ See `.env.example` for all configuration options.
 ### Required
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`
 - `AI_SERVICE_API_KEY`
-- `GEMINI_API_KEY`
+- `LITELLM_URL`, `LITELLM_API_KEY` (LiteLLM proxy must be running)
+- `GEMINI_API_KEY` (read by LiteLLM via `env_file`, not by ai-v3 directly)
 
 ### Optional
-- Ollama (`OLLAMA_ENABLED=true` for local GLM-OCR)
+- Ollama for local GLM-OCR (included in `services/litellm/docker-compose.yml`, starts automatically)
 - GLM/Zhipu (`GLM_API_KEY` for cloud GLM-OCR fallback)
 - PaddleOCR GPU (`PADDLEOCR_USE_GPU=true`)
 
@@ -82,10 +86,11 @@ All other tables are reused as-is from the existing schema. The `save_extraction
 
 ## OCR Fallback Chain
 
-1. **PaddleOCR** (always runs for bbox) + **GLM-OCR via Ollama** (if OLLAMA_ENABLED)
-2. If Ollama unavailable: **GLM-OCR via Zhipu API** (if GLM_API_KEY set)
-3. If both unavailable: **Gemini Flash** as OCR fallback
-4. If all fail: pipeline continues with text-only extraction (no bounding boxes)
+All OCR LLM calls route through LiteLLM proxy, which handles fallbacks automatically:
+
+1. **PaddleOCR** (always runs for bbox, local Python — not through LiteLLM)
+2. **GLM-OCR** via LiteLLM → `glm-ocr-local` (Ollama) → `glm-ocr-cloud` (Zhipu) → `gemini-flash`
+3. If all fail: pipeline continues with PaddleOCR text only (no semantic OCR)
 
 ## Extraction Fallback
 

@@ -30,6 +30,7 @@ async def run_langextract(
     ocr_result: MergedOCRResult | None,
     llm: MultiLLMClient,
     document_date: str | None = None,
+    user_id: str | None = None,
 ) -> tuple[
     list[LabResultEntity],
     list[MedicationEntity],
@@ -63,6 +64,7 @@ async def run_langextract(
         provider="gemini",
         max_tokens=8000,
         temperature=0.1,
+        user=user_id,
     )
 
     if not raw_content:

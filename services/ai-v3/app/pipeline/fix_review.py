@@ -1,17 +1,14 @@
 """Fix Review — AI re-verification of flagged lab results.
 
-Sends the full page image to Gemini Vision and asks it to find the specific
-test by name, then verify/correct the extracted values.
+Sends the full page image to Gemini Vision (via LiteLLM) and asks it to find
+the specific test by name, then verify/correct the extracted values.
 """
 
 import asyncio
-import io
 import json
 
 import structlog
-from PIL import Image
 
-from app.config import settings
 from app.models.documents import LabResultSuggestion
 from app.pipeline.layers.ingestion import is_image
 from app.pipeline.layers.ocr import _pdf_page_to_png
@@ -32,7 +29,7 @@ _FORMAT_TO_MIME: dict[str, str] = {
 }
 
 
-# ── Gemini Vision call ───────────────────────────────────────────────────
+# -- Gemini Vision call via LiteLLM -------------------------------------------
 
 
 async def _verify_with_gemini(
@@ -43,16 +40,14 @@ async def _verify_with_gemini(
     current_ref_min: float | None,
     current_ref_max: float | None,
     ai_notes: str | None,
+    user_id: str | None = None,
 ) -> dict:
     """Send full page image + test name to Gemini Vision for re-verification.
 
     Uses the full page so the AI can locate the correct test row by name,
     avoiding bbox mapping errors.
     """
-    from google import genai
-
-    if not settings.gemini_api_key:
-        raise RuntimeError("Gemini API key not configured")
+    from app.services.llm_client import get_llm_client
 
     prompt = (
         "You are verifying extracted lab results from a medical document.\n"
@@ -80,17 +75,18 @@ async def _verify_with_gemini(
         '{"correct": true, "confidence": 0.0, "reasoning": "Test not found on this page"}'
     )
 
-    client = genai.Client(api_key=settings.gemini_api_key)
-    image_part = genai.types.Part.from_bytes(data=page_png, mime_type="image/png")
-    text_part = genai.types.Part.from_text(text=prompt)
-
-    response = await client.aio.models.generate_content(
-        model=settings.gemini_model,
-        contents=[genai.types.Content(parts=[image_part, text_part])],
+    llm = get_llm_client()
+    raw = await llm.chat_completion_vision(
+        image_bytes=page_png,
+        mime_type="image/png",
+        prompt=prompt,
+        max_tokens=1000,
+        temperature=0.1,
+        user=user_id,
     )
 
-    raw = (response.text or "").strip()
     # Strip markdown fencing if present
+    raw = raw.strip()
     if raw.startswith("```"):
         raw = raw.split("\n", 1)[-1]
         if raw.endswith("```"):
@@ -103,13 +99,14 @@ async def _verify_with_gemini(
         return {"correct": True, "confidence": 0.0, "reasoning": "Could not parse AI response"}
 
 
-# ── Main fix function ────────────────────────────────────────────────────
+# -- Main fix function ---------------------------------------------------------
 
 
 async def fix_lab_result(
     lab_result_id: str,
     document_id: str,
     db: SupabaseClient,
+    user_id: str | None = None,
 ) -> LabResultSuggestion:
     """Re-verify a single lab result against its source page image."""
 
@@ -161,7 +158,7 @@ async def fix_lab_result(
             reasoning="Unsupported file format for AI verification",
         )
 
-    # 6. Call Gemini Vision with full page
+    # 6. Call Gemini Vision via LiteLLM
     result = await _verify_with_gemini(
         page_png,
         test_name=lr.get("test_name", ""),
@@ -170,6 +167,7 @@ async def fix_lab_result(
         current_ref_min=lr.get("reference_min"),
         current_ref_max=lr.get("reference_max"),
         ai_notes=lr.get("ai_notes"),
+        user_id=user_id,
     )
 
     # 7. Build suggestion
@@ -208,10 +206,11 @@ async def fix_lab_results_batch(
     document_id: str,
     lab_result_ids: list[str],
     db: SupabaseClient,
+    user_id: str | None = None,
 ) -> list[LabResultSuggestion]:
     """Re-verify multiple lab results in parallel."""
     tasks = [
-        fix_lab_result(lr_id, document_id, db)
+        fix_lab_result(lr_id, document_id, db, user_id=user_id)
         for lr_id in lab_result_ids
     ]
     results = await asyncio.gather(*tasks, return_exceptions=True)

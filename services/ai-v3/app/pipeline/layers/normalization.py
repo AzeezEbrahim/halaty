@@ -56,6 +56,7 @@ async def run_normalization(
     result: ExtractionResult,
     db: SupabaseClient | None = None,
     llm: MultiLLMClient | None = None,
+    user_id: str | None = None,
 ) -> ExtractionResult:
     """Normalize lab result units and detect abnormal/critical values.
 
@@ -132,7 +133,7 @@ async def run_normalization(
     resolved_indices: set[int] = set()
     if unknown_conversions and llm:
         resolved_indices = await _llm_batch_convert(
-            result, unknown_conversions, db, llm
+            result, unknown_conversions, db, llm, user_id=user_id
         )
         normalized_count += len(resolved_indices)
 
@@ -213,6 +214,7 @@ async def _llm_batch_convert(
     unknowns: list[tuple[int, str, str, str, str | None]],
     db: SupabaseClient | None,
     llm: MultiLLMClient,
+    user_id: str | None = None,
 ) -> set[int]:
     """Batch unknown conversions via single LLM call, write results back to DB.
 
@@ -240,6 +242,7 @@ async def _llm_batch_convert(
             provider="gemini",
             max_tokens=1000,
             temperature=0.0,
+            user=user_id,
         )
 
         parsed = _extract_json(content)

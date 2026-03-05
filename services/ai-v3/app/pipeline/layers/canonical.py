@@ -289,7 +289,7 @@ async def run_canonical_mapping(
     if needs_embedding:
         embed_texts = [ref.name for ref in needs_embedding]
         try:
-            embeddings = await llm.get_embeddings_batch(embed_texts)
+            embeddings = await llm.get_embeddings_batch(embed_texts, user=user_id)
         except Exception as e:
             logger.error("canonical_batch_embed_failed", error=str(e))
             # Fallback: mark all as unmapped
@@ -468,6 +468,7 @@ async def _llm_arbitrate(
             provider="gemini",
             max_tokens=500,
             temperature=0.1,
+            user=user_id,
         )
 
         parsed = _extract_json(content)
@@ -510,6 +511,7 @@ async def _create_new_concept(
             provider="gemini",
             max_tokens=500,
             temperature=0.1,
+            user=user_id,
         )
 
         parsed = _extract_json(content)
@@ -534,7 +536,7 @@ async def _create_new_concept(
             return _build_match_dict(existing, "llm")
 
         # Truly new concept — generate embedding and insert
-        embedding = await llm.get_embedding(canonical_name)
+        embedding = await llm.get_embedding(canonical_name, user=user_id)
 
         concept_data = {
             "user_id": user_id,  # NULL = global, non-NULL = per-user

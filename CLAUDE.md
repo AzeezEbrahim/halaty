@@ -15,6 +15,7 @@ Halaty is a personal health records SaaS platform. Users store medical documents
 - **Database**: Supabase (Auth, PostgreSQL, Storage, Realtime)
 - **Payments**: Polar.sh (subscriptions)
 - **Email**: Resend (2FA codes)
+- **AI Gateway**: LiteLLM proxy (unified routing, fallbacks, cost tracking)
 - **Analytics**: PostHog
 
 ## Project Structure
@@ -40,6 +41,13 @@ packages/
 ├── types/                    # Shared TypeScript types + Zod schemas
 ├── eslint-config/
 └── typescript-config/
+
+services/
+├── ai-v3/                    # AI service (FastAPI, OCR, extraction pipeline)
+└── litellm/                  # LiteLLM proxy (model routing, fallbacks, caching)
+    ├── config.yaml           # Model aliases, fallback chains, cache settings
+    ├── docker-compose.yml    # LiteLLM + Redis containers
+    └── README.md             # Full docs
 
 supabase/                     # Database schemas (source of truth)
 ├── schemas/core/             # Portable PostgreSQL (00–49)
@@ -71,6 +79,12 @@ pnpm db:lint                  # Lint PL/pgSQL functions
 pnpm db:diff                  # Diff local DB against schema state
 pnpm db:migration:up          # Apply only pending migrations (preserves data)
 pnpm db:migration:list        # Compare local vs applied migrations
+
+# LiteLLM Proxy (requires Docker)
+cd services/litellm && docker compose up -d    # Start LiteLLM + Redis
+cd services/litellm && docker compose logs -f  # View logs
+cd services/litellm && docker compose down     # Stop
+# UI dashboard: http://localhost:4000/ui
 
 # Turborepo filtering
 turbo build --filter=web      # Build specific package
@@ -120,6 +134,23 @@ import type { Database } from '@workspace/supabase/types';
 **Storage paths:** `{authId}/{profileId}/{type}/{recordId}.{ext}` — buckets: documents, imaging, avatars, medications, voice-notes, case-study-exports, shared-exports.
 
 **Internal imports:** Always use `@workspace/` prefix (`@workspace/ui`, `@workspace/supabase/server`, `@workspace/types/schemas`).
+
+## AI Service (ai-v3) + LiteLLM
+
+All 16 LLM calls from `services/ai-v3/` route through LiteLLM proxy at `:4000` — including Ollama (via `ollama_chat/` provider). The Next.js app talks to ai-v3 at `:8000`, never directly to LiteLLM.
+
+**Model aliases** (defined in `services/litellm/config.yaml`, referenced in `services/ai-v3/app/config.py`):
+- `gemini-flash` — main model (extraction, canonical, normalization, chat, vision)
+- `gemini-flash-lite` — fast/cheap (prefill)
+- `gemini-embedding` — embeddings (768 dimensions)
+- `glm-ocr-local` — Ollama local OCR (primary, via `ollama_chat/` provider)
+- `glm-ocr-cloud` — Zhipu cloud OCR (fallback when Ollama is down)
+
+**Ollama**: Included in `services/litellm/docker-compose.yml` — starts automatically with `docker compose up -d`. Auto-pulls GLM-OCR model on first run. Requires NVIDIA GPU (or remove `deploy.resources` block for CPU-only).
+
+**Startup order**: Supabase → `docker compose up -d` (Ollama + LiteLLM + Redis) → ai-v3 → worker → Next.js
+
+See `services/litellm/README.md` for full LiteLLM docs.
 
 ## Code Style
 

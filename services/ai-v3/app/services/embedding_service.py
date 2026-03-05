@@ -120,6 +120,7 @@ async def generate_document_embeddings(
     db: SupabaseClient,
     document_title: str | None = None,
     document_date: str | None = None,
+    user_id: str | None = None,
 ) -> int:
     """Generate and store three-level embeddings for a document (batched)."""
     llm = get_llm_client()
@@ -143,7 +144,7 @@ async def generate_document_embeddings(
 
     # ── Single batch embedding call ──────────────────────────────────────
     try:
-        all_embeddings = await llm.get_embeddings_batch(all_texts)
+        all_embeddings = await llm.get_embeddings_batch(all_texts, user=user_id)
     except Exception as e:
         logger.error("batch_embedding_failed", error=str(e), count=len(all_texts))
         return 0

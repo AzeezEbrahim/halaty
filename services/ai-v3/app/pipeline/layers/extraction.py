@@ -26,6 +26,7 @@ async def run_extraction(
     ocr_result: MergedOCRResult | None,
     llm: MultiLLMClient,
     document_date: str | None = None,
+    user_id: str | None = None,
 ) -> ExtractionResult:
     """Layer 3: Two-stage extraction with fallback.
 
@@ -45,6 +46,7 @@ async def run_extraction(
                 ocr_result=ocr_result,
                 llm=llm,
                 document_date=document_date,
+                user_id=user_id,
             )
 
             total_a = len(labs) + len(meds) + len(vitals) + len(diags)
@@ -72,6 +74,7 @@ async def run_extraction(
                 text=text,
                 llm=llm,
                 document_date=document_date,
+                user_id=user_id,
             )
             total_b = (
                 len(stage_b_result.lab_results)

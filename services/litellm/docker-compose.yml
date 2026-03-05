@@ -1,0 +1,64 @@
+# =====================================================================
+# AI Infrastructure — LiteLLM + Redis + Ollama
+#
+# Requires: Docker, Supabase running on localhost:54322
+# Start:    docker compose up -d
+# Logs:     docker compose logs -f litellm
+# UI:       http://localhost:4000/ui
+# =====================================================================
+
+services:
+  # -- Ollama: local inference for GLM-OCR vision model ----------------
+  ollama:
+    image: ollama/ollama
+    container_name: halaty-ollama
+    network_mode: host         # Exposes :11434 on localhost
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+    # GPU passthrough — remove this block if running CPU-only
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # One-shot container: pulls glm-ocr model on first startup, then exits
+  ollama-pull:
+    image: ollama/ollama
+    container_name: halaty-ollama-pull
+    network_mode: host
+    depends_on:
+      - ollama
+    entrypoint: ["sh", "-c", "sleep 5 && ollama pull glm-ocr"]
+    restart: "no"
+
+  # -- LiteLLM: unified LLM gateway -----------------------------------
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: halaty-litellm
+    volumes:
+      - ./config.yaml:/app/config.yaml
+    env_file:
+      - .env                   # All LiteLLM settings (master key, DB, Redis, API keys)
+    network_mode: host
+    depends_on:
+      - redis
+      - ollama
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--detailed_debug"]
+
+  # -- Redis: embedding cache ------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: halaty-redis
+    network_mode: host
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  ollama-data:

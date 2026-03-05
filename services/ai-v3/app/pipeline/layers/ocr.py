@@ -2,14 +2,14 @@
 
 Engines:
   - "dual" (default): PaddleOCR v5 (bbox) + GLM-OCR (semantic text), merged.
-  - "glm_only": GLM-OCR only (Ollama/Zhipu/Gemini fallback). No bboxes.
+  - "glm_only": GLM-OCR only (via LiteLLM, Gemini fallback). No bboxes.
   - "paddle_only": PaddleOCR v5 only. Bboxes but less accurate text.
+
+All LLM calls (GLM-OCR local/cloud, Gemini) route through LiteLLM proxy.
 """
 
-import base64
 import threading
 
-import httpx
 import structlog
 
 from app.config import settings
@@ -17,8 +17,6 @@ from app.models.common import BoundingBox
 from app.models.ocr import GLMOCRResult, MergedOCRResult, PaddleOCRBox, PaddleOCRPage
 
 logger = structlog.get_logger()
-
-OCR_TIMEOUT = 180.0
 
 _VLLM_IMAGE_MIME = {
     "image/jpeg", "image/png", "image/webp",
@@ -234,156 +232,70 @@ def _normalize_image_to_png(image_bytes: bytes) -> bytes:
     return buf.getvalue()
 
 
-async def _glm_ocr_ollama(
-    client: httpx.AsyncClient,
-    image_bytes: bytes,
-    base_url: str,
-    model: str,
-) -> str:
-    """Send a single image to GLM-OCR via Ollama native /api/chat endpoint."""
-    png_bytes = _normalize_image_to_png(image_bytes)
-    b64 = base64.b64encode(png_bytes).decode("utf-8")
+async def run_glm_ocr(file_bytes: bytes, mime_type: str, user_id: str | None = None) -> GLMOCRResult:
+    """Run GLM-OCR via LiteLLM proxy (routes to Ollama local or Zhipu cloud).
 
-    resp = await client.post(
-        f"{base_url}/api/chat",
-        json={
-            "model": model,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": "Extract all text from this document.",
-                    "images": [b64],
-                }
-            ],
-            "stream": False,
-        },
-    )
+    LiteLLM handles Ollama ↔ OpenAI format translation and fallback chain:
+    glm-ocr-local (Ollama) → glm-ocr-cloud (Zhipu) → gemini-flash
+    """
+    from app.services.llm_client import get_llm_client
 
-    if resp.status_code != 200:
-        raise RuntimeError(f"GLM-OCR Ollama error: {resp.status_code} - {resp.text[:200]}")
+    llm = get_llm_client()
+    model = settings.model_glm_ocr
 
-    data = resp.json()
-    return data.get("message", {}).get("content", "")
+    async def _ocr_single(img_bytes: bytes) -> str:
+        png_bytes = _normalize_image_to_png(img_bytes)
+        return await llm.chat_completion_vision(
+            image_bytes=png_bytes,
+            mime_type="image/png",
+            prompt="Extract all text from this document.",
+            max_tokens=4096,
+            model_override=model,
+            user=user_id,
+        )
 
+    if mime_type == "application/pdf":
+        num_pages = _pdf_page_count(file_bytes)
+        logger.info("glm_ocr_pdf", num_pages=num_pages, model=model)
+        page_texts: list[str] = []
+        for i in range(num_pages):
+            png_bytes, _w, _h = _pdf_page_to_png(file_bytes, i)
+            text = await _ocr_single(png_bytes)
+            del png_bytes
+            page_texts.append(text)
+            logger.info("glm_ocr_page_done", page=i + 1, total=num_pages)
+        combined = "\n\n---\n\n".join(page_texts)
+        return GLMOCRResult(md_results=combined, num_pages=num_pages)
 
-async def _glm_ocr_openai_compat(
-    client: httpx.AsyncClient,
-    image_bytes: bytes,
-    mime_type: str,
-    base_url: str,
-    model: str,
-    api_key: str | None = None,
-) -> str:
-    """Send a single image to GLM-OCR via OpenAI-compatible API (Zhipu cloud)."""
-    b64 = base64.b64encode(image_bytes).decode("utf-8")
-    data_url = f"data:{mime_type};base64,{b64}"
+    elif mime_type in _VLLM_IMAGE_MIME:
+        text = await _ocr_single(file_bytes)
+        return GLMOCRResult(md_results=text, num_pages=1)
 
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-
-    resp = await client.post(
-        f"{base_url}/chat/completions",
-        headers=headers,
-        json={
-            "model": model,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "image_url", "image_url": {"url": data_url}},
-                        {"type": "text", "text": "Extract all text from this document."},
-                    ],
-                }
-            ],
-            "max_tokens": 4096,
-        },
-    )
-
-    if resp.status_code != 200:
-        raise RuntimeError(f"GLM-OCR cloud error: {resp.status_code} - {resp.text[:200]}")
-
-    data = resp.json()
-
-    if "md_results" in data:
-        return data["md_results"]
-    if "choices" in data and data["choices"]:
-        return data["choices"][0].get("message", {}).get("content", "")
-    return ""
-
-
-async def run_glm_ocr(file_bytes: bytes, mime_type: str) -> GLMOCRResult:
-    """Run GLM-OCR via Ollama (local native API) or Zhipu (cloud OpenAI-compatible)."""
-    use_ollama = settings.ollama_enabled
-
-    if use_ollama:
-        base_url = settings.ollama_base_url
-        model = settings.ollama_model
-    elif settings.glm_api_key:
-        base_url = settings.glm_base_url
-        model = settings.glm_ocr_model
     else:
-        raise RuntimeError("No GLM-OCR provider configured (set OLLAMA_ENABLED or GLM_API_KEY)")
-
-    api_key = settings.glm_api_key if not use_ollama else None
-
-    async def _ocr_single(client: httpx.AsyncClient, img_bytes: bytes, img_mime: str) -> str:
-        if use_ollama:
-            return await _glm_ocr_ollama(client, img_bytes, base_url, model)
-        return await _glm_ocr_openai_compat(client, img_bytes, img_mime, base_url, model, api_key)
-
-    async with httpx.AsyncClient(timeout=OCR_TIMEOUT) as client:
-        if mime_type == "application/pdf":
-            num_pages = _pdf_page_count(file_bytes)
-            logger.info("glm_ocr_pdf", num_pages=num_pages, provider="ollama" if use_ollama else "cloud")
-            page_texts: list[str] = []
-            for i in range(num_pages):
-                png_bytes, _w, _h = _pdf_page_to_png(file_bytes, i)
-                text = await _ocr_single(client, png_bytes, "image/png")
-                del png_bytes
-                page_texts.append(text)
-                logger.info("glm_ocr_page_done", page=i + 1, total=num_pages)
-            combined = "\n\n---\n\n".join(page_texts)
-            return GLMOCRResult(md_results=combined, num_pages=num_pages)
-
-        elif mime_type in _VLLM_IMAGE_MIME:
-            text = await _ocr_single(client, file_bytes, mime_type)
-            return GLMOCRResult(md_results=text, num_pages=1)
-
-        else:
-            raise RuntimeError(f"GLM-OCR does not support MIME type: {mime_type}")
+        raise RuntimeError(f"GLM-OCR does not support MIME type: {mime_type}")
 
 
-async def run_gemini_ocr(file_bytes: bytes, mime_type: str) -> GLMOCRResult:
-    """Fallback OCR using Gemini Vision API."""
-    from google import genai
+async def run_gemini_ocr(file_bytes: bytes, mime_type: str, user_id: str | None = None) -> GLMOCRResult:
+    """Fallback OCR using Gemini Vision via LiteLLM proxy."""
+    from app.services.llm_client import get_llm_client
 
-    if not settings.gemini_api_key:
-        raise RuntimeError("Gemini API key not configured")
     if mime_type not in _GEMINI_SUPPORTED_MIME:
         raise RuntimeError(f"Gemini OCR does not support MIME type: {mime_type}")
 
-    client = genai.Client(api_key=settings.gemini_api_key)
-    part = genai.types.Part.from_bytes(data=file_bytes, mime_type=mime_type)
-
-    response = await client.aio.models.generate_content(
-        model="gemini-2.0-flash",
-        contents=[
-            genai.types.Content(
-                parts=[
-                    part,
-                    genai.types.Part.from_text(
-                        text="Extract ALL text from this medical document. "
-                        "Preserve the original structure, tables, and formatting as markdown. "
-                        "Include all numbers, units, reference ranges, dates, and names exactly as shown. "
-                        "Do not summarize or interpret — output the raw text content only."
-                    ),
-                ]
-            )
-        ],
+    llm = get_llm_client()
+    text = await llm.chat_completion_vision(
+        image_bytes=file_bytes,
+        mime_type=mime_type,
+        prompt=(
+            "Extract ALL text from this medical document. "
+            "Preserve the original structure, tables, and formatting as markdown. "
+            "Include all numbers, units, reference ranges, dates, and names exactly as shown. "
+            "Do not summarize or interpret — output the raw text content only."
+        ),
+        max_tokens=8192,
+        user=user_id,
     )
 
-    text = response.text or ""
     num_pages = max(1, len(text) // 3000)
     logger.info("gemini_ocr_complete", text_length=len(text), num_pages=num_pages)
 
@@ -392,7 +304,7 @@ async def run_gemini_ocr(file_bytes: bytes, mime_type: str) -> GLMOCRResult:
 
 # -- Merge -------------------------------------------------------------
 
-async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
+async def run_dual_ocr(file_bytes: bytes, mime_type: str, user_id: str | None = None) -> MergedOCRResult:
     """Run OCR using the configured engine.
 
     Engines:
@@ -406,18 +318,18 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
 
     engine = settings.ocr_engine
 
-    # ── GLM-only ─────────────────────────────────────────────────────
+    # -- GLM-only --
     if engine == "glm_only":
         ocr_model = ""
         try:
-            glm_result = await run_glm_ocr(file_bytes, mime_type)
-            ocr_model = settings.ollama_model if settings.ollama_enabled else settings.glm_ocr_model
+            glm_result = await run_glm_ocr(file_bytes, mime_type, user_id=user_id)
+            ocr_model = settings.model_glm_ocr
             logger.info("glm_ocr_complete", text_length=len(glm_result.md_results), model=ocr_model)
         except Exception as e:
             logger.warning("glm_ocr_failed", error=str(e))
             try:
-                glm_result = await run_gemini_ocr(file_bytes, mime_type)
-                ocr_model = "gemini-2.0-flash"
+                glm_result = await run_gemini_ocr(file_bytes, mime_type, user_id=user_id)
+                ocr_model = settings.model_gemini_flash
             except Exception as e2:
                 logger.warning("gemini_ocr_fallback_failed", error=str(e2))
                 return MergedOCRResult(text="", num_pages=0, method="failed")
@@ -429,7 +341,7 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
             model=ocr_model,
         )
 
-    # ── Paddle-only ──────────────────────────────────────────────────
+    # -- Paddle-only --
     if engine == "paddle_only":
         try:
             paddle_pages = await asyncio.to_thread(run_paddle_ocr, file_bytes, mime_type)
@@ -449,7 +361,7 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
             method="paddle_only",
         )
 
-    # ── Dual (default) ───────────────────────────────────────────────
+    # -- Dual (default) --
     paddle_pages: list[PaddleOCRPage] = []
     glm_result: GLMOCRResult | None = None
 
@@ -463,15 +375,15 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str) -> MergedOCRResult:
     # Run GLM-OCR (async, GPU/API)
     ocr_model = ""
     try:
-        glm_result = await run_glm_ocr(file_bytes, mime_type)
-        ocr_model = settings.ollama_model if settings.ollama_enabled else settings.glm_ocr_model
+        glm_result = await run_glm_ocr(file_bytes, mime_type, user_id=user_id)
+        ocr_model = settings.model_glm_ocr
         logger.info("glm_ocr_complete", text_length=len(glm_result.md_results), model=ocr_model)
     except Exception as e:
         logger.warning("glm_ocr_failed", error=str(e))
         # Fallback to Gemini
         try:
-            glm_result = await run_gemini_ocr(file_bytes, mime_type)
-            ocr_model = "gemini-2.0-flash"
+            glm_result = await run_gemini_ocr(file_bytes, mime_type, user_id=user_id)
+            ocr_model = settings.model_gemini_flash
         except Exception as e2:
             logger.warning("gemini_ocr_fallback_failed", error=str(e2))
 

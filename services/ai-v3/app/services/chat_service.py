@@ -46,7 +46,7 @@ async def chat_with_records(
     })
 
     # 3. Embed query and search
-    query_embedding = await llm.get_embedding(message)
+    query_embedding = await llm.get_embedding(message, user=user_id)
     matches = await db.match_embeddings(
         query_embedding=query_embedding,
         profile_id=profile_id,
@@ -100,6 +100,7 @@ async def chat_with_records(
         provider=llm_provider,
         max_tokens=2000,
         temperature=0.3,
+        user=user_id,
     )
 
     # 7. Save assistant message

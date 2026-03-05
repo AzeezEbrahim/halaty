@@ -24,6 +24,7 @@ async def run_instructor(
     text: str,
     llm: MultiLLMClient,
     document_date: str | None = None,
+    user_id: str | None = None,
 ) -> ExtractionResult:
     """Stage B: Run structured extraction with Pydantic validation.
 
@@ -36,6 +37,7 @@ async def run_instructor(
         provider="gemini",
         max_tokens=8000,
         temperature=0.1,
+        user=user_id,
     )
 
     if not raw_content:

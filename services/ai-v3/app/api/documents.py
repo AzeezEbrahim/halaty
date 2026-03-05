@@ -198,8 +198,12 @@ async def fix_lab_result_endpoint(
     """AI re-verification of a single flagged lab result against its source image."""
     from app.pipeline.fix_review import fix_lab_result
 
+    # Get user_id from document for LiteLLM spend tracking
+    doc = await db.get_document_with_owner(request.document_id)
+    doc_user_id = doc.get("user_id") if doc else None
+
     try:
-        suggestion = await fix_lab_result(request.lab_result_id, request.document_id, db)
+        suggestion = await fix_lab_result(request.lab_result_id, request.document_id, db, user_id=doc_user_id)
         return FixLabResultResponse(suggestions=[suggestion])
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -223,9 +227,13 @@ async def fix_lab_results_batch_endpoint(
     if len(request.lab_result_ids) > 50:
         raise HTTPException(status_code=400, detail="Maximum 50 lab results per batch")
 
+    # Get user_id from document for LiteLLM spend tracking
+    doc = await db.get_document_with_owner(request.document_id)
+    doc_user_id = doc.get("user_id") if doc else None
+
     try:
         suggestions = await fix_lab_results_batch(
-            request.document_id, request.lab_result_ids, db
+            request.document_id, request.lab_result_ids, db, user_id=doc_user_id
         )
         return FixLabResultResponse(suggestions=suggestions)
     except Exception as e:
@@ -318,11 +326,10 @@ async def _ocr_first_page(file_bytes: bytes, mime_type: str):
     except Exception as e:
         logger.warning("prefill_glm_ocr_failed", error=str(e))
 
-    # 3. Gemini Vision (already async)
-    if settings.gemini_api_key:
-        try:
-            return await run_gemini_ocr(first_page_bytes, first_page_mime)
-        except Exception as e:
-            logger.warning("prefill_gemini_failed", error=str(e))
+    # 3. Gemini Vision via LiteLLM (already async)
+    try:
+        return await run_gemini_ocr(first_page_bytes, first_page_mime)
+    except Exception as e:
+        logger.warning("prefill_gemini_failed", error=str(e))
 
     return None

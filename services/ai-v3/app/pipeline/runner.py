@@ -115,7 +115,7 @@ async def run_single_layer(
 
             elif layer_name == "ocr":
                 layer_start = time.monotonic()
-                ocr_result = await run_dual_ocr(file_bytes, mime_type)
+                ocr_result = await run_dual_ocr(file_bytes, mime_type, user_id=user_id)
                 layer_time = int((time.monotonic() - layer_start) * 1000)
                 pipeline_result.layer_statuses.append(LayerStatus(
                     name="ocr", status="completed", duration_ms=layer_time,
@@ -135,13 +135,13 @@ async def run_single_layer(
             document_date = preprocess.suggested_date or doc.get("document_date")
 
             layer_start = time.monotonic()
-            extraction_result = await run_extraction(text=extracted_text, ocr_result=None, llm=llm, document_date=document_date)
+            extraction_result = await run_extraction(text=extracted_text, ocr_result=None, llm=llm, document_date=document_date, user_id=user_id)
             layer_time = int((time.monotonic() - layer_start) * 1000)
 
             total_entities = len(extraction_result.lab_results) + len(extraction_result.medications) + len(extraction_result.vital_signs) + len(extraction_result.diagnoses)
             pipeline_result.layer_statuses.append(LayerStatus(
                 name="extraction", status="completed", duration_ms=layer_time,
-                details={"total_entities": total_entities, "stage_a_model": settings.langextract_model, "stage_b_model": settings.instructor_model},
+                details={"total_entities": total_entities, "stage_a_model": settings.model_gemini_flash, "stage_b_model": settings.model_gemini_flash},
             ))
             layer_outputs["extraction"] = {
                 "labs": [{"test_name": l.test_name, "value": l.value, "unit": l.unit, "ref_min": l.reference_min, "ref_max": l.reference_max, "is_abnormal": l.is_abnormal, "confidence": l.extraction_confidence} for l in extraction_result.lab_results],
@@ -157,7 +157,7 @@ async def run_single_layer(
             pre_norm = {l.test_name: {"value": l.value, "unit": l.unit} for l in extraction_result.lab_results}
 
             layer_start = time.monotonic()
-            extraction_result = await run_normalization(extraction_result, db=db, llm=llm)
+            extraction_result = await run_normalization(extraction_result, db=db, llm=llm, user_id=user_id)
             extraction_result = run_validation(extraction_result)
             layer_time = int((time.monotonic() - layer_start) * 1000)
 
@@ -199,6 +199,7 @@ async def run_single_layer(
             embed_count = await run_embedding(
                 document_id=document_id, profile_id=profile_id, extracted_text=extracted_text,
                 result=extraction_result, db=db, document_title=doc.get("title"), document_date=doc.get("document_date"),
+                user_id=user_id,
             )
             layer_time = int((time.monotonic() - layer_start) * 1000)
 
@@ -383,7 +384,7 @@ async def run_extraction_pipeline(
             layer_start = time.monotonic()
 
             try:
-                ocr_result = await run_dual_ocr(file_bytes, mime_type)
+                ocr_result = await run_dual_ocr(file_bytes, mime_type, user_id=user_id)
                 pipeline_result.input_method = "ocr"
                 pipeline_result.ocr_method = ocr_result.method
 
@@ -431,6 +432,7 @@ async def run_extraction_pipeline(
             ocr_result=ocr_result,
             llm=llm,
             document_date=document_date,
+            user_id=user_id,
         )
 
         # Fill metadata from regex if LLM didn't provide it
@@ -456,8 +458,8 @@ async def run_extraction_pipeline(
             duration_ms=layer_time,
             details={
                 "total_entities": total_entities,
-                "stage_a_model": settings.langextract_model,
-                "stage_b_model": settings.instructor_model,
+                "stage_a_model": settings.model_gemini_flash,
+                "stage_b_model": settings.model_gemini_flash,
             },
         ))
         # Snapshot raw extraction output (before normalization/mapping)
@@ -529,7 +531,7 @@ async def run_extraction_pipeline(
         layer_start = time.monotonic()
         # Snapshot pre-normalization values for diff
         pre_norm = {l.test_name: {"value": l.value, "unit": l.unit} for l in extraction_result.lab_results}
-        extraction_result = await run_normalization(extraction_result, db=db, llm=llm)
+        extraction_result = await run_normalization(extraction_result, db=db, llm=llm, user_id=user_id)
 
         norm_changes = []
         for lab in extraction_result.lab_results:
@@ -647,6 +649,7 @@ async def run_extraction_pipeline(
                 db=db,
                 document_title=extraction_result.metadata.title or doc.get("title"),
                 document_date=document_date,
+                user_id=user_id,
             )
         except Exception as e:
             logger.warning("pipeline_embedding_failed", error=str(e))

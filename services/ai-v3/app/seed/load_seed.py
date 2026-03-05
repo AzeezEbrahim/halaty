@@ -10,35 +10,21 @@ import json
 import sys
 from pathlib import Path
 
-from google import genai
-from google.genai import types
-
-from app.config import settings
 from app.services.supabase_client import get_supabase_client
 
 SEED_FILE = Path(__file__).parent / "canonical_seed.json"
-BATCH_SIZE = 50  # Gemini embedding batch limit
+BATCH_SIZE = 50  # Embedding batch limit
 
 
-async def _embed_batch(client: genai.Client, texts: list[str]) -> list[list[float]]:
-    """Generate embeddings for a batch of texts."""
-    result = await client.aio.models.embed_content(
-        model=settings.embedding_model,
-        contents=texts,
-        config=types.EmbedContentConfig(
-            output_dimensionality=settings.embedding_dimensions,
-        ),
-    )
-    return [list(e.values) for e in result.embeddings]
+async def _embed_batch(texts: list[str]) -> list[list[float]]:
+    """Generate embeddings for a batch of texts via LiteLLM proxy."""
+    from app.services.llm_client import get_llm_client
+
+    return await get_llm_client().get_embeddings_batch(texts)
 
 
 async def main(reset: bool = False) -> None:
-    if not settings.gemini_api_key:
-        print("ERROR: GEMINI_API_KEY required for embeddings")
-        sys.exit(1)
-
     db = get_supabase_client()
-    gemini = genai.Client(api_key=settings.gemini_api_key)
 
     # Load seed data
     with open(SEED_FILE) as f:
@@ -67,7 +53,7 @@ async def main(reset: bool = False) -> None:
     for i in range(0, len(names), BATCH_SIZE):
         batch = names[i : i + BATCH_SIZE]
         print(f"  Embedding batch {i // BATCH_SIZE + 1} ({len(batch)} concepts)...")
-        embeddings = await _embed_batch(gemini, batch)
+        embeddings = await _embed_batch(batch)
         all_embeddings.extend(embeddings)
 
     print(f"Generated {len(all_embeddings)} embeddings")

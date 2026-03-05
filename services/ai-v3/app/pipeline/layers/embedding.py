@@ -20,6 +20,7 @@ async def run_embedding(
     db: SupabaseClient,
     document_title: str | None = None,
     document_date: str | None = None,
+    user_id: str | None = None,
 ) -> int:
     """Layer 6: Generate three-level embeddings and store in DB."""
     try:
@@ -31,6 +32,7 @@ async def run_embedding(
             db=db,
             document_title=document_title,
             document_date=document_date,
+            user_id=user_id,
         )
         logger.info("embedding_layer_complete", document_id=document_id, count=count)
         return count

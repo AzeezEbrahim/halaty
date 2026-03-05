@@ -14,15 +14,6 @@ async def health_check():
     status = {"status": "ok", "service": "halaty-ai-v3"}
     checks = {}
 
-    # Check Ollama (if enabled)
-    if settings.ollama_enabled:
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.get(f"{settings.ollama_base_url.replace('/v1', '')}/api/tags")
-                checks["ollama"] = "ok" if resp.status_code == 200 else "error"
-        except Exception:
-            checks["ollama"] = "unavailable"
-
     # Check Supabase
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
@@ -37,11 +28,16 @@ async def health_check():
     except Exception:
         checks["supabase"] = "unavailable"
 
-    # Check Gemini
-    if settings.gemini_api_key:
-        checks["gemini"] = "configured"
-    else:
-        checks["gemini"] = "not_configured"
+    # Check LiteLLM proxy
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(
+                f"{settings.litellm_url}/health",
+                headers={"Authorization": f"Bearer {settings.litellm_api_key}"},
+            )
+            checks["litellm"] = "ok" if resp.status_code == 200 else "error"
+    except Exception:
+        checks["litellm"] = "unavailable"
 
     status["checks"] = checks
     if any(v in ("error", "unavailable") for v in checks.values()):
