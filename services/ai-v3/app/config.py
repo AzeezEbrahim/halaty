@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     litellm_url: str = "http://localhost:4000"
     litellm_api_key: str = "sk-halaty-local-dev"
 
-    # Model aliases (must match model_name values in services/litellm/config.yaml)
+    # Model aliases (must match model_name values in services/infra/config.yaml)
     model_gemini_flash: str = "gemini-flash"
     model_gemini_flash_lite: str = "gemini-flash-lite"
     model_embedding: str = "gemini-embedding"
@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     canonical_high_threshold: float = 0.85
     canonical_medium_threshold: float = 0.65
 
+    # Document limits
+    max_pages_per_document: int = 50
+    max_file_size_mb: int = 50
+
     # CORS
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
@@ -56,6 +60,9 @@ class Settings(BaseSettings):
     # Credits
     ai_credits_per_extraction: int = 3
     ai_credits_per_chat: int = 1
+
+    # Prefect
+    prefect_api_url: str = "http://localhost:4200/api"
 
     # Direct PostgreSQL connection (optional — derived from supabase_url if unset)
     database_url: str = ""

@@ -953,6 +953,7 @@ export type Database = {
           raw_value_text: string | null
           reference_max: number | null
           reference_min: number | null
+          sort_order: number
           test_code: string | null
           test_date: string | null
           test_name: string
@@ -982,6 +983,7 @@ export type Database = {
           raw_value_text?: string | null
           reference_max?: number | null
           reference_min?: number | null
+          sort_order?: number
           test_code?: string | null
           test_date?: string | null
           test_name: string
@@ -1011,6 +1013,7 @@ export type Database = {
           raw_value_text?: string | null
           reference_max?: number | null
           reference_min?: number | null
+          sort_order?: number
           test_code?: string | null
           test_date?: string | null
           test_name?: string
@@ -1900,6 +1903,9 @@ export type Database = {
           similarity: number
         }[]
       }
+      pipeline_job_stats: { Args: never; Returns: Json }
+      pipeline_lab_stats: { Args: never; Returns: Json }
+      pipeline_mapping_stats: { Args: never; Returns: Json }
       save_extraction_results: {
         Args: {
           p_document_id: string

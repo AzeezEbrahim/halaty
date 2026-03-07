@@ -2,11 +2,9 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useBreadcrumb } from "@/components/breadcrumb-context";
 import {
-  IconFile,
-  IconFileTypePdf,
-  IconPhoto,
   IconPencil,
   IconSparkles,
   IconAlertTriangle,
@@ -21,7 +19,6 @@ import {
   IconStethoscope,
   IconFlask,
   IconX,
-  IconChevronDown,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { cn } from "@workspace/ui/lib/utils";
@@ -31,7 +28,6 @@ import { Input } from "@workspace/ui/components/input";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -63,12 +59,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu";
 
 import { createBrowserClient } from "@workspace/supabase/client";
 import { DocumentEditDialog } from "@/components/documents/document-form";
@@ -107,16 +97,6 @@ interface DocumentAiPanelProps {
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-const formatIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  pdf: IconFileTypePdf,
-  jpg: IconPhoto,
-  png: IconPhoto,
-  jpeg: IconPhoto,
-  webp: IconPhoto,
-  heic: IconPhoto,
-  heif: IconPhoto,
-};
 
 function formatFileSize(bytes: number | null, unknownText: string = "Unknown"): string {
   if (!bytes) return unknownText;
@@ -171,6 +151,17 @@ function ReviewPopover({ result, documentId, onEdit, t }: ReviewPopoverProps) {
   const [isAccepting, setIsAccepting] = React.useState(false);
   const [open, setOpen] = React.useState(false);
 
+  const refreshAndScrollBack = React.useCallback((entityId: string) => {
+    router.refresh();
+    // After React re-renders with fresh data, scroll the row back into view
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const row = document.querySelector(`[data-entity-id="${entityId}"]`);
+        row?.scrollIntoView({ block: "center", behavior: "instant" });
+      }, 100);
+    });
+  }, [router]);
+
   const handleConfirm = async () => {
     setIsConfirming(true);
     try {
@@ -178,7 +169,7 @@ function ReviewPopover({ result, documentId, onEdit, t }: ReviewPopoverProps) {
       if (res.success) {
         toast.success(t("documentDetail.ai.confirmSuccess"));
         setOpen(false);
-        router.refresh();
+        refreshAndScrollBack(result.id);
       } else {
         toast.error(t("documentDetail.ai.confirmError"));
       }
@@ -224,7 +215,7 @@ function ReviewPopover({ result, documentId, onEdit, t }: ReviewPopoverProps) {
         toast.success(t("documentDetail.ai.editSuccess"));
         setOpen(false);
         setSuggestion(null);
-        router.refresh();
+        refreshAndScrollBack(result.id);
       } else {
         toast.error(t("documentDetail.ai.editError"));
       }
@@ -247,7 +238,7 @@ function ReviewPopover({ result, documentId, onEdit, t }: ReviewPopoverProps) {
       <PopoverTrigger asChild>
         <Badge
           variant="outline"
-          className="text-[10px] border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors"
+          className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors"
         >
           {t("documentDetail.ai.review")}
         </Badge>
@@ -374,8 +365,6 @@ interface EditValues {
   unit: string;
   referenceMin: string;
   referenceMax: string;
-  isAbnormal: boolean;
-  isAbnormalOverride: boolean;
   // When editing in normalized view, store info to reverse-convert back to raw
   isNormalizedEdit: boolean;
   rawUnit: string;
@@ -389,7 +378,6 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
   const [editingRowId, setEditingRowId] = React.useState<string | null>(null);
   const [editValues, setEditValues] = React.useState<EditValues>({
     value: "", unit: "", referenceMin: "", referenceMax: "",
-    isAbnormal: false, isAbnormalOverride: false,
     isNormalizedEdit: false, rawUnit: "", conversionFactor: null,
   });
   const [isSaving, setIsSaving] = React.useState(false);
@@ -411,8 +399,6 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
         unit: result.canonical_unit ?? result.unit ?? "",
         referenceMin: result.reference_min != null ? String(result.reference_min) : "",
         referenceMax: result.reference_max != null ? String(result.reference_max) : "",
-        isAbnormal: result.is_abnormal ?? false,
-        isAbnormalOverride: false,
         isNormalizedEdit: true,
         rawUnit: result.unit ?? "",
         conversionFactor: factor,
@@ -428,8 +414,6 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
         referenceMax: (result.original_reference_max ?? result.reference_max) != null
           ? String(result.original_reference_max ?? result.reference_max)
           : "",
-        isAbnormal: result.is_abnormal ?? false,
-        isAbnormalOverride: false,
         isNormalizedEdit: false,
         rawUnit: "",
         conversionFactor: null,
@@ -443,7 +427,6 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
 
   // Auto-compute is_abnormal when editing
   const computedIsAbnormal = React.useMemo(() => {
-    if (editValues.isAbnormalOverride) return editValues.isAbnormal;
     const val = parseFloat(editValues.value);
     const min = editValues.referenceMin ? parseFloat(editValues.referenceMin) : null;
     const max = editValues.referenceMax ? parseFloat(editValues.referenceMax) : null;
@@ -478,15 +461,18 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
         input.referenceMax = refMax;
       }
 
-      if (editValues.isAbnormalOverride) {
-        input.isAbnormal = editValues.isAbnormal;
-      }
-
+      const savedId = editingRowId;
       const res = await updateLabResult(editingRowId, input);
       if (res.success) {
         toast.success(t("documentDetail.ai.editSuccess"));
         setEditingRowId(null);
         router.refresh();
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            const row = document.querySelector(`[data-entity-id="${savedId}"]`);
+            row?.scrollIntoView({ block: "center", behavior: "instant" });
+          }, 100);
+        });
       } else {
         toast.error(t("documentDetail.ai.editError"));
       }
@@ -502,19 +488,19 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
       {hasNormalized && (
         <div className="flex items-center justify-end px-1">
           <Button
-            variant="ghost"
+            variant={showNormalized ? "default" : "outline"}
             size="sm"
-            className="h-7 text-xs gap-1.5"
+            className="h-8 text-xs gap-1.5"
             onClick={() => setShowNormalized((v) => !v)}
           >
-            <IconSparkles className="h-3 w-3" />
+            <IconSparkles className="h-3.5 w-3.5" />
             {showNormalized ? t("documentDetail.ai.showRaw") : t("documentDetail.ai.showNormalized")}
           </Button>
         </div>
       )}
-      <div className="rounded-lg border overflow-x-auto">
+      <div className="rounded-lg border overflow-auto max-h-[60vh]">
         <Table>
-          <TableHeader>
+          <TableHeader className="sticky top-0 bg-background z-20">
             <TableRow>
               <TableHead className="text-xs">{t("documentDetail.ai.biomarker")}</TableHead>
               <TableHead className="text-xs text-center">{t("documentDetail.ai.value")}</TableHead>
@@ -573,41 +559,7 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
                       />
                     </TableCell>
                     <TableCell className="text-center">
-                      <div className="flex items-center justify-center gap-1.5">
                         <StatusBadge status={computedIsAbnormal ? "abnormal" : "normal"} t={t} />
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              className={cn(
-                                "text-[10px] px-1 py-0.5 rounded border cursor-pointer transition-colors",
-                                editValues.isAbnormalOverride
-                                  ? "bg-primary/10 border-primary/30 text-primary"
-                                  : "border-transparent text-muted-foreground hover:border-border"
-                              )}
-                              onClick={() => setEditValues((v) => ({
-                                ...v,
-                                isAbnormalOverride: !v.isAbnormalOverride,
-                                isAbnormal: !v.isAbnormalOverride ? computedIsAbnormal : v.isAbnormal,
-                              }))}
-                            >
-                              {t("documentDetail.ai.override")}
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent side="bottom">
-                            {editValues.isAbnormalOverride ? "Manual override active" : "Click to manually set status"}
-                          </TooltipContent>
-                        </Tooltip>
-                        {editValues.isAbnormalOverride && (
-                          <button
-                            type="button"
-                            className="text-[10px] px-1 py-0.5 rounded border cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
-                            onClick={() => setEditValues((v) => ({ ...v, isAbnormal: !v.isAbnormal }))}
-                          >
-                            {computedIsAbnormal ? t("documentDetail.ai.normal") : t("documentDetail.ai.abnormal")}
-                          </button>
-                        )}
-                      </div>
                     </TableCell>
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center gap-1">
@@ -655,7 +607,10 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
                 onMouseEnter={() => setHoveredEntityId(result.id)}
                 onMouseLeave={() => setHoveredEntityId(null)}
               >
-                <TableCell className={cn("text-sm font-medium max-w-[140px] truncate", nameChanged && yellowCell)}>
+                <TableCell className={cn(
+                  "text-sm font-medium max-w-[140px] truncate",
+                  nameChanged && yellowCell,
+                )}>
                   {nameChanged ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -731,7 +686,7 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
                     ) : result.verified_by_user ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Badge variant="outline" className="text-[10px] border-green-500/50 text-green-600 cursor-default">
+                          <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-green-500/50 text-green-600 cursor-default">
                             {t("documentDetail.ai.confirmed")}
                           </Badge>
                         </TooltipTrigger>
@@ -909,7 +864,7 @@ function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: str
               </TableCell>
               <TableCell className="text-center">
                 {diag.needs_review && (
-                  <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
+                  <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600">
                     {t("documentDetail.ai.review")}
                   </Badge>
                 )}
@@ -925,44 +880,6 @@ function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: str
 
 // ─── Metadata Info Card ──────────────────────────────────────────────────────
 
-function MetadataInfoCard({ document, t, locale }: { document: Document; t: (key: string) => string; locale: string }) {
-  const aiMetadata = document.ai_metadata as Record<string, unknown> | null;
-  const dateFound = aiMetadata?.date_found as boolean | undefined;
-  const metaAiNotes = aiMetadata?.ai_notes as string | null | undefined;
-
-  return (
-    <div className="rounded-lg border divide-y divide-border">
-      <div className="flex items-center justify-between px-4 py-2.5">
-        <span className="text-sm text-muted-foreground">{t("documentDetail.ai.physician")}</span>
-        <span className="text-sm">{document.doctor_name || "—"}</span>
-      </div>
-      <div className="flex items-center justify-between px-4 py-2.5">
-        <span className="text-sm text-muted-foreground">{t("documentDetail.ai.date")}</span>
-        <span className="text-sm">{document.document_date ? formatDate(document.document_date, locale) : "—"}</span>
-      </div>
-      <div className="flex items-center justify-between px-4 py-2.5">
-        <span className="text-sm text-muted-foreground">{t("documentDetail.ai.dateFound")}</span>
-        <span className="text-sm">
-          {dateFound !== undefined ? (
-            <Badge variant={dateFound ? "default" : "outline"} className={`text-xs ${dateFound ? "bg-green-600" : ""}`}>
-              {dateFound ? t("documentDetail.ai.dateFoundYes") : t("documentDetail.ai.dateFoundNo")}
-            </Badge>
-          ) : "—"}
-        </span>
-      </div>
-      {metaAiNotes && (
-        <div className="px-4 py-2.5">
-          <span className="text-sm text-muted-foreground block mb-1">{t("documentDetail.ai.aiNotes")}</span>
-          <p className="text-sm flex items-start gap-1.5">
-            <IconAlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
-            <span>{metaAiNotes}</span>
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ─── Small Shared Components ────────────────────────────────────────────────
 
 function EmptyState({ t }: { t: (key: string) => string }) {
@@ -975,26 +892,12 @@ function EmptyState({ t }: { t: (key: string) => string }) {
 
 function StatusBadge({ status, t }: { status: string; t: (key: string) => string }) {
   if (status === "normal") {
-    return (
-      <Badge variant="secondary">
-        <IconCheck className="h-3 w-3" />
-        {t("documentDetail.ai.normal")}
-      </Badge>
-    );
+    return <span className="text-xs font-medium text-green-600 dark:text-green-400">{t("documentDetail.ai.normal")}</span>;
   }
   if (status === "abnormal") {
-    return (
-      <Badge variant="destructive">
-        <IconAlertTriangle className="h-3 w-3" />
-        {t("documentDetail.ai.abnormal")}
-      </Badge>
-    );
+    return <span className="text-xs font-medium text-red-600 dark:text-red-400">{t("documentDetail.ai.abnormal")}</span>;
   }
-  return (
-    <Badge variant="outline" className="text-muted-foreground">
-      {t("documentDetail.unknown")}
-    </Badge>
-  );
+  return <span className="text-xs text-muted-foreground">—</span>;
 }
 
 // ─── Processing Status Config ───────────────────────────────────────────────
@@ -1069,87 +972,69 @@ export function DocumentDetailClient({
     return () => clearDynamicLabel(document.id);
   }, [document.id, document.title, document.file_format, setDynamicLabel, clearDynamicLabel]);
 
-  const FormatIcon = formatIcons[document.file_format] ?? IconFile;
-
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">{t("documentDetail.details")}</CardTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsEditDialogOpen(true)}
-            >
-              <IconPencil className="me-2 h-4 w-4" />
-              {t("common.edit")}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-border">
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground shrink-0">{t("documentDetail.file")}</span>
-              <div className="flex items-center gap-2 text-sm min-w-0">
-                <FormatIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                <span className="font-medium truncate">{document.file_name}</span>
-                <Badge variant="secondary" className="text-[10px] font-normal shrink-0">
-                  {document.file_format.toUpperCase()}
-                </Badge>
-              </div>
+    <div className="flex items-center gap-1.5 mt-1 shrink-0">
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5">
+            <IconInfoCircle className="h-3.5 w-3.5" />
+            {t("documentDetail.details")}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-80 p-0">
+          <div className="divide-y divide-border text-sm">
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-muted-foreground">{t("documentDetail.file")}</span>
+              <span className="font-medium truncate max-w-[140px]">{document.file_name}</span>
             </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">{t("documentDetail.size")}</span>
-              <span className="text-sm">{formatFileSize(document.file_size_bytes, t("documentDetail.unknown"))}</span>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-muted-foreground">{t("documentDetail.size")}</span>
+              <span>{formatFileSize(document.file_size_bytes, t("documentDetail.unknown"))}</span>
             </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">{t("documentDetail.documentDate")}</span>
-              <span className="text-sm">
-                {document.document_date ? formatDate(document.document_date, locale) : (
-                  <span className="text-muted-foreground/60">—</span>
-                )}
-              </span>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-muted-foreground">{t("documentDetail.documentDate")}</span>
+              <span>{document.document_date ? formatDate(document.document_date, locale) : "—"}</span>
             </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">{t("documentDetail.facility")}</span>
-              <span className="text-sm">
-                {document.hospital_name || <span className="text-muted-foreground/60">—</span>}
-              </span>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-muted-foreground">{t("documentDetail.facility")}</span>
+              <span className="truncate max-w-[140px]">{document.hospital_name || "—"}</span>
             </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">{t("documentDetail.doctor")}</span>
-              <span className="text-sm">
-                {document.doctor_name || <span className="text-muted-foreground/60">—</span>}
-              </span>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-muted-foreground">{t("documentDetail.doctor")}</span>
+              <span className="truncate max-w-[140px]">{document.doctor_name || "—"}</span>
             </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-muted-foreground">{t("documentDetail.tags")}</span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {document.tags && document.tags.length > 0 ? (
-                  document.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary" className="text-xs font-normal">
-                      {tag}
-                    </Badge>
-                  ))
-                ) : (
-                  <span className="text-sm text-muted-foreground/60">—</span>
-                )}
-              </div>
-            </div>
-            {document.notes && (
-              <div className="px-4 py-3">
-                <span className="text-sm text-muted-foreground block mb-1.5">{t("documentDetail.notes")}</span>
-                <p className="text-sm whitespace-pre-wrap leading-relaxed">{document.notes}</p>
+            {document.tags && document.tags.length > 0 && (
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-muted-foreground">{t("documentDetail.tags")}</span>
+                <div className="flex items-center gap-1 flex-wrap justify-end max-w-[160px]">
+                  {document.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="text-[10px] font-normal">{tag}</Badge>
+                  ))}
+                </div>
               </div>
             )}
-            <div className="flex items-center justify-between px-4 py-3 bg-muted/30">
-              <span className="text-sm text-muted-foreground">{t("documentDetail.uploaded")}</span>
-              <span className="text-sm text-muted-foreground">{formatDateTime(document.created_at, locale)}</span>
+            {document.notes && (
+              <div className="px-3 py-2">
+                <span className="text-muted-foreground block mb-1">{t("documentDetail.notes")}</span>
+                <p className="text-xs whitespace-pre-wrap leading-relaxed">{document.notes}</p>
+              </div>
+            )}
+            <div className="flex items-center justify-between px-3 py-2 bg-muted/30">
+              <span className="text-muted-foreground text-xs">{t("documentDetail.uploaded")}</span>
+              <span className="text-xs text-muted-foreground">{formatDateTime(document.created_at, locale)}</span>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </PopoverContent>
+      </Popover>
+      <Button
+        variant="outline"
+        size="icon"
+        className="h-8 w-8"
+        onClick={() => setIsEditDialogOpen(true)}
+      >
+        <IconPencil className="h-3.5 w-3.5" />
+        <span className="sr-only">{t("common.edit")}</span>
+      </Button>
 
       <DocumentEditDialog
         document={document}
@@ -1176,6 +1061,7 @@ export function DocumentAiPanel({
   const { setHoveredEntityId } = useBboxHighlight();
   const [isRetrying, setIsRetrying] = React.useState(false);
   const [isBatchFixing, setIsBatchFixing] = React.useState(false);
+
   const [batchSuggestions, setBatchSuggestions] = React.useState<LabResultSuggestion[] | null>(null);
 
   // Auto-highlight entity from ?highlight= query param (e.g. from sandbox chart link)
@@ -1302,110 +1188,113 @@ export function DocumentAiPanel({
     }
   };
 
+
   return (
     <Card className="flex flex-col overflow-hidden">
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <IconSparkles className="h-4 w-4 text-primary shrink-0" />
-            <CardTitle className="text-base truncate">{t("documentDetail.ai.title")}</CardTitle>
-            {abnormalCount > 0 && (
-              <Badge variant="destructive" className="text-xs shrink-0">
-                {abnormalCount} {t("documentDetail.ai.abnormal")}
-              </Badge>
-            )}
-            {needsReviewCount > 0 && (
-              <Badge variant="outline" className="text-xs shrink-0 border-amber-500/50 text-amber-600">
-                <IconAlertTriangle className="h-3 w-3 me-1" />
-                {needsReviewCount} {t("documentDetail.ai.needsReview")}
-              </Badge>
-            )}
+            <CardTitle className="text-sm truncate">{t("documentDetail.ai.title")}</CardTitle>
           </div>
+          {abnormalCount > 0 && (
+            <Badge variant="destructive" className="text-[10px] h-5 shrink-0">
+              {abnormalCount} {t("documentDetail.ai.abnormal")}
+            </Badge>
+          )}
+          {needsReviewCount > 0 && (
+            <Badge variant="outline" className="text-[10px] h-5 shrink-0 border-amber-500/50 text-amber-600">
+              <IconAlertTriangle className="h-3 w-3 me-1" />
+              {needsReviewCount} {t("documentDetail.ai.needsReview")}
+            </Badge>
+          )}
+          <Badge variant={statusConfig.variant} className={cn("text-[10px] h-5 gap-1 shrink-0", statusConfig.className)}>
+            <StatusIcon className={cn("h-3 w-3", statusConfig.iconClassName)} />
+            {statusConfig.label}
+          </Badge>
+          {currentStatus === "processing" && progressPercent > 0 && (
+            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">{progressPercent}%{currentLayer ? ` · ${currentLayer}` : ""}</span>
+          )}
           {currentStatus !== "processing" && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              {/* Batch reanalyze flagged button */}
-              {flaggedCount > 0 && currentStatus === "completed" && (
+            <div className="flex items-center gap-1.5 ms-auto shrink-0">
+              {currentStatus === "completed" && labResults.length > 0 && flaggedCount > 0 && (
                 <Button
                   variant="outline"
                   size="sm"
+                  className="h-7 text-xs"
                   onClick={handleBatchReanalyze}
                   disabled={isBatchFixing}
                 >
-                  {isBatchFixing ? (
-                    <>
-                      <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                      {t("documentDetail.ai.fixingWithAI")}
-                    </>
-                  ) : (
-                    <>
-                      <IconSparkles className="me-2 h-4 w-4" />
-                      {t("documentDetail.ai.reanalyzeFlagged").replace("{count}", String(flaggedCount))}
-                    </>
-                  )}
+                  {isBatchFixing ? <IconLoader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <IconSparkles className="me-1.5 h-3.5 w-3.5" />}
+                  {isBatchFixing ? t("documentDetail.ai.fixingWithAI") : t("documentDetail.ai.reanalyzeFlagged").replace("{count}", String(flaggedCount))}
                 </Button>
               )}
-              {/* Full reanalyze / retry / process button */}
-              {flaggedCount > 0 && currentStatus === "completed" ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-8 w-8 shrink-0">
-                      <IconChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={handleRetryProcessing} disabled={isRetrying}>
-                      <IconSparkles className="h-4 w-4 me-2" />
-                      {t("documentDetail.ai.fullReanalyze")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRetryProcessing}
-                  disabled={isRetrying}
-                >
-                  {isRetrying ? (
-                    <>
-                      <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                      {t("documentDetail.ai.processingBtn")}
-                    </>
-                  ) : (
-                    <>
-                      <IconSparkles className="me-2 h-4 w-4" />
-                      {currentStatus === "completed"
-                        ? t("documentDetail.ai.reanalyze")
-                        : currentStatus === "failed"
-                          ? t("documentDetail.ai.retry")
-                          : t("documentDetail.ai.process")}
-                    </>
-                  )}
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs"
+                onClick={handleRetryProcessing}
+                disabled={isRetrying}
+              >
+                {isRetrying ? <IconLoader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <IconSparkles className="me-1.5 h-3.5 w-3.5" />}
+                {isRetrying
+                  ? t("documentDetail.ai.processingBtn")
+                  : currentStatus === "failed"
+                    ? t("documentDetail.ai.retry")
+                    : currentStatus === "completed"
+                      ? t("documentDetail.ai.reanalyze")
+                      : t("documentDetail.ai.process")}
+              </Button>
             </div>
           )}
         </div>
-        <CardDescription>{t("documentDetail.ai.description")}</CardDescription>
       </CardHeader>
 
       <CardContent className="flex-1 space-y-4 overflow-y-auto">
-        {/* Processing Status Badge */}
-        <div className="flex items-center gap-2 p-2.5 rounded-lg border">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
-            <StatusIcon className={`h-4 w-4 ${statusConfig.iconClassName ?? ""}`} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <Badge variant={statusConfig.variant} className={`text-xs ${statusConfig.className}`}>
-                {statusConfig.label}
-              </Badge>
+
+        {/* Duplicate Banner */}
+        {(() => {
+          const jobResult = initialJob?.result as Record<string, unknown> | null;
+          const dups = jobResult?.duplicates as {
+            total: number; lab_results: number; medications: number;
+            vital_signs: number; diagnoses: number; source_document_ids: string[];
+          } | undefined;
+          if (!dups || dups.total === 0) return null;
+          const parts = [
+            dups.lab_results > 0 && `${dups.lab_results} ${t("documentDetail.ai.tabs.lab")}`,
+            dups.medications > 0 && `${dups.medications} ${t("documentDetail.ai.tabs.medications")}`,
+            dups.vital_signs > 0 && `${dups.vital_signs} ${t("documentDetail.ai.tabs.vitals")}`,
+            dups.diagnoses > 0 && `${dups.diagnoses} ${t("documentDetail.ai.tabs.diagnoses")}`,
+          ].filter(Boolean).join(", ");
+          return (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-3">
+              <div className="flex items-start gap-2">
+                <IconAlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                    {t("documentDetail.ai.duplicatesFound").replace("{count}", String(dups.total))}
+                  </p>
+                  {parts && (
+                    <p className="text-xs text-muted-foreground mt-0.5">{parts}</p>
+                  )}
+                  {dups.source_document_ids?.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-1.5">
+                      {dups.source_document_ids.map((docId: string) => (
+                        <Link
+                          key={docId}
+                          href={`/dashboard/documents/${docId}`}
+                          className="text-xs text-primary underline hover:no-underline"
+                        >
+                          {t("documentDetail.ai.viewSourceDocument")}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {statusConfig.description}
-            </p>
-          </div>
-        </div>
+          );
+        })()}
 
         {/* No Data State */}
         {!hasAiData && currentStatus !== "processing" && currentStatus !== "pending" ? (
@@ -1420,61 +1309,44 @@ export function DocumentAiPanel({
           </div>
         ) : hasAiData ? (
           <>
-            {/* AI Summary */}
-            {document.ai_summary && (
-              <div>
-                <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
-                  <IconSparkles className="h-4 w-4" />
-                  {t("documentDetail.ai.summary")}
-                </h4>
-                <div className="p-3 rounded-lg bg-muted/50 text-sm">
-                  <p className="whitespace-pre-wrap">{document.ai_summary}</p>
-                </div>
-              </div>
-            )}
-
             {/* Entity Tabs */}
             <Tabs defaultValue={defaultTab} className="w-full">
               <TabsList className="w-full">
                 <TabsTrigger value="lab" className="flex-1 gap-1.5 text-xs">
-                  <IconFlask className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("documentDetail.ai.labResults")}</span>
+                  <IconFlask className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden lg:inline truncate">{t("documentDetail.ai.labResults")}</span>
                   {labResults.length > 0 && (
-                    <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                    <Badge variant="secondary" className="h-4 px-1 text-[10px] shrink-0">
                       {labResults.length}
                     </Badge>
                   )}
                 </TabsTrigger>
                 <TabsTrigger value="medications" className="flex-1 gap-1.5 text-xs">
-                  <IconPill className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("documentDetail.ai.medications")}</span>
+                  <IconPill className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden lg:inline truncate">{t("documentDetail.ai.medications")}</span>
                   {medications.length > 0 && (
-                    <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                    <Badge variant="secondary" className="h-4 px-1 text-[10px] shrink-0">
                       {medications.length}
                     </Badge>
                   )}
                 </TabsTrigger>
                 <TabsTrigger value="vitals" className="flex-1 gap-1.5 text-xs">
-                  <IconHeartbeat className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("documentDetail.ai.vitalSigns")}</span>
+                  <IconHeartbeat className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden lg:inline truncate">{t("documentDetail.ai.vitalSigns")}</span>
                   {vitalSigns.length > 0 && (
-                    <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                    <Badge variant="secondary" className="h-4 px-1 text-[10px] shrink-0">
                       {vitalSigns.length}
                     </Badge>
                   )}
                 </TabsTrigger>
                 <TabsTrigger value="diagnoses" className="flex-1 gap-1.5 text-xs">
-                  <IconStethoscope className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("documentDetail.ai.diagnoses")}</span>
+                  <IconStethoscope className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden lg:inline truncate">{t("documentDetail.ai.diagnoses")}</span>
                   {diagnoses.length > 0 && (
-                    <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                    <Badge variant="secondary" className="h-4 px-1 text-[10px] shrink-0">
                       {diagnoses.length}
                     </Badge>
                   )}
-                </TabsTrigger>
-                <TabsTrigger value="info" className="flex-1 gap-1.5 text-xs">
-                  <IconInfoCircle className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("documentDetail.ai.info")}</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -1489,9 +1361,6 @@ export function DocumentAiPanel({
               </TabsContent>
               <TabsContent value="diagnoses" className="mt-3">
                 <DiagnosesTable diagnoses={diagnoses} t={t} />
-              </TabsContent>
-              <TabsContent value="info" className="mt-3">
-                <MetadataInfoCard document={document} t={t} locale={locale} />
               </TabsContent>
             </Tabs>
 

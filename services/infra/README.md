@@ -1,4 +1,8 @@
-# LiteLLM Proxy
+# AI Infrastructure
+
+Shared Docker services for the AI pipeline: LiteLLM (LLM gateway), Ollama (local OCR), Redis (embedding cache), and Prefect (pipeline orchestration).
+
+## LiteLLM
 
 LiteLLM sits between `ai-v3` and all LLM providers as a unified gateway. It handles routing, fallbacks, retries, cost tracking, and embedding caching.
 
@@ -42,13 +46,14 @@ apps/web (Next.js)  →  ai-v3 (:8000)  →  LiteLLM (:4000)  →  Gemini / Zhip
 ### First-time setup
 
 ```bash
-# 1. Create a separate database for LiteLLM (avoids polluting Halaty schemas)
+# 1. Create separate databases for LiteLLM and Prefect
 docker exec supabase_db_halaty psql -U postgres -c "CREATE DATABASE litellm;"
+docker exec supabase_db_halaty psql -U postgres -c "CREATE DATABASE prefect;"
 
 # 2. Copy .env.example to .env (already has local dev defaults)
 cp .env.example .env
 
-# 3. Start (Ollama + Redis + LiteLLM — pulls glm-ocr model automatically on first run)
+# 3. Start (Ollama + Redis + LiteLLM + Prefect — pulls glm-ocr model automatically on first run)
 docker compose up -d
 ```
 
@@ -95,7 +100,7 @@ Login with master key from `.env` (`sk-halaty-local-dev` by default).
 | File | Purpose |
 |------|---------|
 | `config.yaml` | Model routing, fallback chains, cache settings. Bootstrap config; UI overrides take precedence when `store_model_in_db: true`. |
-| `docker-compose.yml` | Ollama + LiteLLM + Redis containers with host networking. |
+| `docker-compose.yml` | Ollama + LiteLLM + Redis + Prefect containers with host networking. |
 | `.env` | LiteLLM-specific secrets (master key, database URL, Redis). Not committed. |
 | `.env.example` | Template for `.env`. |
 
@@ -118,9 +123,12 @@ All LiteLLM settings live in a single **`.env`** file in this directory.
 
 LiteLLM uses a **separate `litellm` database** (not the Halaty `postgres` database) to store its own tables (spend tracking, virtual keys, model configs). This avoids polluting Halaty's schemas.
 
+Prefect uses a **separate `prefect` database** for flow run history, task states, and scheduling metadata.
+
 ```bash
-# Create it once (first-time setup):
+# Create them once (first-time setup):
 docker exec supabase_db_halaty psql -U postgres -c "CREATE DATABASE litellm;"
+docker exec supabase_db_halaty psql -U postgres -c "CREATE DATABASE prefect;"
 ```
 
 ## Features
@@ -253,10 +261,21 @@ docker compose up -d
 - [ ] Remove `--detailed_debug` from the command for production
 - [ ] Consider adding rate limits via LiteLLM virtual keys
 
+## Prefect (Pipeline Orchestration)
+
+Prefect 3.x runs as a self-hosted server in the same docker-compose. Each pipeline layer is a Prefect `@task` with retries and timeouts; the full pipeline is a `@flow`.
+
+- **Dashboard**: http://localhost:4200
+- **API**: http://localhost:4200/api
+- **Database**: `prefect` (separate from Halaty and LiteLLM)
+- **Image**: `prefecthq/prefect:3-latest`
+
+The ai-v3 worker connects to Prefect via `PREFECT_API_URL=http://localhost:4200/api`. Pipeline runs show up in the Prefect dashboard with per-layer task status, retries, and timing.
+
 ## Startup Order
 
-1. `pnpm db:start` — Supabase (PostgreSQL for LiteLLM tables)
-2. `cd services/litellm && docker compose up -d` — Ollama + LiteLLM + Redis
+1. `pnpm db:start` — Supabase (PostgreSQL for LiteLLM + Prefect tables)
+2. `cd services/infra && docker compose up -d` — Ollama + LiteLLM + Redis + Prefect
 3. `cd services/ai-v3 && uvicorn app.main:app --port 8000` — ai-v3
 4. `cd services/ai-v3 && python -m app.worker` — Worker
 5. `pnpm dev` — Next.js

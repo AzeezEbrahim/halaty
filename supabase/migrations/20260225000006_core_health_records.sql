@@ -42,6 +42,7 @@ CREATE TABLE public.lab_results (
     needs_review boolean DEFAULT false,
     notes text,
     ai_notes text,
+    sort_order smallint DEFAULT 0 NOT NULL,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT lab_results_pkey PRIMARY KEY (id),
@@ -59,6 +60,11 @@ CREATE INDEX idx_lab_results_document_id ON public.lab_results USING btree (docu
 CREATE INDEX idx_lab_results_test_name ON public.lab_results USING btree (test_name);
 CREATE INDEX idx_lab_results_test_date ON public.lab_results USING btree (test_date DESC NULLS LAST);
 CREATE INDEX idx_lab_results_abnormal ON public.lab_results USING btree (profile_id) WHERE (is_abnormal = true);
+
+-- Cross-document dedup: same profile, canonical test name, date, value, unit = duplicate
+-- Uses canonical_name when available (post-mapping), falls back to test_name for unmapped.
+CREATE UNIQUE INDEX idx_lab_results_dedup
+  ON public.lab_results (profile_id, lower(trim(COALESCE(canonical_name, test_name))), COALESCE(test_date, '1900-01-01'::date), value, lower(trim(COALESCE(canonical_unit, unit))));
 
 -- ---------------------------------------------------------------------------
 
@@ -85,6 +91,10 @@ COMMENT ON COLUMN public.vital_signs.value_secondary IS 'Secondary value (diasto
 CREATE INDEX idx_vital_signs_profile_id ON public.vital_signs USING btree (profile_id);
 CREATE INDEX idx_vital_signs_type_date ON public.vital_signs USING btree (vital_type, measurement_date DESC NULLS LAST);
 
+-- Cross-document dedup: same profile, type, date, value, unit = duplicate
+CREATE UNIQUE INDEX idx_vital_signs_dedup
+  ON public.vital_signs (profile_id, lower(trim(vital_type)), COALESCE(measurement_date, '1900-01-01'::date), value_primary, lower(trim(unit)));
+
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE public.diagnoses (
@@ -109,3 +119,7 @@ COMMENT ON COLUMN public.diagnoses.mapping_method IS 'How the code was mapped: e
 CREATE INDEX idx_diagnoses_document_id ON public.diagnoses USING btree (document_id);
 CREATE INDEX idx_diagnoses_profile_id ON public.diagnoses USING btree (profile_id);
 CREATE INDEX idx_diagnoses_code ON public.diagnoses USING btree (diagnosis_code) WHERE diagnosis_code IS NOT NULL;
+
+-- Cross-document dedup: same profile, name, date = duplicate
+CREATE UNIQUE INDEX idx_diagnoses_dedup
+  ON public.diagnoses (profile_id, lower(trim(name)), COALESCE(diagnosis_date, '1900-01-01'::date));

@@ -9,14 +9,15 @@ Upload
   |
   +---> FAST PATH (prefill.py) --- regex-first, Gemini Flash fallback --- <3s
   |
-  +---> BACKGROUND (runner.py):
-        Layer 1: Ingestion      (5-10%)   -- file routing, text extraction, OCR flagging
-        Layer 2: Dual OCR       (10-30%)  -- PaddleOCR (bbox) + GLM-OCR (semantic), merge
-        Layer 3: Extraction     (30-60%)  -- LangExtract -> grounding -> Instructor
-        Layer 4: Normalization  (60-70%)  -- deterministic unit conversion
-        Layer 5: Canonical Map  (70-85%)  -- alias -> embedding similarity -> LLM arbitration
-        Layer 6: Embedding      (85-95%)  -- document + row + transcript level
-        Save + Complete         (95-100%) -- save_extraction_results() + notify user
+  +---> BACKGROUND (orchestrator.py — Prefect flow, dashboard at :4200):
+        Layer 1: Ingestion        (5-10%)   -- file routing, text extraction, OCR flagging
+        Layer 2: Dual OCR         (10-30%)  -- PaddleOCR (bbox) + GLM-OCR (semantic), merge
+        Layer 3: Extraction       (30-55%)  -- LangExtract -> grounding -> Instructor
+        Layer 4: Canonical Map    (55-70%)  -- alias -> embedding similarity -> LLM arbitration
+        Layer 4b: Targeted Vision (70-78%)  -- per-page vision for Tier 3/unmapped labs only
+        Layer 5: Normalization    (78-85%)  -- deterministic unit conversion
+        Layer 6: Embedding        (85-95%)  -- document + row + transcript level
+        Save + Complete           (95-100%) -- save_extraction_results() + notify user
 ```
 
 ## Entity Types
@@ -40,7 +41,7 @@ cp .env.example .env
 # 2. Install dependencies
 pip install -e .
 
-# 3. Start AI infrastructure (Ollama + LiteLLM + Redis — all LLM calls route through LiteLLM)
+# 3. Start AI infrastructure (Ollama + LiteLLM + Redis + Prefect)
 cd ../litellm && docker compose up -d
 
 # 4. Seed canonical concepts (run once)
@@ -64,7 +65,7 @@ See `.env.example` for all configuration options.
 - `GEMINI_API_KEY` (read by LiteLLM via `env_file`, not by ai-v3 directly)
 
 ### Optional
-- Ollama for local GLM-OCR (included in `services/litellm/docker-compose.yml`, starts automatically)
+- Ollama for local GLM-OCR (included in `services/infra/docker-compose.yml`, starts automatically)
 - GLM/Zhipu (`GLM_API_KEY` for cloud GLM-OCR fallback)
 - PaddleOCR GPU (`PADDLEOCR_USE_GPU=true`)
 
@@ -75,6 +76,11 @@ See `.env.example` for all configuration options.
 | POST | `/api/v1/documents/process` | Trigger full pipeline processing |
 | GET | `/api/v1/documents/{id}/status` | Get processing status + layer progress |
 | POST | `/api/v1/documents/prefill` | Fast regex+LLM prefill (<3s) |
+| POST | `/api/v1/documents/fix-lab-result` | AI re-verify single lab result |
+| POST | `/api/v1/documents/fix-lab-results-batch` | AI re-verify multiple lab results |
+| POST | `/api/v1/documents/deep-analyze` | Full-doc vision verification (on-demand) |
+| POST | `/api/v1/documents/renormalize-lab-result` | Re-normalize after manual edit |
+| POST | `/api/v1/documents/renormalize-lab-results-batch` | Batch re-normalization |
 | POST | `/api/v1/chat` | AI chat assistant |
 | GET | `/api/v1/health` | Service health check |
 

@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { ar, enUS } from "date-fns/locale";
-import { IconActivity, IconChevronRight } from "@tabler/icons-react";
+import { IconActivity, IconAlertTriangle, IconChevronRight, IconSparkles } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Badge } from "@workspace/ui/components/badge";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -61,19 +61,27 @@ export function RecentLabResultsList({
                   {displayValue}{displayUnit ? ` ${displayUnit}` : ""}
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {result.test_date
-                  ? formatDistanceToNow(new Date(result.test_date), {
-                      addSuffix: true,
-                      locale: dateLocale,
-                    })
-                  : result.created_at
-                    ? formatDistanceToNow(new Date(result.created_at), {
+              <div className="flex items-center gap-1.5">
+                {result.extraction_confidence != null && (
+                  <IconSparkles className="h-3 w-3 text-primary/60 shrink-0" />
+                )}
+                {result.needs_review && (
+                  <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {result.test_date
+                    ? formatDistanceToNow(new Date(result.test_date), {
                         addSuffix: true,
                         locale: dateLocale,
                       })
-                    : ""}
-              </p>
+                    : result.created_at
+                      ? formatDistanceToNow(new Date(result.created_at), {
+                          addSuffix: true,
+                          locale: dateLocale,
+                        })
+                      : ""}
+                </p>
+              </div>
             </div>
             <IconChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180" />
           </Link>

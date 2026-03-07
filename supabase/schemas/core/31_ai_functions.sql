@@ -39,11 +39,19 @@ DECLARE
   _diag_id uuid;
   _source_id uuid;
   _entity_index int;
+  _lab_sort_order int := 0;
   _lab_ids uuid[] := '{}';
   _vital_ids uuid[] := '{}';
   _med_ids uuid[] := '{}';
   _diag_ids uuid[] := '{}';
   _result jsonb := '{"lab_result_ids": [], "vital_sign_ids": [], "medication_ids": [], "diagnosis_ids": []}'::jsonb;
+  -- Duplicate tracking
+  _dup_lab_count int := 0;
+  _dup_vital_count int := 0;
+  _dup_med_count int := 0;
+  _dup_diag_count int := 0;
+  _dup_doc_ids uuid[] := '{}';
+  _existing_doc_id uuid;
 BEGIN
   -- 0. Assert document belongs to profile (prevent cross-profile linkage)
   IF NOT EXISTS (
@@ -53,9 +61,10 @@ BEGIN
   END IF;
 
   -- 0b. Delete old extraction data for this document (idempotent re-analysis)
+  -- Preserve user-verified lab results — they represent manual corrections
   DELETE FROM extraction_sources WHERE document_id = p_document_id;
   DELETE FROM document_embeddings WHERE document_id = p_document_id;
-  DELETE FROM lab_results WHERE document_id = p_document_id;
+  DELETE FROM lab_results WHERE document_id = p_document_id AND verified_by_user = false;
   DELETE FROM vital_signs WHERE document_id = p_document_id;
   DELETE FROM diagnoses WHERE document_id = p_document_id;
   DELETE FROM medications WHERE source_document_id = p_document_id AND ai_suggested = true;
@@ -71,6 +80,44 @@ BEGIN
   -- 2. Insert lab_results
   FOR _lab IN SELECT * FROM jsonb_array_elements(p_extraction_data->'lab_results')
   LOOP
+    -- Skip if a user-verified row for this test already exists in this document
+    -- (preserved from the DELETE above — user corrections take priority over AI re-extraction)
+    -- Still add the verified lab's ID to _lab_ids to keep entity_index alignment
+    -- so extraction_sources (bboxes) get correctly re-linked.
+    SELECT lr.id INTO _lab_id FROM lab_results lr
+    WHERE lr.document_id = p_document_id
+      AND lr.verified_by_user = true
+      AND lower(trim(COALESCE(lr.canonical_name, lr.test_name))) = lower(trim(COALESCE(_lab->>'canonical_name', _lab->>'test_name')))
+    LIMIT 1;
+    IF _lab_id IS NOT NULL THEN
+      -- Update sort_order for the preserved verified row
+      UPDATE lab_results SET sort_order = _lab_sort_order WHERE id = _lab_id;
+      _lab_ids := array_append(_lab_ids, _lab_id);
+      _result := jsonb_set(_result, '{lab_result_ids}', _result->'lab_result_ids' || to_jsonb(_lab_id));
+      _lab_id := NULL;
+      _lab_sort_order := _lab_sort_order + 1;
+      CONTINUE;
+    END IF;
+
+    -- Deduplicate: skip if same test result already exists for this profile (cross-document)
+    -- Uses canonical_name when available, falls back to test_name for unmapped results.
+    SELECT lr.document_id INTO _existing_doc_id
+    FROM lab_results lr
+    WHERE lr.profile_id = p_profile_id
+      AND lower(trim(COALESCE(lr.canonical_name, lr.test_name))) = lower(trim(COALESCE(_lab->>'canonical_name', _lab->>'test_name')))
+      AND lr.test_date IS NOT DISTINCT FROM (_lab->>'test_date')::date
+      AND lr.value = COALESCE((_lab->>'value')::numeric, 0)
+      AND lower(trim(COALESCE(lr.canonical_unit, lr.unit))) = lower(trim(COALESCE(_lab->>'canonical_unit', _lab->>'unit', '')))
+    LIMIT 1;
+    IF _existing_doc_id IS NOT NULL THEN
+      _dup_lab_count := _dup_lab_count + 1;
+      IF NOT (_existing_doc_id = ANY(_dup_doc_ids)) THEN
+        _dup_doc_ids := array_append(_dup_doc_ids, _existing_doc_id);
+      END IF;
+      _existing_doc_id := NULL;
+      CONTINUE;
+    END IF;
+
     INSERT INTO lab_results (
       document_id, profile_id,
       test_name, test_code, value, unit,
@@ -80,7 +127,7 @@ BEGIN
       test_date, extraction_confidence,
       canonical_name, canonical_unit, normalized_value,
       raw_value_text, mapping_method, category, needs_review,
-      notes, ai_notes
+      notes, ai_notes, sort_order
     ) VALUES (
       p_document_id, p_profile_id,
       _lab->>'test_name',
@@ -103,20 +150,40 @@ BEGIN
       _lab->>'category',
       COALESCE((_lab->>'needs_review')::boolean, false),
       _lab->>'notes',
-      _lab->>'ai_notes'
+      _lab->>'ai_notes',
+      _lab_sort_order
     )
-    ON CONFLICT DO NOTHING
+    ON CONFLICT (profile_id, lower(trim(COALESCE(canonical_name, test_name))), COALESCE(test_date, '1900-01-01'::date), value, lower(trim(COALESCE(canonical_unit, unit)))) DO NOTHING
     RETURNING id INTO _lab_id;
 
     IF _lab_id IS NOT NULL THEN
       _lab_ids := array_append(_lab_ids, _lab_id);
       _result := jsonb_set(_result, '{lab_result_ids}', _result->'lab_result_ids' || to_jsonb(_lab_id));
     END IF;
+    _lab_sort_order := _lab_sort_order + 1;
   END LOOP;
 
   -- 3. Insert vital_signs
   FOR _vital IN SELECT * FROM jsonb_array_elements(p_extraction_data->'vital_signs')
   LOOP
+    -- Deduplicate: skip if same vital sign already exists for this profile (cross-document)
+    SELECT vs.document_id INTO _existing_doc_id
+    FROM vital_signs vs
+    WHERE vs.profile_id = p_profile_id
+      AND lower(trim(vs.vital_type)) = lower(trim(_vital->>'vital_type'))
+      AND vs.measurement_date IS NOT DISTINCT FROM (_vital->>'measurement_date')::date
+      AND vs.value_primary = COALESCE((_vital->>'value_primary')::numeric, 0)
+      AND lower(trim(vs.unit)) = lower(trim(COALESCE(_vital->>'unit', '')))
+    LIMIT 1;
+    IF _existing_doc_id IS NOT NULL THEN
+      _dup_vital_count := _dup_vital_count + 1;
+      IF NOT (_existing_doc_id = ANY(_dup_doc_ids)) THEN
+        _dup_doc_ids := array_append(_dup_doc_ids, _existing_doc_id);
+      END IF;
+      _existing_doc_id := NULL;
+      CONTINUE;
+    END IF;
+
     INSERT INTO vital_signs (
       document_id, profile_id,
       vital_type, value_primary, value_secondary, unit,
@@ -130,7 +197,7 @@ BEGIN
       (_vital->>'measurement_date')::date,
       _vital->>'ai_notes'
     )
-    ON CONFLICT DO NOTHING
+    ON CONFLICT (profile_id, lower(trim(vital_type)), COALESCE(measurement_date, '1900-01-01'::date), value_primary, lower(trim(unit))) DO NOTHING
     RETURNING id INTO _vital_id;
 
     IF _vital_id IS NOT NULL THEN
@@ -144,11 +211,17 @@ BEGIN
   FOR _med IN SELECT * FROM jsonb_array_elements(p_extraction_data->'medications')
   LOOP
     -- Deduplicate: skip if medication with same name (case-insensitive) already exists
-    IF EXISTS (
-      SELECT 1 FROM medications
-      WHERE profile_id = p_profile_id
-        AND lower(trim(name)) = lower(trim(_med->>'name'))
-    ) THEN
+    SELECT m.source_document_id INTO _existing_doc_id
+    FROM medications m
+    WHERE m.profile_id = p_profile_id
+      AND lower(trim(m.name)) = lower(trim(_med->>'name'))
+    LIMIT 1;
+    IF _existing_doc_id IS NOT NULL THEN
+      _dup_med_count := _dup_med_count + 1;
+      IF NOT (_existing_doc_id = ANY(_dup_doc_ids)) THEN
+        _dup_doc_ids := array_append(_dup_doc_ids, _existing_doc_id);
+      END IF;
+      _existing_doc_id := NULL;
       CONTINUE;
     END IF;
 
@@ -189,6 +262,22 @@ BEGIN
   -- 5. Insert diagnoses
   FOR _diag IN SELECT * FROM jsonb_array_elements(p_extraction_data->'diagnoses')
   LOOP
+    -- Deduplicate: skip if same diagnosis already exists for this profile (cross-document)
+    SELECT d.document_id INTO _existing_doc_id
+    FROM diagnoses d
+    WHERE d.profile_id = p_profile_id
+      AND lower(trim(d.name)) = lower(trim(_diag->>'name'))
+      AND d.diagnosis_date IS NOT DISTINCT FROM (_diag->>'diagnosis_date')::date
+    LIMIT 1;
+    IF _existing_doc_id IS NOT NULL THEN
+      _dup_diag_count := _dup_diag_count + 1;
+      IF NOT (_existing_doc_id = ANY(_dup_doc_ids)) THEN
+        _dup_doc_ids := array_append(_dup_doc_ids, _existing_doc_id);
+      END IF;
+      _existing_doc_id := NULL;
+      CONTINUE;
+    END IF;
+
     INSERT INTO diagnoses (
       document_id, profile_id,
       name, diagnosis_code, code_system,
@@ -205,7 +294,7 @@ BEGIN
       COALESCE((_diag->>'needs_review')::boolean, false),
       _diag->>'ai_notes'
     )
-    ON CONFLICT DO NOTHING
+    ON CONFLICT (profile_id, lower(trim(name)), COALESCE(diagnosis_date, '1900-01-01'::date)) DO NOTHING
     RETURNING id INTO _diag_id;
 
     IF _diag_id IS NOT NULL THEN
@@ -262,6 +351,30 @@ BEGIN
       _source->'char_interval'
     );
   END LOOP;
+
+  -- Store duplicate info in document ai_metadata for list display
+  IF _dup_lab_count + _dup_vital_count + _dup_med_count + _dup_diag_count > 0 THEN
+    UPDATE documents SET
+      ai_metadata = COALESCE(ai_metadata, '{}'::jsonb) || jsonb_build_object(
+        'duplicates', jsonb_build_object(
+          'total', _dup_lab_count + _dup_vital_count + _dup_med_count + _dup_diag_count,
+          'source_document_ids', to_jsonb(_dup_doc_ids)
+        )
+      )
+    WHERE id = p_document_id;
+  END IF;
+
+  -- Append duplicate tracking info
+  _result := _result || jsonb_build_object(
+    'duplicates', jsonb_build_object(
+      'lab_results', _dup_lab_count,
+      'vital_signs', _dup_vital_count,
+      'medications', _dup_med_count,
+      'diagnoses', _dup_diag_count,
+      'total', _dup_lab_count + _dup_vital_count + _dup_med_count + _dup_diag_count,
+      'source_document_ids', to_jsonb(_dup_doc_ids)
+    )
+  );
 
   RETURN _result;
 END;
@@ -348,4 +461,76 @@ BEGIN
   ORDER BY de.embedding <=> query_embedding ASC
   LIMIT match_count;
 END;
+$$;
+
+
+-- ==========================================================================
+-- Pipeline monitoring stats (sandbox dashboard)
+-- ==========================================================================
+
+-- Job status breakdown
+CREATE OR REPLACE FUNCTION public.pipeline_job_stats()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT jsonb_build_object(
+    'total', COUNT(*),
+    'completed', COUNT(*) FILTER (WHERE status = 'completed'),
+    'failed', COUNT(*) FILTER (WHERE status = 'failed'),
+    'pending', COUNT(*) FILTER (WHERE status = 'pending'),
+    'processing', COUNT(*) FILTER (WHERE status = 'processing'),
+    'avg_duration_ms', ROUND(AVG(
+      EXTRACT(EPOCH FROM (completed_at - started_at)) * 1000
+    ) FILTER (WHERE status = 'completed' AND started_at IS NOT NULL AND completed_at IS NOT NULL)),
+    'total_duration_ms', ROUND(SUM(
+      EXTRACT(EPOCH FROM (completed_at - started_at)) * 1000
+    ) FILTER (WHERE status = 'completed' AND started_at IS NOT NULL AND completed_at IS NOT NULL))
+  )
+  FROM processing_jobs
+  WHERE job_type = 'ocr';
+$$;
+
+-- Lab result quality metrics
+CREATE OR REPLACE FUNCTION public.pipeline_lab_stats()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT jsonb_build_object(
+    'total_labs', COUNT(*),
+    'canonical_mapped', COUNT(*) FILTER (WHERE canonical_name IS NOT NULL),
+    'normalized', COUNT(*) FILTER (WHERE normalized_value IS NOT NULL),
+    'needs_review', COUNT(*) FILTER (WHERE needs_review = true),
+    'abnormal', COUNT(*) FILTER (WHERE is_abnormal = true),
+    'has_ref_range', COUNT(*) FILTER (WHERE reference_min IS NOT NULL OR reference_max IS NOT NULL),
+    'avg_confidence', ROUND(AVG(extraction_confidence)::numeric, 3),
+    'docs_with_labs', COUNT(DISTINCT document_id),
+    'total_docs', (SELECT COUNT(*) FROM documents)
+  )
+  FROM lab_results;
+$$;
+
+-- Mapping method distribution
+CREATE OR REPLACE FUNCTION public.pipeline_mapping_stats()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'method', COALESCE(mapping_method, 'unmapped'),
+    'count', cnt
+  )), '[]'::jsonb)
+  FROM (
+    SELECT mapping_method, COUNT(*) as cnt
+    FROM lab_results
+    GROUP BY mapping_method
+    ORDER BY cnt DESC
+  ) sub;
 $$;

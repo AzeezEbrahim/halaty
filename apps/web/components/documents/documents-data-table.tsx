@@ -334,13 +334,30 @@ export function DocumentsDataTable({
                   <span className="text-xs">{t("dataTable.status.processing")}</span>
                 </div>
               );
-            case "completed":
+            case "completed": {
+              const meta = row.original.ai_metadata as Record<string, unknown> | null;
+              const dupTotal = (meta?.duplicates as { total?: number } | undefined)?.total ?? 0;
               return (
                 <div className="flex items-center gap-1.5 text-green-500">
                   <IconCircleCheck className="h-4 w-4" />
                   <span className="text-xs">{t("dataTable.status.complete")}</span>
+                  {dupTotal > 0 && (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-700">
+                            {dupTotal} dup
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{t("dataTable.status.duplicatesSkipped").replace("{count}", String(dupTotal))}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
                 </div>
               );
+            }
             case "failed":
               return (
                 <div className="flex items-center gap-1.5 text-destructive">

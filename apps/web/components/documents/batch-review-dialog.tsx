@@ -105,8 +105,8 @@ export function BatchReviewDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-lg flex flex-col">
-        <SheetHeader>
+      <SheetContent className="sm:max-w-lg flex flex-col overflow-hidden">
+        <SheetHeader className="shrink-0">
           <SheetTitle className="flex items-center gap-2">
             <IconSparkles className="h-5 w-5 text-primary" />
             {t("documentDetail.ai.batchReview")}
@@ -116,7 +116,7 @@ export function BatchReviewDialog({
           </SheetDescription>
         </SheetHeader>
 
-        <ScrollArea className="flex-1 -mx-6 px-6">
+        <ScrollArea className="flex-1 min-h-0 -mx-6 px-6">
           <div className="space-y-3 py-4">
             {suggestions.map((suggestion) => {
               const lr = labResultMap.get(suggestion.lab_result_id);
@@ -195,7 +195,7 @@ export function BatchReviewDialog({
           </div>
         </ScrollArea>
 
-        <SheetFooter className="gap-2 sm:gap-2">
+        <SheetFooter className="shrink-0 gap-2 sm:gap-2 border-t pt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("documentDetail.ai.cancel")}
           </Button>

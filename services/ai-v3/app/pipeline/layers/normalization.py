@@ -21,6 +21,7 @@ from app.utils.unit_converter import (
     check_plausibility,
     convert_value,
     normalize_unit_str,
+    units_equivalent,
 )
 
 logger = structlog.get_logger()
@@ -116,6 +117,19 @@ async def run_normalization(
                     unknown_conversions.append(
                         (i, lookup_name, lab.unit, lab.canonical_unit, lab.concept_id)
                     )
+
+    # ── Pass 1.1: Same-unit passthrough ──────────────────────────────────
+    # Ensure normalized_value is set even when no conversion was needed,
+    # so the UI can display ref ranges consistently.
+    for lab in result.lab_results:
+        if lab.normalized_value is not None or lab.value is None:
+            continue
+        if lab.unit and lab.canonical_unit:
+            from_norm = normalize_unit_str(lab.unit)
+            to_norm = normalize_unit_str(lab.canonical_unit)
+            if from_norm == to_norm or units_equivalent(from_norm, to_norm):
+                lab.normalized_value = lab.value
+                normalized_count += 1
 
     # ── Pass 1.5: Unitless ratio→% heuristic ────────────────────────────
     # For percentage tests where value is clearly a ratio (0 < v < 1)

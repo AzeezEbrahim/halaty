@@ -62,7 +62,7 @@ litellm_settings:
   cooldown_time: 60
 
   drop_params: true                    # Silently drop unsupported params on fallback
-  turn_off_message_logging: true       # HIPAA: don't log message content
+  turn_off_message_logging: true       # HIPAA: don't log message content to DB
 
   # Embedding cache — Redis-backed, saves API costs for repeated terms
   cache: true
@@ -77,3 +77,5 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   store_model_in_db: true              # Enable UI dashboard model management
   database_url: os.environ/DATABASE_URL
+  disable_spend_logs: false            # Enable spend logging to DB
+  max_request_size_mb: 50              # Allow large vision requests

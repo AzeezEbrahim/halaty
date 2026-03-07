@@ -105,37 +105,54 @@ function ImageViewer({
 }) {
   const transformRef = React.useRef<ReactZoomPanPinchRef>(null);
 
-  /** Compute scale that fits the full image and center it. */
+  // Ref to the outer container so we can measure available space reliably
+  // (the library's wrapper has `width/height: fit-content` which may report
+  // the image's own size instead of the available viewport size).
+  const viewportRef = React.useRef<HTMLDivElement>(null);
+
+  /** Compute scale that fits the full image inside the viewport, then center. */
   const fitImageToView = React.useCallback(() => {
     const img = imgRef.current;
-    const wrapper = transformRef.current?.instance?.wrapperComponent;
-    if (!img || !wrapper || !img.naturalWidth || !img.naturalHeight) return;
+    const viewport = viewportRef.current;
+    if (!img || !viewport || !img.naturalWidth || !img.naturalHeight) return false;
 
-    const wW = wrapper.clientWidth;
-    const wH = wrapper.clientHeight;
-    if (!wW || !wH) return;
+    const wW = viewport.offsetWidth;
+    const wH = viewport.offsetHeight;
+    if (!wW || !wH) return false;
 
-    const scaleX = wW / img.naturalWidth;
-    const scaleY = wH / img.naturalHeight;
-    const scale = Math.min(scaleX, scaleY, 1); // never upscale past 1
-
-    // centerView positions the content centered at the given scale — instant
+    const scale = Math.min(wW / img.naturalWidth, wH / img.naturalHeight);
+    // Use the library's own centerView — it reads its internal wrapper/content
+    // refs to compute the correct centered position.
     transformRef.current?.centerView(scale, 0);
+    return true;
   }, [imgRef]);
 
+  const imageLoaded = React.useRef(false);
+
   const handleImageLoad = React.useCallback(() => {
-    // Fit first, then reveal (hide loading overlay after fitting to avoid flash)
+    imageLoaded.current = true;
+    onLoad();
+    // Retry fitting until the viewport has settled and the library is ready.
+    // Double-rAF ensures React commit + browser layout have both completed.
+    const tryFit = (retriesLeft: number) => {
+      if (fitImageToView() || retriesLeft <= 0) return;
+      requestAnimationFrame(() => tryFit(retriesLeft - 1));
+    };
     requestAnimationFrame(() => {
-      fitImageToView();
-      onLoad();
+      requestAnimationFrame(() => tryFit(10));
     });
   }, [onLoad, fitImageToView]);
 
-  // Re-fit on window resize
+  // Re-fit when the viewport resizes (initial layout settle, window resize,
+  // sidebar toggle, etc.) — but only after the image has loaded.
   React.useEffect(() => {
-    const onResize = () => fitImageToView();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      if (imageLoaded.current) fitImageToView();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [fitImageToView]);
 
   return (
@@ -180,38 +197,41 @@ function ImageViewer({
           </Button>
         </div>
       </div>
-      <TransformComponent
-        wrapperClass="flex-1 !min-h-0"
-        wrapperStyle={{
-          width: "100%",
-          height: "100%",
-          background: "rgb(23 23 23)",
-        }}
-      >
-        <div className="relative inline-block">
-          <img
-            ref={imgRef}
-            src={signedUrl}
-            alt={fileName}
-            className="rounded shadow-lg"
-            onLoad={handleImageLoad}
-            onError={onError}
-            draggable={false}
-          />
-          {bboxOverlays?.map((bbox, i) => (
-            <div
-              key={i}
-              className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
-              style={{
-                left: `${(bbox.x1 / bbox.page_width) * 100}%`,
-                top: `${(bbox.y1 / bbox.page_height) * 100}%`,
-                width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
-                height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
-              }}
+      <div ref={viewportRef} className="flex-1 min-h-0 relative overflow-hidden">
+        <TransformComponent
+          wrapperStyle={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            background: "rgb(23 23 23)",
+          }}
+        >
+          <div className="relative inline-block">
+            <img
+              ref={imgRef}
+              src={signedUrl}
+              alt={fileName}
+              className="rounded shadow-lg"
+              onLoad={handleImageLoad}
+              onError={onError}
+              draggable={false}
             />
-          ))}
-        </div>
-      </TransformComponent>
+            {bboxOverlays?.map((bbox, i) => (
+              <div
+                key={i}
+                className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
+                style={{
+                  left: `${(bbox.x1 / bbox.page_width) * 100}%`,
+                  top: `${(bbox.y1 / bbox.page_height) * 100}%`,
+                  width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
+                  height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
+                }}
+              />
+            ))}
+          </div>
+        </TransformComponent>
+      </div>
     </TransformWrapper>
   );
 }
@@ -453,7 +473,7 @@ export function DocumentViewer({
   return (
     <div
       className={cn(
-        "relative overflow-hidden flex flex-col",
+        "relative overflow-hidden flex flex-col h-full",
         showFullscreen && isFullscreen
           ? "fixed inset-0 z-50 bg-background rounded-none border-none"
           : "rounded-lg border",

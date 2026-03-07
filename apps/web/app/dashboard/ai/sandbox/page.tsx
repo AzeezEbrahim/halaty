@@ -13,8 +13,7 @@ export default async function AiSandboxPage() {
   const { data: jobs } = await (supabase as any)
     .from("processing_jobs")
     .select("*, documents(id, title, file_path, file_format)")
-    .order("created_at", { ascending: false })
-    .limit(50);
+    .order("created_at", { ascending: false });
 
   return <SandboxClient jobs={jobs ?? []} />;
 }

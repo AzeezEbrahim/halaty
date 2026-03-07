@@ -41,6 +41,10 @@ async def _verify_with_gemini(
     current_ref_max: float | None,
     ai_notes: str | None,
     user_id: str | None = None,
+    normalized_value: float | None = None,
+    canonical_unit: str | None = None,
+    normalized_ref_min: float | None = None,
+    normalized_ref_max: float | None = None,
 ) -> dict:
     """Send full page image + test name to Gemini Vision for re-verification.
 
@@ -49,29 +53,58 @@ async def _verify_with_gemini(
     """
     from app.services.llm_client import get_llm_client
 
+    has_norm = normalized_value is not None and canonical_unit
+
     prompt = (
-        "You are verifying extracted lab results from a medical document.\n"
-        f'Find the test named "{test_name}" in this page image.\n\n'
-        "Current extracted values:\n"
-        f"- Test: {test_name}\n"
-        f"- Value: {current_value} {current_unit or ''}\n"
-        f"- Reference range: {current_ref_min or '—'} – {current_ref_max or '—'}\n"
+        "You are a lab result verifier. You have THREE data sources:\n\n"
+        "═══ SOURCE 1: THE IMAGE (attached) ═══\n"
+        f'Find the row for "{test_name}" in the attached page image.\n'
+        "Read the EXACT value, unit, and reference range as printed.\n\n"
+        "═══ SOURCE 2: RAW EXTRACTION (what OCR extracted) ═══\n"
+        f"  Test name: {test_name}\n"
+        f"  Value:     {current_value}\n"
+        f"  Unit:      {current_unit or 'MISSING'}\n"
+        f"  Ref range: {current_ref_min or '—'} – {current_ref_max or '—'}\n"
     )
     if ai_notes:
-        prompt += f"- Known issue: {ai_notes}\n"
+        prompt += f"  AI notes:  {ai_notes}\n"
+
+    if has_norm:
+        prompt += (
+            "\n═══ SOURCE 3: NORMALIZED VALUES (auto-converted to standard unit) ═══\n"
+            f"  Value:     {normalized_value} {canonical_unit}\n"
+            f"  Ref range: {normalized_ref_min or '—'} – {normalized_ref_max or '—'} {canonical_unit}\n"
+        )
 
     prompt += (
-        "\nInstructions:\n"
-        f'1. Scan the page and find the row for "{test_name}" (or the closest matching test name)\n'
-        "2. Read the actual value, unit, and reference range from the image\n"
-        "3. Compare with the current extracted values above\n"
-        "4. Return ONLY valid JSON (no markdown fencing):\n"
-        '{"value": <number or null>, "unit": "<string or null>", '
+        "\n═══ YOUR TASK ═══\n"
+        "Compare all three sources and fix any extraction errors.\n\n"
+        "Step 1: Read the image — what value, unit, and ref range does it show?\n"
+        "Step 2: Compare with RAW EXTRACTION — is value correct? unit correct? ref range correct?\n"
+    )
+    if has_norm:
+        prompt += (
+            "Step 3: Check NORMALIZATION — the system converted raw→normalized.\n"
+            "  If raw extraction matches the image AND normalization math is correct,\n"
+            "  then everything is fine. Only suggest changes to fix extraction errors.\n"
+            '  Example: raw 0.502 (no unit) → image shows "0.502 L/L" → unit was MISSING,\n'
+            "  suggest unit='L/L'. The normalization 0.502 L/L → 50.2 % is then correct.\n\n"
+        )
+
+    prompt += (
+        "IMPORTANT:\n"
+        "- Always return the values as they appear IN THE IMAGE (raw), not normalized\n"
+        "- If unit is MISSING in extraction but visible in image, return the unit from image\n"
+        "- If ref range is wrong, return the correct ref range from image\n\n"
+        "Return ONLY valid JSON (no markdown fencing):\n"
+        "If extraction has errors:\n"
+        '{"value": <number>, "unit": "<from image>", '
         '"reference_min": <number or null>, "reference_max": <number or null>, '
-        '"is_abnormal": <bool>, "confidence": <0.0-1.0>, "reasoning": "<string>"}\n'
-        "If the current values are already correct, return: "
-        '{"correct": true, "confidence": 1.0, "reasoning": "Values match image"}\n'
-        "If you cannot find this test on the page, return: "
+        '"is_abnormal": <bool>, "confidence": <0.0-1.0>, '
+        '"reasoning": "<what was wrong and what you fixed>"}\n\n'
+        "If extraction is already correct:\n"
+        '{"correct": true, "confidence": 1.0, "reasoning": "<brief confirmation>"}\n\n'
+        "If test not found on page:\n"
         '{"correct": true, "confidence": 0.0, "reasoning": "Test not found on this page"}'
     )
 
@@ -110,9 +143,9 @@ async def fix_lab_result(
 ) -> LabResultSuggestion:
     """Re-verify a single lab result against its source page image."""
 
-    # 1. Fetch lab result
+    # 1. Fetch lab result (include normalized fields)
     rows = await db.query("lab_results", {
-        "select": "id,test_name,value,unit,reference_min,reference_max,is_abnormal,ai_notes",
+        "select": "id,test_name,value,unit,reference_min,reference_max,is_abnormal,ai_notes,normalized_value,canonical_unit,original_reference_min,original_reference_max",
         "id": f"eq.{lab_result_id}",
     })
     if not rows:
@@ -159,18 +192,31 @@ async def fix_lab_result(
         )
 
     # 6. Call Gemini Vision via LiteLLM
+    # If normalized, pass original (pre-normalization) ref range as raw,
+    # and current ref range as normalized
+    has_normalized = lr.get("normalized_value") is not None
+    raw_ref_min = lr.get("original_reference_min") if has_normalized else lr.get("reference_min")
+    raw_ref_max = lr.get("original_reference_max") if has_normalized else lr.get("reference_max")
+
     result = await _verify_with_gemini(
         page_png,
         test_name=lr.get("test_name", ""),
         current_value=lr.get("value"),
         current_unit=lr.get("unit"),
-        current_ref_min=lr.get("reference_min"),
-        current_ref_max=lr.get("reference_max"),
+        current_ref_min=raw_ref_min,
+        current_ref_max=raw_ref_max,
         ai_notes=lr.get("ai_notes"),
         user_id=user_id,
+        normalized_value=lr.get("normalized_value"),
+        canonical_unit=lr.get("canonical_unit"),
+        normalized_ref_min=lr.get("reference_min") if has_normalized else None,
+        normalized_ref_max=lr.get("reference_max") if has_normalized else None,
     )
 
     # 7. Build suggestion
+    # Use raw (pre-normalization) values for comparison so the AI's raw output
+    # doesn't produce false diffs against normalized DB values.
+    # e.g. AI returns ref 0.35 (raw L/L), DB has 35 (normalized %) — same value.
     if result.get("correct"):
         return LabResultSuggestion(
             lab_result_id=lab_result_id,
@@ -178,13 +224,31 @@ async def fix_lab_result(
             suggested_value=lr.get("value"),
             current_unit=lr.get("unit"),
             suggested_unit=lr.get("unit"),
-            current_ref_min=lr.get("reference_min"),
-            suggested_ref_min=lr.get("reference_min"),
-            current_ref_max=lr.get("reference_max"),
-            suggested_ref_max=lr.get("reference_max"),
+            current_ref_min=raw_ref_min,
+            suggested_ref_min=raw_ref_min,
+            current_ref_max=raw_ref_max,
+            suggested_ref_max=raw_ref_max,
             confidence=result.get("confidence", 1.0),
             reasoning=result.get("reasoning", "Values are correct"),
         )
+
+    # AI returned corrections — compare against raw values
+    sug_ref_min = result.get("reference_min")
+    sug_ref_max = result.get("reference_max")
+
+    # If AI's suggested ref matches the raw ref (just trailing zeros difference),
+    # don't treat as a change — use the raw value as-is
+    def _close(a: float | None, b: float | None) -> bool:
+        if a is None and b is None:
+            return True
+        if a is None or b is None:
+            return False
+        return abs(a - b) < 1e-6
+
+    if _close(sug_ref_min, raw_ref_min):
+        sug_ref_min = raw_ref_min
+    if _close(sug_ref_max, raw_ref_max):
+        sug_ref_max = raw_ref_max
 
     return LabResultSuggestion(
         lab_result_id=lab_result_id,
@@ -192,10 +256,10 @@ async def fix_lab_result(
         suggested_value=result.get("value"),
         current_unit=lr.get("unit"),
         suggested_unit=result.get("unit"),
-        current_ref_min=lr.get("reference_min"),
-        suggested_ref_min=result.get("reference_min"),
-        current_ref_max=lr.get("reference_max"),
-        suggested_ref_max=result.get("reference_max"),
+        current_ref_min=raw_ref_min,
+        suggested_ref_min=sug_ref_min,
+        current_ref_max=raw_ref_max,
+        suggested_ref_max=sug_ref_max,
         suggested_is_abnormal=result.get("is_abnormal"),
         confidence=result.get("confidence", 0.0),
         reasoning=result.get("reasoning", ""),

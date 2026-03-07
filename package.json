@@ -20,7 +20,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:start": "pnpm dlx supabase@2 start",
     "db:stop": "pnpm dlx supabase@2 stop",
-    "db:reset": "pnpm dlx supabase@2 db reset --local",
+    "db:reset": "pnpm dlx supabase@2 db reset --local && bash services/infra/ensure-databases.sh",
     "db:generate": "pnpm dlx supabase@2 gen types typescript --local | grep -v '^Connecting to' > packages/supabase/src/types/database.ts",
     "db:build": "bash supabase/scripts/build-migrations.sh",
     "db:lint": "pnpm dlx supabase@2 db lint --local --fail-on warning",

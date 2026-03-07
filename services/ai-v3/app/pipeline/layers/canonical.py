@@ -22,7 +22,7 @@ from app.models.extraction import ExtractionResult
 from app.prompts.mapping import build_arbitration_messages, build_new_concept_messages
 from app.services.llm_client import MultiLLMClient, _extract_json
 from app.services.supabase_client import SupabaseClient
-from app.utils.unit_converter import classify_unit_dimension
+from app.utils.unit_converter import classify_unit_dimension, normalize_unit_str, units_equivalent
 
 logger = structlog.get_logger()
 
@@ -106,9 +106,14 @@ def _extract_search_terms(raw_name: str) -> list[str]:
         _add(without_parens)
 
     # Before comma: "ldl chol., calculated" -> "ldl chol."
+    # Comma-reordered: "cholesterol, total" -> "total cholesterol"
     if "," in lower:
         before_comma = lower.split(",")[0].strip()
         _add(before_comma)
+        # Try reordered: "X, Y" -> "Y X"
+        parts = [p.strip() for p in lower.split(",", 1)]
+        if len(parts) == 2 and parts[1]:
+            _add(f"{parts[1]} {parts[0]}")
 
     # First word if short (likely abbreviation): "ldl" from "ldl chol., calculated"
     first_word = lower.split()[0] if lower else ""
@@ -161,18 +166,79 @@ def _unit_compatible(entity_unit: str | None, concept_unit: str | None) -> bool:
 
 # ── Entity descriptor: lightweight reference to an entity + its type ─────
 
+def _value_fits_range(value: float | None, concept: dict) -> bool | None:
+    """Check if a value plausibly fits a concept's reference ranges.
+
+    Returns True if value fits, False if clearly outside, None if can't determine.
+    Used as a tiebreaker when multiple concepts match the same alias.
+    """
+    if value is None:
+        return None
+
+    metadata = concept.get("metadata") or {}
+    ranges = metadata.get("normal_ranges")
+    if not ranges:
+        return None
+
+    # Get the widest range (default, male, or female)
+    ref_min = float("inf")
+    ref_max = float("-inf")
+    for key in ("default", "male", "female"):
+        r = ranges.get(key)
+        if r and isinstance(r, list) and len(r) == 2:
+            ref_min = min(ref_min, r[0])
+            ref_max = max(ref_max, r[1])
+
+    if ref_min == float("inf") or ref_max == float("-inf"):
+        return None
+
+    # Use a 10x band around the reference range (same as plausibility check)
+    width = ref_max - ref_min
+    if width <= 0:
+        return None
+    plausible_min = max(0, ref_min - 10 * width)
+    plausible_max = ref_max + 10 * width
+
+    return plausible_min <= value <= plausible_max
+
+
+def _unit_match_score(entity_unit: str | None, concept_unit: str | None) -> int:
+    """Score how well the entity unit matches the concept's canonical_unit.
+
+    Returns 2 for exact/equivalent match, 1 for same dimension, 0 for no info.
+    Used as a tiebreaker alongside value plausibility.
+    """
+    if not entity_unit or not concept_unit:
+        return 0
+
+    from_norm = normalize_unit_str(entity_unit)
+    to_norm = normalize_unit_str(concept_unit)
+
+    if from_norm == to_norm or units_equivalent(from_norm, to_norm):
+        return 2  # Exact match — no conversion needed
+
+    dim_entity = classify_unit_dimension(entity_unit)
+    dim_concept = classify_unit_dimension(concept_unit)
+    if dim_entity == dim_concept and dim_entity not in ("unknown", "other"):
+        return 1  # Same dimension — convertible
+
+    return 0
+
+
 class _EntityRef:
     """Lightweight reference linking an extracted entity to its concept type."""
-    __slots__ = ("name", "concept_type", "user_id", "unit")
+    __slots__ = ("name", "concept_type", "user_id", "unit", "value")
 
-    def __init__(self, name: str, concept_type: str, user_id: str | None, unit: str | None = None):
+    def __init__(self, name: str, concept_type: str, user_id: str | None,
+                 unit: str | None = None, value: float | None = None):
         self.name = name
         self.concept_type = concept_type
         self.user_id = user_id
         self.unit = unit
+        self.value = value
 
 
-def _build_match_dict(alias_result: dict, method: str = "alias") -> dict:
+def _build_match_dict(alias_result: dict, method: str = "alias", match_confidence: float = 0.95) -> dict:
     """Build a match cache entry from a DB concept row."""
     return {
         "canonical_name": alias_result["canonical_name"],
@@ -184,6 +250,7 @@ def _build_match_dict(alias_result: dict, method: str = "alias") -> dict:
         "metadata": alias_result.get("metadata") or {},
         "concept_id": alias_result.get("id"),
         "needs_review": False,
+        "match_confidence": match_confidence,
     }
 
 
@@ -207,7 +274,7 @@ async def run_canonical_mapping(
     entity_refs: list[_EntityRef] = []
     for lab in result.lab_results:
         if lab.test_name and lab.test_name.strip():
-            entity_refs.append(_EntityRef(lab.test_name.strip(), "lab_test", user_id, lab.unit))
+            entity_refs.append(_EntityRef(lab.test_name.strip(), "lab_test", user_id, lab.unit, lab.value))
     for med in result.medications:
         if med.name and med.name.strip():
             entity_refs.append(_EntityRef(med.name.strip(), "medication", user_id))
@@ -250,8 +317,9 @@ async def run_canonical_mapping(
                 logger.warning("canonical_alias_check_failed", term=term, error=str(e))
                 continue
 
+            # Filter to dimension-compatible candidates
+            compatible = []
             for alias_result in alias_results:
-                # Dimension guard: check unit compatibility for lab tests
                 if ref.concept_type == "lab_test" and not _unit_compatible(
                     ref.unit, alias_result.get("canonical_unit")
                 ):
@@ -262,19 +330,45 @@ async def run_canonical_mapping(
                         entity_unit=ref.unit,
                         concept_unit=alias_result.get("canonical_unit"),
                     )
-                    continue  # Skip dimension-incompatible, try next match
+                    continue
+                compatible.append(alias_result)
 
-                match_cache[key] = _build_match_dict(alias_result, "alias")
-                matched = True
+            if not compatible:
+                continue
 
-                # Self-learn: if matched via sub-term, add original name as alias
-                if term != ref.name.lower().strip() and alias_result.get("id"):
-                    await _add_alias(db, alias_result["id"], ref.name)
+            # If only one candidate, use it directly
+            if len(compatible) == 1:
+                best = compatible[0]
+            else:
+                # Multiple candidates — tiebreak by unit match + value plausibility
+                def _score(candidate: dict) -> tuple[int, int]:
+                    unit_score = _unit_match_score(ref.unit, candidate.get("canonical_unit"))
+                    fits = _value_fits_range(ref.value, candidate)
+                    value_score = 1 if fits is True else (-1 if fits is False else 0)
+                    return (value_score, unit_score)
 
-                break  # Found compatible match, stop iterating alias_results
+                best = max(compatible, key=_score)
+                score = _score(best)
+                logger.info(
+                    "canonical_tiebreak",
+                    term=ref.name,
+                    candidates=[c["canonical_name"] for c in compatible],
+                    winner=best["canonical_name"],
+                    score=score,
+                )
 
-            if matched:
-                break  # Stop iterating search terms
+            is_full_match = term == ref.name.lower().strip()
+            match_cache[key] = _build_match_dict(
+                best, "alias",
+                match_confidence=0.98 if is_full_match else 0.90,
+            )
+            matched = True
+
+            # Self-learn: if matched via sub-term, add original name as alias
+            if not is_full_match and best.get("id"):
+                await _add_alias(db, best["id"], ref.name)
+
+            break  # Found compatible match, stop iterating search terms
 
         if not matched:
             needs_embedding.append(ref)
@@ -350,7 +444,7 @@ async def run_canonical_mapping(
                 if similarity >= settings.canonical_high_threshold:
                     # Auto-accept — add alias for future lookups
                     await _add_alias(db, best["id"], ref.name)
-                    match_cache[key] = _build_match_dict(best, "embedding")
+                    match_cache[key] = _build_match_dict(best, "embedding", match_confidence=similarity)
                     accepted = True
                 elif similarity >= settings.canonical_medium_threshold:
                     needs_arbitration.append((ref, compatible_candidates))
@@ -367,6 +461,7 @@ async def run_canonical_mapping(
                     db=db,
                     llm=llm,
                     user_id=ref.user_id,
+                    entity_unit=ref.unit,
                 )
                 match_cache[key] = arb_result
 
@@ -374,7 +469,8 @@ async def run_canonical_mapping(
             for ref in needs_creation:
                 key = _dedup_key(ref)
                 new_result = await _create_new_concept(
-                    ref.name, ref.concept_type, db, llm, ref.user_id
+                    ref.name, ref.concept_type, db, llm, ref.user_id,
+                    entity_unit=ref.unit,
                 )
                 match_cache[key] = new_result
 
@@ -400,6 +496,9 @@ async def run_canonical_mapping(
             if match.get("code"):
                 lab.test_code = match["code"]
             lab.needs_review = match.get("needs_review", False)
+            # Blend extraction confidence with mapping confidence
+            match_conf = match.get("match_confidence", 0.95)
+            lab.extraction_confidence = min(lab.extraction_confidence, match_conf)
             # Propagate metadata for normalization layer
             lab.concept_metadata = match.get("metadata") or None
             lab.concept_id = match.get("concept_id")
@@ -407,6 +506,7 @@ async def run_canonical_mapping(
         else:
             lab.mapping_method = "unmapped"
             lab.needs_review = True
+            lab.extraction_confidence = min(lab.extraction_confidence, 0.30)
             unmapped += 1
 
     for med in result.medications:
@@ -458,6 +558,7 @@ async def _llm_arbitrate(
     db: SupabaseClient,
     llm: MultiLLMClient,
     user_id: str | None,
+    entity_unit: str | None = None,
 ) -> dict | None:
     """Tier 3: Ask LLM which candidate best matches."""
     messages = build_arbitration_messages(raw_name, concept_type, candidates)
@@ -481,13 +582,13 @@ async def _llm_arbitrate(
                 for candidate in candidates:
                     if candidate["canonical_name"].lower() == match_name.lower():
                         await _add_alias(db, candidate["id"], raw_name)
-                        return _build_match_dict(candidate, "llm")
+                        return _build_match_dict(candidate, "llm", match_confidence=confidence)
 
     except Exception as e:
         logger.warning("canonical_llm_arbitration_failed", term=raw_name, error=str(e))
 
     # LLM said no match — create new concept
-    return await _create_new_concept(raw_name, concept_type, db, llm, user_id)
+    return await _create_new_concept(raw_name, concept_type, db, llm, user_id, entity_unit=entity_unit)
 
 
 async def _create_new_concept(
@@ -496,12 +597,13 @@ async def _create_new_concept(
     db: SupabaseClient,
     llm: MultiLLMClient,
     user_id: str | None,
+    entity_unit: str | None = None,
 ) -> dict | None:
     """Create a new canonical concept via LLM standardization.
 
     After LLM returns a canonical_name, checks if that concept already exists
     in the DB (global or user-specific). If so, links via alias instead of
-    inserting a duplicate.
+    inserting a duplicate — but only if units are dimensionally compatible.
     """
     messages = build_new_concept_messages(raw_name, concept_type)
 
@@ -526,17 +628,34 @@ async def _create_new_concept(
         # as an existing concept — e.g. "HENOXOLBIN (HGB)" -> "Hemoglobin")
         existing = await db.get_canonical_by_alias(canonical_name, concept_type, user_id)
         if existing:
-            # Concept exists — just add the raw OCR name as an alias
-            await _add_alias(db, existing["id"], raw_name)
-            logger.info(
-                "canonical_reuse_existing",
-                raw=raw_name,
-                canonical=canonical_name,
-            )
-            return _build_match_dict(existing, "llm")
+            # Dimension guard: don't reuse if units are incompatible
+            # (e.g. LLM says "Neutrophils" but entity unit is cells/mm³, not %)
+            if concept_type == "lab_test" and not _unit_compatible(
+                entity_unit, existing.get("canonical_unit")
+            ):
+                logger.info(
+                    "canonical_reuse_dim_mismatch",
+                    raw=raw_name,
+                    canonical=canonical_name,
+                    entity_unit=entity_unit,
+                    concept_unit=existing.get("canonical_unit"),
+                )
+                # Fall through to create a new concept (LLM canonical_name
+                # matched the wrong dimension — e.g. "Neutrophils" % vs absolute)
+            else:
+                # Concept exists — just add the raw OCR name as an alias
+                await _add_alias(db, existing["id"], raw_name)
+                logger.info(
+                    "canonical_reuse_existing",
+                    raw=raw_name,
+                    canonical=canonical_name,
+                )
+                return _build_match_dict(existing, "llm", match_confidence=0.80)
 
         # Truly new concept — generate embedding and insert
         embedding = await llm.get_embedding(canonical_name, user=user_id)
+
+        canonical_unit = parsed.get("canonical_unit")
 
         concept_data = {
             "user_id": user_id,  # NULL = global, non-NULL = per-user
@@ -546,6 +665,7 @@ async def _create_new_concept(
             "code_system": parsed.get("code_system"),
             "aliases": [raw_name.lower().strip()],
             "category": parsed.get("category"),
+            "canonical_unit": canonical_unit,
             "embedding": embedding,
         }
 
@@ -557,10 +677,11 @@ async def _create_new_concept(
             "code": parsed.get("code"),
             "code_system": parsed.get("code_system"),
             "category": parsed.get("category"),
-            "canonical_unit": None,
+            "canonical_unit": canonical_unit,
             "metadata": {},
             "concept_id": inserted.get("id") if inserted else None,
             "needs_review": True,
+            "match_confidence": 0.60,
         }
 
     except Exception as e:

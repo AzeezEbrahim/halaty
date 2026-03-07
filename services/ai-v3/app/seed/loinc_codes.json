@@ -1,0 +1,1349 @@
+[
+  {
+    "code": "718-7",
+    "canonical_name": "Hemoglobin",
+    "category": "hematology",
+    "canonical_unit": "g/dL",
+    "normal_ranges": {
+      "default": [
+        12.0,
+        17.5
+      ],
+      "male": [
+        13.5,
+        17.5
+      ],
+      "female": [
+        12.0,
+        15.5
+      ]
+    },
+    "unit_conversions": {
+      "g/l": 0.1,
+      "mmol/l": 1.611
+    }
+  },
+  {
+    "code": "4544-3",
+    "canonical_name": "Hematocrit",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        36.0,
+        54.0
+      ],
+      "male": [
+        40.0,
+        54.0
+      ],
+      "female": [
+        36.0,
+        48.0
+      ]
+    },
+    "unit_conversions": {
+      "l/l": 100,
+      "ratio": 100
+    }
+  },
+  {
+    "code": "6690-2",
+    "canonical_name": "White Blood Cell Count",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        4.0,
+        11.0
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001,
+      "cells/ul": 0.001
+    }
+  },
+  {
+    "code": "789-8",
+    "canonical_name": "Red Blood Cell Count",
+    "category": "hematology",
+    "canonical_unit": "x10^12/L",
+    "normal_ranges": {
+      "default": [
+        4.0,
+        6.0
+      ],
+      "male": [
+        4.5,
+        6.0
+      ],
+      "female": [
+        4.0,
+        5.5
+      ]
+    },
+    "unit_conversions": {
+      "x10^6/ul": 1.0,
+      "m/ul": 1.0
+    }
+  },
+  {
+    "code": "777-3",
+    "canonical_name": "Platelet Count",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        150.0,
+        400.0
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001
+    }
+  },
+  {
+    "code": "787-2",
+    "canonical_name": "Mean Corpuscular Volume",
+    "category": "hematology",
+    "canonical_unit": "fL",
+    "normal_ranges": {
+      "default": [
+        80.0,
+        100.0
+      ]
+    }
+  },
+  {
+    "code": "785-6",
+    "canonical_name": "Mean Corpuscular Hemoglobin",
+    "category": "hematology",
+    "canonical_unit": "pg",
+    "normal_ranges": {
+      "default": [
+        27.0,
+        33.0
+      ]
+    }
+  },
+  {
+    "code": "786-4",
+    "canonical_name": "Mean Corpuscular Hemoglobin Concentration",
+    "category": "hematology",
+    "canonical_unit": "g/dL",
+    "normal_ranges": {
+      "default": [
+        32.0,
+        36.0
+      ]
+    },
+    "unit_conversions": {
+      "g/l": 0.1
+    }
+  },
+  {
+    "code": "788-0",
+    "canonical_name": "Red Cell Distribution Width",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        11.5,
+        14.5
+      ]
+    }
+  },
+  {
+    "code": "32623-1",
+    "canonical_name": "Mean Platelet Volume",
+    "category": "hematology",
+    "canonical_unit": "fL",
+    "normal_ranges": {
+      "default": [
+        7.5,
+        11.5
+      ]
+    }
+  },
+  {
+    "code": "4537-7",
+    "canonical_name": "Erythrocyte Sedimentation Rate",
+    "category": "hematology",
+    "canonical_unit": "mm/hr",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        20.0
+      ],
+      "male": [
+        0.0,
+        15.0
+      ],
+      "female": [
+        0.0,
+        20.0
+      ]
+    },
+    "unit_conversions": {
+      "mm/h": 1.0
+    }
+  },
+  {
+    "code": "770-8",
+    "canonical_name": "Neutrophils",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        40.0,
+        70.0
+      ]
+    }
+  },
+  {
+    "code": "736-9",
+    "canonical_name": "Lymphocytes",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        20.0,
+        40.0
+      ]
+    }
+  },
+  {
+    "code": "5905-5",
+    "canonical_name": "Monocytes",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        2.0,
+        8.0
+      ]
+    }
+  },
+  {
+    "code": "713-8",
+    "canonical_name": "Eosinophils",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        1.0,
+        4.0
+      ]
+    }
+  },
+  {
+    "code": "706-2",
+    "canonical_name": "Basophils",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        1.0
+      ]
+    }
+  },
+  {
+    "code": "751-8",
+    "canonical_name": "Neutrophils, absolute",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        2.0,
+        7.0
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001,
+      "cells/ul": 0.001
+    }
+  },
+  {
+    "code": "731-0",
+    "canonical_name": "Lymphocytes, absolute",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        1.0,
+        3.5
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001,
+      "cells/ul": 0.001
+    }
+  },
+  {
+    "code": "742-7",
+    "canonical_name": "Monocytes, absolute",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        0.2,
+        0.8
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001,
+      "cells/ul": 0.001
+    }
+  },
+  {
+    "code": "711-2",
+    "canonical_name": "Eosinophils, absolute",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        0.04,
+        0.4
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001,
+      "cells/ul": 0.001
+    }
+  },
+  {
+    "code": "704-7",
+    "canonical_name": "Basophils, absolute",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        0.1
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001,
+      "cells/ul": 0.001
+    }
+  },
+  {
+    "code": "21000-5",
+    "canonical_name": "RDW-SD",
+    "category": "hematology",
+    "canonical_unit": "fL",
+    "normal_ranges": {
+      "default": [
+        39.0,
+        46.0
+      ]
+    }
+  },
+  {
+    "code": "19023-1",
+    "canonical_name": "Granulocytes",
+    "category": "hematology",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        40.0,
+        75.0
+      ]
+    }
+  },
+  {
+    "code": "20482-6",
+    "canonical_name": "Granulocytes, absolute",
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "normal_ranges": {
+      "default": [
+        2.0,
+        7.5
+      ]
+    },
+    "unit_conversions": {
+      "x10^3/ul": 1.0,
+      "/ul": 0.001,
+      "cells/ul": 0.001
+    }
+  },
+  {
+    "code": "2345-7",
+    "canonical_name": "Glucose",
+    "category": "chemistry",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        70.0,
+        100.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 18.018
+    }
+  },
+  {
+    "code": "4548-4",
+    "canonical_name": "HbA1c",
+    "category": "chemistry",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        4.0,
+        5.6
+      ]
+    },
+    "unit_conversions": {
+      "mmol/mol": null
+    }
+  },
+  {
+    "code": "2093-3",
+    "canonical_name": "Total Cholesterol",
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        200.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 38.67
+    }
+  },
+  {
+    "code": "2085-9",
+    "canonical_name": "HDL Cholesterol",
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        40.0,
+        60.0
+      ],
+      "male": [
+        40.0,
+        60.0
+      ],
+      "female": [
+        50.0,
+        60.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 38.67
+    }
+  },
+  {
+    "code": "2089-1",
+    "canonical_name": "LDL Cholesterol",
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        100.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 38.67
+    }
+  },
+  {
+    "code": "2571-8",
+    "canonical_name": "Triglycerides",
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        150.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 88.57
+    }
+  },
+  {
+    "code": "2091-7",
+    "canonical_name": "VLDL Cholesterol",
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        5.0,
+        40.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 88.57
+    }
+  },
+  {
+    "code": "2160-0",
+    "canonical_name": "Creatinine",
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        0.6,
+        1.2
+      ],
+      "male": [
+        0.7,
+        1.3
+      ],
+      "female": [
+        0.6,
+        1.1
+      ]
+    },
+    "unit_conversions": {
+      "umol/l": 0.0113
+    }
+  },
+  {
+    "code": "3094-0",
+    "canonical_name": "Blood Urea Nitrogen",
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        7.0,
+        20.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 2.8
+    }
+  },
+  {
+    "code": "3091-6",
+    "canonical_name": "Urea",
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        15.0,
+        45.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 6.006
+    }
+  },
+  {
+    "code": "3084-1",
+    "canonical_name": "Uric Acid",
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        3.0,
+        7.0
+      ],
+      "male": [
+        3.5,
+        7.2
+      ],
+      "female": [
+        2.6,
+        6.0
+      ]
+    },
+    "unit_conversions": {
+      "umol/l": 0.0168
+    }
+  },
+  {
+    "code": "33914-3",
+    "canonical_name": "eGFR",
+    "category": "kidney",
+    "canonical_unit": "mL/min/1.73m2",
+    "normal_ranges": {
+      "default": [
+        90.0,
+        120.0
+      ]
+    }
+  },
+  {
+    "code": "1742-6",
+    "canonical_name": "ALT",
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        7.0,
+        56.0
+      ],
+      "male": [
+        7.0,
+        56.0
+      ],
+      "female": [
+        7.0,
+        45.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "1920-8",
+    "canonical_name": "AST",
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        10.0,
+        40.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "6768-6",
+    "canonical_name": "Alkaline Phosphatase",
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        44.0,
+        147.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "2324-2",
+    "canonical_name": "GGT",
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        45.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "1975-2",
+    "canonical_name": "Total Bilirubin",
+    "category": "liver",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        0.1,
+        1.2
+      ]
+    },
+    "unit_conversions": {
+      "umol/l": 0.0585
+    }
+  },
+  {
+    "code": "1968-7",
+    "canonical_name": "Direct Bilirubin",
+    "category": "liver",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        0.3
+      ]
+    },
+    "unit_conversions": {
+      "umol/l": 0.0585
+    }
+  },
+  {
+    "code": "1751-7",
+    "canonical_name": "Albumin",
+    "category": "liver",
+    "canonical_unit": "g/dL",
+    "normal_ranges": {
+      "default": [
+        3.5,
+        5.5
+      ]
+    },
+    "unit_conversions": {
+      "g/l": 0.1
+    }
+  },
+  {
+    "code": "2885-2",
+    "canonical_name": "Total Protein",
+    "category": "liver",
+    "canonical_unit": "g/dL",
+    "normal_ranges": {
+      "default": [
+        6.0,
+        8.3
+      ]
+    },
+    "unit_conversions": {
+      "g/l": 0.1
+    }
+  },
+  {
+    "code": "2951-2",
+    "canonical_name": "Sodium",
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "normal_ranges": {
+      "default": [
+        136.0,
+        145.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 1.0
+    }
+  },
+  {
+    "code": "2823-3",
+    "canonical_name": "Potassium",
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "normal_ranges": {
+      "default": [
+        3.5,
+        5.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 1.0
+    }
+  },
+  {
+    "code": "2075-0",
+    "canonical_name": "Chloride",
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "normal_ranges": {
+      "default": [
+        98.0,
+        106.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 1.0
+    }
+  },
+  {
+    "code": "17861-6",
+    "canonical_name": "Calcium",
+    "category": "electrolytes",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        8.5,
+        10.5
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 4.008
+    }
+  },
+  {
+    "code": "2777-1",
+    "canonical_name": "Phosphorus",
+    "category": "electrolytes",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        2.5,
+        4.5
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 3.097
+    }
+  },
+  {
+    "code": "19123-9",
+    "canonical_name": "Magnesium",
+    "category": "electrolytes",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        1.7,
+        2.2
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 2.431
+    }
+  },
+  {
+    "code": "1963-8",
+    "canonical_name": "Bicarbonate",
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "normal_ranges": {
+      "default": [
+        22.0,
+        29.0
+      ]
+    },
+    "unit_conversions": {
+      "mmol/l": 1.0
+    }
+  },
+  {
+    "code": "3016-3",
+    "canonical_name": "TSH",
+    "category": "thyroid",
+    "canonical_unit": "mIU/L",
+    "normal_ranges": {
+      "default": [
+        0.4,
+        4.0
+      ]
+    },
+    "unit_conversions": {
+      "uiu/ml": 1.0
+    }
+  },
+  {
+    "code": "3024-7",
+    "canonical_name": "Free T4",
+    "category": "thyroid",
+    "canonical_unit": "ng/dL",
+    "normal_ranges": {
+      "default": [
+        0.8,
+        1.8
+      ]
+    },
+    "unit_conversions": {
+      "pmol/l": 0.0777
+    }
+  },
+  {
+    "code": "3051-0",
+    "canonical_name": "Free T3",
+    "category": "thyroid",
+    "canonical_unit": "pg/mL",
+    "normal_ranges": {
+      "default": [
+        2.3,
+        4.2
+      ]
+    },
+    "unit_conversions": {
+      "pmol/l": 0.651
+    }
+  },
+  {
+    "code": "2498-4",
+    "canonical_name": "Iron",
+    "category": "iron",
+    "canonical_unit": "ug/dL",
+    "normal_ranges": {
+      "default": [
+        60.0,
+        170.0
+      ],
+      "male": [
+        65.0,
+        175.0
+      ],
+      "female": [
+        50.0,
+        170.0
+      ]
+    },
+    "unit_conversions": {
+      "umol/l": 5.585
+    }
+  },
+  {
+    "code": "2276-4",
+    "canonical_name": "Ferritin",
+    "category": "iron",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        12.0,
+        300.0
+      ],
+      "male": [
+        30.0,
+        400.0
+      ],
+      "female": [
+        12.0,
+        150.0
+      ]
+    },
+    "unit_conversions": {
+      "ug/l": 1.0,
+      "pmol/l": 0.449
+    }
+  },
+  {
+    "code": "2500-7",
+    "canonical_name": "TIBC",
+    "category": "iron",
+    "canonical_unit": "ug/dL",
+    "normal_ranges": {
+      "default": [
+        250.0,
+        400.0
+      ]
+    },
+    "unit_conversions": {
+      "umol/l": 5.585
+    }
+  },
+  {
+    "code": "2502-3",
+    "canonical_name": "Transferrin Saturation",
+    "category": "iron",
+    "canonical_unit": "%",
+    "normal_ranges": {
+      "default": [
+        20.0,
+        50.0
+      ]
+    }
+  },
+  {
+    "code": "5902-2",
+    "canonical_name": "PT",
+    "category": "coagulation",
+    "canonical_unit": "seconds",
+    "normal_ranges": {
+      "default": [
+        11.0,
+        13.5
+      ]
+    },
+    "unit_conversions": {
+      "sec": 1.0,
+      "s": 1.0
+    }
+  },
+  {
+    "code": "6301-6",
+    "canonical_name": "INR",
+    "category": "coagulation",
+    "canonical_unit": "ratio",
+    "normal_ranges": {
+      "default": [
+        0.8,
+        1.2
+      ]
+    }
+  },
+  {
+    "code": "3173-2",
+    "canonical_name": "aPTT",
+    "category": "coagulation",
+    "canonical_unit": "seconds",
+    "normal_ranges": {
+      "default": [
+        25.0,
+        35.0
+      ]
+    },
+    "unit_conversions": {
+      "sec": 1.0,
+      "s": 1.0
+    }
+  },
+  {
+    "code": "3255-7",
+    "canonical_name": "Fibrinogen",
+    "category": "coagulation",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        200.0,
+        400.0
+      ]
+    },
+    "unit_conversions": {
+      "g/l": 100
+    }
+  },
+  {
+    "code": "48065-7",
+    "canonical_name": "D-Dimer",
+    "category": "coagulation",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        500.0
+      ]
+    },
+    "unit_conversions": {
+      "ug/ml": 1000,
+      "mg/l": 1000
+    }
+  },
+  {
+    "code": "10839-9",
+    "canonical_name": "Troponin I",
+    "category": "cardiac",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        0.04
+      ]
+    },
+    "unit_conversions": {
+      "ug/l": 1.0,
+      "ng/l": 0.001
+    }
+  },
+  {
+    "code": "30934-4",
+    "canonical_name": "BNP",
+    "category": "cardiac",
+    "canonical_unit": "pg/mL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        100.0
+      ]
+    },
+    "unit_conversions": {
+      "ng/l": 1.0
+    }
+  },
+  {
+    "code": "33762-6",
+    "canonical_name": "NT-proBNP",
+    "category": "cardiac",
+    "canonical_unit": "pg/mL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        125.0
+      ]
+    },
+    "unit_conversions": {
+      "ng/l": 1.0
+    }
+  },
+  {
+    "code": "2157-6",
+    "canonical_name": "CK",
+    "category": "cardiac",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        30.0,
+        200.0
+      ],
+      "male": [
+        55.0,
+        170.0
+      ],
+      "female": [
+        30.0,
+        135.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "13969-1",
+    "canonical_name": "CK-MB",
+    "category": "cardiac",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        5.0
+      ]
+    },
+    "unit_conversions": {
+      "ug/l": 1.0
+    }
+  },
+  {
+    "code": "2532-0",
+    "canonical_name": "LDH",
+    "category": "cardiac",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        140.0,
+        280.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "1988-5",
+    "canonical_name": "CRP",
+    "category": "inflammatory",
+    "canonical_unit": "mg/L",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        3.0
+      ]
+    },
+    "unit_conversions": {
+      "mg/dl": 10.0
+    }
+  },
+  {
+    "code": "30522-7",
+    "canonical_name": "hs-CRP",
+    "category": "inflammatory",
+    "canonical_unit": "mg/L",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        3.0
+      ]
+    },
+    "unit_conversions": {
+      "mg/dl": 10.0
+    }
+  },
+  {
+    "code": "33959-8",
+    "canonical_name": "Procalcitonin",
+    "category": "inflammatory",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        0.1
+      ]
+    },
+    "unit_conversions": {
+      "ug/l": 1.0
+    }
+  },
+  {
+    "code": "1989-3",
+    "canonical_name": "Vitamin D",
+    "category": "vitamins",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        30.0,
+        100.0
+      ]
+    },
+    "unit_conversions": {
+      "nmol/l": 0.4,
+      "ug/l": 1.0
+    }
+  },
+  {
+    "code": "2132-9",
+    "canonical_name": "Vitamin B12",
+    "category": "vitamins",
+    "canonical_unit": "pg/mL",
+    "normal_ranges": {
+      "default": [
+        200.0,
+        900.0
+      ]
+    },
+    "unit_conversions": {
+      "pmol/l": 1.355,
+      "ng/l": 1.0
+    }
+  },
+  {
+    "code": "2284-8",
+    "canonical_name": "Folate",
+    "category": "vitamins",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        2.7,
+        17.0
+      ]
+    },
+    "unit_conversions": {
+      "nmol/l": 0.441
+    }
+  },
+  {
+    "code": "2484-4",
+    "canonical_name": "Insulin",
+    "category": "chemistry",
+    "canonical_unit": "uIU/mL",
+    "normal_ranges": {
+      "default": [
+        2.6,
+        24.9
+      ]
+    },
+    "unit_conversions": {
+      "pmol/l": 0.144,
+      "miu/l": 1.0
+    }
+  },
+  {
+    "code": "1986-9",
+    "canonical_name": "C-Peptide",
+    "category": "chemistry",
+    "canonical_unit": "ng/mL",
+    "normal_ranges": {
+      "default": [
+        0.8,
+        3.1
+      ]
+    },
+    "unit_conversions": {
+      "nmol/l": 0.333
+    }
+  },
+  {
+    "code": "2756-5",
+    "canonical_name": "Urinalysis pH",
+    "category": "urinalysis",
+    "canonical_unit": "pH",
+    "normal_ranges": {
+      "default": [
+        4.5,
+        8.0
+      ]
+    }
+  },
+  {
+    "code": "2965-2",
+    "canonical_name": "Urinalysis Specific Gravity",
+    "category": "urinalysis",
+    "canonical_unit": "ratio",
+    "normal_ranges": {
+      "default": [
+        1.005,
+        1.03
+      ]
+    }
+  },
+  {
+    "code": "10834-0",
+    "canonical_name": "Globulin",
+    "category": "liver",
+    "canonical_unit": "g/dL",
+    "normal_ranges": {
+      "default": [
+        2.0,
+        3.5
+      ]
+    },
+    "unit_conversions": {
+      "g/l": 0.1
+    }
+  },
+  {
+    "code": "1759-0",
+    "canonical_name": "A/G Ratio",
+    "category": "liver",
+    "canonical_unit": "ratio",
+    "normal_ranges": {
+      "default": [
+        1.1,
+        2.5
+      ]
+    }
+  },
+  {
+    "code": "3097-3",
+    "canonical_name": "BUN/Creatinine Ratio",
+    "category": "kidney",
+    "canonical_unit": "ratio",
+    "normal_ranges": {
+      "default": [
+        10.0,
+        20.0
+      ]
+    }
+  },
+  {
+    "code": "1798-8",
+    "canonical_name": "Amylase",
+    "category": "chemistry",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        28.0,
+        100.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "3040-3",
+    "canonical_name": "Lipase",
+    "category": "chemistry",
+    "canonical_unit": "U/L",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        160.0
+      ]
+    },
+    "unit_conversions": {
+      "iu/l": 1.0
+    }
+  },
+  {
+    "code": "9830-1",
+    "canonical_name": "Cholesterol/HDL Ratio",
+    "category": "lipids",
+    "canonical_unit": "ratio",
+    "normal_ranges": {
+      "default": [
+        0.0,
+        5.0
+      ]
+    }
+  },
+  {
+    "code": "1971-1",
+    "canonical_name": "Indirect Bilirubin",
+    "category": "liver",
+    "canonical_unit": "mg/dL",
+    "normal_ranges": {
+      "default": [
+        0.1,
+        1.0
+      ]
+    },
+    "unit_conversions": {
+      "umol/l": 0.0585
+    }
+  }
+]

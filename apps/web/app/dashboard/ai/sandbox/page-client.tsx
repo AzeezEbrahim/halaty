@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   IconCheck,
   IconX,
@@ -18,6 +19,15 @@ import {
   IconChartLine,
   IconTable,
   IconHeartbeat,
+  IconCopy,
+  IconActivity,
+  IconTargetArrow,
+  IconClock,
+  IconEyeCheck,
+  IconFileText,
+  IconDatabase,
+  IconStethoscope,
+  IconPill,
 } from "@tabler/icons-react";
 import { Brush, CartesianGrid, Line, LineChart, XAxis, YAxis, ReferenceArea } from "recharts";
 import {
@@ -98,6 +108,14 @@ interface JobResult {
   embeddings?: number;
   input_method?: string;
   ocr_method?: string;
+  duplicates?: {
+    lab_results: number;
+    vital_signs: number;
+    medications: number;
+    diagnoses: number;
+    total: number;
+    source_document_ids: string[];
+  };
   layer_statuses?: LayerStatus[];
   layer_outputs?: LayerOutputs;
   current_layer?: string;
@@ -117,6 +135,11 @@ interface ProcessingJob {
   created_at: string;
   documents: DocumentRef | null;
 }
+
+// ─── Pipeline Stats Types ─────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+interface PipelineStats { [key: string]: any }
 
 interface SandboxClientProps {
   jobs: ProcessingJob[];
@@ -138,6 +161,7 @@ interface LabResult {
   normalized_value: number | null;
   canonical_unit: string | null;
   mapping_method: string | null;
+  test_code: string | null;
   needs_review: boolean;
   extraction_confidence: number | null;
   notes: string | null;
@@ -317,7 +341,7 @@ function useProfileLabTrends(profileId: string | null): {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("lab_results")
-      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_date, document_id, needs_review, documents(title)")
+      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_code, test_date, document_id, needs_review, documents(title)")
       .eq("profile_id", profileId)
       .order("test_date", { ascending: true })
       .then(({ data }: { data: unknown[] | null }) => {
@@ -1328,9 +1352,11 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
         else if (diff > 0) trendDirection = "up";
         else trendDirection = "down";
       }
-      const refEntry = [...sorted].reverse().find((l) => l.reference_min !== null && l.reference_max !== null);
+      const refEntry = [...sorted].reverse().find((l) => l.reference_min !== null || l.reference_max !== null);
       const refRange = refEntry?.reference_min != null && refEntry?.reference_max != null
-        ? `${refEntry.reference_min}–${refEntry.reference_max}` : "—";
+        ? `${refEntry.reference_min}–${refEntry.reference_max}`
+        : refEntry?.reference_max != null ? `< ${refEntry.reference_max}`
+        : refEntry?.reference_min != null ? `> ${refEntry.reference_min}` : "—";
 
       // Collect unique original test names
       const uniqueOriginals = [...new Set(results.map((r) => r.test_name))];
@@ -1548,20 +1574,20 @@ function JobList({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
         <IconBrain className="h-4 w-4" />
         Processing Jobs ({jobs.length})
       </h3>
       <div className="rounded-lg border overflow-x-auto max-h-[300px] overflow-y-auto">
-        <Table>
+        <Table className="w-max min-w-full">
           <TableHeader className="sticky top-0 bg-background z-10">
             <TableRow>
-              <TableHead className="text-xs">Document</TableHead>
-              <TableHead className="text-xs">Status</TableHead>
-              <TableHead className="text-xs">Created</TableHead>
-              <TableHead className="text-xs">Duration</TableHead>
-              <TableHead className="text-xs text-end">Entities</TableHead>
+              <TableHead className="text-xs whitespace-nowrap">Document</TableHead>
+              <TableHead className="text-xs whitespace-nowrap">Status</TableHead>
+              <TableHead className="text-xs whitespace-nowrap">Created</TableHead>
+              <TableHead className="text-xs whitespace-nowrap">Duration</TableHead>
+              <TableHead className="text-xs whitespace-nowrap text-end">Entities</TableHead>
             </TableRow>
           </TableHeader>
         <TableBody>
@@ -1606,6 +1632,38 @@ function JobList({
   );
 }
 
+// ─── Copyable Row ────────────────────────────────────────────────────────────
+
+function CopyableRow({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = React.useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(value);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <div className="group flex items-center justify-between gap-2 px-4 py-2">
+      <span className="text-xs text-muted-foreground shrink-0">{label}</span>
+      <div className="flex items-center gap-1 min-w-0">
+        <span className="text-xs font-mono break-all text-end">{value}</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+        >
+          {copied ? (
+            <IconCheck className="h-3 w-3 text-green-600" />
+          ) : (
+            <IconCopy className="h-3 w-3" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Job Overview Card ───────────────────────────────────────────────────────
 
 function JobOverview({ job }: { job: ProcessingJob }) {
@@ -1633,6 +1691,9 @@ function JobOverview({ job }: { job: ProcessingJob }) {
     rows.push(["Diagnoses", String(r.diagnoses ?? 0)]);
     rows.push(["Embeddings", String(r.embeddings ?? 0)]);
     rows.push(["Needs Review", String(r.needs_review ?? 0)]);
+    if (r.duplicates && r.duplicates.total > 0) {
+      rows.push(["Duplicates Skipped", String(r.duplicates.total)]);
+    }
   }
 
   return (
@@ -1642,10 +1703,7 @@ function JobOverview({ job }: { job: ProcessingJob }) {
         <CardContent className="p-0">
           <div className="divide-y divide-border">
             {rows.map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between px-4 py-2">
-                <span className="text-xs text-muted-foreground">{label}</span>
-                <span className="text-xs font-mono truncate max-w-[60%] text-end">{value}</span>
-              </div>
+              <CopyableRow key={label} label={label} value={value} />
             ))}
           </div>
         </CardContent>
@@ -1699,7 +1757,7 @@ function LayerOutputView({ name, outputs }: { name: string; outputs: LayerOutput
                     <TableCell className="text-[11px] py-1 font-mono">{l.value ?? "—"}</TableCell>
                     <TableCell className="text-[11px] py-1 text-muted-foreground">{l.unit ?? "—"}</TableCell>
                     <TableCell className="text-[11px] py-1 text-muted-foreground font-mono">
-                      {l.ref_min != null && l.ref_max != null ? `${l.ref_min}–${l.ref_max}` : "—"}
+                      {l.ref_min != null && l.ref_max != null ? `${l.ref_min}–${l.ref_max}` : l.ref_max != null ? `< ${l.ref_max}` : l.ref_min != null ? `> ${l.ref_min}` : "—"}
                     </TableCell>
                     <TableCell className="text-[11px] py-1 text-end space-x-1">
                       {l.is_abnormal && <Badge variant="destructive" className="text-[8px] px-0.5">ABN</Badge>}
@@ -2046,7 +2104,7 @@ function LayerTimeline({ layers, outputs, currentLayer, jobStatus, documentId }:
 
 // ─── Entity Output Tables ────────────────────────────────────────────────────
 
-function EntityTables({ entities, loading }: { entities: DocumentEntities | null; loading: boolean }) {
+function EntityTables({ entities, loading, jobResult }: { entities: DocumentEntities | null; loading: boolean; jobResult?: JobResult | null }) {
   if (loading) {
     return (
       <Card>
@@ -2064,6 +2122,7 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
   const total = labResults.length + medications.length + vitalSigns.length + diagnoses.length;
 
   if (total === 0) {
+    const dups = jobResult?.duplicates;
     return (
       <div>
         <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
@@ -2072,7 +2131,42 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
         </h3>
         <Card>
           <CardContent className="py-6">
-            <p className="text-sm text-muted-foreground">No entities extracted.</p>
+            {dups && dups.total > 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-start gap-2">
+                  <IconAlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                      {dups.total} entities were duplicates of existing records
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {[
+                        dups.lab_results > 0 && `${dups.lab_results} lab results`,
+                        dups.medications > 0 && `${dups.medications} medications`,
+                        dups.vital_signs > 0 && `${dups.vital_signs} vital signs`,
+                        dups.diagnoses > 0 && `${dups.diagnoses} diagnoses`,
+                      ].filter(Boolean).join(", ")}
+                      {" already exist from another document."}
+                    </p>
+                    {dups.source_document_ids.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {dups.source_document_ids.map((docId) => (
+                          <Link
+                            key={docId}
+                            href={`/dashboard/documents/${docId}`}
+                            className="text-xs text-primary underline hover:no-underline"
+                          >
+                            View source document
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No entities extracted.</p>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -2148,11 +2242,17 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                           {(() => {
                             const rMin = lab.original_reference_min ?? (lab.normalized_value == null ? lab.reference_min : null);
                             const rMax = lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null);
-                            return rMin != null || rMax != null ? `${rMin ?? "—"}–${rMax ?? "—"}` : "—";
+                            if (rMin != null && rMax != null) return `${rMin}–${rMax}`;
+                            if (rMax != null) return `< ${rMax}`;
+                            if (rMin != null) return `> ${rMin}`;
+                            return "—";
                           })()}
                         </TableCell>
-                        <TableCell className="text-xs border-s border-dashed max-w-[100px] truncate" title={lab.canonical_name ?? undefined}>
-                          {lab.canonical_name ?? "—"}
+                        <TableCell className="text-xs border-s border-dashed max-w-[120px]" title={lab.test_code ? `${lab.canonical_name} (LOINC ${lab.test_code})` : lab.canonical_name ?? undefined}>
+                          <div className="truncate">{lab.canonical_name ?? "—"}</div>
+                          {lab.test_code && (
+                            <div className="text-[9px] text-amber-600 dark:text-amber-400 font-mono truncate">LOINC {lab.test_code}</div>
+                          )}
                         </TableCell>
                         <TableCell className={cn("text-xs font-mono", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
                           {lab.normalized_value ?? lab.value ?? "—"}
@@ -2161,25 +2261,36 @@ function EntityTables({ entities, loading }: { entities: DocumentEntities | null
                           {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
                         </TableCell>
                         <TableCell className={cn("text-xs text-muted-foreground font-mono", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
-                          {lab.reference_min != null && lab.reference_max != null
-                            ? `${lab.reference_min}–${lab.reference_max}`
+                          {lab.reference_min != null || lab.reference_max != null
+                            ? (lab.reference_min != null && lab.reference_max != null
+                              ? `${lab.reference_min}–${lab.reference_max}`
+                              : lab.reference_max != null
+                                ? `< ${lab.reference_max}`
+                                : `> ${lab.reference_min}`)
                             : "—"}
                         </TableCell>
                         <TableCell className="text-xs border-s border-dashed">
-                          {lab.mapping_method ? (
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "text-[9px] px-1.5 py-0 font-mono",
-                                lab.mapping_method === "alias" && "border-emerald-500/50 text-emerald-600 bg-emerald-500/10",
-                                lab.mapping_method === "embedding" && "border-blue-500/50 text-blue-600 bg-blue-500/10",
-                                lab.mapping_method === "llm" && "border-purple-500/50 text-purple-600 bg-purple-500/10",
-                                lab.mapping_method === "unmapped" && "border-red-500/50 text-red-600 bg-red-500/10",
-                              )}
-                            >
-                              {lab.mapping_method}
-                            </Badge>
-                          ) : "—"}
+                          <div className="flex items-center gap-1">
+                            {lab.mapping_method ? (
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "text-[9px] px-1.5 py-0 font-mono",
+                                  lab.mapping_method === "alias" && "border-emerald-500/50 text-emerald-600 bg-emerald-500/10",
+                                  lab.mapping_method === "embedding" && "border-blue-500/50 text-blue-600 bg-blue-500/10",
+                                  lab.mapping_method === "llm" && "border-purple-500/50 text-purple-600 bg-purple-500/10",
+                                  lab.mapping_method === "unmapped" && "border-red-500/50 text-red-600 bg-red-500/10",
+                                )}
+                              >
+                                {lab.mapping_method}
+                              </Badge>
+                            ) : "—"}
+                            {lab.test_code && (
+                              <Badge variant="outline" className="text-[8px] px-1 py-0 font-mono border-amber-500/50 text-amber-700 bg-amber-500/10 dark:text-amber-400" title={`LOINC ${lab.test_code}`}>
+                                LOINC
+                              </Badge>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={lab.ai_notes ?? undefined}>
                           {lab.ai_notes ?? "—"}
@@ -2343,6 +2454,1111 @@ function ErrorPanel({ error }: { error: string }) {
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
+// ─── Pipeline Monitor ─────────────────────────────────────────────────────────
+
+function usePipelineStats() {
+  const [stats, setStats] = React.useState<PipelineStats | null>(null);
+  const [loading, setLoading] = React.useState(true);
+
+  const refresh = React.useCallback(() => {
+    setLoading(true);
+    fetch("/api/ai/pipeline-stats")
+      .then((r) => r.json())
+      .then(setStats)
+      .catch(() => setStats(null))
+      .finally(() => setLoading(false));
+  }, []);
+
+  React.useEffect(() => { refresh(); }, [refresh]);
+
+  return { stats, loading, refresh };
+}
+
+function StatCard({ label, value, sub, icon }: { label: string; value: string | number; sub?: string; icon: React.ReactNode }) {
+  return (
+    <Card>
+      <CardContent className="pt-4 pb-3 px-4">
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-xs text-muted-foreground">{label}</span>
+          <span className="text-muted-foreground/50">{icon}</span>
+        </div>
+        <p className="text-2xl font-bold tabular-nums">{value}</p>
+        {sub && <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+const fmtMs = (ms: number | null | undefined) => {
+  if (ms == null) return "—";
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${(ms / 60000).toFixed(1)}m`;
+};
+
+const pct = (n: number, total: number) => total > 0 ? `${((n / total) * 100).toFixed(1)}%` : "—";
+
+function PipelineMonitor() {
+  const { stats, loading, refresh } = usePipelineStats();
+  const [monitorTab, setMonitorTab] = React.useState("overview");
+
+  if (loading && !stats) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground py-8 justify-center">
+        <IconLoader2 className="h-4 w-4 animate-spin" />
+        Loading pipeline stats...
+      </div>
+    );
+  }
+
+  if (!stats) return null;
+
+  const j = stats.jobStats ?? {};
+  const l = stats.labStats ?? {};
+  const m = stats.mappingStats ?? [];
+  const spend = stats.litellmSpend ?? {};
+  const summary = spend.summary ?? {};
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <Tabs value={monitorTab} onValueChange={setMonitorTab}>
+          <TabsList className="h-7">
+            <TabsTrigger value="overview" className="text-xs px-3 h-6">Overview</TabsTrigger>
+            <TabsTrigger value="cost" className="text-xs px-3 h-6">Cost & Usage</TabsTrigger>
+            <TabsTrigger value="layers" className="text-xs px-3 h-6">Layer Perf</TabsTrigger>
+            <TabsTrigger value="docs" className="text-xs px-3 h-6">Documents</TabsTrigger>
+            <TabsTrigger value="quality" className="text-xs px-3 h-6">Quality</TabsTrigger>
+            <TabsTrigger value="issues" className="text-xs px-3 h-6">Issues</TabsTrigger>
+            <TabsTrigger value="logs" className="text-xs px-3 h-6">Request Log</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={refresh} disabled={loading}>
+          <IconRefresh className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+          Refresh
+        </Button>
+      </div>
+
+      {monitorTab === "overview" && <OverviewTab j={j} l={l} m={m} summary={summary} entities={stats.entityBreakdown ?? {}} />}
+      {monitorTab === "cost" && <CostTab spend={spend} j={j} />}
+      {monitorTab === "layers" && <LayerPerfTab layers={stats.layerBreakdown ?? []} jobs={stats.recentJobs ?? []} ocrMethods={stats.ocrMethodDistribution ?? []} perJobLayers={stats.perJobLayerDetails ?? []} />}
+      {monitorTab === "docs" && <DocumentsTab perDocStats={stats.perDocStats ?? []} />}
+      {monitorTab === "quality" && <QualityTab l={l} m={m} topCanonical={stats.topCanonical ?? []} vision={stats.visionVerifyImpact ?? {}} confidence={stats.confidenceDistribution ?? []} loinc={stats.loincStats ?? {}} categories={stats.categoryBreakdown ?? []} />}
+      {monitorTab === "issues" && <IssuesTab unmapped={stats.unmappedLabs ?? []} review={stats.reviewLabs ?? []} recentJobs={stats.recentJobs ?? []} />}
+      {monitorTab === "logs" && <RequestLogTab logs={spend.logs ?? []} callTypes={spend.callTypeBreakdown ?? []} />}
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function OverviewTab({ j, l, m, summary, entities }: { j: any; l: any; m: any[]; summary: any; entities: any }) {
+  const totalAlias = m.find((x: { method: string }) => x.method === "alias")?.count ?? 0;
+  const totalLlm = m.find((x: { method: string }) => x.method === "llm")?.count ?? 0;
+  const totalUnmapped = m.find((x: { method: string }) => x.method === "unmapped" || x.method === null)?.count ?? 0;
+  const docsProcessed = j.completed ?? 0;
+  const costPerDoc = docsProcessed > 0 ? (summary.total_spend ?? 0) / docsProcessed : 0;
+  const tokensPerDoc = docsProcessed > 0 ? (summary.total_tokens ?? 0) / docsProcessed : 0;
+  const requestsPerDoc = docsProcessed > 0 ? (summary.total_requests ?? 0) / docsProcessed : 0;
+
+  return (
+    <div className="space-y-3">
+      {/* Row 1: Key metrics */}
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
+        <StatCard label="Documents" value={j.completed ?? 0} sub={j.failed > 0 ? `${j.failed} failed` : `${pct(j.completed ?? 0, j.total ?? 0)} success`} icon={<IconFileText className="h-4 w-4" />} />
+        <StatCard label="Total Entities" value={entities.total ?? 0} sub={`Labs: ${entities.lab_results ?? 0} | Meds: ${entities.medications ?? 0} | Vitals: ${entities.vital_signs ?? 0} | Dx: ${entities.diagnoses ?? 0}`} icon={<IconDatabase className="h-4 w-4" />} />
+        <StatCard label="Canonical Mapped" value={pct(l.canonical_mapped ?? 0, l.total_labs ?? 0)} sub={`alias: ${totalAlias} | llm: ${totalLlm} | unmapped: ${totalUnmapped}`} icon={<IconTargetArrow className="h-4 w-4" />} />
+        <StatCard label="Avg Time/Doc" value={fmtMs(j.avg_duration_ms)} sub={`Total: ${fmtMs(j.total_duration_ms)} | Min: ${fmtMs(j.min_duration_ms)} | Max: ${fmtMs(j.max_duration_ms)}`} icon={<IconClock className="h-4 w-4" />} />
+        <StatCard label="Total Cost" value={`$${(summary.total_spend ?? 0).toFixed(4)}`} sub={`${summary.total_requests ?? 0} requests | ${((summary.total_tokens ?? 0) / 1000).toFixed(0)}K tokens`} icon={<IconActivity className="h-4 w-4" />} />
+      </div>
+      {/* Row 2: Quality + per-doc cost */}
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
+        <StatCard label="Avg Confidence" value={(l.avg_confidence ?? 0).toFixed(3)} sub={`Labs: ${l.total_labs ?? 0} | Docs w/ labs: ${l.docs_with_labs ?? 0}`} icon={<IconEyeCheck className="h-4 w-4" />} />
+        <StatCard label="Normalized" value={pct(l.normalized ?? 0, l.total_labs ?? 0)} sub={`${l.normalized ?? 0}/${l.total_labs ?? 0}`} icon={<IconActivity className="h-4 w-4" />} />
+        <StatCard label="Has Ref Range" value={pct(l.has_ref_range ?? 0, l.total_labs ?? 0)} sub={`${l.has_ref_range ?? 0}/${l.total_labs ?? 0}`} icon={<IconTargetArrow className="h-4 w-4" />} />
+        <StatCard label="Cost/Doc" value={`$${costPerDoc.toFixed(4)}`} sub={`${tokensPerDoc.toFixed(0)} tok/doc | ${requestsPerDoc.toFixed(1)} req/doc`} icon={<IconActivity className="h-4 w-4" />} />
+        <StatCard label="Needs Review" value={l.needs_review ?? 0} sub={`${pct(l.needs_review ?? 0, l.total_labs ?? 0)} | Abnormal: ${l.abnormal ?? 0} (${pct(l.abnormal ?? 0, l.total_labs ?? 0)})`} icon={<IconAlertTriangle className="h-4 w-4" />} />
+      </div>
+      {/* Row 3: Entity breakdown bar */}
+      {entities.total > 0 && (
+        <Card>
+          <CardContent className="pt-4 pb-3 px-4">
+            <p className="text-xs text-muted-foreground mb-2">Entity Distribution</p>
+            <div className="flex h-5 rounded-md overflow-hidden gap-0.5">
+              {[
+                { label: "Labs", count: entities.lab_results ?? 0, color: "var(--chart-1)" },
+                { label: "Medications", count: entities.medications ?? 0, color: "var(--chart-2)" },
+                { label: "Vitals", count: entities.vital_signs ?? 0, color: "var(--chart-3)" },
+                { label: "Diagnoses", count: entities.diagnoses ?? 0, color: "var(--chart-4)" },
+              ].map((e) => (
+                <div
+                  key={e.label}
+                  className="h-full rounded-sm flex items-center justify-center"
+                  style={{ width: `${(e.count / entities.total) * 100}%`, backgroundColor: e.color, minWidth: e.count > 0 ? "20px" : "0" }}
+                  title={`${e.label}: ${e.count}`}
+                >
+                  {e.count > 0 && <span className="text-[9px] font-medium text-white mix-blend-difference">{e.count}</span>}
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+              {[
+                { label: "Labs", count: entities.lab_results ?? 0, color: "var(--chart-1)", icon: <IconFlask className="h-3 w-3" /> },
+                { label: "Medications", count: entities.medications ?? 0, color: "var(--chart-2)", icon: <IconPill className="h-3 w-3" /> },
+                { label: "Vitals", count: entities.vital_signs ?? 0, color: "var(--chart-3)", icon: <IconHeartbeat className="h-3 w-3" /> },
+                { label: "Diagnoses", count: entities.diagnoses ?? 0, color: "var(--chart-4)", icon: <IconStethoscope className="h-3 w-3" /> },
+              ].map((e) => (
+                <span key={e.label} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="inline-block w-2 h-2 rounded-sm" style={{ backgroundColor: e.color }} />
+                  {e.icon} {e.label}: {e.count} ({pct(e.count, entities.total)})
+                </span>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function CostTab({ spend, j }: { spend: any; j: any }) {
+  const summary = spend.summary ?? {};
+  const models = spend.modelBreakdown ?? [];
+  const callTypes = spend.callTypeBreakdown ?? [];
+  const hourlySpend = spend.hourlySpend ?? [];
+  const docsProcessed = j.completed ?? 0;
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-6">
+        <StatCard label="Total Spend" value={`$${(summary.total_spend ?? 0).toFixed(4)}`} icon={<IconActivity className="h-4 w-4" />} />
+        <StatCard label="Total Requests" value={summary.total_requests ?? 0} sub={summary.error_count > 0 ? `${summary.error_count} errors (${(summary.error_rate * 100).toFixed(1)}%)` : "0 errors"} icon={<IconCheck className="h-4 w-4" />} />
+        <StatCard label="Total Tokens" value={`${((summary.total_tokens ?? 0) / 1000).toFixed(1)}K`} icon={<IconFlask className="h-4 w-4" />} />
+        <StatCard label="Avg Cost/Request" value={`$${(summary.avg_cost_per_request ?? 0).toFixed(6)}`} icon={<IconClock className="h-4 w-4" />} />
+        <StatCard label="Cost/Document" value={docsProcessed > 0 ? `$${((summary.total_spend ?? 0) / docsProcessed).toFixed(4)}` : "—"} sub={docsProcessed > 0 ? `${((summary.total_tokens ?? 0) / docsProcessed).toFixed(0)} tok/doc` : ""} icon={<IconFileText className="h-4 w-4" />} />
+        <StatCard label="Cache Hit Rate" value={pct(summary.cache_hits ?? 0, summary.total_requests ?? 1)} sub={`${summary.cache_hits ?? 0} hits`} icon={<IconTargetArrow className="h-4 w-4" />} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {/* Model breakdown */}
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Cost by Model</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs h-7">Model</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Req</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Tokens</TableHead>
+                  <TableHead className="text-xs h-7 text-right">In</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Out</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Spend</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Avg</TableHead>
+                  <TableHead className="text-xs h-7 text-right">P50</TableHead>
+                  <TableHead className="text-xs h-7 text-right">P95</TableHead>
+                  <TableHead className="text-xs h-7 text-right">P99</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Max</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {models.map((m: any) => (
+                  <TableRow key={m.model}>
+                    <TableCell className="text-xs py-1.5 font-mono">{m.model}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{m.requests}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{(m.total_tokens / 1000).toFixed(1)}K</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{(m.prompt_tokens / 1000).toFixed(1)}K</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{(m.completion_tokens / 1000).toFixed(1)}K</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums font-medium">${m.total_spend.toFixed(4)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{fmtMs(m.avg_latency_ms)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{fmtMs(m.p50_latency_ms)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{fmtMs(m.p95_latency_ms)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{fmtMs(m.p99_latency_ms)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{fmtMs(m.max_latency_ms)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {/* Spend distribution bar */}
+            {models.length > 0 && (
+              <>
+                <div className="flex h-4 rounded-md overflow-hidden mt-3 gap-0.5">
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  {models.map((m: any, i: number) => (
+                    <div
+                      key={m.model}
+                      className="h-full rounded-sm"
+                      style={{
+                        width: `${(m.total_spend / (summary.total_spend || 1)) * 100}%`,
+                        backgroundColor: `hsl(${200 + i * 50}, 70%, ${45 + i * 8}%)`,
+                        minWidth: m.total_spend > 0 ? "4px" : "0",
+                      }}
+                      title={`${m.model}: $${m.total_spend.toFixed(4)} (${pct(m.total_spend, summary.total_spend)})`}
+                    />
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  {models.map((m: any, i: number) => (
+                    <span key={m.model} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <span className="inline-block w-2 h-2 rounded-sm" style={{ backgroundColor: `hsl(${200 + i * 50}, 70%, ${45 + i * 8}%)` }} />
+                      {m.model}: ${m.total_spend.toFixed(4)}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Call type breakdown */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">By Call Type</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs h-7">Type</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Count</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Tokens</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Spend</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {callTypes.map((ct: { call_type: string; count: number; tokens: number; spend: number }) => (
+                  <TableRow key={ct.call_type}>
+                    <TableCell className="text-xs py-1.5 font-mono">{ct.call_type}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{ct.count}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{(ct.tokens / 1000).toFixed(1)}K</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums font-medium">${ct.spend.toFixed(4)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            {/* Hourly spend summary */}
+            {hourlySpend.length > 0 && (
+              <div className="mt-4 pt-3 border-t">
+                <p className="text-xs text-muted-foreground mb-2">Spend Timeline ({hourlySpend.length} hours)</p>
+                <div className="flex items-end gap-[2px] h-12">
+                  {hourlySpend.map((h: { hour: string; spend: number; requests: number }, i: number) => {
+                    const maxSpend = Math.max(...hourlySpend.map((x: { spend: number }) => x.spend));
+                    const height = maxSpend > 0 ? (h.spend / maxSpend) * 100 : 0;
+                    return (
+                      <div
+                        key={i}
+                        className="flex-1 rounded-t-sm bg-foreground/60 hover:bg-foreground/80 transition-colors min-w-[3px]"
+                        style={{ height: `${Math.max(height, 2)}%` }}
+                        title={`${h.hour}\n$${h.spend.toFixed(4)} | ${h.requests} req`}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="flex justify-between mt-1">
+                  <span className="text-[9px] text-muted-foreground">{hourlySpend[0]?.hour?.slice(11, 16)}</span>
+                  <span className="text-[9px] text-muted-foreground">{hourlySpend[hourlySpend.length - 1]?.hour?.slice(11, 16)}</span>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function LayerPerfTab({ layers, jobs, ocrMethods, perJobLayers }: { layers: any[]; jobs: any[]; ocrMethods: any[]; perJobLayers: any[] }) {
+  const totalLayerTime = layers.reduce((acc: number, l: { total: number }) => acc + l.total, 0);
+  const [showWaterfall, setShowWaterfall] = React.useState(false);
+
+  // Per-job duration distribution
+  const jobDurations = jobs
+    .filter((j: { started_at: string | null; completed_at: string | null }) => j.started_at && j.completed_at)
+    .map((j: { completed_at: string; started_at: string; documents?: { title: string }; id: string }) => ({
+      duration: new Date(j.completed_at).getTime() - new Date(j.started_at).getTime(),
+      title: j.documents?.title ?? j.id.slice(0, 8),
+    }))
+    .sort((a: { duration: number }, b: { duration: number }) => b.duration - a.duration);
+
+  // Duration histogram
+  const durationBuckets = React.useMemo(() => {
+    if (jobDurations.length === 0) return [];
+    const bucketSize = 10000; // 10s buckets
+    const buckets = new Map<number, number>();
+    for (const jd of jobDurations) {
+      const bucket = Math.floor(jd.duration / bucketSize) * bucketSize;
+      buckets.set(bucket, (buckets.get(bucket) ?? 0) + 1);
+    }
+    return [...buckets.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([ms, count]) => ({ range: `${(ms / 1000).toFixed(0)}-${((ms + bucketSize) / 1000).toFixed(0)}s`, count }));
+  }, [jobDurations]);
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Layer Timing Table */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Layer Timing Breakdown (n={layers[0]?.count ?? 0} jobs)</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs h-7">Layer</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Avg</TableHead>
+                  <TableHead className="text-xs h-7 text-right">P50</TableHead>
+                  <TableHead className="text-xs h-7 text-right">P95</TableHead>
+                  <TableHead className="text-xs h-7 text-right">P99</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Max</TableHead>
+                  <TableHead className="text-xs h-7 text-right">σ</TableHead>
+                  <TableHead className="text-xs h-7 text-right">% Time</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {layers.map((lt: any) => (
+                  <TableRow key={lt.name}>
+                    <TableCell className="text-xs py-1.5 font-mono">{lt.name}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums font-medium">{fmtMs(lt.avg)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{fmtMs(lt.p50)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{fmtMs(lt.p95)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">{fmtMs(lt.p99)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{fmtMs(lt.max)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{fmtMs(lt.stddev)}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums">
+                      <span className={cn(lt.total / totalLayerTime > 0.3 && "text-red-500 font-medium")}>
+                        {pct(lt.total, totalLayerTime)}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {/* Total row */}
+                <TableRow className="border-t-2">
+                  <TableCell className="text-xs py-1.5 font-medium">TOTAL</TableCell>
+                  <TableCell className="text-xs py-1.5 text-right tabular-nums font-bold">{fmtMs(layers.reduce((a: number, l: { avg: number }) => a + l.avg, 0))}</TableCell>
+                  <TableCell className="text-xs py-1.5 text-right" colSpan={5} />
+                  <TableCell className="text-xs py-1.5 text-right tabular-nums font-medium">100%</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+            {/* Time share bar */}
+            <div className="flex h-4 rounded-md overflow-hidden mt-3 gap-0.5">
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {layers.map((lt: any, i: number) => (
+                <div
+                  key={lt.name}
+                  className="h-full rounded-sm flex items-center justify-center"
+                  style={{
+                    width: `${(lt.total / totalLayerTime) * 100}%`,
+                    backgroundColor: `hsl(${220 + i * 40}, 70%, ${50 + i * 5}%)`,
+                  }}
+                  title={`${lt.name}: ${pct(lt.total, totalLayerTime)} | avg ${fmtMs(lt.avg)}`}
+                >
+                  {lt.total / totalLayerTime > 0.08 && (
+                    <span className="text-[8px] font-medium text-white mix-blend-difference truncate px-1">{lt.name}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {layers.map((lt: any, i: number) => (
+                <span key={lt.name} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="inline-block w-2 h-2 rounded-sm" style={{ backgroundColor: `hsl(${220 + i * 40}, 70%, ${50 + i * 5}%)` }} />
+                  {lt.name}: {pct(lt.total, totalLayerTime)}
+                </span>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="space-y-3">
+          {/* OCR Method Distribution */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">OCR Method Distribution</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs h-7">Method</TableHead>
+                    <TableHead className="text-xs h-7 text-right">Count</TableHead>
+                    <TableHead className="text-xs h-7 text-right">Avg Pages</TableHead>
+                    <TableHead className="text-xs h-7 text-right">Total Pages</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  {ocrMethods.map((m: any) => (
+                    <TableRow key={m.method}>
+                      <TableCell className="text-xs py-1.5 font-mono">{m.method}</TableCell>
+                      <TableCell className="text-xs py-1.5 text-right tabular-nums font-medium">{m.count}</TableCell>
+                      <TableCell className="text-xs py-1.5 text-right tabular-nums">{m.avg_pages}</TableCell>
+                      <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{m.total_pages}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Duration histogram */}
+          {durationBuckets.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Duration Distribution ({jobDurations.length} jobs)</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="space-y-0.5">
+                  {durationBuckets.map((b) => {
+                    const maxCount = Math.max(...durationBuckets.map((x) => x.count));
+                    return (
+                      <div key={b.range} className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground tabular-nums w-12 text-right">{b.range}</span>
+                        <div className="flex-1 h-3.5 rounded-sm overflow-hidden bg-secondary/30">
+                          <div className="h-full rounded-sm bg-foreground/60" style={{ width: `${(b.count / maxCount) * 100}%` }} />
+                        </div>
+                        <span className="text-[10px] tabular-nums text-muted-foreground w-5 text-right">{b.count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {/* Per-job waterfall */}
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm">Per-Job Layer Waterfall (last 50)</CardTitle>
+            <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => setShowWaterfall(!showWaterfall)}>
+              {showWaterfall ? "Collapse" : "Expand"}
+            </Button>
+          </div>
+        </CardHeader>
+        {showWaterfall && (
+          <CardContent className="pt-0 max-h-[500px] overflow-y-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs h-7 w-[140px]">Document</TableHead>
+                  <TableHead className="text-xs h-7 text-right w-[60px]">Total</TableHead>
+                  <TableHead className="text-xs h-7 text-right w-[40px]">Labs</TableHead>
+                  <TableHead className="text-xs h-7 text-right w-[40px]">OCR</TableHead>
+                  <TableHead className="text-xs h-7">Waterfall</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {perJobLayers.map((job: any) => {
+                  const maxMs = Math.max(...perJobLayers.map((j: { total_ms: number }) => j.total_ms), 1);
+                  return (
+                    <TableRow key={job.id}>
+                      <TableCell className="text-[10px] py-1 truncate max-w-[140px] font-mono">{job.title}</TableCell>
+                      <TableCell className={cn("text-[10px] py-1 text-right tabular-nums", job.total_ms > 60000 && "text-red-500 font-medium")}>{fmtMs(job.total_ms)}</TableCell>
+                      <TableCell className="text-[10px] py-1 text-right tabular-nums">{job.labs}</TableCell>
+                      <TableCell className="text-[10px] py-1 text-right tabular-nums text-muted-foreground">{job.ocr_method}</TableCell>
+                      <TableCell className="py-1">
+                        <div className="flex h-3 rounded-sm overflow-hidden gap-[1px]" style={{ width: `${(job.total_ms / maxMs) * 100}%` }}>
+                          {job.layers.map((l: { name: string; ms: number; status: string }, i: number) => (
+                            <div
+                              key={l.name}
+                              className={cn("h-full rounded-sm", l.status === "error" && "!bg-red-500")}
+                              style={{
+                                width: `${(l.ms / Math.max(1, job.total_ms)) * 100}%`,
+                                backgroundColor: l.status !== "error" ? `hsl(${220 + i * 40}, 70%, ${50 + i * 5}%)` : undefined,
+                                minWidth: l.ms > 0 ? "2px" : "0",
+                              }}
+                              title={`${l.name}: ${fmtMs(l.ms)} (${l.status})`}
+                            />
+                          ))}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Slowest Jobs */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">Slowest Documents (top 25)</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 max-h-[300px] overflow-y-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-xs h-7">#</TableHead>
+                <TableHead className="text-xs h-7">Document</TableHead>
+                <TableHead className="text-xs h-7 text-right">Duration</TableHead>
+                <TableHead className="text-xs h-7">Bar</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {jobDurations.slice(0, 25).map((jd: { title: string; duration: number }, i: number) => {
+                const maxDur = jobDurations[0]?.duration ?? 1;
+                return (
+                  <TableRow key={i}>
+                    <TableCell className="text-[10px] py-1 text-muted-foreground">{i + 1}</TableCell>
+                    <TableCell className="text-xs py-1 truncate max-w-[200px]">{jd.title}</TableCell>
+                    <TableCell className={cn("text-xs py-1 text-right tabular-nums whitespace-nowrap", jd.duration > 60000 && "text-red-500 font-medium")}>
+                      {fmtMs(jd.duration)}
+                    </TableCell>
+                    <TableCell className="py-1 w-[120px]">
+                      <div className="h-2.5 rounded-sm bg-foreground/50" style={{ width: `${(jd.duration / maxDur) * 100}%` }} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function DocumentsTab({ perDocStats }: { perDocStats: any[] }) {
+  const [sortBy, setSortBy] = React.useState<"labs" | "confidence" | "unmapped">("labs");
+  const sorted = React.useMemo(() => {
+    const s = [...perDocStats];
+    if (sortBy === "labs") s.sort((a, b) => b.lab_count - a.lab_count);
+    else if (sortBy === "confidence") s.sort((a, b) => a.avg_confidence - b.avg_confidence);
+    else if (sortBy === "unmapped") s.sort((a, b) => b.unmapped - a.unmapped);
+    return s;
+  }, [perDocStats, sortBy]);
+
+  const totalLabs = perDocStats.reduce((a: number, d: { lab_count: number }) => a + d.lab_count, 0);
+  const totalMapped = perDocStats.reduce((a: number, d: { mapped: number }) => a + d.mapped, 0);
+  const totalReview = perDocStats.reduce((a: number, d: { needs_review: number }) => a + d.needs_review, 0);
+  const avgConf = perDocStats.length > 0
+    ? perDocStats.reduce((a: number, d: { avg_confidence: number }) => a + d.avg_confidence, 0) / perDocStats.length : 0;
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Documents" value={perDocStats.length} icon={<IconFileText className="h-4 w-4" />} />
+        <StatCard label="Total Labs" value={totalLabs} sub={`avg ${(totalLabs / Math.max(1, perDocStats.length)).toFixed(1)}/doc`} icon={<IconFlask className="h-4 w-4" />} />
+        <StatCard label="Mapped Rate" value={pct(totalMapped, totalLabs)} sub={`${totalLabs - totalMapped} unmapped`} icon={<IconTargetArrow className="h-4 w-4" />} />
+        <StatCard label="Avg Confidence" value={avgConf.toFixed(3)} sub={`${totalReview} need review`} icon={<IconEyeCheck className="h-4 w-4" />} />
+      </div>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm">Per-Document Quality ({perDocStats.length} docs)</CardTitle>
+            <div className="flex gap-1">
+              {(["labs", "confidence", "unmapped"] as const).map((s) => (
+                <Button key={s} variant={sortBy === s ? "secondary" : "ghost"} size="sm" className="h-6 text-[10px] px-2" onClick={() => setSortBy(s)}>
+                  {s === "labs" ? "By Labs" : s === "confidence" ? "By Confidence" : "By Unmapped"}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0 max-h-[500px] overflow-y-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-xs h-7">Document</TableHead>
+                <TableHead className="text-xs h-7 text-right">Labs</TableHead>
+                <TableHead className="text-xs h-7 text-right">Mapped</TableHead>
+                <TableHead className="text-xs h-7 text-right">Unmapped</TableHead>
+                <TableHead className="text-xs h-7 text-right">Review</TableHead>
+                <TableHead className="text-xs h-7 text-right">Abnormal</TableHead>
+                <TableHead className="text-xs h-7 text-right">Confidence</TableHead>
+                <TableHead className="text-xs h-7">Methods</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {sorted.map((doc: any) => (
+                <TableRow key={doc.document_id}>
+                  <TableCell className="text-xs py-1 truncate max-w-[180px]">{doc.title}</TableCell>
+                  <TableCell className="text-xs py-1 text-right tabular-nums font-medium">{doc.lab_count}</TableCell>
+                  <TableCell className="text-xs py-1 text-right tabular-nums text-green-600">{doc.mapped}</TableCell>
+                  <TableCell className={cn("text-xs py-1 text-right tabular-nums", doc.unmapped > 0 && "text-red-500 font-medium")}>{doc.unmapped}</TableCell>
+                  <TableCell className={cn("text-xs py-1 text-right tabular-nums", doc.needs_review > 0 && "text-yellow-600")}>{doc.needs_review}</TableCell>
+                  <TableCell className="text-xs py-1 text-right tabular-nums">{doc.abnormal}</TableCell>
+                  <TableCell className={cn("text-xs py-1 text-right tabular-nums", doc.avg_confidence < 0.8 && "text-yellow-600 font-medium")}>
+                    {doc.avg_confidence.toFixed(3)}
+                  </TableCell>
+                  <TableCell className="text-xs py-1">
+                    <div className="flex gap-0.5">
+                      {Object.entries(doc.methods as Record<string, number>).map(([method, count]) => (
+                        <Badge key={method} variant="outline" className="text-[8px] px-1 py-0 h-4">
+                          {method}:{count}
+                        </Badge>
+                      ))}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function QualityTab({ l, m, topCanonical, vision, confidence, loinc, categories }: { l: any; m: any[]; topCanonical: any[]; vision: any; confidence: any[]; loinc: any; categories: any[] }) {
+  const totalVisionActions = (vision.confirmed ?? 0) + (vision.vision_added ?? 0) + (vision.not_confirmed ?? 0) + (vision.value_disagree ?? 0);
+
+  return (
+    <div className="space-y-3">
+      {/* Mapping method + vision impact */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        {/* Mapping breakdown */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Mapping Methods</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs h-7">Method</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Count</TableHead>
+                  <TableHead className="text-xs h-7 text-right">%</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {m.map((method: { method: string; count: number }) => (
+                  <TableRow key={method.method}>
+                    <TableCell className="text-xs py-1.5 font-mono">{method.method ?? "null"}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums font-medium">{method.count}</TableCell>
+                    <TableCell className="text-xs py-1.5 text-right tabular-nums text-muted-foreground">{pct(method.count, l.total_labs ?? 0)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {/* Visual bar */}
+            <div className="flex h-4 rounded-md overflow-hidden mt-3 gap-0.5">
+              {m.map((method: { method: string; count: number }, i: number) => (
+                <div
+                  key={method.method}
+                  className="h-full rounded-sm flex items-center justify-center"
+                  style={{
+                    width: `${(method.count / Math.max(1, l.total_labs ?? 0)) * 100}%`,
+                    backgroundColor: i === 0 ? "var(--chart-1)" : i === 1 ? "var(--chart-2)" : "var(--chart-3)",
+                    minWidth: method.count > 0 ? "4px" : "0",
+                  }}
+                >
+                  {method.count / (l.total_labs ?? 1) > 0.05 && (
+                    <span className="text-[8px] font-medium text-white mix-blend-difference">{method.count}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Vision Verify Impact */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Vision Verify Impact ({totalVisionActions} actions)</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <Table>
+              <TableBody>
+                {[
+                  { label: "Confirmed by vision", value: vision.confirmed ?? 0, color: "text-green-600" },
+                  { label: "Added by vision (OCR missed)", value: vision.vision_added ?? 0, color: "text-blue-600" },
+                  { label: "Not confirmed", value: vision.not_confirmed ?? 0, color: "text-yellow-600" },
+                  { label: "Value disagreements", value: vision.value_disagree ?? 0, color: "text-red-600" },
+                  { label: "Ref range from vision", value: vision.ref_from_vision ?? 0, color: "" },
+                  { label: "Unit from vision", value: vision.unit_from_vision ?? 0, color: "" },
+                  { label: "Abnormal flag from vision", value: vision.abnormal_from_vision ?? 0, color: "" },
+                ].map((row) => (
+                  <TableRow key={row.label}>
+                    <TableCell className="text-xs py-1">{row.label}</TableCell>
+                    <TableCell className={cn("text-xs py-1 text-right tabular-nums font-medium", row.color)}>{row.value}</TableCell>
+                    <TableCell className="text-xs py-1 text-right tabular-nums text-muted-foreground">
+                      {totalVisionActions > 0 ? pct(row.value, totalVisionActions) : "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Confidence distribution */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Confidence Distribution</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {confidence.length > 0 ? (
+              <div className="space-y-1">
+                {confidence.map((bucket: { confidence: string; count: number }) => {
+                  const maxCount = Math.max(...confidence.map((c: { count: number }) => c.count));
+                  const confVal = parseFloat(bucket.confidence);
+                  return (
+                    <div key={bucket.confidence} className="flex items-center gap-2">
+                      <span className="text-[10px] text-muted-foreground tabular-nums w-6">{bucket.confidence}</span>
+                      <div className="flex-1 h-4 rounded-sm overflow-hidden bg-secondary/30">
+                        <div
+                          className={cn("h-full rounded-sm", confVal >= 0.9 ? "bg-green-600/70" : confVal >= 0.7 ? "bg-foreground/60" : "bg-yellow-600/70")}
+                          style={{ width: `${(bucket.count / maxCount) * 100}%` }}
+                        />
+                      </div>
+                      <span className="text-[10px] tabular-nums text-muted-foreground w-5 text-right">{bucket.count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground text-center py-4">No data</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Top canonical */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">Top 25 Canonical Mappings</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="flex flex-wrap gap-1.5">
+            {topCanonical.map((tc: { canonical_name: string; count: number }) => (
+              <Badge key={tc.canonical_name} variant="secondary" className="text-[10px] gap-1 font-mono">
+                {tc.canonical_name} <span className="text-muted-foreground font-normal">x{tc.count}</span>
+              </Badge>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* LOINC Analytics */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        {/* LOINC Coverage */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">LOINC Coverage</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0 space-y-3">
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold tabular-nums">{((loinc.loinc_rate ?? 0) * 100).toFixed(1)}%</span>
+              <span className="text-xs text-muted-foreground">of lab results have LOINC codes</span>
+            </div>
+            <div className="flex h-3 rounded-md overflow-hidden gap-0.5">
+              <div
+                className="h-full rounded-sm bg-amber-500"
+                style={{ width: `${(loinc.loinc_rate ?? 0) * 100}%`, minWidth: (loinc.with_loinc ?? 0) > 0 ? "4px" : "0" }}
+                title={`LOINC: ${loinc.with_loinc ?? 0}`}
+              />
+              <div
+                className="h-full rounded-sm bg-secondary"
+                style={{ width: `${(1 - (loinc.loinc_rate ?? 0)) * 100}%`, minWidth: (loinc.without_loinc ?? 0) > 0 ? "4px" : "0" }}
+                title={`Custom: ${loinc.without_loinc ?? 0}`}
+              />
+            </div>
+            <div className="flex justify-between text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-amber-500" /> LOINC: {loinc.with_loinc ?? 0}</span>
+              <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-secondary" /> Custom: {loinc.without_loinc ?? 0}</span>
+            </div>
+            {/* LOINC vs Custom by method */}
+            {loinc.loinc_by_method && (
+              <div className="pt-2 border-t space-y-1">
+                <p className="text-[10px] font-medium text-muted-foreground">LOINC by mapping method</p>
+                {Object.entries(loinc.loinc_by_method as Record<string, number>).sort((a, b) => (b[1] as number) - (a[1] as number)).map(([method, count]) => (
+                  <div key={method} className="flex justify-between text-[10px]">
+                    <span className="font-mono">{method}</span>
+                    <span className="tabular-nums font-medium">{count as number}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Category Breakdown */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Concept Categories</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {categories.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs h-7">Category</TableHead>
+                    <TableHead className="text-xs h-7 text-right">Total</TableHead>
+                    <TableHead className="text-xs h-7 text-right">LOINC</TableHead>
+                    <TableHead className="text-xs h-7 text-right">Custom</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {categories.map((cat: { category: string; total: number; loinc: number; custom: number }) => (
+                    <TableRow key={cat.category}>
+                      <TableCell className="text-xs py-1 capitalize">{cat.category}</TableCell>
+                      <TableCell className="text-xs py-1 text-right tabular-nums font-medium">{cat.total}</TableCell>
+                      <TableCell className="text-xs py-1 text-right tabular-nums text-amber-600 dark:text-amber-400">{cat.loinc}</TableCell>
+                      <TableCell className="text-xs py-1 text-right tabular-nums text-muted-foreground">{cat.custom}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <p className="text-xs text-muted-foreground text-center py-4">No data</p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Top LOINC Codes */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Top LOINC Codes</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {(loinc.top_codes ?? []).length > 0 ? (
+              <div className="max-h-[300px] overflow-y-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-xs h-7">Code</TableHead>
+                      <TableHead className="text-xs h-7">Name</TableHead>
+                      <TableHead className="text-xs h-7 text-right">Count</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(loinc.top_codes as { code: string; canonical_name: string; count: number }[]).map((tc) => (
+                      <TableRow key={tc.code}>
+                        <TableCell className="text-xs py-1 font-mono text-amber-600 dark:text-amber-400">{tc.code}</TableCell>
+                        <TableCell className="text-xs py-1 truncate max-w-[120px]" title={tc.canonical_name}>{tc.canonical_name}</TableCell>
+                        <TableCell className="text-xs py-1 text-right tabular-nums font-medium">{tc.count}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground text-center py-4">No LOINC codes found</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function IssuesTab({ unmapped, review, recentJobs }: { unmapped: any[]; review: any[]; recentJobs: any[] }) {
+  const failedJobs = recentJobs.filter((j: { status: string }) => j.status === "failed");
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {/* Unmapped */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            Unmapped Labs
+            {unmapped.length > 0 && <Badge variant="destructive" className="text-[10px]">{unmapped.length}</Badge>}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 max-h-[500px] overflow-y-auto">
+          {unmapped.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-4">All labs mapped</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs h-7">Test Name</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Value</TableHead>
+                  <TableHead className="text-xs h-7">Notes</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {unmapped.map((lab: any, i: number) => (
+                  <TableRow key={i}>
+                    <TableCell className="text-xs py-1 font-mono truncate max-w-[120px]">{lab.test_name}</TableCell>
+                    <TableCell className="text-xs py-1 text-right tabular-nums">{lab.value} {lab.unit}</TableCell>
+                    <TableCell className="text-xs py-1 text-muted-foreground truncate max-w-[100px]">{lab.ai_notes?.split(";")[0] ?? "—"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Needs Review */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            Needs Review
+            {review.length > 0 && <Badge variant="secondary" className="text-[10px]">{review.length}</Badge>}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 max-h-[500px] overflow-y-auto">
+          {review.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-4">No reviews needed</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs h-7">Name</TableHead>
+                  <TableHead className="text-xs h-7 text-right">Value</TableHead>
+                  <TableHead className="text-xs h-7">Method</TableHead>
+                  <TableHead className="text-xs h-7">Reason</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {review.map((lab: any, i: number) => (
+                  <TableRow key={i}>
+                    <TableCell className="text-xs py-1 truncate max-w-[100px]">{lab.canonical_name ?? lab.test_name}</TableCell>
+                    <TableCell className="text-xs py-1 text-right tabular-nums">{lab.value} {lab.unit}</TableCell>
+                    <TableCell className="text-xs py-1">
+                      <Badge variant="outline" className="text-[8px] px-1 py-0 h-4">{lab.mapping_method ?? "—"}</Badge>
+                    </TableCell>
+                    <TableCell className="text-xs py-1 text-muted-foreground truncate max-w-[100px]">{lab.ai_notes?.split(";")[0] ?? "—"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Failed Jobs */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            Failed Jobs
+            {failedJobs.length > 0 && <Badge variant="destructive" className="text-[10px]">{failedJobs.length}</Badge>}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 max-h-[500px] overflow-y-auto">
+          {failedJobs.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-4">No failures</p>
+          ) : (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {failedJobs.map((job: any) => (
+                <div key={job.id} className="border rounded-md p-2">
+                  <p className="text-xs font-mono truncate">{job.documents?.title ?? job.id.slice(0, 8)}</p>
+                  <p className="text-[10px] text-red-500 mt-0.5 line-clamp-3">{job.error ?? "Unknown error"}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{new Date(job.created_at).toLocaleString()}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function RequestLogTab({ logs, callTypes }: { logs: any[]; callTypes: any[] }) {
+  const [filterModel, setFilterModel] = React.useState<string>("all");
+  const models = React.useMemo(() => {
+    const set = new Set<string>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const log of logs) set.add(log.model);
+    return [...set].sort();
+  }, [logs]);
+  const filtered = filterModel === "all" ? logs : logs.filter((l: { model: string }) => l.model === filterModel);
+
+  return (
+    <div className="space-y-3">
+      {/* Call type summary */}
+      {callTypes.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {callTypes.map((ct: { call_type: string; count: number; spend: number }) => (
+            <Badge key={ct.call_type} variant="outline" className="text-[10px] gap-1 font-mono">
+              {ct.call_type}: {ct.count} req | ${ct.spend.toFixed(4)}
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm">Recent LiteLLM Requests ({filtered.length}/{logs.length})</CardTitle>
+            <div className="flex gap-1">
+              <Button variant={filterModel === "all" ? "secondary" : "ghost"} size="sm" className="h-6 text-[10px] px-2" onClick={() => setFilterModel("all")}>All</Button>
+              {models.map((m) => (
+                <Button key={m} variant={filterModel === m ? "secondary" : "ghost"} size="sm" className="h-6 text-[10px] px-2 font-mono" onClick={() => setFilterModel(m)}>
+                  {m}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0 max-h-[600px] overflow-y-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-xs h-7">Time</TableHead>
+                <TableHead className="text-xs h-7">Model</TableHead>
+                <TableHead className="text-xs h-7">Type</TableHead>
+                <TableHead className="text-xs h-7 text-right">In</TableHead>
+                <TableHead className="text-xs h-7 text-right">Out</TableHead>
+                <TableHead className="text-xs h-7 text-right">Total</TableHead>
+                <TableHead className="text-xs h-7 text-right">Cost</TableHead>
+                <TableHead className="text-xs h-7 text-right">Latency</TableHead>
+                <TableHead className="text-xs h-7">Cache</TableHead>
+                <TableHead className="text-xs h-7">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {filtered.map((log: any, i: number) => (
+                <TableRow key={i}>
+                  <TableCell className="text-[10px] py-1 tabular-nums text-muted-foreground whitespace-nowrap">
+                    {log.time ? new Date(log.time).toLocaleTimeString() : "—"}
+                  </TableCell>
+                  <TableCell className="text-[10px] py-1 font-mono truncate max-w-[100px]">{log.model}</TableCell>
+                  <TableCell className="text-[10px] py-1">{log.call_type}</TableCell>
+                  <TableCell className="text-[10px] py-1 text-right tabular-nums text-muted-foreground">{log.prompt_tokens ?? 0}</TableCell>
+                  <TableCell className="text-[10px] py-1 text-right tabular-nums text-muted-foreground">{log.completion_tokens ?? 0}</TableCell>
+                  <TableCell className="text-[10px] py-1 text-right tabular-nums">{log.tokens}</TableCell>
+                  <TableCell className="text-[10px] py-1 text-right tabular-nums">${(log.spend ?? 0).toFixed(6)}</TableCell>
+                  <TableCell className={cn("text-[10px] py-1 text-right tabular-nums", log.latency_ms > 10000 && "text-red-500 font-medium")}>
+                    {fmtMs(log.latency_ms)}
+                  </TableCell>
+                  <TableCell className="text-[10px] py-1">
+                    {log.cache_hit ? <Badge variant="secondary" className="text-[9px]">HIT</Badge> : ""}
+                  </TableCell>
+                  <TableCell className="text-[10px] py-1">
+                    <Badge variant={log.status === "success" ? "default" : "destructive"} className="text-[9px]">
+                      {log.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
   const [jobs, setJobs] = React.useState(initialJobs);
   const [selectedId, setSelectedId] = React.useState<string | null>(
@@ -2412,6 +3628,9 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
         </div>
       </div>
 
+      {/* Pipeline Monitor */}
+      <PipelineMonitor />
+
       {/* Row 1: Trend Chart Explorer | Trend Table */}
       {(profileLabs.length > 0 || profileVitals.length > 0) && (
         <TrendsSection labs={profileLabs} vitals={profileVitals} />
@@ -2425,7 +3644,7 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
 
       {/* Row 2: Extracted Entities (3/4) | Processing Jobs (1/4) */}
       <div className="grid gap-4 lg:grid-cols-[3fr_1fr]">
-        <EntityTables entities={entities} loading={entitiesLoading} />
+        <EntityTables entities={entities} loading={entitiesLoading} jobResult={selectedJob?.result} />
         <JobList jobs={jobs} selectedId={selectedId} onSelect={setSelectedId} />
       </div>
 

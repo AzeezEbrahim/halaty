@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { IconArrowLeft } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { getCurrentUser } from "@/lib/queries/user";
 import {
@@ -12,6 +12,7 @@ import {
   getDiagnosesForDocument,
   getExtractionSourcesForDocument,
   getLatestProcessingJob,
+  getAdjacentDocumentIds,
 } from "@/lib/queries/documents";
 import { DocumentDetailClient, DocumentAiPanel } from "./page-client";
 import { BboxHighlightProvider } from "./bbox-context";
@@ -50,7 +51,7 @@ export default async function DocumentDetailPage({
     notFound();
   }
 
-  const [signedUrl, labResults, medications, vitalSigns, diagnoses, extractionSources, processingJob] =
+  const [signedUrl, labResults, medications, vitalSigns, diagnoses, extractionSources, processingJob, adjacentDocs] =
     await Promise.all([
       getDocumentSignedUrl(document.file_path),
       getLabResultsForDocument(id),
@@ -59,6 +60,7 @@ export default async function DocumentDetailPage({
       getDiagnosesForDocument(id),
       getExtractionSourcesForDocument(id),
       getLatestProcessingJob(id),
+      getAdjacentDocumentIds(id, document.profile_id),
     ]);
 
   const isEditMode = edit === "true";
@@ -78,6 +80,33 @@ export default async function DocumentDetailPage({
           <p className="text-sm text-muted-foreground">
             {document.document_date ? `Document dated ${formatDate(document.document_date)}` : `Uploaded ${formatDate(document.created_at)}`}
           </p>
+        </div>
+        <DocumentDetailClient document={document} isEditMode={isEditMode} />
+        <div className="flex items-center gap-1 mt-1">
+          {adjacentDocs.prevId ? (
+            <Button variant="outline" size="icon" asChild>
+              <Link href={`/dashboard/documents/${adjacentDocs.prevId}`}>
+                <IconChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
+                <span className="sr-only">Previous document</span>
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outline" size="icon" disabled>
+              <IconChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
+            </Button>
+          )}
+          {adjacentDocs.nextId ? (
+            <Button variant="outline" size="icon" asChild>
+              <Link href={`/dashboard/documents/${adjacentDocs.nextId}`}>
+                <IconChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                <span className="sr-only">Next document</span>
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outline" size="icon" disabled>
+              <IconChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+            </Button>
+          )}
         </div>
       </div>
 
@@ -104,8 +133,6 @@ export default async function DocumentDetailPage({
         </div>
       </BboxHighlightProvider>
 
-      {/* Document Metadata — full width below */}
-      <DocumentDetailClient document={document} isEditMode={isEditMode} />
     </div>
   );
 }

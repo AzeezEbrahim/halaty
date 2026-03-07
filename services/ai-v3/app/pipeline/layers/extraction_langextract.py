@@ -162,13 +162,17 @@ def _parse_lab_result(entity: dict, document_date: str | None) -> LabResultEntit
         except (ValueError, TypeError):
             value = None
 
+    ref_min = _safe_float(entity.get("reference_min"))
+    ref_max = _safe_float(entity.get("reference_max"))
+    ref_min, ref_max = _fix_ref_range(ref_min, ref_max)
+
     return LabResultEntity(
         test_name=entity.get("name", entity.get("test_name", "")),
         value=value,
         raw_value_text=entity.get("raw_value_text", str(value) if value is not None else None),
         unit=entity.get("unit"),
-        reference_min=_safe_float(entity.get("reference_min")),
-        reference_max=_safe_float(entity.get("reference_max")),
+        reference_min=ref_min,
+        reference_max=ref_max,
         is_abnormal=entity.get("is_abnormal", False),
         test_date=entity.get("test_date", document_date),
         extraction_confidence=entity.get("confidence", 0.5),
@@ -288,6 +292,24 @@ def _safe_float(v) -> float | None:
         return float(v)
     except (ValueError, TypeError):
         return None
+
+
+def _fix_ref_range(
+    ref_min: float | None, ref_max: float | None
+) -> tuple[float | None, float | None]:
+    """Fix reference ranges where dashes were misread as negative signs.
+
+    Lab reference ranges are almost never negative. When the LLM returns
+    ref_min=-X with ref_max=None, it almost always means "< X" (the em-dash
+    or en-dash before the number was interpreted as a minus sign).
+    """
+    if ref_min is not None and ref_min < 0 and ref_max is None:
+        # "—0.03" misread as -0.03 → should be max=0.03
+        return None, abs(ref_min)
+    if ref_max is not None and ref_max < 0 and ref_min is None:
+        # Unlikely but handle: negative max with no min
+        return None, abs(ref_max)
+    return ref_min, ref_max
 
 
 def _safe_int(v) -> int | None:

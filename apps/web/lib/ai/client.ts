@@ -171,6 +171,34 @@ export async function fixLabResultsBatch(
   return response.json();
 }
 
+// ── Deep Analyze (service-to-service auth) ───────────────────────────────
+
+export interface DeepAnalyzeResponse {
+  suggestions: LabResultSuggestion[];
+  total_labs_checked: number;
+  corrections_found: number;
+}
+
+export async function deepAnalyze(
+  documentId: string,
+): Promise<DeepAnalyzeResponse> {
+  const response = await fetch(`${AI_SERVICE_URL}/documents/deep-analyze`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
+    },
+    body: JSON.stringify({ document_id: documentId }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Deep analyze failed: ${response.status} - ${error}`);
+  }
+
+  return response.json();
+}
+
 // ── Re-normalization (service-to-service auth) ──────────────────────────
 
 export async function renormalizeLabResult(labResultId: string): Promise<void> {

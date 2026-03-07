@@ -10,7 +10,7 @@ import { createServerClient } from '@workspace/supabase/server';
 import { labResultUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
-import { fixLabResult, fixLabResultsBatch, renormalizeLabResult, renormalizeLabResultsBatch } from '@/lib/ai/client';
+import { deepAnalyze, fixLabResult, fixLabResultsBatch, renormalizeLabResult, renormalizeLabResultsBatch } from '@/lib/ai/client';
 import { isAIServiceConfigured } from '@/lib/ai';
 import type { LabResultSuggestion } from '@/lib/ai/client';
 
@@ -228,6 +228,44 @@ export async function requestAIFixBatch(
   } catch (error) {
     console.error('Batch AI fix failed:', error);
     return { success: false, error: { _form: ['Batch AI fix failed. Please try again.'] } };
+  }
+}
+
+/**
+ * Request deep analysis — full-document vision verification of all lab results.
+ */
+export async function requestDeepAnalyze(
+  documentId: string,
+): Promise<ActionResult<{ suggestions: LabResultSuggestion[] }>> {
+  const supabase = await createServerClient();
+
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
+    return { success: false, error: { _form: ['You must be logged in'] } };
+  }
+
+  if (!isAIServiceConfigured()) {
+    return { success: false, error: { _form: ['AI service is not configured'] } };
+  }
+
+  // Verify access to document via RLS
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: doc, error: docError } = await (supabase as any)
+    .from('documents')
+    .select('id')
+    .eq('id', documentId)
+    .single();
+
+  if (docError || !doc) {
+    return { success: false, error: { _form: ['Document not found or access denied'] } };
+  }
+
+  try {
+    const result = await deepAnalyze(documentId);
+    return { success: true, data: { suggestions: result.suggestions } };
+  } catch (error) {
+    console.error('Deep analyze failed:', error);
+    return { success: false, error: { _form: ['Deep analysis failed. Please try again.'] } };
   }
 }
 

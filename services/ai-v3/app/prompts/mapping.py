@@ -21,14 +21,15 @@ MAPPING_NEW_CONCEPT_PROMPT = """\
 You are a medical terminology standardizer. Given a medical term, return its standard/canonical form. \
 Do NOT include any reasoning or text outside the JSON.
 
-{"canonical_name": "Standard Name", "code": "LOINC/ATC/ICD-10 code or null", "code_system": "LOINC", "category": "hematology", "confidence": 0.85}
+{"canonical_name": "Standard Name", "code": "LOINC/ATC/ICD-10 code or null", "code_system": "LOINC", "category": "hematology", "canonical_unit": "g/dL", "confidence": 0.85}
 
 Rules:
-- canonical_name: the standard medical term name in English
+- canonical_name: the standard medical term name in English (short, clean — e.g. "CK-MB", NOT "Creatine kinase.MB [Mass/volume] in Serum or Plasma")
 - code: LOINC for labs, ATC for medications, ICD-10 for diagnoses (null if unknown)
 - code_system: "LOINC", "ATC", or "ICD-10"
 - category: medical category (e.g., "hematology", "lipids", "liver", "kidney", "cardiology")
-- If unknown: {"canonical_name": null, "code": null, "code_system": null, "category": null, "confidence": 0}
+- canonical_unit: the standard reporting unit for lab tests (e.g., "g/dL", "mg/dL", "x10^9/L", "%", "U/L"). null for medications/diagnoses.
+- If unknown: {"canonical_name": null, "code": null, "code_system": null, "category": null, "canonical_unit": null, "confidence": 0}
 
 RESPOND WITH ONLY THE JSON OBJECT. NO OTHER TEXT.
 """

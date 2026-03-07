@@ -1,149 +1,3741 @@
 [
-  {"concept_type": "lab_test", "canonical_name": "Hemoglobin", "canonical_code": "718-7", "code_system": "LOINC", "aliases": ["hemoglobin", "hgb", "hb", "haemoglobin", "hemoglobine", "هيموغلوبين", "خضاب الدم", "hemoglobin \uff08hgb\uff09"], "category": "hematology", "canonical_unit": "g/dL", "metadata": {"unit_conversions": {"g/l": 0.1, "mmol/l": 1.611}, "normal_ranges": {"default": [12.0, 17.5], "male": [13.5, 17.5], "female": [12.0, 15.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Hematocrit", "canonical_code": "4544-3", "code_system": "LOINC", "aliases": ["hematocrit", "hct", "packed cell volume", "pcv", "haematocrit", "نسبة الهيماتوكريت"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {"l/l": 100, "ratio": 100}, "normal_ranges": {"default": [36.0, 54.0], "male": [40.0, 54.0], "female": [36.0, 48.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "White Blood Cell Count", "canonical_code": "6690-2", "code_system": "LOINC", "aliases": ["wbc", "white blood cells", "white blood cell count", "leukocytes", "leukocyte count", "كريات الدم البيضاء", "خلايا الدم البيضاء"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}, "normal_ranges": {"default": [4.0, 11.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Red Blood Cell Count", "canonical_code": "789-8", "code_system": "LOINC", "aliases": ["rbc", "red blood cells", "red blood cell count", "erythrocytes", "erythrocyte count", "كريات الدم الحمراء"], "category": "hematology", "canonical_unit": "x10^12/L", "metadata": {"unit_conversions": {"x10^6/ul": 1.0, "m/ul": 1.0}, "normal_ranges": {"default": [4.0, 6.0], "male": [4.5, 6.0], "female": [4.0, 5.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Platelet Count", "canonical_code": "777-3", "code_system": "LOINC", "aliases": ["platelets", "platelet count", "plt", "thrombocytes", "صفائح دموية", "الصفيحات", "platelet count,auto"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001}, "normal_ranges": {"default": [150.0, 400.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Mean Corpuscular Volume", "canonical_code": "787-2", "code_system": "LOINC", "aliases": ["mcv", "mean corpuscular volume", "mean cell volume"], "category": "hematology", "canonical_unit": "fL", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [80.0, 100.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Mean Corpuscular Hemoglobin", "canonical_code": "785-6", "code_system": "LOINC", "aliases": ["mch", "mean corpuscular hemoglobin", "mean cell hb", "mean cell hemoglobin"], "category": "hematology", "canonical_unit": "pg", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [27.0, 33.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Mean Corpuscular Hemoglobin Concentration", "canonical_code": "786-4", "code_system": "LOINC", "aliases": ["mchc", "mean corpuscular hemoglobin concentration"], "category": "hematology", "canonical_unit": "g/dL", "metadata": {"unit_conversions": {"g/l": 0.1}, "normal_ranges": {"default": [32.0, 36.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Red Cell Distribution Width", "canonical_code": "788-0", "code_system": "LOINC", "aliases": ["rdw", "red cell distribution width", "rdw-cv"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [11.5, 14.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Mean Platelet Volume", "canonical_code": "32623-1", "code_system": "LOINC", "aliases": ["mpv", "mean platelet volume"], "category": "hematology", "canonical_unit": "fL", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [7.5, 11.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Erythrocyte Sedimentation Rate", "canonical_code": "4537-7", "code_system": "LOINC", "aliases": ["esr", "erythrocyte sedimentation rate", "sed rate", "سرعة الترسيب"], "category": "hematology", "canonical_unit": "mm/hr", "metadata": {"unit_conversions": {"mm/h": 1.0}, "normal_ranges": {"default": [0.0, 20.0], "male": [0.0, 15.0], "female": [0.0, 20.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Neutrophils", "canonical_code": "751-8", "code_system": "LOINC", "aliases": ["neutrophils", "neutrophil count", "neut", "segs", "segmented neutrophils", "neut%", "neutrophils %", "neu%"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [40.0, 70.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Lymphocytes", "canonical_code": "731-0", "code_system": "LOINC", "aliases": ["lymphocytes", "lymphocyte count", "lymph", "lymph%", "lymphocytes %"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [20.0, 40.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Monocytes", "canonical_code": "742-7", "code_system": "LOINC", "aliases": ["monocytes", "monocyte count", "mono", "mon%", "mono %", "mon"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [2.0, 8.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Eosinophils", "canonical_code": "711-2", "code_system": "LOINC", "aliases": ["eosinophils", "eosinophil count", "eos", "eos%", "eosinophils %"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [1.0, 4.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Basophils", "canonical_code": "704-7", "code_system": "LOINC", "aliases": ["basophils", "basophil count", "baso", "baso%", "basophils %"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [0.0, 1.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Neutrophils, absolute", "canonical_code": "751-8", "code_system": "LOINC", "aliases": ["neutrophils #", "anc", "neut#", "abs neutrophils", "absolute neutrophils", "neutrophils absolute", "neutrophil absolute count", "neut", "neutrophils"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}, "normal_ranges": {"default": [2.0, 7.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Lymphocytes, absolute", "canonical_code": "731-0", "code_system": "LOINC", "aliases": ["lymphocytes #", "alc", "lymph#", "lym#", "abs lymphocytes", "absolute lymphocytes", "lymphocytes absolute", "lymphocyte absolute count", "lymph", "lymphocytes"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}, "normal_ranges": {"default": [1.0, 3.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Monocytes, absolute", "canonical_code": "742-7", "code_system": "LOINC", "aliases": ["monocytes #", "mono#", "abs monocytes", "absolute monocytes", "monocytes absolute", "monocyte absolute count", "mono"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}, "normal_ranges": {"default": [0.2, 0.8]}}},
-  {"concept_type": "lab_test", "canonical_name": "Eosinophils, absolute", "canonical_code": "711-2", "code_system": "LOINC", "aliases": ["eosinophils #", "aec", "eos#", "abs eosinophils", "absolute eosinophils", "eosinophils absolute", "eosinophil absolute count", "eos", "eosinophils"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}, "normal_ranges": {"default": [0.04, 0.4]}}},
-  {"concept_type": "lab_test", "canonical_name": "Basophils, absolute", "canonical_code": "704-7", "code_system": "LOINC", "aliases": ["basophils #", "baso#", "abs basophils", "absolute basophils", "basophils absolute", "basophil absolute count", "baso", "basophils"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}, "normal_ranges": {"default": [0.0, 0.1]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "RDW-SD", "canonical_code": "21000-5", "code_system": "LOINC", "aliases": ["rdw-sd", "rdw sd", "red cell distribution width sd"], "category": "hematology", "canonical_unit": "fL", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [39.0, 46.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Granulocytes", "canonical_code": "19023-1", "code_system": "LOINC", "aliases": ["granulocytes", "gran", "gran%", "granulocytes %"], "category": "hematology", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [40.0, 75.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Granulocytes, absolute", "canonical_code": "19023-1", "code_system": "LOINC", "aliases": ["granulocytes #", "gran#", "gra#", "abs granulocytes", "absolute granulocytes", "granulocytes absolute"], "category": "hematology", "canonical_unit": "x10^9/L", "metadata": {"unit_conversions": {"x10^3/ul": 1.0, "/ul": 0.001, "cells/ul": 0.001}, "normal_ranges": {"default": [2.0, 7.5]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Glucose", "canonical_code": "2345-7", "code_system": "LOINC", "aliases": ["glucose", "blood glucose", "blood sugar", "fasting glucose", "random glucose", "fbg", "fbs", "rbs", "سكر الدم", "جلوكوز", "غلوكوز"], "category": "chemistry", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 18.018}, "normal_ranges": {"default": [70.0, 100.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "HbA1c", "canonical_code": "4548-4", "code_system": "LOINC", "aliases": ["hba1c", "glycated hemoglobin", "a1c", "glycosylated hemoglobin", "hemoglobin a1c", "السكر التراكمي"], "category": "chemistry", "canonical_unit": "%", "metadata": {"unit_conversions": {"mmol/mol": null}, "normal_ranges": {"default": [4.0, 5.6]}}},
-  {"concept_type": "lab_test", "canonical_name": "Total Cholesterol", "canonical_code": "2093-3", "code_system": "LOINC", "aliases": ["total cholesterol", "cholesterol", "tc", "serum cholesterol", "كوليسترول", "الكولسترول"], "category": "lipids", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 38.67}, "normal_ranges": {"default": [0.0, 200.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "HDL Cholesterol", "canonical_code": "2085-9", "code_system": "LOINC", "aliases": ["hdl", "hdl cholesterol", "hdl-c", "high density lipoprotein", "hdl chol", "hdl chol.", "الكوليسترول الجيد"], "category": "lipids", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 38.67}, "normal_ranges": {"default": [40.0, 60.0], "male": [40.0, 60.0], "female": [50.0, 60.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "LDL Cholesterol", "canonical_code": "2089-1", "code_system": "LOINC", "aliases": ["ldl", "ldl cholesterol", "ldl-c", "low density lipoprotein", "ldl chol", "ldl chol.", "ldl chol., calculated", "ldl cholesterol calculated", "الكوليسترول الضار"], "category": "lipids", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 38.67}, "normal_ranges": {"default": [0.0, 100.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Triglycerides", "canonical_code": "2571-8", "code_system": "LOINC", "aliases": ["triglycerides", "tg", "trigs", "triglyceride", "الدهون الثلاثية"], "category": "lipids", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 88.57}, "normal_ranges": {"default": [0.0, 150.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "VLDL Cholesterol", "canonical_code": "2091-7", "code_system": "LOINC", "aliases": ["vldl", "vldl cholesterol", "very low density lipoprotein"], "category": "lipids", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 88.57}, "normal_ranges": {"default": [5.0, 40.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Creatinine", "canonical_code": "2160-0", "code_system": "LOINC", "aliases": ["creatinine", "serum creatinine", "creat", "cr", "كرياتينين"], "category": "kidney", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"umol/l": 0.0113}, "normal_ranges": {"default": [0.6, 1.2], "male": [0.7, 1.3], "female": [0.6, 1.1]}}},
-  {"concept_type": "lab_test", "canonical_name": "Blood Urea Nitrogen", "canonical_code": "3094-0", "code_system": "LOINC", "aliases": ["bun", "blood urea nitrogen", "urea nitrogen", "نيتروجين يوريا الدم"], "category": "kidney", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 2.8}, "normal_ranges": {"default": [7.0, 20.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Urea", "canonical_code": "3091-6", "code_system": "LOINC", "aliases": ["urea", "blood urea", "serum urea", "اليوريا"], "category": "kidney", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 6.006}, "normal_ranges": {"default": [15.0, 45.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Uric Acid", "canonical_code": "3084-1", "code_system": "LOINC", "aliases": ["uric acid", "serum uric acid", "urate", "حمض اليوريك"], "category": "kidney", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"umol/l": 0.0168}, "normal_ranges": {"default": [3.0, 7.0], "male": [3.5, 7.2], "female": [2.6, 6.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "eGFR", "canonical_code": "33914-3", "code_system": "LOINC", "aliases": ["egfr", "estimated gfr", "glomerular filtration rate", "gfr", "معدل الترشيح الكبيبي"], "category": "kidney", "canonical_unit": "mL/min/1.73m2", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [90.0, 120.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "ALT", "canonical_code": "1742-6", "code_system": "LOINC", "aliases": ["alt", "alanine aminotransferase", "sgpt", "alanine transaminase", "ناقلة أمين الألانين", "انزيم الكبد"], "category": "liver", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [7.0, 56.0], "male": [7.0, 56.0], "female": [7.0, 45.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "AST", "canonical_code": "1920-8", "code_system": "LOINC", "aliases": ["ast", "aspartate aminotransferase", "sgot", "aspartate transaminase", "ناقلة أمين الأسبارتات"], "category": "liver", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [10.0, 40.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Alkaline Phosphatase", "canonical_code": "6768-6", "code_system": "LOINC", "aliases": ["alp", "alkaline phosphatase", "alk phos", "alk phosphatase", "الفوسفاتاز القلوي"], "category": "liver", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [44.0, 147.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "GGT", "canonical_code": "2324-2", "code_system": "LOINC", "aliases": ["ggt", "gamma-glutamyl transferase", "gamma gt", "gamma-glutamyl transpeptidase"], "category": "liver", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [0.0, 45.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Total Bilirubin", "canonical_code": "1975-2", "code_system": "LOINC", "aliases": ["total bilirubin", "bilirubin total", "bilirubin, total", "bilirubin,total", "tbil", "t.bil", "البيليروبين الكلي"], "category": "liver", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"umol/l": 0.0585}, "normal_ranges": {"default": [0.1, 1.2]}}},
-  {"concept_type": "lab_test", "canonical_name": "Direct Bilirubin", "canonical_code": "1968-7", "code_system": "LOINC", "aliases": ["direct bilirubin", "bilirubin, direct", "bilirubin,direct", "conjugated bilirubin", "dbil", "d.bil", "البيليروبين المباشر"], "category": "liver", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"umol/l": 0.0585}, "normal_ranges": {"default": [0.0, 0.3]}}},
-  {"concept_type": "lab_test", "canonical_name": "Albumin", "canonical_code": "1751-7", "code_system": "LOINC", "aliases": ["albumin", "serum albumin", "alb", "الألبومين"], "category": "liver", "canonical_unit": "g/dL", "metadata": {"unit_conversions": {"g/l": 0.1}, "normal_ranges": {"default": [3.5, 5.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Total Protein", "canonical_code": "2885-2", "code_system": "LOINC", "aliases": ["total protein", "serum protein", "tp", "البروتين الكلي"], "category": "liver", "canonical_unit": "g/dL", "metadata": {"unit_conversions": {"g/l": 0.1}, "normal_ranges": {"default": [6.0, 8.3]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Sodium", "canonical_code": "2951-2", "code_system": "LOINC", "aliases": ["sodium", "na", "na+", "serum sodium", "الصوديوم"], "category": "electrolytes", "canonical_unit": "mEq/L", "metadata": {"unit_conversions": {"mmol/l": 1.0}, "normal_ranges": {"default": [136.0, 145.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Potassium", "canonical_code": "2823-3", "code_system": "LOINC", "aliases": ["potassium", "k", "k+", "serum potassium", "البوتاسيوم"], "category": "electrolytes", "canonical_unit": "mEq/L", "metadata": {"unit_conversions": {"mmol/l": 1.0}, "normal_ranges": {"default": [3.5, 5.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Chloride", "canonical_code": "2075-0", "code_system": "LOINC", "aliases": ["chloride", "cl", "cl-", "serum chloride", "الكلوريد"], "category": "electrolytes", "canonical_unit": "mEq/L", "metadata": {"unit_conversions": {"mmol/l": 1.0}, "normal_ranges": {"default": [98.0, 106.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Calcium", "canonical_code": "17861-6", "code_system": "LOINC", "aliases": ["calcium", "ca", "serum calcium", "total calcium", "الكالسيوم"], "category": "electrolytes", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 4.008}, "normal_ranges": {"default": [8.5, 10.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Phosphorus", "canonical_code": "2777-1", "code_system": "LOINC", "aliases": ["phosphorus", "phosphate", "inorganic phosphorus", "po4", "الفوسفور"], "category": "electrolytes", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 3.097}, "normal_ranges": {"default": [2.5, 4.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "Magnesium", "canonical_code": "19123-9", "code_system": "LOINC", "aliases": ["magnesium", "mg", "serum magnesium", "المغنيسيوم"], "category": "electrolytes", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"mmol/l": 2.431}, "normal_ranges": {"default": [1.7, 2.2]}}},
-  {"concept_type": "lab_test", "canonical_name": "Bicarbonate", "canonical_code": "1963-8", "code_system": "LOINC", "aliases": ["bicarbonate", "hco3", "co2", "total co2", "carbon dioxide", "carbon dioxide, total", "carbon dioxide\uff0c total", "carbon dioxide，total", "carbon dioxide, total", "البيكربونات"], "category": "electrolytes", "canonical_unit": "mEq/L", "metadata": {"unit_conversions": {"mmol/l": 1.0}, "normal_ranges": {"default": [22.0, 29.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "TSH", "canonical_code": "3016-3", "code_system": "LOINC", "aliases": ["tsh", "thyroid stimulating hormone", "thyrotropin", "هرمون الغدة الدرقية"], "category": "thyroid", "canonical_unit": "mIU/L", "metadata": {"unit_conversions": {"uiu/ml": 1.0}, "normal_ranges": {"default": [0.4, 4.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Free T4", "canonical_code": "3024-7", "code_system": "LOINC", "aliases": ["free t4", "ft4", "free thyroxine", "الثيروكسين الحر"], "category": "thyroid", "canonical_unit": "ng/dL", "metadata": {"unit_conversions": {"pmol/l": 0.0777}, "normal_ranges": {"default": [0.8, 1.8]}}},
-  {"concept_type": "lab_test", "canonical_name": "Free T3", "canonical_code": "3051-0", "code_system": "LOINC", "aliases": ["free t3", "ft3", "free triiodothyronine"], "category": "thyroid", "canonical_unit": "pg/mL", "metadata": {"unit_conversions": {"pmol/l": 0.651}, "normal_ranges": {"default": [2.3, 4.2]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Iron", "canonical_code": "2498-4", "code_system": "LOINC", "aliases": ["iron", "serum iron", "fe", "الحديد"], "category": "iron", "canonical_unit": "ug/dL", "metadata": {"unit_conversions": {"umol/l": 5.585}, "normal_ranges": {"default": [60.0, 170.0], "male": [65.0, 175.0], "female": [50.0, 170.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Ferritin", "canonical_code": "2276-4", "code_system": "LOINC", "aliases": ["ferritin", "serum ferritin", "فيريتين"], "category": "iron", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"ug/l": 1.0, "pmol/l": 0.449}, "normal_ranges": {"default": [12.0, 300.0], "male": [30.0, 400.0], "female": [12.0, 150.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "TIBC", "canonical_code": "2500-7", "code_system": "LOINC", "aliases": ["tibc", "total iron binding capacity", "سعة ربط الحديد الكلية"], "category": "iron", "canonical_unit": "ug/dL", "metadata": {"unit_conversions": {"umol/l": 5.585}, "normal_ranges": {"default": [250.0, 400.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Transferrin Saturation", "canonical_code": "2502-3", "code_system": "LOINC", "aliases": ["transferrin saturation", "tsat", "iron saturation", "تشبع الترانسفيرين"], "category": "iron", "canonical_unit": "%", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [20.0, 50.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "PT", "canonical_code": "5902-2", "code_system": "LOINC", "aliases": ["pt", "prothrombin time", "زمن البروثرومبين"], "category": "coagulation", "canonical_unit": "seconds", "metadata": {"unit_conversions": {"sec": 1.0, "s": 1.0}, "normal_ranges": {"default": [11.0, 13.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "INR", "canonical_code": "6301-6", "code_system": "LOINC", "aliases": ["inr", "international normalized ratio"], "category": "coagulation", "canonical_unit": "ratio", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [0.8, 1.2]}}},
-  {"concept_type": "lab_test", "canonical_name": "aPTT", "canonical_code": "3173-2", "code_system": "LOINC", "aliases": ["aptt", "ptt", "activated partial thromboplastin time", "partial thromboplastin time"], "category": "coagulation", "canonical_unit": "seconds", "metadata": {"unit_conversions": {"sec": 1.0, "s": 1.0}, "normal_ranges": {"default": [25.0, 35.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Fibrinogen", "canonical_code": "3255-7", "code_system": "LOINC", "aliases": ["fibrinogen", "الفيبرينوجين"], "category": "coagulation", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"g/l": 100}, "normal_ranges": {"default": [200.0, 400.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "D-Dimer", "canonical_code": "48065-7", "code_system": "LOINC", "aliases": ["d-dimer", "d dimer", "fibrin degradation products", "دي دايمر"], "category": "coagulation", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"ug/ml": 1000, "mg/l": 1000}, "normal_ranges": {"default": [0.0, 500.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Troponin I", "canonical_code": "10839-9", "code_system": "LOINC", "aliases": ["troponin", "troponin i", "tnl", "cardiac troponin i", "hs-troponin", "تروبونين"], "category": "cardiac", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"ug/l": 1.0, "ng/l": 0.001}, "normal_ranges": {"default": [0.0, 0.04]}}},
-  {"concept_type": "lab_test", "canonical_name": "BNP", "canonical_code": "30934-4", "code_system": "LOINC", "aliases": ["bnp", "brain natriuretic peptide", "b-type natriuretic peptide"], "category": "cardiac", "canonical_unit": "pg/mL", "metadata": {"unit_conversions": {"ng/l": 1.0}, "normal_ranges": {"default": [0.0, 100.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "NT-proBNP", "canonical_code": "33762-6", "code_system": "LOINC", "aliases": ["nt-probnp", "n-terminal pro-bnp"], "category": "cardiac", "canonical_unit": "pg/mL", "metadata": {"unit_conversions": {"ng/l": 1.0}, "normal_ranges": {"default": [0.0, 125.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "CK", "canonical_code": "2157-6", "code_system": "LOINC", "aliases": ["ck", "creatine kinase", "cpk"], "category": "cardiac", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [30.0, 200.0], "male": [55.0, 170.0], "female": [30.0, 135.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "CK-MB", "canonical_code": "13969-1", "code_system": "LOINC", "aliases": ["ck-mb", "creatine kinase mb"], "category": "cardiac", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"ug/l": 1.0}, "normal_ranges": {"default": [0.0, 5.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "LDH", "canonical_code": "2532-0", "code_system": "LOINC", "aliases": ["ldh", "lactate dehydrogenase"], "category": "cardiac", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [140.0, 280.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "CRP", "canonical_code": "1988-5", "code_system": "LOINC", "aliases": ["crp", "c-reactive protein", "c reactive protein", "بروتين سي التفاعلي"], "category": "inflammatory", "canonical_unit": "mg/L", "metadata": {"unit_conversions": {"mg/dl": 10.0}, "normal_ranges": {"default": [0.0, 3.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "hs-CRP", "canonical_code": "30522-7", "code_system": "LOINC", "aliases": ["hs-crp", "high sensitivity crp", "high-sensitivity c-reactive protein"], "category": "inflammatory", "canonical_unit": "mg/L", "metadata": {"unit_conversions": {"mg/dl": 10.0}, "normal_ranges": {"default": [0.0, 3.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Procalcitonin", "canonical_code": "33959-8", "code_system": "LOINC", "aliases": ["procalcitonin", "pct", "بروكالسيتونين"], "category": "inflammatory", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"ug/l": 1.0}, "normal_ranges": {"default": [0.0, 0.1]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Vitamin D", "canonical_code": "1989-3", "code_system": "LOINC", "aliases": ["vitamin d", "25-hydroxyvitamin d", "25-oh vitamin d", "calcidiol", "vit d", "فيتامين د"], "category": "vitamins", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"nmol/l": 0.4, "ug/l": 1.0}, "normal_ranges": {"default": [30.0, 100.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Vitamin B12", "canonical_code": "2132-9", "code_system": "LOINC", "aliases": ["vitamin b12", "b12", "cobalamin", "vit b12", "فيتامين ب12"], "category": "vitamins", "canonical_unit": "pg/mL", "metadata": {"unit_conversions": {"pmol/l": 1.355, "ng/l": 1.0}, "normal_ranges": {"default": [200.0, 900.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Folate", "canonical_code": "2284-8", "code_system": "LOINC", "aliases": ["folate", "folic acid", "serum folate", "vitamin b9", "حمض الفوليك"], "category": "vitamins", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"nmol/l": 0.441}, "normal_ranges": {"default": [2.7, 17.0]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Insulin", "canonical_code": "2484-4", "code_system": "LOINC", "aliases": ["insulin", "fasting insulin", "serum insulin", "الأنسولين"], "category": "chemistry", "canonical_unit": "uIU/mL", "metadata": {"unit_conversions": {"pmol/l": 0.144, "miu/l": 1.0}, "normal_ranges": {"default": [2.6, 24.9]}}},
-  {"concept_type": "lab_test", "canonical_name": "C-Peptide", "canonical_code": "1986-9", "code_system": "LOINC", "aliases": ["c-peptide", "c peptide", "سي ببتيد"], "category": "chemistry", "canonical_unit": "ng/mL", "metadata": {"unit_conversions": {"nmol/l": 0.333}, "normal_ranges": {"default": [0.8, 3.1]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Urinalysis pH", "canonical_code": "2756-5", "code_system": "LOINC", "aliases": ["urine ph", "urinalysis ph", "ph urine"], "category": "urinalysis", "canonical_unit": "pH", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [4.5, 8.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Urinalysis Specific Gravity", "canonical_code": "2965-2", "code_system": "LOINC", "aliases": ["specific gravity", "urine specific gravity", "sp. gravity"], "category": "urinalysis", "canonical_unit": "ratio", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [1.005, 1.030]}}},
-
-  {"concept_type": "lab_test", "canonical_name": "Globulin", "canonical_code": "10834-0", "code_system": "LOINC", "aliases": ["globulin", "serum globulin", "total globulin", "الغلوبولين"], "category": "liver", "canonical_unit": "g/dL", "metadata": {"unit_conversions": {"g/l": 0.1}, "normal_ranges": {"default": [2.0, 3.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "A/G Ratio", "canonical_code": "1759-0", "code_system": "LOINC", "aliases": ["a/g ratio", "albumin/globulin ratio", "ag ratio", "a:g ratio"], "category": "liver", "canonical_unit": "ratio", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [1.1, 2.5]}}},
-  {"concept_type": "lab_test", "canonical_name": "BUN/Creatinine Ratio", "canonical_code": "3097-3", "code_system": "LOINC", "aliases": ["bun/creatinine ratio", "bun creatinine ratio", "bun/creat ratio", "b/c ratio", "urea/creatinine ratio", "bun/creatinineratio", "bun/creatinine ratio"], "category": "kidney", "canonical_unit": "ratio", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [10.0, 20.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Amylase", "canonical_code": "1798-8", "code_system": "LOINC", "aliases": ["amylase", "serum amylase", "الأميلاز"], "category": "chemistry", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [28.0, 100.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Lipase", "canonical_code": "3040-3", "code_system": "LOINC", "aliases": ["lipase", "serum lipase", "الليباز"], "category": "chemistry", "canonical_unit": "U/L", "metadata": {"unit_conversions": {"iu/l": 1.0}, "normal_ranges": {"default": [0.0, 160.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Cholesterol/HDL Ratio", "canonical_code": "9830-1", "code_system": "LOINC", "aliases": ["cholesterol/hdl ratio", "chol/hdl ratio", "tc/hdl ratio", "total cholesterol/hdl", "risk ratio"], "category": "lipids", "canonical_unit": "ratio", "metadata": {"unit_conversions": {}, "normal_ranges": {"default": [0.0, 5.0]}}},
-  {"concept_type": "lab_test", "canonical_name": "Indirect Bilirubin", "canonical_code": "1971-1", "code_system": "LOINC", "aliases": ["indirect bilirubin", "unconjugated bilirubin", "ibil", "i.bil", "البيليروبين غير المباشر"], "category": "liver", "canonical_unit": "mg/dL", "metadata": {"unit_conversions": {"umol/l": 0.0585}, "normal_ranges": {"default": [0.1, 1.0]}}},
-
-  {"concept_type": "medication", "canonical_name": "Metformin", "canonical_code": "A10BA02", "code_system": "ATC", "aliases": ["metformin", "glucophage", "metformin hcl", "ميتفورمين"], "category": "antidiabetic"},
-  {"concept_type": "medication", "canonical_name": "Atorvastatin", "canonical_code": "C10AA05", "code_system": "ATC", "aliases": ["atorvastatin", "lipitor", "atorvastatin calcium", "أتورفاستاتين"], "category": "statin"},
-  {"concept_type": "medication", "canonical_name": "Lisinopril", "canonical_code": "C09AA03", "code_system": "ATC", "aliases": ["lisinopril", "zestril", "prinivil"], "category": "ace_inhibitor"},
-  {"concept_type": "medication", "canonical_name": "Amlodipine", "canonical_code": "C08CA01", "code_system": "ATC", "aliases": ["amlodipine", "norvasc", "amlodipine besylate", "أملوديبين"], "category": "calcium_channel_blocker"},
-  {"concept_type": "medication", "canonical_name": "Omeprazole", "canonical_code": "A02BC01", "code_system": "ATC", "aliases": ["omeprazole", "prilosec", "losec", "أوميبرازول"], "category": "ppi"},
-  {"concept_type": "medication", "canonical_name": "Aspirin", "canonical_code": "B01AC06", "code_system": "ATC", "aliases": ["aspirin", "acetylsalicylic acid", "asa", "أسبرين"], "category": "antiplatelet"},
-  {"concept_type": "medication", "canonical_name": "Ibuprofen", "canonical_code": "M01AE01", "code_system": "ATC", "aliases": ["ibuprofen", "advil", "motrin", "brufen", "إيبوبروفين"], "category": "nsaid"},
-  {"concept_type": "medication", "canonical_name": "Acetaminophen", "canonical_code": "N02BE01", "code_system": "ATC", "aliases": ["acetaminophen", "paracetamol", "tylenol", "panadol", "باراسيتامول"], "category": "analgesic"},
-  {"concept_type": "medication", "canonical_name": "Amoxicillin", "canonical_code": "J01CA04", "code_system": "ATC", "aliases": ["amoxicillin", "amoxil", "amoxycillin", "أموكسيسيلين"], "category": "antibiotic"},
-  {"concept_type": "medication", "canonical_name": "Ciprofloxacin", "canonical_code": "J01MA02", "code_system": "ATC", "aliases": ["ciprofloxacin", "cipro", "ciproxin"], "category": "antibiotic"},
-  {"concept_type": "medication", "canonical_name": "Levothyroxine", "canonical_code": "H03AA01", "code_system": "ATC", "aliases": ["levothyroxine", "synthroid", "l-thyroxine", "euthyrox", "ليفوثيروكسين"], "category": "thyroid"},
-  {"concept_type": "medication", "canonical_name": "Insulin Glargine", "canonical_code": "A10AE04", "code_system": "ATC", "aliases": ["insulin glargine", "lantus", "basaglar", "toujeo"], "category": "insulin"},
-  {"concept_type": "medication", "canonical_name": "Losartan", "canonical_code": "C09CA01", "code_system": "ATC", "aliases": ["losartan", "cozaar", "losartan potassium", "لوسارتان"], "category": "arb"},
-  {"concept_type": "medication", "canonical_name": "Hydrochlorothiazide", "canonical_code": "C03AA03", "code_system": "ATC", "aliases": ["hydrochlorothiazide", "hctz", "microzide"], "category": "diuretic"},
-  {"concept_type": "medication", "canonical_name": "Metoprolol", "canonical_code": "C07AB02", "code_system": "ATC", "aliases": ["metoprolol", "lopressor", "metoprolol tartrate", "metoprolol succinate"], "category": "beta_blocker"},
-  {"concept_type": "medication", "canonical_name": "Warfarin", "canonical_code": "B01AA03", "code_system": "ATC", "aliases": ["warfarin", "coumadin", "jantoven", "وارفارين"], "category": "anticoagulant"},
-  {"concept_type": "medication", "canonical_name": "Clopidogrel", "canonical_code": "B01AC04", "code_system": "ATC", "aliases": ["clopidogrel", "plavix"], "category": "antiplatelet"},
-  {"concept_type": "medication", "canonical_name": "Rosuvastatin", "canonical_code": "C10AA07", "code_system": "ATC", "aliases": ["rosuvastatin", "crestor", "rosuvastatin calcium"], "category": "statin"},
-  {"concept_type": "medication", "canonical_name": "Gabapentin", "canonical_code": "N03AX12", "code_system": "ATC", "aliases": ["gabapentin", "neurontin", "جابابنتين"], "category": "anticonvulsant"},
-  {"concept_type": "medication", "canonical_name": "Prednisone", "canonical_code": "H02AB07", "code_system": "ATC", "aliases": ["prednisone", "deltasone", "بريدنيزون"], "category": "corticosteroid"},
-
-  {"concept_type": "diagnosis", "canonical_name": "Type 2 Diabetes Mellitus", "canonical_code": "E11", "code_system": "ICD-10", "aliases": ["type 2 diabetes", "t2dm", "diabetes mellitus type 2", "dm type 2", "niddm", "السكري النوع الثاني", "داء السكري"], "category": "endocrine"},
-  {"concept_type": "diagnosis", "canonical_name": "Essential Hypertension", "canonical_code": "I10", "code_system": "ICD-10", "aliases": ["hypertension", "high blood pressure", "htn", "essential hypertension", "ارتفاع ضغط الدم"], "category": "cardiovascular"},
-  {"concept_type": "diagnosis", "canonical_name": "Dyslipidemia", "canonical_code": "E78.5", "code_system": "ICD-10", "aliases": ["dyslipidemia", "hyperlipidemia", "high cholesterol", "hypercholesterolemia", "ارتفاع الدهون"], "category": "metabolic"},
-  {"concept_type": "diagnosis", "canonical_name": "Hypothyroidism", "canonical_code": "E03.9", "code_system": "ICD-10", "aliases": ["hypothyroidism", "underactive thyroid", "low thyroid", "قصور الغدة الدرقية"], "category": "endocrine"},
-  {"concept_type": "diagnosis", "canonical_name": "Iron Deficiency Anemia", "canonical_code": "D50.9", "code_system": "ICD-10", "aliases": ["iron deficiency anemia", "ida", "iron deficiency", "anemia", "فقر الدم"], "category": "hematology"},
-  {"concept_type": "diagnosis", "canonical_name": "Vitamin D Deficiency", "canonical_code": "E55.9", "code_system": "ICD-10", "aliases": ["vitamin d deficiency", "vit d deficiency", "low vitamin d", "نقص فيتامين د"], "category": "metabolic"},
-  {"concept_type": "diagnosis", "canonical_name": "Coronary Artery Disease", "canonical_code": "I25.1", "code_system": "ICD-10", "aliases": ["coronary artery disease", "cad", "ischemic heart disease", "ihd", "مرض الشريان التاجي"], "category": "cardiovascular"},
-  {"concept_type": "diagnosis", "canonical_name": "Chronic Kidney Disease", "canonical_code": "N18.9", "code_system": "ICD-10", "aliases": ["chronic kidney disease", "ckd", "renal insufficiency", "مرض الكلى المزمن"], "category": "kidney"},
-  {"concept_type": "diagnosis", "canonical_name": "Asthma", "canonical_code": "J45.9", "code_system": "ICD-10", "aliases": ["asthma", "bronchial asthma", "الربو"], "category": "respiratory"},
-  {"concept_type": "diagnosis", "canonical_name": "GERD", "canonical_code": "K21.0", "code_system": "ICD-10", "aliases": ["gerd", "gastroesophageal reflux disease", "acid reflux", "reflux", "ارتجاع المريء"], "category": "gastrointestinal"},
-  {"concept_type": "diagnosis", "canonical_name": "Obesity", "canonical_code": "E66.9", "code_system": "ICD-10", "aliases": ["obesity", "obese", "morbid obesity", "السمنة"], "category": "metabolic"},
-  {"concept_type": "diagnosis", "canonical_name": "Depression", "canonical_code": "F32.9", "code_system": "ICD-10", "aliases": ["depression", "major depressive disorder", "mdd", "depressive disorder", "الاكتئاب"], "category": "mental_health"},
-  {"concept_type": "diagnosis", "canonical_name": "Anxiety Disorder", "canonical_code": "F41.9", "code_system": "ICD-10", "aliases": ["anxiety", "anxiety disorder", "generalized anxiety", "gad", "القلق"], "category": "mental_health"},
-  {"concept_type": "diagnosis", "canonical_name": "Osteoarthritis", "canonical_code": "M19.9", "code_system": "ICD-10", "aliases": ["osteoarthritis", "oa", "degenerative joint disease", "djd", "التهاب المفاصل"], "category": "musculoskeletal"},
-  {"concept_type": "diagnosis", "canonical_name": "Urinary Tract Infection", "canonical_code": "N39.0", "code_system": "ICD-10", "aliases": ["urinary tract infection", "uti", "bladder infection", "cystitis", "التهاب المسالك البولية"], "category": "infectious"},
-
-  {"concept_type": "vital_sign", "canonical_name": "Blood Pressure", "aliases": ["blood pressure", "bp", "systolic/diastolic", "sys/dia", "ضغط الدم"], "category": "vital", "canonical_unit": "mmHg"},
-  {"concept_type": "vital_sign", "canonical_name": "Heart Rate", "aliases": ["heart rate", "hr", "pulse", "pulse rate", "نبض القلب", "معدل ضربات القلب"], "category": "vital", "canonical_unit": "bpm"},
-  {"concept_type": "vital_sign", "canonical_name": "Temperature", "aliases": ["temperature", "temp", "body temperature", "الحرارة", "درجة الحرارة"], "category": "vital", "canonical_unit": "C"},
-  {"concept_type": "vital_sign", "canonical_name": "Respiratory Rate", "aliases": ["respiratory rate", "rr", "breathing rate", "resp rate", "معدل التنفس"], "category": "vital", "canonical_unit": "breaths/min"},
-  {"concept_type": "vital_sign", "canonical_name": "Oxygen Saturation", "aliases": ["oxygen saturation", "spo2", "o2 sat", "o2 saturation", "pulse ox", "تشبع الأكسجين"], "category": "vital", "canonical_unit": "%"},
-  {"concept_type": "vital_sign", "canonical_name": "Weight", "aliases": ["weight", "body weight", "wt", "الوزن"], "category": "vital", "canonical_unit": "kg"},
-  {"concept_type": "vital_sign", "canonical_name": "Height", "aliases": ["height", "stature", "ht", "الطول"], "category": "vital", "canonical_unit": "cm"},
-  {"concept_type": "vital_sign", "canonical_name": "BMI", "aliases": ["bmi", "body mass index", "مؤشر كتلة الجسم"], "category": "vital", "canonical_unit": "kg/m2"}
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Hemoglobin",
+    "canonical_code": "718-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "hemoglobin",
+      "hgb bld-mcnc",
+      "hemoglobin (bld) [mass/vol]",
+      "hemoglobin, blood",
+      "haemoglobin",
+      "hb",
+      "hgb",
+      "hémoglobine",
+      "hémoglobine [masse/volume] sang ; numérique",
+      "hemoglobina",
+      "hämoglobin",
+      "hämoglobin [masse/volumen] in blut",
+      "血红蛋白",
+      "гемоглобин",
+      "هيموغلوبين \"خضاب\" الدم (قوة الدم)"
+    ],
+    "category": "hematology",
+    "canonical_unit": "g/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          12.0,
+          17.5
+        ],
+        "male": [
+          13.5,
+          17.5
+        ],
+        "female": [
+          12.0,
+          15.5
+        ]
+      },
+      "unit_conversions": {
+        "g/l": 0.1,
+        "mmol/l": 1.611
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Hematocrit",
+    "canonical_code": "4544-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "hematocrit",
+      "erythrocyte/blood",
+      "hct vfr bld auto",
+      "hematocrit auto (bld) [volume fraction]",
+      "hematocrit, blood",
+      "volfr",
+      "hématocrite",
+      "hématocrite [fraction volumique] sang ; numérique ; comptage automate",
+      "eritrocito/sangre",
+      "erythrozyt/blut",
+      "hämatokrit [volumenfraktion] von blut mittels automatisierter zählung",
+      "红细胞/血液"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          36.0,
+          54.0
+        ],
+        "male": [
+          40.0,
+          54.0
+        ],
+        "female": [
+          36.0,
+          48.0
+        ]
+      },
+      "unit_conversions": {
+        "l/l": 100,
+        "ratio": 100
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "White Blood Cell Count",
+    "canonical_code": "6690-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "white blood cell count",
+      "leukocytes",
+      "wbc # bld auto",
+      "wbc auto (bld) [#/vol]",
+      "white blood cell (wbc) count, blood",
+      "leucocytes",
+      "leucocytes [nombre/volume] sang ; numérique ; comptage automate",
+      "leucocitos",
+      "leukozyten",
+      "leukozyten [#/volumen] in blut mittels automatisierter zählung",
+      "lökositler",
+      "白细胞",
+      "лейкоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          4.0,
+          11.0
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001,
+        "cells/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Red Blood Cell Count",
+    "canonical_code": "789-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "red blood cell count",
+      "rbc # bld auto",
+      "rbc auto (bld) [#/vol]",
+      "red blood cell (rbc) count, blood",
+      "discocytes",
+      "erthrocyte",
+      "erythrocyte",
+      "rbcs",
+      "érythrocytes",
+      "érythrocytes [nombre/volume] sang ; numérique ; comptage automate",
+      "hematíes",
+      "erythrozyten",
+      "erythrozyten [#/volumen] in blut mittels automatisierter zählung",
+      "eritrositler",
+      "红细胞",
+      "эритроциты",
+      "عدد كريات الدم الحمراء باستخدام تقنية العد الآلي"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^12/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          4.0,
+          6.0
+        ],
+        "male": [
+          4.5,
+          6.0
+        ],
+        "female": [
+          4.0,
+          5.5
+        ]
+      },
+      "unit_conversions": {
+        "x10^6/ul": 1.0,
+        "m/ul": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Platelet Count",
+    "canonical_code": "777-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "platelet count",
+      "platelets",
+      "platelet # bld auto",
+      "platelets auto (bld) [#/vol]",
+      "platelet count, blood",
+      "platelet",
+      "platelt",
+      "plt",
+      "thrb",
+      "thrombocyte",
+      "thrombocytes",
+      "plaquettes",
+      "plaquettes [nombre/volume] sang ; numérique ; comptage automate",
+      "plaquetas",
+      "thrombozyten",
+      "thrombozyten [#/volumen] in blut mittels automatisierter zählung",
+      "trombositler",
+      "血小板",
+      "пластинки кровяные"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          150.0,
+          400.0
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Mean Corpuscular Volume",
+    "canonical_code": "787-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "mean corpuscular volume",
+      "mcv rbc auto",
+      "mcv auto (rbc) [entitic mean vol]",
+      "mean corpuscular volume (mcv), red blood cells",
+      "volume globulaire moyen",
+      "volume globulaire moyen [volume d'entité] érythrocytes ; numérique ; comptage automate",
+      "observación",
+      "beobachtung",
+      "mittleres korpuskuläres zellvolumen eines erythrozyten (mcv) [entitisches mittleres volumen] mittels automatisierter zählung",
+      "观察",
+      "حجم الكرية الرئيسية في الكريات الحمراء باستخدام تقنية العد الآلي"
+    ],
+    "category": "hematology",
+    "canonical_unit": "fL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          80.0,
+          100.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Mean Corpuscular Hemoglobin",
+    "canonical_code": "785-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "mean corpuscular hemoglobin",
+      "mch rbc qn auto",
+      "mch auto (rbc) [entitic mass]",
+      "mean corpuscular hemoglobin (mch), red blood cells",
+      "entitic mass",
+      "teneur corpusculaire moyenne en hémoglobine",
+      "teneur corpusculaire moyenne en hémoglobine [masse d'entité] érythrocytes ; numérique ; comptage automate",
+      "mittleres korpuskuläres hämoglobin (mch) [entitische masse] mittels automatisierter zählung"
+    ],
+    "category": "hematology",
+    "canonical_unit": "pg",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          27.0,
+          33.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Mean Corpuscular Hemoglobin Concentration",
+    "canonical_code": "786-4",
+    "code_system": "LOINC",
+    "aliases": [
+      "mean corpuscular hemoglobin concentration",
+      "mchc rbc auto-entmcnc",
+      "mchc auto (rbc) [entitic mass/vol]",
+      "mean corpuscular hemoglobin concentration (mchc), red blood cells",
+      "concentration corpusculaire moyenne en hémoglobine",
+      "concentration corpusculaire moyenne en hémoglobine [masse/volume] érythrocytes ; numérique ; comptage automate",
+      "mittlere korpuskuläre hämoglobinkonzentration eines erythrozyten (mchc) [entitische masse/volumen] mittels automatisierter zählung"
+    ],
+    "category": "hematology",
+    "canonical_unit": "g/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          32.0,
+          36.0
+        ]
+      },
+      "unit_conversions": {
+        "g/l": 0.1
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Red Cell Distribution Width",
+    "canonical_code": "788-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "red cell distribution width",
+      "erythrocyte distwidth bld auto",
+      "erythrocyte auto (bld) [distwidth]",
+      "red blood cell (rbc), blood",
+      "indice de distribution érythrocytaire",
+      "indice de distribution érythrocytaire [ratio] érythrocytes ; numérique ; comptage automate",
+      "eritrocito",
+      "erythrozyt",
+      "erythrozyten [verteilungsbreite] in blut mittels automatisierter zählung"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          11.5,
+          14.5
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Mean Platelet Volume",
+    "canonical_code": "32623-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "mean platelet volume",
+      "pmv bld auto",
+      "platelet auto (bld) [entitic mean vol]",
+      "platelet mean volume, blood",
+      "volume moyen plaquettaire",
+      "volume moyen plaquettaire [volume d'entité] sang ; numérique ; comptage automate",
+      "plaqueta",
+      "thrombozyt",
+      "mittleres thrombozytenvolumen [entitisches mittleres volumen] in blut mittels automatisierter zählung"
+    ],
+    "category": "hematology",
+    "canonical_unit": "fL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          7.5,
+          11.5
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Erythrocyte Sedimentation Rate",
+    "canonical_code": "4537-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "erythrocyte sedimentation rate",
+      "erythrocyte sed rat bld westrgrn",
+      "erythrocyte westergren method (bld) [sedimentation rate]",
+      "sed rat",
+      "westerg",
+      "westrgrn",
+      "vitesse de sedimentation",
+      "vitesse de sedimentation [vitesse] sang ; numérique ; westergren",
+      "erythrozyten [sedimentationsrate] in blut mittels westergren-methode"
+    ],
+    "category": "hematology",
+    "canonical_unit": "mm/hr",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          20.0
+        ],
+        "male": [
+          0.0,
+          15.0
+        ],
+        "female": [
+          0.0,
+          20.0
+        ]
+      },
+      "unit_conversions": {
+        "mm/h": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Neutrophils",
+    "canonical_code": "770-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "neutrophils",
+      "neutrophils/leukocytes",
+      "neutrophils nfr bld auto",
+      "neutrophils/leukocytes auto (bld)",
+      "neutrophils/white blood cells, blood",
+      "neut",
+      "neutr",
+      "neutrophil",
+      "pmn",
+      "pnm",
+      "polynucléaires neutrophiles/100 leucocytes",
+      "polynucléaires neutrophiles/100 leucocytes [fraction de nombres] sang ; numérique ; comptage automate",
+      "neutrófilos/leucocitos",
+      "neutrophile/leukozyten",
+      "neutrophile/leukozyten in blut mittels automatisierter zählung",
+      "nötrofiller/lökosit",
+      "嗜中性粒细胞/白细胞",
+      "нейтрофилы/лейкоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          40.0,
+          70.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Lymphocytes",
+    "canonical_code": "736-9",
+    "code_system": "LOINC",
+    "aliases": [
+      "lymphocytes",
+      "lymphocytes/leukocytes",
+      "lymphocytes nfr bld auto",
+      "lymphocytes/leukocytes auto (bld)",
+      "lymphocytes/white blood cells, blood",
+      "lymp",
+      "lymph",
+      "lympho",
+      "lymphocyte",
+      "lymphs",
+      "lymphs%",
+      "lymphocytes totaux/100 leucocytes",
+      "lymphocytes totaux/100 leucocytes [fraction de nombres] sang ; numérique ; comptage automate",
+      "linfocitos/leucocitos",
+      "lymphozyten/leukozyten",
+      "lymphozyten/leukozyten in blut mittels automatisierter zählung",
+      "lenfositler/lökosit",
+      "淋巴细胞/白细胞",
+      "лимфоциты/лейкоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          20.0,
+          40.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Monocytes",
+    "canonical_code": "5905-5",
+    "code_system": "LOINC",
+    "aliases": [
+      "monocytes",
+      "monocytes/leukocytes",
+      "monocytes nfr bld auto",
+      "monocytes/leukocytes auto (bld)",
+      "monocytes/white blood cells, blood",
+      "mono",
+      "monocyte",
+      "monos",
+      "monocytes/100 leucocytes",
+      "monocytes/100 leucocytes [fraction de nombres] sang ; numérique ; comptage automate",
+      "monocitos/leucocitos",
+      "monozyten/leukozyten",
+      "monozyten/leukozyten in blut mittels automatisierter zählung",
+      "monositler/lökosit",
+      "单核细胞/白细胞",
+      "моноциты/лейкоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.0,
+          8.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Eosinophils",
+    "canonical_code": "713-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "eosinophils",
+      "eosinophils/leukocytes",
+      "eosinophil nfr bld auto",
+      "eosinophils/leukocytes auto (bld)",
+      "eosinophils/white blood cells, blood",
+      "eos",
+      "eosin",
+      "eosino",
+      "eosinophil",
+      "eosins",
+      "polynucléaires éosinophiles/100 leucocytes",
+      "polynucléaires éosinophiles/100 leucocytes [fraction de nombres] sang ; numérique ; comptage automate",
+      "eosinófilos/leucocitos",
+      "eosinophile/leukozyten",
+      "eosinophile/leukozyten in blut mittels automatisierter zählung",
+      "eozinofiller/lökosit",
+      "嗜酸性粒细胞/白细胞",
+      "эозинофилы/лейкоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          1.0,
+          4.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Basophils",
+    "canonical_code": "706-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "basophils",
+      "basophils/leukocytes",
+      "basophils nfr bld auto",
+      "basophils/leukocytes auto (bld)",
+      "basophils/white blood cells, blood",
+      "baso",
+      "basophil",
+      "basos",
+      "bph",
+      "polynucléaires basophiles/100 leucocytes",
+      "polynucléaires basophiles/100 leucocytes [fraction de nombres] sang ; numérique ; comptage automate",
+      "basófilos/leucocitos",
+      "basophile/leukozyten",
+      "basophile/leukozyten in blut mittels automatisierter zählung",
+      "bazofil/lökosit",
+      "嗜碱性粒细胞/白细胞",
+      "базофилы/лейкоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          1.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Neutrophils, absolute",
+    "canonical_code": "751-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "neutrophils, absolute",
+      "neutrophils # bld auto",
+      "neutrophils auto (bld) [#/vol]",
+      "neutrophils, blood",
+      "polynucléaires neutrophiles",
+      "polynucléaires neutrophiles [nombre/volume] sang ; numérique ; comptage automate",
+      "neutrófilos",
+      "neutrophile",
+      "neutrophile [#/volumen] in blut mittels automatisierter zählung",
+      "nötrofiller",
+      "嗜中性粒细胞",
+      "нейтрофилы"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.0,
+          7.0
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001,
+        "cells/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Lymphocytes, absolute",
+    "canonical_code": "731-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "lymphocytes, absolute",
+      "lymphocytes # bld auto",
+      "lymphocytes auto (bld) [#/vol]",
+      "lymphocytes, blood",
+      "lymphocytes totaux",
+      "lymphocytes totaux [nombre/volume] sang ; numérique ; comptage automate",
+      "linfocitos",
+      "lymphozyten",
+      "lymphozyten [#/volumen] in blut mittels automatisierter zählung",
+      "lenfositler",
+      "淋巴细胞",
+      "лимфоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          1.0,
+          3.5
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001,
+        "cells/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Monocytes, absolute",
+    "canonical_code": "742-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "monocytes, absolute",
+      "monocytes # bld auto",
+      "monocytes auto (bld) [#/vol]",
+      "monocytes, blood",
+      "monocytes [nombre/volume] sang ; numérique ; comptage automate",
+      "monocitos",
+      "monozyten",
+      "monozyten [#/volumen] in blut mittels automatisierter zählung",
+      "monositler",
+      "单核细胞",
+      "моноциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.2,
+          0.8
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001,
+        "cells/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Eosinophils, absolute",
+    "canonical_code": "711-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "eosinophils, absolute",
+      "eosinophil # bld auto",
+      "eosinophils auto (bld) [#/vol]",
+      "eosinophils, blood",
+      "polynucléaires éosinophiles",
+      "polynucléaires éosinophiles [nombre/volume] sang ; numérique ; comptage automate",
+      "eosinófilos",
+      "eosinophile",
+      "eosinophile [#/volumen] in blut mittels automatisierter zählung",
+      "eozinofiller",
+      "嗜酸性粒细胞",
+      "эозинофилы"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.04,
+          0.4
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001,
+        "cells/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Basophils, absolute",
+    "canonical_code": "704-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "basophils, absolute",
+      "basophils # bld auto",
+      "basophils auto (bld) [#/vol]",
+      "basophils, blood",
+      "polynucléaires basophiles",
+      "polynucléaires basophiles [nombre/volume] sang ; numérique ; comptage automate",
+      "basófilos",
+      "basophile",
+      "basophile [#/volumen] in blut mittels automatisierter zählung",
+      "bazofil",
+      "嗜碱性粒细胞",
+      "базофилы"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          0.1
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001,
+        "cells/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "RDW-SD",
+    "canonical_code": "21000-5",
+    "code_system": "LOINC",
+    "aliases": [
+      "rdw-sd",
+      "erythrocyte distribution width",
+      "rdw rbc auto",
+      "erythrocyte distribution width auto (rbc) [entitic vol]",
+      "red blood cell distribution width (rdw), red blood cells",
+      "entitic volume",
+      "erythrocyte morphology index",
+      "rcmi",
+      "rdw",
+      "indice de distribution érythrocytaire [volume d'entité] érythrocytes ; numérique ; comptage automate",
+      "ancho de distribución eritrocitaria",
+      "erythrozytenverteilungsbreite",
+      "erythrozytenverteilungsbreite [entitisches volumen] mittels automatisierter zählung",
+      "eritrosit dağılım genişliği",
+      "红细胞分布宽度",
+      "эритроцит распределение ширина"
+    ],
+    "category": "hematology",
+    "canonical_unit": "fL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          39.0,
+          46.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Granulocytes",
+    "canonical_code": "19023-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "granulocytes",
+      "granulocytes/leukocytes",
+      "granulocytes nfr bld auto",
+      "granulocytes/leukocytes auto (bld)",
+      "granulocytes/white blood cells, blood",
+      "gran",
+      "grans",
+      "granulocyte",
+      "granulocytes/100 leucocytes",
+      "granulocytes/100 leucocytes [fraction de nombres] sang ; numérique ; comptage automate",
+      "granulocitos/leucocitos",
+      "granulozyten/leukozyten",
+      "granulozyten/leukozyten in blut mittels automatisierter zählung",
+      "granülositler/lökosit",
+      "粒细胞/白细胞",
+      "гранулоциты/лейкоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          40.0,
+          75.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Granulocytes, absolute",
+    "canonical_code": "20482-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "granulocytes, absolute",
+      "granulocytes # bld auto",
+      "granulocytes auto (bld) [#/vol]",
+      "granulocytes, blood",
+      "granulocytes [nombre/volume] sang ; numérique ; comptage automate",
+      "granulocitos",
+      "granulozyten",
+      "granulozyten [#/volumen] in blut mittels automatisierter zählung",
+      "granülositler",
+      "粒细胞",
+      "гранулоциты"
+    ],
+    "category": "hematology",
+    "canonical_unit": "x10^9/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.0,
+          7.5
+        ]
+      },
+      "unit_conversions": {
+        "x10^3/ul": 1.0,
+        "/ul": 0.001,
+        "cells/ul": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Glucose",
+    "canonical_code": "2345-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "glucose",
+      "glucose serpl-mcnc",
+      "glucose [mass/vol]",
+      "glucose, blood",
+      "glu",
+      "gluc",
+      "glucoseur",
+      "glucose [masse/volume] sérum/plasma ; numérique",
+      "glucosa",
+      "glucose [masse/volumen] in serum oder plasma",
+      "glukoz",
+      "葡萄糖",
+      "глюкоза"
+    ],
+    "category": "chemistry",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          70.0,
+          100.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 18.018
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "HbA1c",
+    "canonical_code": "4548-4",
+    "code_system": "LOINC",
+    "aliases": [
+      "hba1c",
+      "hemoglobin a1c/hemoglobin.total",
+      "hba1c mfr bld",
+      "hba1c (bld) [mass fraction]",
+      "hba1c/total hgb, blood",
+      "ghb",
+      "glycated hemoglobin",
+      "glycohaemogolobin",
+      "glycohemogolobin",
+      "glycosylated hemoglobin",
+      "ha1c",
+      "hgb a1c",
+      "hémoglobine a1c/hémoglobine totale",
+      "hémoglobine a1c/hémoglobine totale [fraction massique] sang ; numérique",
+      "hemoglobina a1c (hemoglobina glicosilada)/hemoglobina.total",
+      "hämoglobin a1c/hämoglobin.gesamt",
+      "hämoglobin a1c/hämoglobin.gesamt in blut",
+      "血红蛋白 a1c/血红蛋白.总计",
+      "гемоглобин а1с/гемоглобин.общий",
+      "سكري الدم التراكمي المرتبط بالهيموغلوبين"
+    ],
+    "category": "chemistry",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          4.0,
+          5.6
+        ]
+      },
+      "unit_conversions": {
+        "mmol/mol": null
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Total Cholesterol",
+    "canonical_code": "2093-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "total cholesterol",
+      "cholesterol",
+      "cholest serpl-mcnc",
+      "cholesterol [mass/vol]",
+      "cholesterol, blood",
+      "cholestérol",
+      "cholestérol [masse/volume] sérum/plasma ; numérique",
+      "colesterol",
+      "cholesterol [masse/volumen] in serum oder plasma",
+      "kolesterol",
+      "胆固醇",
+      "холестерол",
+      "قياس مستوى الكوليسترول الكلي"
+    ],
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          200.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 38.67
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "HDL Cholesterol",
+    "canonical_code": "2085-9",
+    "code_system": "LOINC",
+    "aliases": [
+      "hdl cholesterol",
+      "cholesterol.in hdl",
+      "hdlc serpl-mcnc",
+      "cholesterol in hdl [mass/vol]",
+      "hdl cholesterol, blood",
+      "hdlc",
+      "hdl-c",
+      "high density lipoprotein cholesterols",
+      "tchhdl",
+      "cholestérol hdl",
+      "cholestérol hdl [masse/volume] sérum/plasma ; numérique",
+      "colesterol hdl",
+      "cholesterol in hdl [masse/volumen] in serum oder plasma",
+      "kolesterol hdl içinde",
+      "胆固醇.hdl 之中的",
+      "холестерол.в лпвп",
+      "الكوليستيرول العالي الكثافة"
+    ],
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          40.0,
+          60.0
+        ],
+        "male": [
+          40.0,
+          60.0
+        ],
+        "female": [
+          50.0,
+          60.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 38.67
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "LDL Cholesterol",
+    "canonical_code": "2089-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "ldl cholesterol",
+      "cholesterol.in ldl",
+      "ldlc serpl-mcnc",
+      "cholesterol in ldl [mass/vol]",
+      "ldl cholesterol, blood",
+      "ldlc",
+      "ldl-c",
+      "low density lipoprotein cholesterol",
+      "low density lipoprotein cholesterols",
+      "cholestérol ldl",
+      "cholestérol ldl [masse/volume] sérum/plasma ; numérique",
+      "colesterol ldl",
+      "cholesterol in ldl [masse/volumen] in serum oder plasma",
+      "kolesterol ldl içinde",
+      "胆固醇.ldl 之中的",
+      "холестерол.в лпнп"
+    ],
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          100.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 38.67
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Triglycerides",
+    "canonical_code": "2571-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "triglycerides",
+      "triglyceride",
+      "trigl serpl-mcnc",
+      "triglyceride [mass/vol]",
+      "triglyceride, blood",
+      "tg",
+      "trig",
+      "trigly",
+      "triglycrides",
+      "triglycérides",
+      "triglycérides [masse/volume] sérum/plasma ; numérique",
+      "triglicéridos",
+      "triglycerid",
+      "triglycerid [masse/volumen] in serum oder plasma",
+      "trigliserid",
+      "甘油三酯",
+      "триглицерид"
+    ],
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          150.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 88.57
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "VLDL Cholesterol",
+    "canonical_code": "2091-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "vldl cholesterol",
+      "cholesterol.in vldl",
+      "vldlc serpl-mcnc",
+      "cholesterol in vldl [mass/vol]",
+      "vldl cholesterol, blood",
+      "very low density lipoprotein cholesterols",
+      "vldlc",
+      "cholestérol vldl",
+      "cholestérol vldl [masse/volume] sérum/plasma ; numérique",
+      "colesterol vldl",
+      "cholesterol in vldl [masse/volumen] in serum oder plasma",
+      "kolesterol vldl içinde",
+      "胆固醇.vldl 之中的",
+      "холестерол.в лпонп"
+    ],
+    "category": "lipids",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          5.0,
+          40.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 88.57
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Creatinine",
+    "canonical_code": "2160-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "creatinine",
+      "creat serpl-mcnc",
+      "creatinine [mass/vol]",
+      "creatinine, blood",
+      "cr",
+      "crea",
+      "creat",
+      "créatinine",
+      "créatinine [masse/volume] sérum/plasma ; numérique",
+      "creatinina",
+      "creatinin",
+      "creatinin [masse/volumen] in serum oder plasma",
+      "kreatinin",
+      "肌酐",
+      "креатинин"
+    ],
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.6,
+          1.2
+        ],
+        "male": [
+          0.7,
+          1.3
+        ],
+        "female": [
+          0.6,
+          1.1
+        ]
+      },
+      "unit_conversions": {
+        "umol/l": 0.0113
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Blood Urea Nitrogen",
+    "canonical_code": "3094-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "blood urea nitrogen",
+      "urea nitrogen",
+      "bun serpl-mcnc",
+      "urea nitrogen [mass/vol]",
+      "urea nitrogen (bun), blood",
+      "bun",
+      "n2",
+      "nit",
+      "un",
+      "azote uréique",
+      "azote uréique [masse/volume] sérum/plasma ; numérique",
+      "nitrógeno ureico",
+      "harnstoff-stickstoff",
+      "harnstoff-stickstoff [masse/volumen] in serum oder plasma",
+      "üre azotu",
+      "尿素氮",
+      "азот мочевины крови",
+      "قياس مستوى نتروجين يوريا الدم"
+    ],
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          7.0,
+          20.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 2.8
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Urea",
+    "canonical_code": "3091-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "urea",
+      "urea serpl-mcnc",
+      "urea [mass/vol]",
+      "urea, blood",
+      "urée",
+      "urée [masse/volume] sérum/plasma ; numérique",
+      "harnstoff",
+      "harnstoff [masse/volumen] in serum oder plasma",
+      "üre",
+      "尿素",
+      "мочевина"
+    ],
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          15.0,
+          45.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 6.006
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Uric Acid",
+    "canonical_code": "3084-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "uric acid",
+      "urate",
+      "urate serpl-mcnc",
+      "urate [mass/vol]",
+      "urate, blood",
+      "ua",
+      "urates",
+      "urate [masse/volume] sérum/plasma ; numérique",
+      "urato",
+      "harnsäure",
+      "harnsäure [masse/volumen] in serum oder plasma",
+      "ürat",
+      "尿酸",
+      "урат"
+    ],
+    "category": "kidney",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          3.0,
+          7.0
+        ],
+        "male": [
+          3.5,
+          7.2
+        ],
+        "female": [
+          2.6,
+          6.0
+        ]
+      },
+      "unit_conversions": {
+        "umol/l": 0.0168
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "eGFR",
+    "canonical_code": "33914-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "egfr",
+      "glomerular filtration rate",
+      "gfr serpl creatinine-bsd frml mdrd",
+      "gfr creatinine-based formula (mdrd)/1.73 sq m [vol rate/area]",
+      "gfr, blood",
+      "gfr",
+      "glom",
+      "modification of diet in renal disease",
+      "square meter",
+      "volume rate/area",
+      "volume rate/ratio",
+      "filtration glomérulaire corrigée/1,73m2 calculée",
+      "filtration glomérulaire corrigée/1,73m2 calculée [volume arbitraire/temps] sérum/plasma ; numérique ; formule mdrd",
+      "tasa de filtración glomerular",
+      "肾小球滤过率"
+    ],
+    "category": "kidney",
+    "canonical_unit": "mL/min/1.73m2",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          90.0,
+          120.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "ALT",
+    "canonical_code": "1742-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "alt",
+      "alanine aminotransferase",
+      "alt serpl-ccnc",
+      "alt [catalytic activity/vol]",
+      "alanine aminotransferase (alt; sgpt), blood",
+      "ala",
+      "alanine transaminase",
+      "alat",
+      "alpha alanine",
+      "glutamic-pyruvic transferase",
+      "l-alanine",
+      "sgpt",
+      "alanine aminotransférase",
+      "alanine aminotransférase [catalytique/volume] sérum/plasma ; numérique",
+      "alanina aminotransferasa",
+      "alanin-aminotransferase",
+      "alanin-aminotransferase [enzymaktivität/volumen] in serum oder plasma",
+      "alanin aminotransferaz",
+      "丙氨酸氨基转移酶",
+      "аланин аминотрансфераза",
+      "الأنزيم الناقل لأمين الألانين"
+    ],
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          7.0,
+          56.0
+        ],
+        "male": [
+          7.0,
+          56.0
+        ],
+        "female": [
+          7.0,
+          45.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "AST",
+    "canonical_code": "1920-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "ast",
+      "aspartate aminotransferase",
+      "ast serpl-ccnc",
+      "ast [catalytic activity/vol]",
+      "aspartate aminotransferase (ast; sgot), blood",
+      "asp",
+      "aspartate amino transferase",
+      "aspartate transaminase",
+      "aspartic acid",
+      "glutamic oxaloacetic transaminase",
+      "sgot",
+      "aspartate aminotransférase",
+      "aspartate aminotransférase [catalytique/volume] sérum/plasma ; numérique",
+      "aspartato amino transferasa",
+      "aspartat-aminotransferase",
+      "aspartat-aminotransferase [enzymaktivität/volumen] in serum oder plasma",
+      "aspartat aminotransferaz",
+      "天冬氨酸氨基转移酶",
+      "аспартат аминотрансфераза",
+      "الأنزيم الناقل لأمين الأسبارتات"
+    ],
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          10.0,
+          40.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Alkaline Phosphatase",
+    "canonical_code": "6768-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "alkaline phosphatase",
+      "alp serpl-ccnc",
+      "alp [catalytic activity/vol]",
+      "alkaline phosphatase, blood",
+      "alk",
+      "alk phos",
+      "alkaline phos",
+      "alkaline phosphatase.total",
+      "alkp",
+      "alp",
+      "ap",
+      "msk",
+      "musculoskeletal",
+      "ortho",
+      "orthopedics",
+      "phos",
+      "phosphtase",
+      "phosphatases alcalines",
+      "phosphatases alcalines [catalytique/volume] sérum/plasma ; numérique",
+      "fosfatasa alcalina total",
+      "alkalische phosphatase",
+      "alkalische phosphatase [enzymaktivität/volumen] in serum oder plasma",
+      "alkalen fosfataz",
+      "碱性磷酸酶",
+      "щелочная фосфатаза",
+      "أنزيم الفوسفاتاز القلوية"
+    ],
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          44.0,
+          147.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "GGT",
+    "canonical_code": "2324-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "ggt",
+      "gamma glutamyl transferase",
+      "ggt serpl-ccnc",
+      "gamma glutamyl transferase [catalytic activity/vol]",
+      "gamma glutamyl transferase, blood",
+      "gamma glutamyl transpeptidase",
+      "gamma-gtp",
+      "ggtp",
+      "gt",
+      "gamma glutamyltransférase",
+      "gamma glutamyltransférase [catalytique/volume] sérum/plasma ; numérique",
+      "gamma glutamil transferasa",
+      "gamma-glutamyl-transferase",
+      "gamma-glutamyl-transferase [enzymaktivität/volumen] in serum oder plasma",
+      "gamma glutamil transferaz",
+      "gamma 谷氨酰转移酶",
+      "гамма глутамил трансфераза"
+    ],
+    "category": "liver",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          45.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Total Bilirubin",
+    "canonical_code": "1975-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "total bilirubin",
+      "bilirubin",
+      "bilirub serpl-mcnc",
+      "bilirubin [mass/vol]",
+      "bilirubin, blood",
+      "bili",
+      "bilirubins",
+      "billirubin",
+      "tbil",
+      "bilirubine",
+      "bilirubine [masse/volume] sérum/plasma ; numérique",
+      "bilirrubina",
+      "bilirubin.gesamt [masse/volumen] in serum oder plasma",
+      "胆红素",
+      "билирубин"
+    ],
+    "category": "liver",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.1,
+          1.2
+        ]
+      },
+      "unit_conversions": {
+        "umol/l": 0.0585
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Direct Bilirubin",
+    "canonical_code": "1968-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "direct bilirubin",
+      "bilirubin.glucuronidated+bilirubin.albumin bound",
+      "bilirub direct serpl-mcnc",
+      "bilirubin.direct [mass/vol]",
+      "bilirubin.direct, blood",
+      "alb",
+      "bili.delta",
+      "bili-alb",
+      "bilirub conj",
+      "bilirub delta",
+      "bilirub direct",
+      "bilirubin conjugated",
+      "bilirubin direct",
+      "bilirubin glucuronides",
+      "delb",
+      "delta bilirubin",
+      "deltab",
+      "protein.albumin",
+      "tbil-(bu+bc)",
+      "tbil-bu",
+      "bilirubine conjuguée+liée à l'albumine",
+      "bilirubine conjuguée+liée à l'albumine [masse/volume] sérum/plasma ; numérique",
+      "bilirrubina conjugada + bilirrubina unida a albúmina",
+      "bilirubin.glucuronidiert+bilirubin.albumin gebunden",
+      "bilirubin.direkt [masse/volumen] in serum oder plasma",
+      "bilirubin.glukuronize+bilirubin.albumine bağlı",
+      "胆红素.葡糖醛酸化+胆红素.白蛋白结合型",
+      "билирубин.глюкоронат+билирубин.альбумин связанный"
+    ],
+    "category": "liver",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          0.3
+        ]
+      },
+      "unit_conversions": {
+        "umol/l": 0.0585
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Albumin",
+    "canonical_code": "1751-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "albumin",
+      "albumin serpl-mcnc",
+      "albumin [mass/vol]",
+      "albumin, blood",
+      "albumine",
+      "albumine [masse/volume] sérum/plasma ; numérique",
+      "albúmina",
+      "albumin [masse/volumen] in serum oder plasma",
+      "白蛋白",
+      "альбумин",
+      "بروتين الألبومين"
+    ],
+    "category": "liver",
+    "canonical_unit": "g/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          3.5,
+          5.5
+        ]
+      },
+      "unit_conversions": {
+        "g/l": 0.1
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Total Protein",
+    "canonical_code": "2885-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "total protein",
+      "protein",
+      "prot serpl-mcnc",
+      "protein [mass/vol]",
+      "protein, blood",
+      "pr",
+      "prot",
+      "protéines",
+      "protéines [masse/volume] sérum/plasma ; numérique",
+      "proteínas",
+      "protein [masse/volumen] in serum oder plasma",
+      "蛋白质",
+      "протеин"
+    ],
+    "category": "liver",
+    "canonical_unit": "g/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          6.0,
+          8.3
+        ]
+      },
+      "unit_conversions": {
+        "g/l": 0.1
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Sodium",
+    "canonical_code": "2951-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "sodium",
+      "sodium serpl-scnc",
+      "sodium [moles/vol]",
+      "sodium, blood",
+      "na",
+      "na+",
+      "sodium [moles/volume] sérum/plasma ; numérique",
+      "sodio",
+      "natrium",
+      "natrium [mol/volumen] in serum oder plasma",
+      "sodyum",
+      "钠",
+      "натрий"
+    ],
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          136.0,
+          145.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Potassium",
+    "canonical_code": "2823-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "potassium",
+      "potassium serpl-scnc",
+      "potassium [moles/vol]",
+      "potassium, blood",
+      "k+",
+      "potass",
+      "potassium [moles/volume] sérum/plasma ; numérique",
+      "potasio",
+      "kalium",
+      "kalium [mol/volumen] in serum oder plasma",
+      "potasyum",
+      "钾",
+      "калий"
+    ],
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          3.5,
+          5.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Chloride",
+    "canonical_code": "2075-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "chloride",
+      "chloride serpl-scnc",
+      "chloride [moles/vol]",
+      "chloride, blood",
+      "cl",
+      "cl-",
+      "chlorure",
+      "chlorure [moles/volume] sérum/plasma ; numérique",
+      "cloro",
+      "chlorid",
+      "chlorid [mol/volumen] in serum oder plasma",
+      "klorür",
+      "氯",
+      "хлорид",
+      "قياس مستوى الكلوريد بالمصل"
+    ],
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          98.0,
+          106.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Calcium",
+    "canonical_code": "17861-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "calcium",
+      "calcium serpl-mcnc",
+      "calcium [mass/vol]",
+      "calcium, blood",
+      "ca",
+      "cal",
+      "calcium [masse/volume] sérum/plasma ; numérique",
+      "calcio",
+      "calcium [masse/volumen] in serum oder plasma",
+      "kalsiyum",
+      "钙",
+      "кальций",
+      "قياس مستوى الكالسيوم"
+    ],
+    "category": "electrolytes",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          8.5,
+          10.5
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 4.008
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Phosphorus",
+    "canonical_code": "2777-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "phosphorus",
+      "phosphate",
+      "phosphate serpl-mcnc",
+      "phosphate [mass/vol]",
+      "phosphate, blood",
+      "i phos",
+      "inorganic phosphate",
+      "phosphate total",
+      "phosphorous",
+      "phosphrous",
+      "pi",
+      "po4",
+      "phosphate [masse/volume] sérum/plasma ; numérique",
+      "fosfato",
+      "phosphat",
+      "phosphat [masse/volumen] in serum oder plasma",
+      "fosfat",
+      "磷酸盐",
+      "фосфат"
+    ],
+    "category": "electrolytes",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.5,
+          4.5
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 3.097
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Magnesium",
+    "canonical_code": "19123-9",
+    "code_system": "LOINC",
+    "aliases": [
+      "magnesium",
+      "magnesium serpl-mcnc",
+      "magnesium [mass/vol]",
+      "magnesium, blood",
+      "mag",
+      "magnes",
+      "mg",
+      "magnésium",
+      "magnésium [masse/volume] sérum/plasma ; numérique",
+      "magnesio",
+      "magnesium [masse/volumen] in serum oder plasma",
+      "magnezyum",
+      "镁",
+      "магний"
+    ],
+    "category": "electrolytes",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          1.7,
+          2.2
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 2.431
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Bicarbonate",
+    "canonical_code": "1963-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "bicarbonate",
+      "hco3 serpl-scnc",
+      "hco3 [moles/vol]",
+      "bicarbonate, blood",
+      "bic",
+      "bicar",
+      "bicarb",
+      "hco3",
+      "sbc",
+      "sbic",
+      "bicarbonates",
+      "bicarbonates [moles/volume] sérum/plasma ; numérique",
+      "bicarbonato",
+      "bicarbonat",
+      "bicarbonat [mol/volumen] in serum oder plasma",
+      "bikarbonat",
+      "碳酸氢盐",
+      "бикарбонат",
+      "قياس مستوى البايكاربونات"
+    ],
+    "category": "electrolytes",
+    "canonical_unit": "mEq/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          22.0,
+          29.0
+        ]
+      },
+      "unit_conversions": {
+        "mmol/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "TSH",
+    "canonical_code": "3016-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "tsh",
+      "thyrotropin",
+      "tsh serpl-acnc",
+      "tsh qn",
+      "thyroid stimulating hormone (tsh; thyrotropin), blood",
+      "thyroid stimulating hormone",
+      "thyrotropic hormone",
+      "thyréostimuline",
+      "thyréostimuline [arbitraire/volume] sérum/plasma ; numérique",
+      "tirotropina",
+      "thyreotropin",
+      "thyreotropin [einheiten/volumen] in serum oder plasma",
+      "tirotropin",
+      "促甲状腺激素",
+      "тиреотропин"
+    ],
+    "category": "thyroid",
+    "canonical_unit": "mIU/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.4,
+          4.0
+        ]
+      },
+      "unit_conversions": {
+        "uiu/ml": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Free T4",
+    "canonical_code": "3024-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "free t4",
+      "thyroxine.free",
+      "t4 free serpl-mcnc",
+      "free t4 [mass/vol]",
+      "free t4, blood",
+      "fr",
+      "freet4",
+      "ft4",
+      "levothyroxine",
+      "levo-thyroxine",
+      "l-thyroxine",
+      "t4",
+      "t-4",
+      "t4 free",
+      "thyroid hormone",
+      "thyrox",
+      "thyroxin",
+      "thyrx",
+      "total t4",
+      "tt4",
+      "thyroxine libre",
+      "thyroxine libre [masse/volume] sérum/plasma ; numérique",
+      "tiroxina libre",
+      "thyroxin.frei",
+      "thyroxin (t4) frei [masse/volumen] in serum oder plasma",
+      "tiroksin.serb",
+      "甲状腺素.游离型",
+      "тироксин.свободный"
+    ],
+    "category": "thyroid",
+    "canonical_unit": "ng/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.8,
+          1.8
+        ]
+      },
+      "unit_conversions": {
+        "pmol/l": 0.0777
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Free T3",
+    "canonical_code": "3051-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "free t3",
+      "triiodothyronine.free",
+      "t3free serpl-mcnc",
+      "free t3 [mass/vol]",
+      "free t3, blood",
+      "ft3",
+      "t3",
+      "t-3",
+      "t3free",
+      "total t3",
+      "triodothyrne",
+      "triiodothyronine libre",
+      "triiodothyronine libre [masse/volume] sérum/plasma ; numérique",
+      "triiodotironina libre",
+      "trijodthyronin.frei",
+      "trijodthyronin (t3) frei [masse/volumen] in serum oder plasma",
+      "triiyodotironin.serb",
+      "三碘甲状腺原氨酸.游离型",
+      "трийодтиронин.свободный"
+    ],
+    "category": "thyroid",
+    "canonical_unit": "pg/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.3,
+          4.2
+        ]
+      },
+      "unit_conversions": {
+        "pmol/l": 0.651
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Iron",
+    "canonical_code": "2498-4",
+    "code_system": "LOINC",
+    "aliases": [
+      "iron",
+      "iron serpl-mcnc",
+      "iron [mass/vol]",
+      "iron, blood",
+      "fe",
+      "fer",
+      "fer [masse/volume] sérum/plasma ; numérique",
+      "hierro",
+      "eisen",
+      "eisen [masse/volumen] in serum oder plasma",
+      "demir",
+      "铁",
+      "железо",
+      "مستوى الحديد في المصل"
+    ],
+    "category": "iron",
+    "canonical_unit": "ug/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          60.0,
+          170.0
+        ],
+        "male": [
+          65.0,
+          175.0
+        ],
+        "female": [
+          50.0,
+          170.0
+        ]
+      },
+      "unit_conversions": {
+        "umol/l": 5.585
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Ferritin",
+    "canonical_code": "2276-4",
+    "code_system": "LOINC",
+    "aliases": [
+      "ferritin",
+      "ferritin serpl-mcnc",
+      "ferritin [mass/vol]",
+      "ferritin, blood",
+      "ferr",
+      "ferritine",
+      "ferritine [masse/volume] sérum/plasma ; numérique",
+      "ferritina",
+      "ferritin [masse/volumen] in serum oder plasma",
+      "铁蛋白",
+      "ферритин"
+    ],
+    "category": "iron",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          12.0,
+          300.0
+        ],
+        "male": [
+          30.0,
+          400.0
+        ],
+        "female": [
+          12.0,
+          150.0
+        ]
+      },
+      "unit_conversions": {
+        "ug/l": 1.0,
+        "pmol/l": 0.449
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "TIBC",
+    "canonical_code": "2500-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "tibc",
+      "iron binding capacity",
+      "tibc serpl-mcnc",
+      "iron binding capacity [mass/vol]",
+      "iron binding capacity, blood",
+      "bind",
+      "dtibc",
+      "ibc",
+      "total iron binding",
+      "fer capacité de fixation de la transferrine",
+      "fer capacité de fixation de la transferrine [masse/volume] sérum/plasma ; numérique",
+      "capacidad de fijación de hierro",
+      "demir bağlama kapasitesi",
+      "铁结合力",
+      "железо связывающая способность"
+    ],
+    "category": "iron",
+    "canonical_unit": "ug/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          250.0,
+          400.0
+        ]
+      },
+      "unit_conversions": {
+        "umol/l": 5.585
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Transferrin Saturation",
+    "canonical_code": "2502-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "transferrin saturation",
+      "iron saturation",
+      "iron satn mfr serpl",
+      "iron saturation [mass fraction]",
+      "iron saturation, blood",
+      "fe/tibc",
+      "iron satn",
+      "iron/iron binding capacity.total",
+      "sat",
+      "satn",
+      "fer coefficient de saturation",
+      "fer coefficient de saturation [fraction massique] sérum/plasma ; numérique",
+      "saturación de hierro",
+      "eisensättigung",
+      "eisensättigung [massenfraktion] in serum oder plasma",
+      "demir satürasyonu",
+      "铁饱和度",
+      "железо насыщение"
+    ],
+    "category": "iron",
+    "canonical_unit": "%",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          20.0,
+          50.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "PT",
+    "canonical_code": "5902-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "pt",
+      "prothrombin time",
+      "coagulation pt (ppp) [time]",
+      "coagulation, blood",
+      "temps de quick",
+      "temps de quick [temps] plasma pauvre en plaquettes ; numérique ; coagulation",
+      "tiempo de protrombina",
+      "gerinnungzeit gewebefaktor-induziert",
+      "prothrombinzeit (pt)",
+      "koagülasyon dokusu faktör uyarılmış",
+      "组织因子诱导型凝血过程",
+      "коагуляция тканевым фактором индуцированная"
+    ],
+    "category": "coagulation",
+    "canonical_unit": "seconds",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          11.0,
+          13.5
+        ]
+      },
+      "unit_conversions": {
+        "sec": 1.0,
+        "s": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "INR",
+    "canonical_code": "6301-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "inr",
+      "inr ppp",
+      "coagulation inr (ppp) [relative time]",
+      "internat norm ratio",
+      "international normal ratio",
+      "international normalization ratio",
+      "international normalized ratio",
+      "rltm",
+      "temps de quick inr",
+      "temps de quick inr [temps relatif] plasma pauvre en plaquettes ; numérique ; coagulation",
+      "gerinnungzeit gewebefaktor-induziert.inr",
+      "international normalized ratio (inr) in thrombozytenarmem plasma mittels gerinnungstest",
+      "koagülasyon doku faktörü uyarılmış.inr",
+      "组织因子诱导型凝血过程.inr",
+      "коагуляция тканевым фактором индуцированная.inr"
+    ],
+    "category": "coagulation",
+    "canonical_unit": "ratio",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.8,
+          1.2
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "aPTT",
+    "canonical_code": "3173-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "aptt",
+      "aptt bld",
+      "coagulation aptt (bld) [time]",
+      "surf",
+      "temps de céphaline activée",
+      "temps de céphaline activée [temps] sang ; numérique ; coagulation",
+      "tiempo parcial de tromboplastina activado (aptt)",
+      "gerinnungzeit oberflächen-induziert",
+      "aptt in blut mittels gerinnungstest",
+      "koagülasyon yüzeyi uyarılmış",
+      "表面诱导型凝血过程",
+      "коагуляция индуцированная поверхностью"
+    ],
+    "category": "coagulation",
+    "canonical_unit": "seconds",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          25.0,
+          35.0
+        ]
+      },
+      "unit_conversions": {
+        "sec": 1.0,
+        "s": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Fibrinogen",
+    "canonical_code": "3255-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "fibrinogen",
+      "fibrinogen ppp-mcnc",
+      "fibrinogen coag (ppp) [mass/vol]",
+      "fibrinogen, blood",
+      "coagulation factor i",
+      "fgn",
+      "fibrinogène",
+      "fibrinogène [masse/volume] plasma pauvre en plaquettes ; numérique ; coagulation",
+      "fibrinógeno",
+      "fibrinogen [masse/volumen] in thrombozytenarmem plasma mittels gerinnungstest",
+      "fibrinojen",
+      "纤维蛋白原",
+      "фибриноген"
+    ],
+    "category": "coagulation",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          200.0,
+          400.0
+        ]
+      },
+      "unit_conversions": {
+        "g/l": 100
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "D-Dimer",
+    "canonical_code": "48065-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "d-dimer",
+      "fibrin d-dimer",
+      "d dimer ppp feu-mcnc",
+      "fibrin d-dimer feu (ppp) [mass/vol]",
+      "fibrin d-dimer, blood",
+      "d dimer",
+      "dextro",
+      "fragment d-dimer",
+      "d-dimères feu",
+      "d-dimères feu [masse/volume] plasma pauvre en plaquettes ; numérique",
+      "dimero d de fibrina",
+      "fibrin d-dimer feu [masse/volumen] in thrombozytenarmem plasma",
+      "纤维蛋白 d-二聚体"
+    ],
+    "category": "coagulation",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          500.0
+        ]
+      },
+      "unit_conversions": {
+        "ug/ml": 1000,
+        "mg/l": 1000
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Troponin I",
+    "canonical_code": "10839-9",
+    "code_system": "LOINC",
+    "aliases": [
+      "troponin i",
+      "troponin i.cardiac",
+      "troponin i serpl-mcnc",
+      "troponin i.cardiac [mass/vol]",
+      "troponin i, blood",
+      "ctni",
+      "tni",
+      "tri",
+      "trop i",
+      "troponin",
+      "troponine i cardiaque",
+      "troponine i cardiaque [masse/volume] sérum/plasma ; numérique",
+      "troponina i cardíaca",
+      "troponin i.kardial",
+      "troponin i.kardial [masse/volumen] in serum oder plasma",
+      "troponin i.kardiyak",
+      "肌钙蛋白 i.心脏",
+      "тропонин i.сердечный"
+    ],
+    "category": "cardiac",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          0.04
+        ]
+      },
+      "unit_conversions": {
+        "ug/l": 1.0,
+        "ng/l": 0.001
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "BNP",
+    "canonical_code": "30934-4",
+    "code_system": "LOINC",
+    "aliases": [
+      "bnp",
+      "natriuretic peptide.b",
+      "bnp serpl-mcnc",
+      "natriuretic peptide b [mass/vol]",
+      "natriuretic peptide b, blood",
+      "beta natriuretic peptide",
+      "brain natriuretic peptide",
+      "b-type natriuretic peptide",
+      "natriutietic peptide.b",
+      "pept",
+      "brain natriuretic peptide [masse/volume] sérum/plasma ; numérique",
+      "péptido natriurético b",
+      "natriuretisches peptid.b",
+      "natriuretisches peptid b [masse/volumen] in serum oder plasma",
+      "natriüretik peptid.b",
+      "利钠肽.b",
+      "натрийуретический пептид.b",
+      "الببتيد الدماغي المدر للصوديوم"
+    ],
+    "category": "cardiac",
+    "canonical_unit": "pg/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          100.0
+        ]
+      },
+      "unit_conversions": {
+        "ng/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "NT-proBNP",
+    "canonical_code": "33762-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "nt-probnp",
+      "natriuretic peptide.b prohormone n-terminal",
+      "nt-probnp serpl-mcnc",
+      "natriuretic peptide.b prohormone n-terminal [mass/vol]",
+      "natriuretic peptide.b prohormone n-terminal, blood",
+      "ntprobnp",
+      "probnp",
+      "pro-brain natriuretic peptide",
+      "nt-pro brain natriuretic peptide",
+      "nt-pro brain natriuretic peptide [masse/volume] sérum/plasma ; numérique",
+      "prohormona n-terminal. péptido natriurético tipo b",
+      "natriuretisches peptid.b prohormon n-terminal",
+      "natriuretisches peptid.b prohormon n-terminal [masse/volumen] in serum oder plasma",
+      "natriüretik peptid.b prohormon n-terminal",
+      "利钠肽.b 激素原 n-末端",
+      "натрийуретический пептид.b прогормон n-терминаль"
+    ],
+    "category": "cardiac",
+    "canonical_unit": "pg/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          125.0
+        ]
+      },
+      "unit_conversions": {
+        "ng/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "CK",
+    "canonical_code": "2157-6",
+    "code_system": "LOINC",
+    "aliases": [
+      "ck",
+      "creatine kinase",
+      "ck serpl-ccnc",
+      "ck [catalytic activity/vol]",
+      "creatine kinase (ck), blood",
+      "cpk",
+      "creatine phosphokinase",
+      "créatine kinase",
+      "créatine kinase [catalytique/volume] sérum/plasma ; numérique",
+      "creatinquinasa",
+      "creatinkinase",
+      "creatinkinase [enzymaktivität/volumen] in serum oder plasma",
+      "kreatin kinaz",
+      "肌酸激酶",
+      "креатин киназа",
+      "أنزيم الكرياتين فوسفوكيناز"
+    ],
+    "category": "cardiac",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          30.0,
+          200.0
+        ],
+        "male": [
+          55.0,
+          170.0
+        ],
+        "female": [
+          30.0,
+          135.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "CK-MB",
+    "canonical_code": "13969-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "ck-mb",
+      "creatine kinase.mb",
+      "ck mb serpl-mcnc",
+      "ck.mb [mass/vol]",
+      "creatine kinase-mb form (ck-mb), blood",
+      "ck 2",
+      "ck mb",
+      "ck-2",
+      "ckmb",
+      "créatine kinase mb",
+      "créatine kinase mb [masse/volume] sérum/plasma ; numérique",
+      "creatinquinasa mb",
+      "creatinkinase.mb",
+      "creatinkinase.mb-typ [masse/volumen] in serum oder plasma",
+      "kreatin kinaz.mb",
+      "肌酸激酶.mb 型",
+      "креатин киназа.mb"
+    ],
+    "category": "cardiac",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          5.0
+        ]
+      },
+      "unit_conversions": {
+        "ug/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "LDH",
+    "canonical_code": "2532-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "ldh",
+      "lactate dehydrogenase",
+      "ldh serpl-ccnc",
+      "ldh [catalytic activity/vol]",
+      "lactate dehydrogenase (ldh), blood",
+      "2-hydroxypropanoic acid",
+      "2-hydroxy-propionate",
+      "2-hydroxy-propionic acid",
+      "dehydrog",
+      "dehyrdogenase",
+      "l.d.h",
+      "lact",
+      "lactic acid",
+      "lactic acid dehydrogenase",
+      "ld",
+      "l-lactate",
+      "l-lactate dehydrogenase",
+      "tumor marker",
+      "lactate déhydrogénase",
+      "lactate déhydrogénase [catalytique/volume] sérum/plasma ; numérique",
+      "lactato deshidrogenasa",
+      "lactatdehydrogenase",
+      "lactatdehydrogenase [enzymaktivität/volumen] in serum oder plasma",
+      "laktat dehidrojenaz",
+      "乳酸脱氢酶",
+      "лактатдегидрогеназа"
+    ],
+    "category": "cardiac",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          140.0,
+          280.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "CRP",
+    "canonical_code": "1988-5",
+    "code_system": "LOINC",
+    "aliases": [
+      "crp",
+      "c reactive protein",
+      "crp serpl-mcnc",
+      "crp [mass/vol]",
+      "c reactive protein (crp), blood",
+      "reac",
+      "react",
+      "c réactive protéine",
+      "c réactive protéine [masse/volume] sérum/plasma ; numérique",
+      "proteína c reactiva",
+      "c-reaktives protein",
+      "c-reaktives protein [masse/volumen] in serum oder plasma",
+      "c reaktif protein",
+      "c 反应蛋白",
+      "с реактивный протеин"
+    ],
+    "category": "inflammatory",
+    "canonical_unit": "mg/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          3.0
+        ]
+      },
+      "unit_conversions": {
+        "mg/dl": 10.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "hs-CRP",
+    "canonical_code": "30522-7",
+    "code_system": "LOINC",
+    "aliases": [
+      "hs-crp",
+      "crp serpl hs-mcnc",
+      "crp high sensitivity method [mass/vol]",
+      "cardiac crp",
+      "hs",
+      "hscrp",
+      "c réactive protéine [masse/volume] sérum/plasma ; numérique ; ultrasensible",
+      "c-reaktives protein [masse/volumen] in serum oder plasma mittels hochsensitivitätsmethode",
+      "البروتين المتفاعل سي \" عالي الحساسية"
+    ],
+    "category": "inflammatory",
+    "canonical_unit": "mg/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          3.0
+        ]
+      },
+      "unit_conversions": {
+        "mg/dl": 10.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Procalcitonin",
+    "canonical_code": "33959-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "procalcitonin",
+      "procalcitonin serpl-mcnc",
+      "procalcitonin [mass/vol]",
+      "procalcitonin, blood",
+      "pct",
+      "proct",
+      "procalcitonine",
+      "procalcitonine [masse/volume] sérum/plasma ; numérique",
+      "procalcitonina",
+      "procalcitonin [masse/volumen] in serum oder plasma",
+      "prokalcitonin",
+      "降钙素原",
+      "прокальцитонин"
+    ],
+    "category": "inflammatory",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          0.1
+        ]
+      },
+      "unit_conversions": {
+        "ug/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Vitamin D",
+    "canonical_code": "1989-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "vitamin d",
+      "calcidiol",
+      "25(oh)d3 serpl-mcnc",
+      "25-hydroxyvitamin d3 [mass/vol]",
+      "25-hydroxyvitamin d3, blood",
+      "25(oh)d3",
+      "25-hydroxycholecalciferol",
+      "25-hydroxyvitamin d 3",
+      "25-hydroxyvitamin d3",
+      "calciderol",
+      "calcifediol",
+      "vitamin d 25 hydroxy",
+      "25-hydroxycholécalciférol",
+      "25-hydroxycholécalciférol [masse/volume] sérum/plasma ; numérique",
+      "25-hydroxyvitamin d3 [masse/volumen] in serum oder plasma",
+      "kalsidiol",
+      "钙二醇",
+      "кальцидиол"
+    ],
+    "category": "vitamins",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          30.0,
+          100.0
+        ]
+      },
+      "unit_conversions": {
+        "nmol/l": 0.4,
+        "ug/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Vitamin B12",
+    "canonical_code": "2132-9",
+    "code_system": "LOINC",
+    "aliases": [
+      "vitamin b12",
+      "cobalamins",
+      "vit b12 serpl-mcnc",
+      "cobalamin (vitamin b12) [mass/vol]",
+      "cobalamin (vitamin b12), blood",
+      "c721",
+      "cbl",
+      "cobalamin",
+      "vit b12",
+      "cobalamines",
+      "cobalamines [masse/volume] sérum/plasma ; numérique",
+      "cobalamina",
+      "cobalamine",
+      "cobalamin (vitamin b12) [masse/volumen] in serum oder plasma",
+      "kobalaminler",
+      "钴胺素类",
+      "кобаламины"
+    ],
+    "category": "vitamins",
+    "canonical_unit": "pg/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          200.0,
+          900.0
+        ]
+      },
+      "unit_conversions": {
+        "pmol/l": 1.355,
+        "ng/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Folate",
+    "canonical_code": "2284-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "folate",
+      "folate serpl-mcnc",
+      "folate [mass/vol]",
+      "folate, blood",
+      "folat",
+      "folic acid",
+      "pteroylglutamate",
+      "pteroylglutamic acid",
+      "vit m",
+      "vitamin m",
+      "folates",
+      "folates [masse/volume] sérum/plasma ; numérique",
+      "folato",
+      "folat [masse/volumen] in serum oder plasma",
+      "叶酸",
+      "фолат"
+    ],
+    "category": "vitamins",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.7,
+          17.0
+        ]
+      },
+      "unit_conversions": {
+        "nmol/l": 0.441
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Insulin",
+    "canonical_code": "2484-4",
+    "code_system": "LOINC",
+    "aliases": [
+      "insulin",
+      "insulin-like growth factor-i",
+      "igf-i serpl-mcnc",
+      "insulin-like growth factor-i [mass/vol]",
+      "insulin-like growth factor-i, blood",
+      "factor 1",
+      "fi",
+      "hum",
+      "humulin",
+      "igf",
+      "igf1",
+      "igf-1",
+      "igf-i",
+      "ih7",
+      "insul",
+      "lente",
+      "nph",
+      "semilente",
+      "sliding",
+      "somatomedin c",
+      "ultralente",
+      "insulin-like growth factor 1",
+      "insulin-like growth factor 1 [masse/volume] sérum/plasma ; numérique",
+      "factor de crecimiento insulínico tipo i",
+      "insulin-ähnlicher wachstumsfaktor i",
+      "insulin-ähnlicher wachstumsfaktor i [masse/volumen] in serum oder plasma",
+      "i̇nsülin benzeri büyüme faktörü-i",
+      "胰岛素样生长因子-i",
+      "инсулиноподобный ростовой фактор-i"
+    ],
+    "category": "chemistry",
+    "canonical_unit": "uIU/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.6,
+          24.9
+        ]
+      },
+      "unit_conversions": {
+        "pmol/l": 0.144,
+        "miu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "C-Peptide",
+    "canonical_code": "1986-9",
+    "code_system": "LOINC",
+    "aliases": [
+      "c-peptide",
+      "c peptide",
+      "c peptide serpl-mcnc",
+      "c peptide [mass/vol]",
+      "c peptide, blood",
+      "connecting peptide of insulin",
+      "pro-insulin c peptide",
+      "c peptide [masse/volume] sérum/plasma ; numérique",
+      "péptido c",
+      "c-peptid",
+      "c-peptid [masse/volumen] in serum oder plasma",
+      "c peptid",
+      "c 肽",
+      "с пептид",
+      "قياس مستوى الببتيد سي \" الببتيد الرابط"
+    ],
+    "category": "chemistry",
+    "canonical_unit": "ng/mL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.8,
+          3.1
+        ]
+      },
+      "unit_conversions": {
+        "nmol/l": 0.333
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Urinalysis pH",
+    "canonical_code": "2756-5",
+    "code_system": "LOINC",
+    "aliases": [
+      "urinalysis ph",
+      "ph",
+      "ph ur",
+      "ph (u)",
+      "ph, urine",
+      "log molar concentration",
+      "smqn",
+      "urn",
+      "ph [log de concentration] urine ; semi-quantitatif",
+      "ph von urin"
+    ],
+    "category": "urinalysis",
+    "canonical_unit": "pH",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          4.5,
+          8.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Urinalysis Specific Gravity",
+    "canonical_code": "2965-2",
+    "code_system": "LOINC",
+    "aliases": [
+      "urinalysis specific gravity",
+      "sp gr ur",
+      "specific gravity (u)",
+      "specific gravity, urine",
+      "sp gr",
+      "densité",
+      "densité [densité relative] urine ; numérique",
+      "spezifisches gewicht von urin"
+    ],
+    "category": "urinalysis",
+    "canonical_unit": "ratio",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          1.005,
+          1.03
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Globulin",
+    "canonical_code": "10834-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "globulin",
+      "globulin ser calc-mcnc",
+      "globulin calc (s) [mass/vol]",
+      "globulin, blood",
+      "calc",
+      "calculation",
+      "glb",
+      "glob",
+      "glob%",
+      "globul",
+      "globulins",
+      "globuline",
+      "globuline [masse/volume] sérum ; numérique ; résultat calculé",
+      "globulina",
+      "globulin [masse/volumen] in serum mittels berechnung",
+      "球蛋白",
+      "глобулин"
+    ],
+    "category": "liver",
+    "canonical_unit": "g/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          2.0,
+          3.5
+        ]
+      },
+      "unit_conversions": {
+        "g/l": 0.1
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "A/G Ratio",
+    "canonical_code": "1759-0",
+    "code_system": "LOINC",
+    "aliases": [
+      "a/g ratio",
+      "albumin/globulin",
+      "albumin/glob serpl",
+      "albumin/globulin [mass ratio]",
+      "albumin/globulin, blood",
+      "albumine/globulines",
+      "albumine/globulines [masse ratio] sérum/plasma ; numérique",
+      "albúmina/globulina",
+      "albumin/globulin [massenverhältnis] in serum oder plasma",
+      "白蛋白/球蛋白",
+      "альбумин/глобулин"
+    ],
+    "category": "liver",
+    "canonical_unit": "ratio",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          1.1,
+          2.5
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "BUN/Creatinine Ratio",
+    "canonical_code": "3097-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "bun/creatinine ratio",
+      "urea nitrogen/creatinine",
+      "bun/creat serpl",
+      "urea nitrogen/creatinine [mass ratio]",
+      "urea nitrogen (bun)/creatinine, blood",
+      "azote uréique/créatinine",
+      "azote uréique/créatinine [masse ratio] sérum/plasma ; numérique",
+      "nitrógeno ureico/creatinina",
+      "üre azotu/kreatinin",
+      "尿素氮/肌酐",
+      "азот мочевины крови/креатинин"
+    ],
+    "category": "kidney",
+    "canonical_unit": "ratio",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          10.0,
+          20.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Amylase",
+    "canonical_code": "1798-8",
+    "code_system": "LOINC",
+    "aliases": [
+      "amylase",
+      "amylase serpl-ccnc",
+      "amylase [catalytic activity/vol]",
+      "amylase, blood",
+      "alpha amylase",
+      "ams",
+      "amyl",
+      "diastase",
+      "gastro",
+      "gastroenterology",
+      "gi",
+      "k87",
+      "amylase [catalytique/volume] sérum/plasma ; numérique",
+      "amilasa",
+      "amylase [enzymaktivität/volumen] in serum oder plasma",
+      "amilaz",
+      "淀粉酶",
+      "амилаза"
+    ],
+    "category": "chemistry",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          28.0,
+          100.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Lipase",
+    "canonical_code": "3040-3",
+    "code_system": "LOINC",
+    "aliases": [
+      "lipase",
+      "triacylglycerol lipase",
+      "lipase serpl-ccnc",
+      "lipase [catalytic activity/vol]",
+      "lipase, blood",
+      "lipa",
+      "lps",
+      "pancreatic lipase",
+      "steapsin",
+      "tributyrase",
+      "tributyrinase",
+      "lipase [catalytique/volume] sérum/plasma ; numérique",
+      "triacilglicerollipasa",
+      "triacylglycerid-lipase",
+      "triacylglycerid-lipase [enzymaktivität/volumen] in serum oder plasma",
+      "triaçilgliserol lipaz",
+      "三酰基甘油脂肪酶",
+      "триацилглицерол липаза"
+    ],
+    "category": "chemistry",
+    "canonical_unit": "U/L",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          160.0
+        ]
+      },
+      "unit_conversions": {
+        "iu/l": 1.0
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Cholesterol/HDL Ratio",
+    "canonical_code": "9830-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "cholesterol/hdl ratio",
+      "cholesterol.total/cholesterol.in hdl",
+      "cholest/hdlc serpl",
+      "cholesterol.total/cholesterol in hdl [mass ratio]",
+      "total cholesterol/hdl cholesterol, blood",
+      "tc",
+      "cholestérol/cholestérol hdl",
+      "cholestérol/cholestérol hdl [masse ratio] sérum/plasma ; numérique",
+      "colesterol total/colesterol hdl",
+      "cholesterol.gesamt/cholesterol.in hdl",
+      "cholesterol.gesamt/cholesterol in hdl [massenverhältnis] in serum oder plasma",
+      "kolesterol.total/kolesterol.in hdl",
+      "胆固醇.总计/胆固醇.hdl 之中的",
+      "холестерол.общий/холестерол.в лпвп"
+    ],
+    "category": "lipids",
+    "canonical_unit": "ratio",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.0,
+          5.0
+        ]
+      }
+    }
+  },
+  {
+    "concept_type": "lab_test",
+    "canonical_name": "Indirect Bilirubin",
+    "canonical_code": "1971-1",
+    "code_system": "LOINC",
+    "aliases": [
+      "indirect bilirubin",
+      "bilirubin.non-glucuronidated",
+      "bilirub indirect serpl-mcnc",
+      "bilirubin.indirect [mass/vol]",
+      "bilirubin.indirect, blood",
+      "bilirub indirect",
+      "bilirubin indirect",
+      "bilirubin non-conjugated",
+      "bilirubin primary",
+      "bilirubin unconjugated",
+      "bilirubine libre",
+      "bilirubine libre [masse/volume] sérum/plasma ; numérique",
+      "bilirrubina no conjugada",
+      "bilirubin.nicht-glucuronidiert",
+      "bilirubin.indirekt [masse/volumen] in serum oder plasma",
+      "bilirubin.glukuronize değil",
+      "胆红素.非葡糖醛酸化",
+      "билирубин.не связанный с глюкуроновой кислотой",
+      "قياس مستوى البيليروبين الغيرمباشر"
+    ],
+    "category": "liver",
+    "canonical_unit": "mg/dL",
+    "metadata": {
+      "normal_ranges": {
+        "default": [
+          0.1,
+          1.0
+        ]
+      },
+      "unit_conversions": {
+        "umol/l": 0.0585
+      }
+    }
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Metformin",
+    "canonical_code": "A10BA02",
+    "code_system": "ATC",
+    "aliases": [
+      "metformin",
+      "glucophage",
+      "metformin hcl",
+      "ميتفورمين"
+    ],
+    "category": "antidiabetic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Atorvastatin",
+    "canonical_code": "C10AA05",
+    "code_system": "ATC",
+    "aliases": [
+      "atorvastatin",
+      "lipitor",
+      "atorvastatin calcium",
+      "أتورفاستاتين"
+    ],
+    "category": "statin"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Lisinopril",
+    "canonical_code": "C09AA03",
+    "code_system": "ATC",
+    "aliases": [
+      "lisinopril",
+      "zestril",
+      "prinivil"
+    ],
+    "category": "ace_inhibitor"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Amlodipine",
+    "canonical_code": "C08CA01",
+    "code_system": "ATC",
+    "aliases": [
+      "amlodipine",
+      "norvasc",
+      "amlodipine besylate",
+      "أملوديبين"
+    ],
+    "category": "calcium_channel_blocker"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Omeprazole",
+    "canonical_code": "A02BC01",
+    "code_system": "ATC",
+    "aliases": [
+      "omeprazole",
+      "prilosec",
+      "losec",
+      "أوميبرازول"
+    ],
+    "category": "ppi"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Aspirin",
+    "canonical_code": "B01AC06",
+    "code_system": "ATC",
+    "aliases": [
+      "aspirin",
+      "acetylsalicylic acid",
+      "asa",
+      "أسبرين"
+    ],
+    "category": "antiplatelet"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Ibuprofen",
+    "canonical_code": "M01AE01",
+    "code_system": "ATC",
+    "aliases": [
+      "ibuprofen",
+      "advil",
+      "motrin",
+      "brufen",
+      "إيبوبروفين"
+    ],
+    "category": "nsaid"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Acetaminophen",
+    "canonical_code": "N02BE01",
+    "code_system": "ATC",
+    "aliases": [
+      "acetaminophen",
+      "paracetamol",
+      "tylenol",
+      "panadol",
+      "باراسيتامول"
+    ],
+    "category": "analgesic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Amoxicillin",
+    "canonical_code": "J01CA04",
+    "code_system": "ATC",
+    "aliases": [
+      "amoxicillin",
+      "amoxil",
+      "amoxycillin",
+      "أموكسيسيلين"
+    ],
+    "category": "antibiotic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Ciprofloxacin",
+    "canonical_code": "J01MA02",
+    "code_system": "ATC",
+    "aliases": [
+      "ciprofloxacin",
+      "cipro",
+      "ciproxin"
+    ],
+    "category": "antibiotic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Levothyroxine",
+    "canonical_code": "H03AA01",
+    "code_system": "ATC",
+    "aliases": [
+      "levothyroxine",
+      "synthroid",
+      "l-thyroxine",
+      "euthyrox",
+      "ليفوثيروكسين"
+    ],
+    "category": "thyroid"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Insulin Glargine",
+    "canonical_code": "A10AE04",
+    "code_system": "ATC",
+    "aliases": [
+      "insulin glargine",
+      "lantus",
+      "basaglar",
+      "toujeo"
+    ],
+    "category": "insulin"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Losartan",
+    "canonical_code": "C09CA01",
+    "code_system": "ATC",
+    "aliases": [
+      "losartan",
+      "cozaar",
+      "losartan potassium",
+      "لوسارتان"
+    ],
+    "category": "arb"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Hydrochlorothiazide",
+    "canonical_code": "C03AA03",
+    "code_system": "ATC",
+    "aliases": [
+      "hydrochlorothiazide",
+      "hctz",
+      "microzide"
+    ],
+    "category": "diuretic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Metoprolol",
+    "canonical_code": "C07AB02",
+    "code_system": "ATC",
+    "aliases": [
+      "metoprolol",
+      "lopressor",
+      "metoprolol tartrate",
+      "metoprolol succinate"
+    ],
+    "category": "beta_blocker"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Warfarin",
+    "canonical_code": "B01AA03",
+    "code_system": "ATC",
+    "aliases": [
+      "warfarin",
+      "coumadin",
+      "jantoven",
+      "وارفارين"
+    ],
+    "category": "anticoagulant"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Clopidogrel",
+    "canonical_code": "B01AC04",
+    "code_system": "ATC",
+    "aliases": [
+      "clopidogrel",
+      "plavix"
+    ],
+    "category": "antiplatelet"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Rosuvastatin",
+    "canonical_code": "C10AA07",
+    "code_system": "ATC",
+    "aliases": [
+      "rosuvastatin",
+      "crestor",
+      "rosuvastatin calcium"
+    ],
+    "category": "statin"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Gabapentin",
+    "canonical_code": "N03AX12",
+    "code_system": "ATC",
+    "aliases": [
+      "gabapentin",
+      "neurontin",
+      "جابابنتين"
+    ],
+    "category": "anticonvulsant"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Prednisone",
+    "canonical_code": "H02AB07",
+    "code_system": "ATC",
+    "aliases": [
+      "prednisone",
+      "deltasone",
+      "بريدنيزون"
+    ],
+    "category": "corticosteroid"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Type 2 Diabetes Mellitus",
+    "canonical_code": "E11",
+    "code_system": "ICD-10",
+    "aliases": [
+      "type 2 diabetes",
+      "t2dm",
+      "diabetes mellitus type 2",
+      "dm type 2",
+      "niddm",
+      "السكري النوع الثاني",
+      "داء السكري"
+    ],
+    "category": "endocrine"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Essential Hypertension",
+    "canonical_code": "I10",
+    "code_system": "ICD-10",
+    "aliases": [
+      "hypertension",
+      "high blood pressure",
+      "htn",
+      "essential hypertension",
+      "ارتفاع ضغط الدم"
+    ],
+    "category": "cardiovascular"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Dyslipidemia",
+    "canonical_code": "E78.5",
+    "code_system": "ICD-10",
+    "aliases": [
+      "dyslipidemia",
+      "hyperlipidemia",
+      "high cholesterol",
+      "hypercholesterolemia",
+      "ارتفاع الدهون"
+    ],
+    "category": "metabolic"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Hypothyroidism",
+    "canonical_code": "E03.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "hypothyroidism",
+      "underactive thyroid",
+      "low thyroid",
+      "قصور الغدة الدرقية"
+    ],
+    "category": "endocrine"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Iron Deficiency Anemia",
+    "canonical_code": "D50.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "iron deficiency anemia",
+      "ida",
+      "iron deficiency",
+      "anemia",
+      "فقر الدم"
+    ],
+    "category": "hematology"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Vitamin D Deficiency",
+    "canonical_code": "E55.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "vitamin d deficiency",
+      "vit d deficiency",
+      "low vitamin d",
+      "نقص فيتامين د"
+    ],
+    "category": "metabolic"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Coronary Artery Disease",
+    "canonical_code": "I25.1",
+    "code_system": "ICD-10",
+    "aliases": [
+      "coronary artery disease",
+      "cad",
+      "ischemic heart disease",
+      "ihd",
+      "مرض الشريان التاجي"
+    ],
+    "category": "cardiovascular"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Chronic Kidney Disease",
+    "canonical_code": "N18.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "chronic kidney disease",
+      "ckd",
+      "renal insufficiency",
+      "مرض الكلى المزمن"
+    ],
+    "category": "kidney"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Asthma",
+    "canonical_code": "J45.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "asthma",
+      "bronchial asthma",
+      "الربو"
+    ],
+    "category": "respiratory"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "GERD",
+    "canonical_code": "K21.0",
+    "code_system": "ICD-10",
+    "aliases": [
+      "gerd",
+      "gastroesophageal reflux disease",
+      "acid reflux",
+      "reflux",
+      "ارتجاع المريء"
+    ],
+    "category": "gastrointestinal"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Obesity",
+    "canonical_code": "E66.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "obesity",
+      "obese",
+      "morbid obesity",
+      "السمنة"
+    ],
+    "category": "metabolic"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Depression",
+    "canonical_code": "F32.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "depression",
+      "major depressive disorder",
+      "mdd",
+      "depressive disorder",
+      "الاكتئاب"
+    ],
+    "category": "mental_health"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Anxiety Disorder",
+    "canonical_code": "F41.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "anxiety",
+      "anxiety disorder",
+      "generalized anxiety",
+      "gad",
+      "القلق"
+    ],
+    "category": "mental_health"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Osteoarthritis",
+    "canonical_code": "M19.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "osteoarthritis",
+      "oa",
+      "degenerative joint disease",
+      "djd",
+      "التهاب المفاصل"
+    ],
+    "category": "musculoskeletal"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Urinary Tract Infection",
+    "canonical_code": "N39.0",
+    "code_system": "ICD-10",
+    "aliases": [
+      "urinary tract infection",
+      "uti",
+      "bladder infection",
+      "cystitis",
+      "التهاب المسالك البولية"
+    ],
+    "category": "infectious"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Blood Pressure",
+    "aliases": [
+      "blood pressure",
+      "bp",
+      "systolic/diastolic",
+      "sys/dia",
+      "ضغط الدم"
+    ],
+    "category": "vital",
+    "canonical_unit": "mmHg"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Heart Rate",
+    "aliases": [
+      "heart rate",
+      "hr",
+      "pulse",
+      "pulse rate",
+      "نبض القلب",
+      "معدل ضربات القلب"
+    ],
+    "category": "vital",
+    "canonical_unit": "bpm"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Temperature",
+    "aliases": [
+      "temperature",
+      "temp",
+      "body temperature",
+      "الحرارة",
+      "درجة الحرارة"
+    ],
+    "category": "vital",
+    "canonical_unit": "C"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Respiratory Rate",
+    "aliases": [
+      "respiratory rate",
+      "rr",
+      "breathing rate",
+      "resp rate",
+      "معدل التنفس"
+    ],
+    "category": "vital",
+    "canonical_unit": "breaths/min"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Oxygen Saturation",
+    "aliases": [
+      "oxygen saturation",
+      "spo2",
+      "o2 sat",
+      "o2 saturation",
+      "pulse ox",
+      "تشبع الأكسجين"
+    ],
+    "category": "vital",
+    "canonical_unit": "%"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Weight",
+    "aliases": [
+      "weight",
+      "body weight",
+      "wt",
+      "الوزن"
+    ],
+    "category": "vital",
+    "canonical_unit": "kg"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Height",
+    "aliases": [
+      "height",
+      "stature",
+      "ht",
+      "الطول"
+    ],
+    "category": "vital",
+    "canonical_unit": "cm"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "BMI",
+    "aliases": [
+      "bmi",
+      "body mass index",
+      "مؤشر كتلة الجسم"
+    ],
+    "category": "vital",
+    "canonical_unit": "kg/m2"
+  }
 ]

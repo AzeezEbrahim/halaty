@@ -110,13 +110,17 @@ def _parse_lab(item: dict, document_date: str | None) -> LabResultEntity:
         except (ValueError, TypeError):
             value = None
 
+    ref_min = _safe_float(item.get("reference_min"))
+    ref_max = _safe_float(item.get("reference_max"))
+    ref_min, ref_max = _fix_ref_range(ref_min, ref_max)
+
     return LabResultEntity(
         test_name=item.get("test_name", item.get("name", "")),
         value=value,
         raw_value_text=item.get("raw_value_text", str(value) if value is not None else None),
         unit=item.get("unit"),
-        reference_min=_safe_float(item.get("reference_min")),
-        reference_max=_safe_float(item.get("reference_max")),
+        reference_min=ref_min,
+        reference_max=ref_max,
         is_abnormal=item.get("is_abnormal", False),
         test_date=item.get("test_date", document_date),
         extraction_confidence=item.get("confidence", item.get("extraction_confidence", 0.5)),
@@ -178,6 +182,17 @@ def _safe_float(v) -> float | None:
         return float(v)
     except (ValueError, TypeError):
         return None
+
+
+def _fix_ref_range(
+    ref_min: float | None, ref_max: float | None
+) -> tuple[float | None, float | None]:
+    """Fix reference ranges where dashes were misread as negative signs."""
+    if ref_min is not None and ref_min < 0 and ref_max is None:
+        return None, abs(ref_min)
+    if ref_max is not None and ref_max < 0 and ref_min is None:
+        return None, abs(ref_max)
+    return ref_min, ref_max
 
 
 def _safe_int(v) -> int | None:

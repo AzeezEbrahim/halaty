@@ -110,3 +110,20 @@ class RenormalizeResponse(BaseModel):
     """Response from re-normalization."""
 
     normalized_count: int
+
+
+# ── Deep Analyze (on-demand full-doc vision verification) ─────────────
+
+
+class DeepAnalyzeRequest(BaseModel):
+    """Request to deep-analyze all lab results in a document."""
+
+    document_id: str
+
+
+class DeepAnalyzeResponse(BaseModel):
+    """Response with AI suggestions from deep analysis."""
+
+    suggestions: list[LabResultSuggestion] = Field(default_factory=list)
+    total_labs_checked: int = 0
+    corrections_found: int = 0

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconUpload, IconCheck, IconLoader2, IconFolder, IconX, IconAlertCircle, IconChevronDown, IconChevronRight, IconSparkles } from "@tabler/icons-react";
+import { IconUpload, IconCheck, IconLoader2, IconFolder, IconX, IconAlertCircle, IconChevronDown, IconChevronRight, IconSparkles, IconRotate } from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -116,6 +116,30 @@ export function DocumentUploadDialog({
   const [files, setFiles] = React.useState<FileEntry[]>([]);
   const [isSaving, setIsSaving] = React.useState(false);
   const [expandedFileId, setExpandedFileId] = React.useState<string | null>(null);
+
+  // Persist files across Sheet unmount/remount (Sheet unmounts children when closed)
+  const cachedFilesRef = React.useRef<FileEntry[]>([]);
+  const cachedExpandedRef = React.useRef<string | null>(null);
+
+  // Save to cache whenever files change
+  React.useEffect(() => {
+    cachedFilesRef.current = files;
+    cachedExpandedRef.current = expandedFileId;
+  }, [files, expandedFileId]);
+
+  // Restore from cache when dialog reopens with cached files
+  React.useEffect(() => {
+    if (open && files.length === 0 && cachedFilesRef.current.length > 0) {
+      const cached = cachedFilesRef.current;
+      // Re-populate refs so effects don't re-trigger uploads/prefills
+      for (const f of cached) {
+        if (f.status === "success") duplicateCheckedRef.current.add(f.id);
+        if (f.prefillStatus !== "idle") prefillStartedRef.current.add(f.id);
+      }
+      setFiles(cached);
+      setExpandedFileId(cachedExpandedRef.current);
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const addFiles = React.useCallback(
     async (newFiles: File[]) => {
@@ -235,6 +259,7 @@ export function DocumentUploadDialog({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ storagePath: entry.uploadedPath, fileFormat: getFileFormat(entry.file) }),
+          signal: AbortSignal.timeout(30_000),
         })
           .then((res) => res.json())
           .then((suggestions) => {
@@ -307,20 +332,19 @@ export function DocumentUploadDialog({
     }
   }, [files, expandedFileId]);
 
-  // Reset all state when dialog opens fresh
+  // When dialog opens fresh (no cached files), clear refs for a clean start
   React.useEffect(() => {
-    if (open) {
-      setFiles([]);
+    if (open && files.length === 0 && cachedFilesRef.current.length === 0) {
       uploadingIdsRef.current.clear();
       duplicateCheckedRef.current.clear();
       prefillStartedRef.current.clear();
       setExpandedFileId(null);
     }
-  }, [open]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Handle initial files from drag-and-drop
+  // Handle initial files from drag-and-drop (only when no cached session exists)
   React.useEffect(() => {
-    if (initialFiles && initialFiles.length > 0 && open && files.length === 0) {
+    if (initialFiles && initialFiles.length > 0 && open && files.length === 0 && cachedFilesRef.current.length === 0) {
       addFiles(initialFiles);
     }
   }, [initialFiles, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -367,13 +391,18 @@ export function DocumentUploadDialog({
 
   const handleClose = () => {
     if (!isSaving) {
-      setFiles([]);
-      uploadingIdsRef.current.clear();
-      duplicateCheckedRef.current.clear();
-      prefillStartedRef.current.clear();
-      setExpandedFileId(null);
       onOpenChange(false);
     }
+  };
+
+  const resetAll = () => {
+    setFiles([]);
+    uploadingIdsRef.current.clear();
+    duplicateCheckedRef.current.clear();
+    prefillStartedRef.current.clear();
+    setExpandedFileId(null);
+    cachedFilesRef.current = [];
+    cachedExpandedRef.current = null;
   };
 
   const allUploaded = files.length > 0 && files.every((f) => f.status === "success");
@@ -426,7 +455,8 @@ export function DocumentUploadDialog({
           msg += `, ${skippedCount} ${t("documentUpload.skipped")}`;
         }
         toast.success(msg);
-        handleClose();
+        resetAll();
+        onOpenChange(false);
       } else {
         toast.error(result.error?._form?.[0] ?? t("documentUpload.uploadFailed"));
       }
@@ -498,10 +528,7 @@ export function DocumentUploadDialog({
                       variant="ghost"
                       size="sm"
                       className="text-xs h-7 text-muted-foreground"
-                      onClick={() => {
-                        setFiles([]);
-                        duplicateCheckedRef.current.clear();
-                      }}
+                      onClick={() => resetAll()}
                     >
                       {t("documentUpload.clearAll")}
                     </Button>
@@ -650,9 +677,22 @@ export function DocumentUploadDialog({
                             <IconSparkles className="h-3.5 w-3.5 text-primary/60 flex-shrink-0" />
                           )}
                           {entry.prefillStatus === "error" && (
-                            <span className="text-xs text-muted-foreground flex-shrink-0">
-                              {t("documentUpload.prefillFailed")}
-                            </span>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary flex-shrink-0 transition-colors"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                prefillStartedRef.current.delete(entry.id);
+                                setFiles((prev) =>
+                                  prev.map((f) =>
+                                    f.id === entry.id ? { ...f, prefillStatus: "idle" as const } : f
+                                  )
+                                );
+                              }}
+                            >
+                              <IconRotate className="h-3 w-3" />
+                              {t("documentUpload.prefillRetry")}
+                            </button>
                           )}
                         </div>
 
@@ -775,7 +815,7 @@ export function DocumentUploadDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={handleClose}
+              onClick={() => { resetAll(); onOpenChange(false); }}
               className="flex-1 sm:flex-none"
               disabled={isSaving}
             >

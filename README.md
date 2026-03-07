@@ -14,8 +14,8 @@ pnpm db:start
 # 3. Apply database schema + seed
 pnpm db:build && pnpm db:reset
 
-# 4. Start AI infrastructure (Ollama + LiteLLM + Redis)
-cd services/litellm && docker compose up -d
+# 4. Start AI infrastructure (Ollama + LiteLLM + Redis + Prefect)
+cd services/infra && docker compose up -d
 # First run auto-pulls GLM-OCR model (~4GB). Requires NVIDIA GPU.
 # CPU-only: remove deploy.resources block from docker-compose.yml
 
@@ -53,7 +53,7 @@ packages/
 └── types/                    # Shared TypeScript types + Zod schemas
 services/
 ├── ai-v3/                    # AI service — OCR, extraction pipeline, embeddings, chat
-└── litellm/                  # LiteLLM proxy — model routing, fallbacks, cost tracking
+└── infra/                    # AI infrastructure — LiteLLM, Ollama, Redis, Prefect
 supabase/                     # Database schemas (source of truth)
 ```
 
@@ -68,7 +68,7 @@ supabase/                     # Database schemas (source of truth)
 
 - **[CLAUDE.md](./CLAUDE.md)** — Development guide, patterns, commands
 - **[supabase/README.md](./supabase/README.md)** — Database schema architecture
-- **[services/litellm/README.md](./services/litellm/README.md)** — LiteLLM proxy setup and configuration
+- **[services/infra/README.md](./services/infra/README.md)** — AI infrastructure (LiteLLM, Ollama, Redis, Prefect)
 
 ## Adding UI Components
 

@@ -85,15 +85,21 @@ def run_validation(result: ExtractionResult) -> ExtractionResult:
             else:
                 # Use normalized_value when available (ref range is already converted)
                 check_val = lab.normalized_value if lab.normalized_value is not None else lab.value
-                if (
-                    check_val is not None
-                    and lab.reference_min is not None
-                    and lab.reference_max is not None
-                    and lab.reference_max >= lab.reference_min
-                    and not (lab.reference_min <= check_val <= lab.reference_max)
-                ):
-                    lab.is_abnormal = True
-                    abnormal_fixes += 1
+                if check_val is not None:
+                    is_out = False
+                    if lab.reference_min is not None and lab.reference_max is not None:
+                        # Both bounds: standard range check
+                        if lab.reference_max >= lab.reference_min:
+                            is_out = not (lab.reference_min <= check_val <= lab.reference_max)
+                    elif lab.reference_max is not None:
+                        # Only upper bound (e.g. "<3.4")
+                        is_out = check_val > lab.reference_max
+                    elif lab.reference_min is not None:
+                        # Only lower bound (e.g. ">60")
+                        is_out = check_val < lab.reference_min
+                    if is_out:
+                        lab.is_abnormal = True
+                        abnormal_fixes += 1
 
         # 1. Inverted reference range → swap and flag
         if (

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   IconActivity,
   IconAlertTriangle,
@@ -21,11 +22,14 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
   ReferenceLine,
-  Legend,
 } from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@workspace/ui/components/chart";
 import { cn } from "@workspace/ui/lib/utils";
 import {
   Card,
@@ -112,6 +116,7 @@ export function HealthDataPageClient({
   medications,
 }: HealthDataPageClientProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedTest, setSelectedTest] = React.useState<string>(testNames[0] || "");
   const [trendData, setTrendData] = React.useState<LabTrend | null>(null);
@@ -291,82 +296,134 @@ export function HealthDataPageClient({
               {t("healthData.trends.loading")}
             </div>
           ) : trendData && trendData.dataPoints.length >= 2 ? (
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={trendData.dataPoints.map((d) => ({
-                    ...d,
-                    date: formatChartDate(d.date, locale),
-                  }))}
-                  margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 12 }}
-                    className="text-muted-foreground"
-                  />
-                  <YAxis
-                    tick={{ fontSize: 12 }}
-                    className="text-muted-foreground"
-                    domain={["auto", "auto"]}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "8px",
-                    }}
-                    formatter={(value: number) => [
-                      `${value} ${trendData.unit}`,
-                      trendData.testName,
-                    ]}
-                  />
-                  <Legend />
-                  {/* Reference range lines */}
-                  {trendData.referenceMin !== null && (
-                    <ReferenceLine
-                      y={trendData.referenceMin}
-                      stroke="hsl(var(--muted-foreground))"
-                      strokeDasharray="5 5"
-                      label={{ value: t("healthData.trends.min"), position: "right", fontSize: 10 }}
+            <ChartContainer
+              config={{
+                value: {
+                  label: trendData.testName,
+                  color: "hsl(var(--primary))",
+                },
+              } satisfies ChartConfig}
+              className="h-[300px]"
+            >
+              <LineChart
+                data={trendData.dataPoints.map((d) => ({
+                  ...d,
+                  date: formatChartDate(d.date, locale),
+                }))}
+                margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  tick={{ fontSize: 12 }}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 12 }}
+                  domain={["auto", "auto"]}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
+                      hideLabel
+                      formatter={(value, name, item) => (
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                            style={{
+                              backgroundColor: item.payload.isAbnormal
+                                ? "hsl(var(--destructive))"
+                                : "hsl(var(--primary))",
+                            }}
+                          />
+                          <span className="text-muted-foreground">{trendData.testName}</span>
+                          <span className="font-mono font-medium tabular-nums ms-auto">
+                            {value} {trendData.unit}
+                          </span>
+                        </div>
+                      )}
                     />
-                  )}
-                  {trendData.referenceMax !== null && (
-                    <ReferenceLine
-                      y={trendData.referenceMax}
-                      stroke="hsl(var(--muted-foreground))"
-                      strokeDasharray="5 5"
-                      label={{ value: t("healthData.trends.max"), position: "right", fontSize: 10 }}
-                    />
-                  )}
-                  <Line
-                    type="monotone"
-                    dataKey="value"
-                    name={trendData.testName}
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2}
-                    dot={(props) => {
-                      const { cx, cy, payload } = props;
-                      return (
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={4}
-                          fill={
-                            payload.isAbnormal
-                              ? "hsl(var(--destructive))"
-                              : "hsl(var(--primary))"
+                  }
+                />
+                {/* Reference range lines */}
+                {trendData.referenceMin !== null && (
+                  <ReferenceLine
+                    y={trendData.referenceMin}
+                    stroke="hsl(var(--muted-foreground))"
+                    strokeDasharray="5 5"
+                    label={{ value: t("healthData.trends.min"), position: "right", fontSize: 10 }}
+                  />
+                )}
+                {trendData.referenceMax !== null && (
+                  <ReferenceLine
+                    y={trendData.referenceMax}
+                    stroke="hsl(var(--muted-foreground))"
+                    strokeDasharray="5 5"
+                    label={{ value: t("healthData.trends.max"), position: "right", fontSize: 10 }}
+                  />
+                )}
+                <Line
+                  type="monotone"
+                  dataKey="value"
+                  name={trendData.testName}
+                  stroke="var(--color-value)"
+                  strokeWidth={2}
+                  dot={(props) => {
+                    const { cx, cy, payload, index } = props;
+                    return (
+                      <circle
+                        key={`dot-${index}`}
+                        cx={cx}
+                        cy={cy}
+                        r={4}
+                        fill={
+                          payload.isAbnormal
+                            ? "hsl(var(--destructive))"
+                            : "hsl(var(--primary))"
+                        }
+                        stroke="hsl(var(--background))"
+                        strokeWidth={2}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => {
+                          if (payload.documentId) {
+                            router.push(`/dashboard/documents/${payload.documentId}`);
                           }
-                          stroke="hsl(var(--background))"
-                          strokeWidth={2}
-                        />
-                      );
-                    }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+                        }}
+                      />
+                    );
+                  }}
+                  activeDot={(props: unknown) => {
+                    const { cx, cy, payload, index } = props as { cx: number; cy: number; payload: Record<string, unknown>; index: number };
+                    return (
+                      <circle
+                        key={`active-${index}`}
+                        cx={cx}
+                        cy={cy}
+                        r={6}
+                        fill={
+                          payload.isAbnormal
+                            ? "hsl(var(--destructive))"
+                            : "hsl(var(--primary))"
+                        }
+                        stroke="hsl(var(--background))"
+                        strokeWidth={2}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => {
+                          if (payload.documentId) {
+                            router.push(`/dashboard/documents/${payload.documentId}`);
+                          }
+                        }}
+                      />
+                    );
+                  }}
+                />
+              </LineChart>
+            </ChartContainer>
           ) : trendData && trendData.dataPoints.length === 1 ? (
             <div className="h-[300px] flex flex-col items-center justify-center text-muted-foreground text-center">
               <IconChartLine className="h-10 w-10 mb-3 opacity-50" />
@@ -712,6 +769,21 @@ function LabResultItem({
           )}
         </div>
         <div className="text-end shrink-0">
+          <div className="flex items-center justify-end gap-1.5 mb-0.5">
+            {result.extraction_confidence != null && (
+              <ConfidenceBadge confidence={Number(result.extraction_confidence)} />
+            )}
+            {result.needs_review && (
+              <Badge variant="outline" className="text-[10px] h-5 border-amber-500/50 text-amber-600">
+                <IconAlertTriangle className="h-3 w-3 me-0.5" />
+              </Badge>
+            )}
+            {result.verified_by_user && (
+              <Badge variant="outline" className="text-[10px] h-5 border-green-500/50 text-green-600">
+                ✓
+              </Badge>
+            )}
+          </div>
           <p className="text-xs text-muted-foreground">{formatDate(result.test_date, locale, noDateText)}</p>
           {result.document && (
             <p className="text-xs text-muted-foreground truncate max-w-[100px]">

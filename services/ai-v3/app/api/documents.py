@@ -9,10 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.config import settings
 from app.dependencies import verify_service_api_key
 from app.models.documents import (
+    DeepAnalyzeRequest,
+    DeepAnalyzeResponse,
     DocumentStatusResponse,
     FixLabResultBatchRequest,
     FixLabResultRequest,
     FixLabResultResponse,
+    LabResultSuggestion,
     PrefillRequest,
     PrefillResponse,
     ProcessRequest,
@@ -89,9 +92,15 @@ async def prefill_document(
     # Limit text for fast LLM call
     preview_text = text[:settings.prefill_max_chars]
 
-    # Run LLM prefill
+    # Run LLM prefill with timeout
     try:
-        result = await preprocess_quick(preview_text, llm)
+        result = await asyncio.wait_for(
+            preprocess_quick(preview_text, llm),
+            timeout=settings.prefill_timeout_seconds,
+        )
+    except asyncio.TimeoutError:
+        logger.warning("prefill_timeout", timeout=settings.prefill_timeout_seconds)
+        return PrefillResponse(ai_assisted=False)
     except Exception as e:
         logger.warning("prefill_llm_failed", error=str(e))
         return PrefillResponse(ai_assisted=False)
@@ -279,6 +288,221 @@ async def renormalize_lab_results_batch_endpoint(
     except Exception as e:
         logger.error("renormalize_batch_failed", error=str(e))
         raise HTTPException(status_code=500, detail="Batch re-normalization failed")
+
+
+@router.post("/deep-analyze", response_model=DeepAnalyzeResponse)
+async def deep_analyze_endpoint(
+    request: DeepAnalyzeRequest,
+    _api_key: str = Depends(verify_service_api_key),
+    db: SupabaseClient = Depends(get_supabase_client),
+    llm: MultiLLMClient = Depends(get_llm_client),
+):
+    """On-demand full-document vision verification of ALL lab results."""
+    from app.pipeline.layers.ocr import _pdf_page_to_png
+
+    doc = await db.get_document_with_owner(request.document_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    user_id = doc.get("user_id")
+
+    # Fetch all lab results for this document (include normalized fields)
+    labs = await db.query("lab_results", {
+        "select": "id,test_name,value,unit,reference_min,reference_max,is_abnormal,ai_notes,normalized_value,canonical_unit,original_reference_min,original_reference_max,verified_by_user",
+        "document_id": f"eq.{request.document_id}",
+    })
+    if not labs:
+        return DeepAnalyzeResponse()
+
+    # Fetch extraction sources for page mapping
+    sources = await db.query("extraction_sources", {
+        "select": "entity_id,page_number",
+        "document_id": f"eq.{request.document_id}",
+        "entity_type": "eq.lab_result",
+    })
+    entity_page_map: dict[str, int] = {}
+    for src in sources:
+        if src.get("entity_id"):
+            entity_page_map[src["entity_id"]] = src.get("page_number") or 0
+
+    # Group labs by page
+    page_labs: dict[int, list[dict]] = {}
+    for lr in labs:
+        page = entity_page_map.get(lr["id"], 0)
+        page_labs.setdefault(page, []).append(lr)
+
+    # Download file and render pages
+    file_path = doc.get("file_path", "")
+    file_format = doc.get("file_format", "pdf")
+    mime_type = _FORMAT_TO_MIME.get(file_format, "application/pdf")
+
+    file_bytes = await db.download_file("documents", file_path)
+
+    is_pdf = mime_type == "application/pdf"
+    page_cache: dict[int, bytes] = {}
+
+    for page_num in page_labs:
+        if is_pdf:
+            try:
+                png_bytes, _w, _h = await asyncio.to_thread(
+                    _pdf_page_to_png, file_bytes, page_num, dpi=200,
+                )
+                page_cache[page_num] = png_bytes
+            except Exception as e:
+                logger.warning("deep_analyze_render_failed", page=page_num, error=str(e))
+        elif is_image(mime_type):
+            page_cache[page_num] = file_bytes
+
+    # Verify all labs in parallel
+    from app.pipeline.fix_review import _verify_with_gemini
+
+    from app.utils.unit_converter import check_abnormal
+
+    async def _verify_one(lr: dict, page_png: bytes) -> LabResultSuggestion | None:
+        # Skip user-verified labs — user already confirmed these
+        if lr.get("verified_by_user"):
+            return None
+
+        has_normalized = lr.get("normalized_value") is not None
+        raw_ref_min = lr.get("original_reference_min") if has_normalized else lr.get("reference_min")
+        raw_ref_max = lr.get("original_reference_max") if has_normalized else lr.get("reference_max")
+
+        result = await _verify_with_gemini(
+            page_png=page_png,
+            test_name=lr.get("test_name", ""),
+            current_value=lr.get("value"),
+            current_unit=lr.get("unit"),
+            current_ref_min=raw_ref_min,
+            current_ref_max=raw_ref_max,
+            ai_notes=lr.get("ai_notes"),
+            user_id=user_id,
+            normalized_value=lr.get("normalized_value"),
+            canonical_unit=lr.get("canonical_unit"),
+            normalized_ref_min=lr.get("reference_min") if has_normalized else None,
+            normalized_ref_max=lr.get("reference_max") if has_normalized else None,
+        )
+
+        # After vision check, also verify abnormality logic against current DB values
+        # This catches cases where OCR values are correct but abnormality flag is wrong
+        cur_value = lr.get("value")
+        # Use normalized refs for abnormality check, raw refs for suggestion comparison
+        norm_ref_min = lr.get("reference_min")
+        norm_ref_max = lr.get("reference_max")
+        cur_is_abnormal = lr.get("is_abnormal", False)
+        # Use normalized value for abnormality check (refs are already normalized)
+        check_val = lr.get("normalized_value") if has_normalized else cur_value
+
+        def _close(a: float | None, b: float | None) -> bool:
+            if a is None and b is None:
+                return True
+            if a is None or b is None:
+                return False
+            return abs(a - b) < 1e-6
+
+        if result.get("correct"):
+            # Vision says OCR is correct — but still check abnormality logic
+            if check_val is not None and (norm_ref_min is not None or norm_ref_max is not None):
+                computed_abnormal, _ = check_abnormal(
+                    check_val, lr.get("test_name", ""),
+                    ref_min=norm_ref_min, ref_max=norm_ref_max,
+                )
+                if computed_abnormal != cur_is_abnormal:
+                    return LabResultSuggestion(
+                        lab_result_id=lr["id"],
+                        current_value=cur_value,
+                        suggested_value=cur_value,
+                        current_unit=lr.get("unit"),
+                        suggested_unit=lr.get("unit"),
+                        current_ref_min=raw_ref_min,
+                        suggested_ref_min=raw_ref_min,
+                        current_ref_max=raw_ref_max,
+                        suggested_ref_max=raw_ref_max,
+                        suggested_is_abnormal=computed_abnormal,
+                        confidence=1.0,
+                        reasoning=f"Abnormality flag incorrect: value {check_val} vs ref {'<' if norm_ref_min is None else norm_ref_min}–{'>' if norm_ref_max is None else norm_ref_max}",
+                    )
+
+            return LabResultSuggestion(
+                lab_result_id=lr["id"],
+                current_value=cur_value,
+                suggested_value=cur_value,
+                current_unit=lr.get("unit"),
+                suggested_unit=lr.get("unit"),
+                current_ref_min=raw_ref_min,
+                suggested_ref_min=raw_ref_min,
+                current_ref_max=raw_ref_max,
+                suggested_ref_max=raw_ref_max,
+                confidence=result.get("confidence", 1.0),
+                reasoning=result.get("reasoning", "Values are correct"),
+            )
+
+        # Vision found corrections — also compute correct abnormality
+        sug_value = result.get("value")
+        sug_ref_min = result.get("reference_min")
+        sug_ref_max = result.get("reference_max")
+        sug_is_abnormal = result.get("is_abnormal")
+
+        # If AI's suggested ref matches the raw ref, don't treat as change
+        if _close(sug_ref_min, raw_ref_min):
+            sug_ref_min = raw_ref_min
+        if _close(sug_ref_max, raw_ref_max):
+            sug_ref_max = raw_ref_max
+
+        # Recompute abnormality from suggested values if vision didn't provide it
+        if sug_is_abnormal is None and sug_value is not None:
+            r_min = sug_ref_min if sug_ref_min is not None else raw_ref_min
+            r_max = sug_ref_max if sug_ref_max is not None else raw_ref_max
+            if r_min is not None or r_max is not None:
+                sug_is_abnormal, _ = check_abnormal(
+                    sug_value, lr.get("test_name", ""), ref_min=r_min, ref_max=r_max,
+                )
+
+        return LabResultSuggestion(
+            lab_result_id=lr["id"],
+            current_value=cur_value,
+            suggested_value=sug_value,
+            current_unit=lr.get("unit"),
+            suggested_unit=result.get("unit"),
+            current_ref_min=raw_ref_min,
+            suggested_ref_min=sug_ref_min,
+            current_ref_max=raw_ref_max,
+            suggested_ref_max=sug_ref_max,
+            suggested_is_abnormal=sug_is_abnormal,
+            confidence=result.get("confidence", 0.0),
+            reasoning=result.get("reasoning", ""),
+        )
+
+    tasks = []
+    for page_num, page_lab_list in page_labs.items():
+        page_png = page_cache.get(page_num)
+        if not page_png:
+            continue
+        for lr in page_lab_list:
+            tasks.append(_verify_one(lr, page_png))
+
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    suggestions: list[LabResultSuggestion] = []
+    corrections = 0
+    for r in results:
+        if isinstance(r, Exception):
+            logger.warning("deep_analyze_verify_failed", error=str(r))
+            continue
+        if r is None:
+            continue  # Skipped user-verified labs
+        suggestions.append(r)
+        # Count as correction if suggested differs from current
+        if (r.suggested_value != r.current_value or
+            r.suggested_unit != r.current_unit or
+            r.suggested_ref_min != r.current_ref_min or
+            r.suggested_ref_max != r.current_ref_max):
+            corrections += 1
+
+    return DeepAnalyzeResponse(
+        suggestions=suggestions,
+        total_labs_checked=len(labs),
+        corrections_found=corrections,
+    )
 
 
 async def _ocr_first_page(file_bytes: bytes, mime_type: str):

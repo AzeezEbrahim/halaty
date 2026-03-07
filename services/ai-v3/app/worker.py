@@ -1,6 +1,9 @@
 """Worker process — polls processing_jobs via PG LISTEN/NOTIFY.
 
 Run as: python -m app.worker
+
+Full pipeline runs are orchestrated by Prefect (flow + tasks with retries).
+Single-layer reruns (sandbox/debug) bypass Prefect and run directly.
 """
 
 import asyncio
@@ -15,6 +18,10 @@ import structlog
 os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
 from app.config import settings
+
+# Configure Prefect to point at the self-hosted server
+# Must be set before importing prefect
+os.environ.setdefault("PREFECT_API_URL", settings.prefect_api_url)
 
 _NAME_TO_LEVEL = {
     "DEBUG": logging.DEBUG,
@@ -71,8 +78,14 @@ async def _run_with_semaphore(job_id: str) -> None:
 
 
 async def process_job(job_id: str) -> None:
-    """Process a single extraction job."""
-    from app.pipeline.runner import run_extraction_pipeline, run_single_layer
+    """Process a single extraction job.
+
+    Full pipeline runs go through the Prefect-orchestrated flow (retries,
+    observability, per-layer task tracking). Single-layer reruns bypass
+    Prefect and run directly for simplicity.
+    """
+    from app.pipeline.orchestrator import extraction_pipeline_flow
+    from app.pipeline.runner import run_single_layer
     from app.services.supabase_client import get_supabase_client
 
     db = get_supabase_client()
@@ -99,7 +112,7 @@ async def process_job(job_id: str) -> None:
 
     try:
         if start_from_layer:
-            # Single-layer rerun (debug/sandbox feature)
+            # Single-layer rerun (debug/sandbox) — bypass Prefect
             await run_single_layer(
                 document_id=document_id,
                 layer_name=start_from_layer,
@@ -107,8 +120,8 @@ async def process_job(job_id: str) -> None:
                 job_id=job_id,
             )
         else:
-            # Full pipeline
-            await run_extraction_pipeline(
+            # Full pipeline — orchestrated by Prefect
+            await extraction_pipeline_flow(
                 document_id=document_id,
                 db=db,
                 job_id=job_id,

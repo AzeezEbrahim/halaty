@@ -68,6 +68,7 @@ _SHORTHAND_MAP: dict[str, str] = {
     "cu.mm": "/ul",    # cu.mm = per cubic mm = per µL (1 µL = 1 mm³)
     "cu mm": "/ul",
     "/cmm": "/ul",
+    "cmm": "/ul",      # bare cmm = cells per cubic mm = per µL
     "cumm": "/ul",
     "mcg": "ug",
     "thou": "x10^3",
@@ -128,13 +129,17 @@ for _idx, _group in enumerate(_UNIT_EQUIVALENCE_GROUPS):
         _EQUIV_LOOKUP[_unit] = _idx
 
 
-def _units_equivalent(a: str, b: str) -> bool:
+def units_equivalent(a: str, b: str) -> bool:
     """Check if two (already-normalized) units are chemically equivalent."""
     idx_a = _EQUIV_LOOKUP.get(a)
     idx_b = _EQUIV_LOOKUP.get(b)
     if idx_a is not None and idx_b is not None and idx_a == idx_b:
         return True
     return False
+
+
+# Backwards-compatible alias
+_units_equivalent = units_equivalent
 
 
 # ── Unit Dimension Classifier ─────────────────────────────────────────
@@ -159,7 +164,7 @@ def classify_unit_dimension(unit: str) -> str:
     if not unit:
         return "unknown"
 
-    u = normalize_unit_str(unit) if unit != unit.lower().strip() else unit
+    u = normalize_unit_str(unit)
 
     if _DIM_PERCENT.match(u):
         return "percent"
@@ -563,9 +568,26 @@ def check_abnormal(
     Returns (is_abnormal, is_critical).
     Document-provided reference ranges take priority over built-in ranges.
     """
-    # Use document-provided range first
-    if ref_min is not None and ref_max is not None:
-        low, high = ref_min, ref_max
+    # Use document-provided range first (supports single-bound: only min or only max)
+    if ref_min is not None or ref_max is not None:
+        # Single-bound: e.g. "<0.03" means ref_max=0.03, ref_min=None
+        if ref_min is not None and ref_max is not None:
+            low, high = ref_min, ref_max
+        elif ref_max is not None:
+            # Only upper bound (e.g. "<3.4") — abnormal if value > ref_max
+            if value > ref_max:
+                # Critical: value > 3x the upper bound
+                if ref_max > 0 and value > 3 * ref_max:
+                    return True, True
+                return True, False
+            return False, False
+        else:
+            # Only lower bound (e.g. ">60") — abnormal if value < ref_min
+            if value < ref_min:
+                if ref_min > 0 and value < ref_min / 3:
+                    return True, True
+                return True, False
+            return False, False
     else:
         normal = get_normal_range(test_name, db_ranges)
         if not normal:

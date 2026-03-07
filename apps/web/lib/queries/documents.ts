@@ -110,6 +110,42 @@ export async function getDocuments(
 }
 
 /**
+ * Get the previous and next document IDs relative to the given document,
+ * using the same sort order as the documents list (document_date DESC, created_at DESC).
+ */
+export async function getAdjacentDocumentIds(
+  documentId: string,
+  profileId: string
+): Promise<{ prevId: string | null; nextId: string | null }> {
+  const supabase = await createServerClient();
+
+  // Fetch all document IDs for the profile in list order
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('documents')
+    .select('id')
+    .eq('profile_id', profileId)
+    .order('document_date', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false });
+
+  if (error || !data) {
+    return { prevId: null, nextId: null };
+  }
+
+  const ids = (data as { id: string }[]).map((d) => d.id);
+  const idx = ids.indexOf(documentId);
+
+  if (idx === -1) {
+    return { prevId: null, nextId: null };
+  }
+
+  return {
+    prevId: idx > 0 ? (ids[idx - 1] ?? null) : null,
+    nextId: idx < ids.length - 1 ? (ids[idx + 1] ?? null) : null,
+  };
+}
+
+/**
  * Get a single document by ID.
  * Returns null if not found or user doesn't have access.
  */
@@ -224,7 +260,7 @@ export async function getLabResultsForDocument(
     .from('lab_results')
     .select('*')
     .eq('document_id', documentId)
-    .order('created_at', { ascending: true });
+    .order('sort_order', { ascending: true });
 
   if (error) {
     console.error('Error fetching lab results:', error);

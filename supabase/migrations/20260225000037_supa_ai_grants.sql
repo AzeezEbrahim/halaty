@@ -25,3 +25,16 @@ GRANT EXECUTE ON FUNCTION public.match_document_embeddings(extensions.vector, uu
 REVOKE ALL ON FUNCTION public.match_canonical_concepts(extensions.vector, text, uuid, float, int) FROM public;
 REVOKE ALL ON FUNCTION public.match_canonical_concepts(extensions.vector, text, uuid, float, int) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.match_canonical_concepts(extensions.vector, text, uuid, float, int) TO service_role;
+
+-- Pipeline monitoring stats: service_role only (sandbox dashboard)
+REVOKE ALL ON FUNCTION public.pipeline_job_stats() FROM public;
+REVOKE ALL ON FUNCTION public.pipeline_job_stats() FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.pipeline_job_stats() TO service_role;
+
+REVOKE ALL ON FUNCTION public.pipeline_lab_stats() FROM public;
+REVOKE ALL ON FUNCTION public.pipeline_lab_stats() FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.pipeline_lab_stats() TO service_role;
+
+REVOKE ALL ON FUNCTION public.pipeline_mapping_stats() FROM public;
+REVOKE ALL ON FUNCTION public.pipeline_mapping_stats() FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.pipeline_mapping_stats() TO service_role;

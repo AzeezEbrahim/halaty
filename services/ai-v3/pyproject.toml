@@ -25,6 +25,7 @@ dependencies = [
     "paddleocr>=3.4.0",
     "langextract>=0.1.0",
     "instructor>=1.7.0",
+    "prefect>=3.6.0",
 ]
 
 [project.optional-dependencies]

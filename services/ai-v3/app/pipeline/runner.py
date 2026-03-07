@@ -2,9 +2,10 @@
 
 Layer 1: Ingestion      (5-10%)   — file routing, text extraction, OCR flagging
 Layer 2: Dual OCR       (10-30%)  — PaddleOCR (bbox) + GLM-OCR (semantic), merge
-Layer 3: Extraction     (30-60%)  — LangExtract -> grounding -> Instructor
-Layer 4: Canonical Map  (60-75%)  — alias -> embedding similarity -> LLM arbitration
-Layer 5: Normalization  (75-85%)  — deterministic unit conversion (uses canonical_name)
+Layer 3: Extraction     (30-55%)  — LangExtract -> grounding -> Instructor
+Layer 4: Canonical Map  (55-70%)  — alias -> embedding similarity -> LLM arbitration
+Layer 4b: Targeted Vision (70-78%) — per-page vision for Tier 3/unmapped labs only
+Layer 5: Normalization  (78-85%)  — deterministic unit conversion (uses canonical_name)
 Layer 6: Embedding      (85-95%)  — document + row + transcript level
 Save + Complete         (95-100%) — save_extraction_results() + notify user
 """
@@ -24,6 +25,7 @@ from app.pipeline.layers.ingestion import is_image, needs_ocr, read_file
 from app.pipeline.layers.normalization import run_normalization
 from app.pipeline.layers.validation import run_validation
 from app.pipeline.layers.ocr import run_dual_ocr
+from app.pipeline.layers.targeted_vision import run_targeted_vision
 from app.pipeline.prefill import clean_text, preprocess_full
 from app.services.llm_client import get_llm_client
 from app.services.supabase_client import SupabaseClient
@@ -49,7 +51,7 @@ _FORMAT_TO_MIME = {
 }
 
 
-_LAYER_ORDER = ["ingestion", "ocr", "extraction", "canonical", "normalization", "embedding"]
+_LAYER_ORDER = ["ingestion", "ocr", "extraction", "canonical", "targeted_vision", "normalization", "embedding"]
 
 
 async def run_single_layer(
@@ -190,6 +192,47 @@ async def run_single_layer(
 
             pipeline_result.layer_statuses.append(LayerStatus(name="canonical", status="completed", duration_ms=layer_time, details={"mapped": len(mappings)}))
             layer_outputs["canonical"] = {"mappings": mappings}
+
+        elif layer_name == "targeted_vision":
+            extraction_result = await _reconstruct_extraction_from_db(db, document_id)
+
+            # Need file bytes for page rendering
+            file_bytes = await db.download_file("documents", storage_path)
+
+            # Also load extraction_sources for page mapping
+            sources_raw = await db.query("extraction_sources", {"document_id": f"eq.{document_id}"})
+            from app.models.extraction import ExtractionSourceEntity
+            for src in sources_raw:
+                extraction_result.extraction_sources.append(ExtractionSourceEntity(
+                    entity_type=src.get("entity_type", ""),
+                    entity_index=src.get("entity_index"),
+                    page_number=src.get("page_number"),
+                ))
+
+            layer_start = time.monotonic()
+            extraction_result, targeted_stats = await run_targeted_vision(
+                extraction_result=extraction_result,
+                file_bytes=file_bytes,
+                mime_type=mime_type,
+                llm=llm,
+                user_id=user_id,
+            )
+            layer_time = int((time.monotonic() - layer_start) * 1000)
+
+            pipeline_result.layer_statuses.append(LayerStatus(
+                name="targeted_vision",
+                status="completed" if not targeted_stats.get("skipped") else "skipped",
+                duration_ms=layer_time, details=targeted_stats,
+            ))
+            layer_outputs["targeted_vision"] = targeted_stats
+
+        elif layer_name == "vision_verify":
+            # Legacy — replaced by targeted_vision
+            pipeline_result.layer_statuses.append(LayerStatus(
+                name="vision_verify", status="skipped", duration_ms=0,
+                details={"reason": "Replaced by post-canonical targeted_vision"},
+            ))
+            layer_outputs["vision_verify"] = {}
 
         elif layer_name == "embedding":
             extracted_text = doc.get("extracted_text") or ""
@@ -485,7 +528,7 @@ async def run_extraction_pipeline(
             ],
             "metadata": extraction_result.metadata.model_dump(exclude_none=True),
         }
-        await _update_progress(60, "Extraction complete")
+        await _update_progress(55, "Extraction complete")
 
         # ============================================================
         # Layer 4: Canonical Mapping (sets canonical_name for normalization)
@@ -523,7 +566,53 @@ async def run_extraction_pipeline(
             details={"mapped": len(mappings), "unmapped": total_entities - len(mappings)},
         ))
         layer_outputs["canonical"] = {"mappings": mappings}
-        await _update_progress(75, "Canonical mapping complete")
+
+        # Post-canonical dedup: merge entities with same canonical_name
+        pre_dedup = len(extraction_result.lab_results)
+        extraction_result.lab_results = _dedup_by_canonical(extraction_result.lab_results)
+        canonical_dedup_removed = pre_dedup - len(extraction_result.lab_results)
+        if canonical_dedup_removed:
+            logger.info("post_canonical_dedup", removed=canonical_dedup_removed)
+            total_entities -= canonical_dedup_removed
+
+        await _update_progress(70, "Canonical mapping complete")
+
+        # ============================================================
+        # Layer 4b: Targeted Vision (only for Tier 3/unmapped labs)
+        # ============================================================
+        layer_start = time.monotonic()
+        targeted_stats: dict = {"skipped": True, "reason": "no_tier3_or_unmapped"}
+
+        tier3_or_unmapped = [lab for lab in extraction_result.lab_results
+            if lab.mapping_method in ("llm", None) or (lab.needs_review and not lab.canonical_name)]
+
+        if tier3_or_unmapped:
+            try:
+                extraction_result, targeted_stats = await run_targeted_vision(
+                    extraction_result=extraction_result,
+                    file_bytes=file_bytes,
+                    mime_type=mime_type,
+                    llm=llm,
+                    user_id=user_id,
+                )
+                # Re-run canonical if vision corrected any test names
+                if targeted_stats.get("names_changed", 0) > 0:
+                    extraction_result = await run_canonical_mapping(
+                        result=extraction_result, db=db, llm=llm, user_id=user_id,
+                    )
+            except Exception as e:
+                logger.warning("targeted_vision_failed", error=str(e))
+
+        layer_time = int((time.monotonic() - layer_start) * 1000)
+        pipeline_result.layer_statuses.append(LayerStatus(
+            name="targeted_vision",
+            status="completed" if not targeted_stats.get("skipped") else "skipped",
+            duration_ms=layer_time,
+            details=targeted_stats,
+        ))
+        layer_outputs["targeted_vision"] = targeted_stats
+
+        await _update_progress(78, "Targeted vision complete")
 
         # ============================================================
         # Layer 5: Normalization (uses canonical_name for reliable lookup)
@@ -621,6 +710,25 @@ async def run_extraction_pipeline(
         if not save_result:
             logger.error("pipeline_save_failed", document_id=document_id)
 
+        # Extract duplicate info and update counts to reflect actual saved entities
+        duplicates: dict = {}
+        if isinstance(save_result, dict):
+            duplicates = save_result.get("duplicates", {})
+            pipeline_result.lab_count = len(save_result.get("lab_result_ids", []))
+            pipeline_result.medication_count = len(save_result.get("medication_ids", []))
+            pipeline_result.vital_count = len(save_result.get("vital_sign_ids", []))
+            pipeline_result.diagnosis_count = len(save_result.get("diagnosis_ids", []))
+            pipeline_result.total_entities = (
+                pipeline_result.lab_count + pipeline_result.medication_count +
+                pipeline_result.vital_count + pipeline_result.diagnosis_count
+            )
+            if duplicates.get("total", 0) > 0:
+                logger.info(
+                    "pipeline_duplicates_skipped",
+                    document_id=document_id,
+                    duplicates=duplicates,
+                )
+
         # Deduct credits
         try:
             await db.deduct_credits(
@@ -684,6 +792,7 @@ async def run_extraction_pipeline(
                     "embeddings": embed_count,
                     "input_method": pipeline_result.input_method,
                     "ocr_method": pipeline_result.ocr_method,
+                    "duplicates": duplicates if duplicates.get("total", 0) > 0 else None,
                     "layer_statuses": [ls.model_dump() for ls in pipeline_result.layer_statuses],
                     "layer_outputs": layer_outputs,
                 },
@@ -715,8 +824,12 @@ async def run_extraction_pipeline(
                 if pipeline_result.needs_review_count > 0:
                     review_suffix = f" {pipeline_result.needs_review_count} results need review."
 
+                dup_total = duplicates.get("total", 0)
                 if parts:
-                    message = f'"{doc_title}" — {", ".join(parts)}.{review_suffix}'
+                    dup_suffix = f" ({dup_total} duplicates skipped)" if dup_total > 0 else ""
+                    message = f'"{doc_title}" — {", ".join(parts)}.{review_suffix}{dup_suffix}'
+                elif dup_total > 0:
+                    message = f'"{doc_title}" — all {dup_total} entities were duplicates of existing records.'
                 else:
                     message = f'"{doc_title}" has been processed.'
 
@@ -792,6 +905,46 @@ async def run_extraction_pipeline(
             pass
 
         raise
+
+
+def _dedup_by_canonical(labs: list) -> list:
+    """Deduplicate lab results by canonical_name after canonical mapping.
+
+    When Stage A and Stage B extract the same test with different raw names
+    (e.g., "CHOLESTROL, TOTAL" vs "Total Cholesterol"), both map to the same
+    canonical_name. This function merges them, keeping the higher-confidence one.
+    """
+    from app.utils.unit_converter import normalize_unit_str
+
+    seen: dict[tuple, list] = {}  # dedup_key -> list of (index, lab)
+    for i, lab in enumerate(labs):
+        name = (lab.canonical_name or lab.test_name or "").lower().strip()
+        unit = normalize_unit_str(lab.unit or "")
+        key = (name, lab.value, unit)
+        if key not in seen:
+            seen[key] = []
+        seen[key].append((i, lab))
+
+    result = []
+    for key, group in seen.items():
+        if len(group) == 1:
+            result.append(group[0][1])
+        else:
+            # Keep highest confidence; tie-break by grounding (has bounding_box)
+            group.sort(key=lambda x: (
+                x[1].extraction_confidence or 0,
+                1 if x[1].source_text else 0,
+            ), reverse=True)
+            best = group[0][1]
+            # Merge any ref ranges from other duplicates if best is missing them
+            for _, other in group[1:]:
+                if best.reference_min is None and other.reference_min is not None:
+                    best.reference_min = other.reference_min
+                if best.reference_max is None and other.reference_max is not None:
+                    best.reference_max = other.reference_max
+            result.append(best)
+
+    return result
 
 
 def _build_extraction_data(extraction_result, extracted_text: str, preprocess, date_found: bool = True) -> dict:
