@@ -362,6 +362,177 @@ function useProfileLabTrends(profileId: string | null): {
   return { labs, loading };
 }
 
+// ─── Profile Medications Hook ────────────────────────────────────────────────
+
+interface ProfileMedication {
+  id: string;
+  name: string;
+  canonical_name: string | null;
+  dosage_amount: number | null;
+  dosage_unit: string | null;
+  frequency_count: number | null;
+  frequency_unit: string | null;
+  medication_code: string | null;
+  mapping_method: string | null;
+  document_id: string;
+  document_title: string | null;
+}
+
+function useProfileMedications(profileId: string | null): {
+  medications: ProfileMedication[];
+  loading: boolean;
+} {
+  const [medications, setMedications] = React.useState<ProfileMedication[]>([]);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!profileId) {
+      setMedications([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const supabase = createBrowserClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("medications")
+      .select("id, name, canonical_name, dosage_amount, dosage_unit, frequency_count, frequency_unit, medication_code, mapping_method, source_document_id, documents(title)")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: false })
+      .then(({ data }: { data: unknown[] | null }) => {
+        if (cancelled) return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mapped = (data ?? []).map((r: any) => ({
+          ...r,
+          document_id: r.source_document_id,
+          document_title: r.documents?.title ?? null,
+          documents: undefined,
+          source_document_id: undefined,
+        })) as ProfileMedication[];
+        setMedications(mapped);
+        setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [profileId]);
+
+  return { medications, loading };
+}
+
+// ─── Profile Vital Signs Hook ────────────────────────────────────────────────
+
+interface ProfileVitalSign {
+  id: string;
+  vital_type: string;
+  value_primary: number;
+  value_secondary: number | null;
+  unit: string;
+  measurement_date: string | null;
+  document_id: string;
+  document_title: string | null;
+}
+
+function useProfileVitalSigns(profileId: string | null): {
+  vitalSigns: ProfileVitalSign[];
+  loading: boolean;
+} {
+  const [vitalSigns, setVitalSigns] = React.useState<ProfileVitalSign[]>([]);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!profileId) {
+      setVitalSigns([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const supabase = createBrowserClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("vital_signs")
+      .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, document_id, documents(title)")
+      .eq("profile_id", profileId)
+      .order("measurement_date", { ascending: false })
+      .then(({ data }: { data: unknown[] | null }) => {
+        if (cancelled) return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mapped = (data ?? []).map((r: any) => ({
+          ...r,
+          document_title: r.documents?.title ?? null,
+          documents: undefined,
+        })) as ProfileVitalSign[];
+        setVitalSigns(mapped);
+        setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [profileId]);
+
+  return { vitalSigns, loading };
+}
+
+// ─── Profile Diagnoses Hook ──────────────────────────────────────────────────
+
+interface ProfileDiagnosis {
+  id: string;
+  name: string;
+  diagnosis_code: string | null;
+  code_system: string | null;
+  diagnosis_date: string | null;
+  mapping_method: string | null;
+  needs_review: boolean | null;
+  document_id: string;
+  document_title: string | null;
+}
+
+function useProfileDiagnoses(profileId: string | null): {
+  diagnoses: ProfileDiagnosis[];
+  loading: boolean;
+} {
+  const [diagnoses, setDiagnoses] = React.useState<ProfileDiagnosis[]>([]);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!profileId) {
+      setDiagnoses([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const supabase = createBrowserClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("diagnoses")
+      .select("id, name, diagnosis_code, code_system, diagnosis_date, mapping_method, needs_review, document_id, documents(title)")
+      .eq("profile_id", profileId)
+      .order("diagnosis_date", { ascending: false })
+      .then(({ data }: { data: unknown[] | null }) => {
+        if (cancelled) return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mapped = (data ?? []).map((r: any) => ({
+          ...r,
+          document_title: r.documents?.title ?? null,
+          documents: undefined,
+        })) as ProfileDiagnosis[];
+        setDiagnoses(mapped);
+        setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [profileId]);
+
+  return { diagnoses, loading };
+}
+
 /** Group labs by display name (canonical_name ?? test_name) */
 function groupLabsByTest(labs: ProfileLabResult[]): Map<string, ProfileLabResult[]> {
   const groups = new Map<string, ProfileLabResult[]>();
@@ -1564,74 +1735,6 @@ function TrendTableExplorer({ labs, vitals, selectedItem, onSelectItem, activeTa
 
 // ─── Job List ────────────────────────────────────────────────────────────────
 
-function JobList({
-  jobs,
-  selectedId,
-  onSelect,
-}: {
-  jobs: ProcessingJob[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-}) {
-  return (
-    <div className="min-w-0">
-      <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
-        <IconBrain className="h-4 w-4" />
-        Processing Jobs ({jobs.length})
-      </h3>
-      <div className="rounded-lg border overflow-x-auto max-h-[300px] overflow-y-auto">
-        <Table className="w-max min-w-full">
-          <TableHeader className="sticky top-0 bg-background z-10">
-            <TableRow>
-              <TableHead className="text-xs whitespace-nowrap">Document</TableHead>
-              <TableHead className="text-xs whitespace-nowrap">Status</TableHead>
-              <TableHead className="text-xs whitespace-nowrap">Created</TableHead>
-              <TableHead className="text-xs whitespace-nowrap">Duration</TableHead>
-              <TableHead className="text-xs whitespace-nowrap text-end">Entities</TableHead>
-            </TableRow>
-          </TableHeader>
-        <TableBody>
-          {jobs.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                No processing jobs found
-              </TableCell>
-            </TableRow>
-          )}
-          {jobs.map((job) => (
-            <TableRow
-              key={job.id}
-              className={`cursor-pointer transition-colors ${
-                selectedId === job.id ? "bg-muted" : "hover:bg-muted/50"
-              }`}
-              onClick={() => onSelect(job.id)}
-            >
-              <TableCell className="text-sm font-medium max-w-[200px] truncate">
-                {job.documents?.title ?? job.document_id?.slice(0, 8) ?? "—"}
-              </TableCell>
-              <TableCell>
-                <Badge variant={statusVariant(job.status)} className="text-xs">
-                  {job.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                {formatTimestamp(job.created_at)}
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground font-mono">
-                {formatDuration(job.started_at, job.completed_at)}
-              </TableCell>
-              <TableCell className="text-sm text-end font-mono">
-                {job.result?.total_entities ?? "—"}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      </div>
-    </div>
-  );
-}
-
 // ─── Copyable Row ────────────────────────────────────────────────────────────
 
 function CopyableRow({ label, value }: { label: string; value: string }) {
@@ -2104,7 +2207,27 @@ function LayerTimeline({ layers, outputs, currentLayer, jobStatus, documentId }:
 
 // ─── Entity Output Tables ────────────────────────────────────────────────────
 
-function EntityTables({ entities, loading, jobResult }: { entities: DocumentEntities | null; loading: boolean; jobResult?: JobResult | null }) {
+function EntityTables({
+  entities,
+  loading,
+  jobResult,
+  profileLabs = [],
+  profileMeds = [],
+  profileVitalSigns = [],
+  profileDiagnoses = [],
+  onSelectJob,
+}: {
+  entities: DocumentEntities | null;
+  loading: boolean;
+  jobResult?: JobResult | null;
+  profileLabs?: ProfileLabResult[];
+  profileMeds?: ProfileMedication[];
+  profileVitalSigns?: ProfileVitalSign[];
+  profileDiagnoses?: ProfileDiagnosis[];
+  onSelectJob?: (documentId: string) => void;
+}) {
+  const [showAll, setShowAll] = React.useState(false);
+
   if (loading) {
     return (
       <Card>
@@ -2177,10 +2300,27 @@ function EntityTables({ entities, loading, jobResult }: { entities: DocumentEnti
     <div>
       <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
         <IconFlask className="h-4 w-4" />
-        Extracted Entities ({total})
+        {showAll ? `All Profile Entities (${profileLabs.length + profileMeds.length + profileVitalSigns.length + profileDiagnoses.length})` : `Extracted Entities (${total})`}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 px-2 text-xs ml-auto"
+          onClick={() => setShowAll(!showAll)}
+        >
+          {showAll ? "Show Current Job" : "Show All Profile"}
+        </Button>
       </h3>
     <Card>
       <CardContent className="p-0">
+        {showAll ? (
+          <AllProfileEntitiesTable
+            labs={profileLabs}
+            medications={profileMeds}
+            vitalSigns={profileVitalSigns}
+            diagnoses={profileDiagnoses}
+            onSelectJob={onSelectJob}
+          />
+        ) : (
         <Tabs defaultValue={labResults.length > 0 ? "labs" : medications.length > 0 ? "meds" : vitalSigns.length > 0 ? "vitals" : "diags"}>
           <div className="px-4 pt-1">
             <TabsList className="w-full">
@@ -2432,8 +2572,334 @@ function EntityTables({ entities, loading, jobResult }: { entities: DocumentEnti
             )}
           </TabsContent>
         </Tabs>
+        )}
       </CardContent>
     </Card>
+    </div>
+  );
+}
+
+// ─── All Profile Entities Table ────────────────────────────────────────
+
+function AllProfileEntitiesTable({
+  labs,
+  medications,
+  vitalSigns,
+  diagnoses,
+  onSelectJob,
+}: {
+  labs: ProfileLabResult[];
+  medications: ProfileMedication[];
+  vitalSigns: ProfileVitalSign[];
+  diagnoses: ProfileDiagnosis[];
+  onSelectJob?: (documentId: string) => void;
+}) {
+  const total = labs.length + medications.length + vitalSigns.length + diagnoses.length;
+
+  if (total === 0) {
+    return <p className="text-sm text-muted-foreground px-4 py-4">No entities found across all documents</p>;
+  }
+
+  // Group all entities by document_id, then sort by document_title
+  const entitiesByDocument = React.useMemo(() => {
+    const docMap = new Map<string, {
+      document_id: string;
+      document_title: string;
+      labs: ProfileLabResult[];
+      medications: ProfileMedication[];
+      vitalSigns: ProfileVitalSign[];
+      diagnoses: ProfileDiagnosis[];
+    }>();
+
+    // Add labs
+    for (const lab of labs) {
+      const docId = lab.document_id;
+      if (!docMap.has(docId)) {
+        docMap.set(docId, {
+          document_id: docId,
+          document_title: lab.document_title ?? "Unknown",
+          labs: [],
+          medications: [],
+          vitalSigns: [],
+          diagnoses: [],
+        });
+      }
+      docMap.get(docId)!.labs.push(lab);
+    }
+
+    // Add medications
+    for (const med of medications) {
+      const docId = med.document_id;
+      if (!docMap.has(docId)) {
+        docMap.set(docId, {
+          document_id: docId,
+          document_title: med.document_title ?? "Unknown",
+          labs: [],
+          medications: [],
+          vitalSigns: [],
+          diagnoses: [],
+        });
+      }
+      docMap.get(docId)!.medications.push(med);
+    }
+
+    // Add vital signs
+    for (const vs of vitalSigns) {
+      const docId = vs.document_id;
+      if (!docMap.has(docId)) {
+        docMap.set(docId, {
+          document_id: docId,
+          document_title: vs.document_title ?? "Unknown",
+          labs: [],
+          medications: [],
+          vitalSigns: [],
+          diagnoses: [],
+        });
+      }
+      docMap.get(docId)!.vitalSigns.push(vs);
+    }
+
+    // Add diagnoses
+    for (const dx of diagnoses) {
+      const docId = dx.document_id;
+      if (!docMap.has(docId)) {
+        docMap.set(docId, {
+          document_id: docId,
+          document_title: dx.document_title ?? "Unknown",
+          labs: [],
+          medications: [],
+          vitalSigns: [],
+          diagnoses: [],
+        });
+      }
+      docMap.get(docId)!.diagnoses.push(dx);
+    }
+
+    // Sort by document title
+    return Array.from(docMap.values()).sort((a, b) =>
+      a.document_title.localeCompare(b.document_title)
+    );
+  }, [labs, medications, vitalSigns, diagnoses]);
+
+  const handleRowClick = (e: React.MouseEvent, documentId: string) => {
+    e.preventDefault();
+    onSelectJob?.(documentId);
+  };
+
+  const handleOpenDoc = (e: React.MouseEvent, documentId: string) => {
+    e.stopPropagation();
+    e.preventDefault();
+    window.open(`/dashboard/documents/${documentId}`, '_blank');
+  };
+
+  return (
+    <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="text-[11px] w-[40px]"></TableHead>
+            <TableHead className="text-[11px] w-[120px]">Document</TableHead>
+            <TableHead className="text-[11px] w-[40px]">Type</TableHead>
+            <TableHead className="text-[11px]">Test</TableHead>
+            <TableHead className="text-[11px]">Raw Value</TableHead>
+            <TableHead className="text-[11px]">Raw Unit</TableHead>
+            <TableHead className="text-[11px]">Raw Ref</TableHead>
+            <TableHead className="text-[11px] border-s border-dashed w-[100px]" title="Canonical Name">Can. Name</TableHead>
+            <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40">Norm Value</TableHead>
+            <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40">Norm Unit</TableHead>
+            <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2">Norm Ref</TableHead>
+            <TableHead className="text-[11px] border-s border-dashed">Method</TableHead>
+            <TableHead className="text-[11px] text-end">Flags</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {entitiesByDocument.map((doc) => (
+            <React.Fragment key={doc.document_id}>
+              {/* Labs */}
+              {doc.labs.map((lab) => (
+                <TableRow
+                  key={lab.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={(e) => handleRowClick(e, lab.document_id)}
+                >
+                  <TableCell className="text-xs">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenDoc(e, lab.document_id)}
+                      className="text-muted-foreground hover:text-foreground"
+                      title="Open document"
+                    >
+                      <IconEyeCheck className="h-4 w-4" />
+                    </button>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
+                    {doc.document_title}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <Badge variant="outline" className="text-[9px] px-1">Lab</Badge>
+                  </TableCell>
+                  <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
+                  <TableCell className="text-xs font-mono">{lab.value ?? "—"}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{lab.unit ?? "—"}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground font-mono">
+                    {(() => {
+                      const rMin = lab.original_reference_min ?? (lab.normalized_value == null ? lab.reference_min : null);
+                      const rMax = lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null);
+                      if (rMin != null && rMax != null) return `${rMin}–${rMax}`;
+                      if (rMax != null) return `< ${rMax}`;
+                      if (rMin != null) return `> ${rMin}`;
+                      return "—";
+                    })()}
+                  </TableCell>
+                  <TableCell className="text-xs border-s border-dashed max-w-[120px]" title={lab.canonical_name ?? undefined}>
+                    <div className="truncate">{lab.canonical_name ?? "—"}</div>
+                  </TableCell>
+                  <TableCell className={cn("text-xs font-mono", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
+                    {lab.normalized_value ?? lab.value ?? "—"}
+                  </TableCell>
+                  <TableCell className={cn("text-xs text-muted-foreground", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>
+                    {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
+                  </TableCell>
+                  <TableCell className={cn("text-xs text-muted-foreground font-mono", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
+                    {lab.reference_min != null || lab.reference_max != null
+                      ? (lab.reference_min != null && lab.reference_max != null
+                        ? `${lab.reference_min}–${lab.reference_max}`
+                        : lab.reference_max != null ? `< ${lab.reference_max}` : `> ${lab.reference_min}`)
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-xs border-s border-dashed">
+                    {lab.mapping_method && (
+                      <Badge variant="outline" className={cn(
+                        "text-[9px] px-1.5 py-0 font-mono",
+                        lab.mapping_method === "alias" && "border-emerald-500/50 text-emerald-600 bg-emerald-500/10",
+                        lab.mapping_method === "embedding" && "border-blue-500/50 text-blue-600 bg-blue-500/10",
+                        lab.mapping_method === "unmapped" && "border-red-500/50 text-red-600 bg-red-500/10",
+                      )}>
+                        {lab.mapping_method}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-xs text-end space-x-1">
+                    {lab.is_abnormal && <Badge variant="destructive" className="text-[9px] px-1">ABN</Badge>}
+                    {lab.needs_review && <Badge variant="outline" className="text-[9px] px-1">REV</Badge>}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {/* Medications */}
+              {doc.medications.map((med) => (
+                <TableRow
+                  key={med.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={(e) => handleRowClick(e, med.document_id)}
+                >
+                  <TableCell className="text-xs">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenDoc(e, med.document_id)}
+                      className="text-muted-foreground hover:text-foreground"
+                      title="Open document"
+                    >
+                      <IconEyeCheck className="h-4 w-4" />
+                    </button>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
+                    {doc.document_title}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <Badge variant="outline" className="text-[9px] px-1 border-blue-500/50 text-blue-600">Med</Badge>
+                  </TableCell>
+                  <TableCell className="text-xs font-medium">{med.name}</TableCell>
+                  <TableCell className="text-xs font-mono" colSpan={2}>
+                    {med.dosage_amount && med.dosage_unit ? `${med.dosage_amount} ${med.dosage_unit}` : "—"}
+                    {med.frequency_count && med.frequency_unit && ` (${med.frequency_count}x ${med.frequency_unit})`}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">{med.canonical_name ?? "—"}</TableCell>
+                  <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">
+                    {med.mapping_method && <Badge variant="outline" className="text-[9px] px-1">{med.mapping_method}</Badge>}
+                  </TableCell>
+                  <TableCell className="text-xs text-end">—</TableCell>
+                </TableRow>
+              ))}
+              {/* Vital Signs */}
+              {doc.vitalSigns.map((vs) => (
+                <TableRow
+                  key={vs.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={(e) => handleRowClick(e, vs.document_id)}
+                >
+                  <TableCell className="text-xs">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenDoc(e, vs.document_id)}
+                      className="text-muted-foreground hover:text-foreground"
+                      title="Open document"
+                    >
+                      <IconEyeCheck className="h-4 w-4" />
+                    </button>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
+                    {doc.document_title}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <Badge variant="outline" className="text-[9px] px-1 border-green-500/50 text-green-600">Vital</Badge>
+                  </TableCell>
+                  <TableCell className="text-xs font-medium">{vs.vital_type}</TableCell>
+                  <TableCell className="text-xs font-mono">
+                    {vs.value_secondary ? `${vs.value_primary}/${vs.value_secondary}` : String(vs.value_primary ?? "—")}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{vs.unit ?? "—"}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">—</TableCell>
+                  <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">—</TableCell>
+                  <TableCell className="text-xs text-end">—</TableCell>
+                </TableRow>
+              ))}
+              {/* Diagnoses */}
+              {doc.diagnoses.map((dx) => (
+                <TableRow
+                  key={dx.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={(e) => handleRowClick(e, dx.document_id)}
+                >
+                  <TableCell className="text-xs">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenDoc(e, dx.document_id)}
+                      className="text-muted-foreground hover:text-foreground"
+                      title="Open document"
+                    >
+                      <IconEyeCheck className="h-4 w-4" />
+                    </button>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
+                    {doc.document_title}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <Badge variant="outline" className="text-[9px] px-1 border-purple-500/50 text-purple-600">Dx</Badge>
+                  </TableCell>
+                  <TableCell className="text-xs font-medium">{dx.name}</TableCell>
+                  <TableCell className="text-xs font-mono text-muted-foreground" colSpan={2}>
+                    {dx.diagnosis_code ?? "—"}
+                    {dx.code_system && <span className="text-[9px] ml-1">({dx.code_system})</span>}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">—</TableCell>
+                  <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">
+                    {dx.mapping_method && <Badge variant="outline" className="text-[9px] px-1">{dx.mapping_method}</Badge>}
+                  </TableCell>
+                  <TableCell className="text-xs text-end">
+                    {dx.needs_review && <Badge variant="outline" className="text-[9px] px-1">REV</Badge>}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </React.Fragment>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -3592,7 +4058,18 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
 
   const { labs: profileLabs, loading: labsLoading } = useProfileLabTrends(profileId);
   const { vitals: profileVitals, loading: vitalsLoading } = useProfileVitalTrends(profileId);
+  const { medications: profileMeds, loading: medsLoading } = useProfileMedications(profileId);
+  const { vitalSigns: profileVitalSigns, loading: vitalsSignsLoading } = useProfileVitalSigns(profileId);
+  const { diagnoses: profileDiagnoses, loading: diagnosesLoading } = useProfileDiagnoses(profileId);
   const trendsLoading = labsLoading || vitalsLoading;
+
+  // Handle selecting a job by document_id (from entity table click)
+  const handleSelectJobByDocument = React.useCallback((documentId: string) => {
+    const job = jobs.find((j) => j.document_id === documentId);
+    if (job) {
+      setSelectedId(job.id);
+    }
+  }, [jobs]);
 
   // Poll for job updates — reliable regardless of realtime/RLS quirks
   React.useEffect(() => {
@@ -3642,11 +4119,17 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
         </div>
       )}
 
-      {/* Row 2: Extracted Entities (3/4) | Processing Jobs (1/4) */}
-      <div className="grid gap-4 lg:grid-cols-[3fr_1fr]">
-        <EntityTables entities={entities} loading={entitiesLoading} jobResult={selectedJob?.result} />
-        <JobList jobs={jobs} selectedId={selectedId} onSelect={setSelectedId} />
-      </div>
+      {/* Row 2: Extracted Entities (full width) */}
+      <EntityTables
+        entities={entities}
+        loading={entitiesLoading}
+        jobResult={selectedJob?.result}
+        profileLabs={profileLabs}
+        profileMeds={profileMeds}
+        profileVitalSigns={profileVitalSigns}
+        profileDiagnoses={profileDiagnoses}
+        onSelectJob={handleSelectJobByDocument}
+      />
 
       {/* Row 3: Pipeline Layers | Job Overview */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -3668,7 +4151,7 @@ export function SandboxClient({ jobs: initialJobs }: SandboxClientProps) {
           <Card className="lg:col-span-2">
             <CardContent className="py-12 text-center text-muted-foreground">
               <IconFlask className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm">Select a job to view pipeline details</p>
+              <p className="text-sm">Click a row in "All Profile Entities" to view pipeline details</p>
             </CardContent>
           </Card>
         )}
