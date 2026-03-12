@@ -22,12 +22,74 @@ import {
 } from '@workspace/types/schemas';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
 import { generate2FACode } from '@/lib/helpers/two-factor';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 const OTP_PENDING_COOKIE_MAX_AGE_SECONDS = 60 * 60;
+
+// Error message translations
+const errorTranslations: Record<string, { en: string; ar: string }> = {
+  'Password must be at least 8 characters': {
+    en: 'Password must be at least 8 characters',
+    ar: 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل',
+  },
+  'Password must contain a letter, a number, and a special character': {
+    en: 'Password must contain a letter, a number, and a special character',
+    ar: 'كلمة المرور يجب أن تحتوي على حرف ورقم ورمز خاص',
+  },
+  'Passwords do not match': {
+    en: 'Passwords do not match',
+    ar: 'كلمات المرور غير متطابقة',
+  },
+  'Valid email required': {
+    en: 'Valid email required',
+    ar: 'البريد الإلكتروني غير صحيح',
+  },
+  'First name is required': {
+    en: 'First name is required',
+    ar: 'الاسم الأول مطلوب',
+  },
+  'Last name is required': {
+    en: 'Last name is required',
+    ar: 'اسم العائلة مطلوب',
+  },
+  'Phone number is required': {
+    en: 'Phone number is required',
+    ar: 'رقم الجوال مطلوب',
+  },
+  'Please enter a valid phone number': {
+    en: 'Please enter a valid phone number',
+    ar: 'الرجاء إدخال رقم جوال صحيح',
+  },
+};
+
+function translateError(message: string, locale: string): string {
+  const translation = errorTranslations[message];
+  if (translation) {
+    return locale === 'ar' ? translation.ar : translation.en;
+  }
+  return message;
+}
+
+function translateErrors(errors: Record<string, string[]>, locale: string): Record<string, string[]> {
+  const translated: Record<string, string[]> = {};
+  for (const [field, messages] of Object.entries(errors)) {
+    translated[field] = messages.map(msg => translateError(msg, locale));
+  }
+  return translated;
+}
+
+async function getLocale(): Promise<string> {
+  const headersList = await headers();
+  const acceptLanguage = headersList.get('accept-language') || '';
+  // Check if Arabic is preferred
+  if (acceptLanguage.includes('ar')) {
+    return 'ar';
+  }
+  return 'en';
+}
 
 function isEmailNotConfirmedError(message: string): boolean {
   const normalized = message.toLowerCase();
@@ -78,6 +140,7 @@ export async function signUp(
   _prevState: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const locale = await getLocale();
   const rawData = {
     email: formData.get('email'),
     password: formData.get('password'),
@@ -89,7 +152,7 @@ export async function signUp(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+      error: translateErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>, locale),
     };
   }
 
@@ -98,7 +161,7 @@ export async function signUp(
   if (!allowed) {
     return {
       success: false,
-      error: { _form: ['Too many sign-up attempts. Please try again later.'] },
+      error: { _form: [locale === 'ar' ? 'محاولات كثيرة، جرب بعدين' : 'Too many sign-up attempts. Please try again later.'] },
     };
   }
 
@@ -778,6 +841,7 @@ export async function signUpWithName(
   _prevState: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const locale = await getLocale();
   const rawData = {
     email: formData.get('email'),
     password: formData.get('password'),
@@ -791,7 +855,7 @@ export async function signUpWithName(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+      error: translateErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>, locale),
     };
   }
 
@@ -800,7 +864,7 @@ export async function signUpWithName(
   if (!allowed) {
     return {
       success: false,
-      error: { _form: ['Too many sign-up attempts. Please try again later.'] },
+      error: { _form: [locale === 'ar' ? 'محاولات كثيرة، جرب بعدين' : 'Too many sign-up attempts. Please try again later.'] },
     };
   }
 
@@ -811,14 +875,14 @@ export async function signUpWithName(
   if (!firstName || firstName.length < 1) {
     return {
       success: false,
-      error: { firstName: ['First name is required'] },
+      error: { firstName: [locale === 'ar' ? 'الاسم الأول مطلوب' : 'First name is required'] },
     };
   }
 
   if (!lastName || lastName.length < 1) {
     return {
       success: false,
-      error: { lastName: ['Last name is required'] },
+      error: { lastName: [locale === 'ar' ? 'اسم العائلة مطلوب' : 'Last name is required'] },
     };
   }
 
@@ -827,7 +891,7 @@ export async function signUpWithName(
   if (!phone) {
     return {
       success: false,
-      error: { phone: ['Phone number is required'] },
+      error: { phone: [locale === 'ar' ? 'رقم الجوال مطلوب' : 'Phone number is required'] },
     };
   }
 
@@ -835,7 +899,7 @@ export async function signUpWithName(
   if (!isValidPhoneNumber(phone)) {
     return {
       success: false,
-      error: { phone: ['Please enter a valid phone number'] },
+      error: { phone: [locale === 'ar' ? 'الرجاء إدخال رقم جوال صحيح' : 'Please enter a valid phone number'] },
     };
   }
 

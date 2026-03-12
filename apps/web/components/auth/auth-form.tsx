@@ -21,7 +21,7 @@ import {
 import { createBrowserClient } from '@workspace/supabase/client';
 import { useActionState } from 'react';
 import Link from 'next/link';
-import { ChevronLeftIcon, Loader2Icon } from 'lucide-react';
+import { ChevronLeftIcon, Loader2Icon, CheckIcon, XIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useLocale } from '@/components/providers/locale-provider';
 import { toast } from 'sonner';
 import { PhoneInput } from '@/components/phone-input';
@@ -360,6 +360,20 @@ function SignupStep({
   t: (key: string) => string;
 }) {
   const [phone, setPhone] = React.useState<PhoneValue | undefined>(undefined);
+  const [password, setPassword] = React.useState('');
+  const [confirmPassword, setConfirmPassword] = React.useState('');
+  const [firstName, setFirstName] = React.useState('');
+  const [lastName, setLastName] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+
+  // Password requirement checks
+  const hasMinLength = password.length >= 8;
+  const hasLetter = /[a-zA-Z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
+  const passwordsMatch = password === confirmPassword && password.length > 0;
+  const allPasswordRequirementsMet = hasMinLength && hasLetter && hasNumber && hasSpecialChar;
 
   return (
     <>
@@ -401,6 +415,8 @@ function SignupStep({
                 required
                 disabled={isPending}
                 autoFocus
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
               />
               {state?.success === false && state.error?.firstName && (
                 <FieldError>{state.error.firstName[0]}</FieldError>
@@ -415,6 +431,8 @@ function SignupStep({
                 placeholder={t('auth.signupStep.lastNamePlaceholder')}
                 required
                 disabled={isPending}
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
               />
               {state?.success === false && state.error?.lastName && (
                 <FieldError>{state.error.lastName[0]}</FieldError>
@@ -441,33 +459,88 @@ function SignupStep({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="password">{t('auth.password')}</FieldLabel>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              placeholder={t('auth.signupStep.passwordPlaceholder')}
-              required
-              disabled={isPending}
-            />
+            <FieldLabel htmlFor="password">{t('auth.password')} <span className="text-destructive">*</span></FieldLabel>
+            <div className="relative">
+              <Input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder={t('auth.signupStep.passwordLabel')}
+                required
+                disabled={isPending}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pe-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                tabIndex={-1}
+              >
+                {showPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
+              </button>
+            </div>
             {state?.success === false && state.error?.password && (
               <FieldError>{state.error.password[0]}</FieldError>
             )}
-            <FieldDescription>
-              {t('auth.signupStep.passwordHint')}
-            </FieldDescription>
+            {/* Password requirements checklist */}
+            {password.length > 0 && !allPasswordRequirementsMet && (
+              <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                <PasswordRequirement met={hasMinLength} text={t('auth.signupStep.reqMinLength')} />
+                <PasswordRequirement met={hasLetter} text={t('auth.signupStep.reqLetter')} />
+                <PasswordRequirement met={hasNumber} text={t('auth.signupStep.reqNumber')} />
+                <PasswordRequirement met={hasSpecialChar} text={t('auth.signupStep.reqSpecial')} />
+              </div>
+            )}
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="confirmPassword">{t('auth.signupStep.confirmPassword')}</FieldLabel>
-            <Input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              placeholder={t('auth.signupStep.confirmPasswordPlaceholder')}
-              required
-              disabled={isPending}
-            />
+            <FieldLabel htmlFor="confirmPassword">{t('auth.signupStep.confirmPassword')} <span className="text-destructive">*</span></FieldLabel>
+            <div className="relative">
+              <Input
+                id="confirmPassword"
+                name="confirmPassword"
+                type={showConfirmPassword ? 'text' : 'password'}
+                placeholder={t('auth.signupStep.confirmPasswordLabel')}
+                required
+                disabled={isPending}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className={cn(
+                  "pe-10",
+                  confirmPassword.length > 0 && (passwordsMatch && allPasswordRequirementsMet ? 'border-green-500 focus-visible:ring-green-500' : 'border-destructive focus-visible:ring-destructive')
+                )}
+              />
+              <div className="absolute end-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {confirmPassword.length > 0 && (
+                  passwordsMatch && allPasswordRequirementsMet ? (
+                    <CheckIcon className="size-4 text-green-500" />
+                  ) : (
+                    <XIcon className="size-4 text-destructive" />
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="text-muted-foreground hover:text-foreground"
+                  tabIndex={-1}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOffIcon className="size-4" />
+                  ) : (
+                    <EyeIcon className="size-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+            {confirmPassword.length > 0 && (
+              <PasswordRequirement met={passwordsMatch && allPasswordRequirementsMet} text={t('auth.signupStep.reqMatch')} />
+            )}
             {state?.success === false && state.error?.confirmPassword && (
               <FieldError>{state.error.confirmPassword[0]}</FieldError>
             )}
@@ -486,6 +559,20 @@ function SignupStep({
         </Button>
       </form>
     </>
+  );
+}
+
+// Password requirement indicator component
+function PasswordRequirement({ met, text }: { met: boolean; text: string }) {
+  return (
+    <div className={cn("flex items-center gap-2 text-xs", met ? "text-green-600" : "text-muted-foreground")}>
+      {met ? (
+        <CheckIcon className="size-3.5 shrink-0" />
+      ) : (
+        <XIcon className="size-3.5 shrink-0" />
+      )}
+      <span>{text}</span>
+    </div>
   );
 }
 
@@ -683,13 +770,23 @@ function ForgotPasswordSentStep({
 
 // Social Icons
 const GoogleIcon = (props: React.ComponentProps<'svg'>) => (
-  <svg
-    fill="currentColor"
-    viewBox="0 0 24 24"
-    xmlns="http://www.w3.org/2000/svg"
-    {...props}
-  >
-    <path d="M12.479,14.265v-3.279h11.049c0.108,0.571,0.164,1.247,0.164,1.979c0,2.46-0.672,5.502-2.84,7.669C18.744,22.829,16.051,24,12.483,24C5.869,24,0.308,18.613,0.308,12S5.869,0,12.483,0c3.659,0,6.265,1.436,8.223,3.307L18.392,5.62c-1.404-1.317-3.307-2.341-5.913-2.341C7.65,3.279,3.873,7.171,3.873,12s3.777,8.721,8.606,8.721c3.132,0,4.916-1.258,6.059-2.401c0.927-0.927,1.537-2.251,1.777-4.059L12.479,14.265z" />
+  <svg viewBox="0 0 24 24" {...props}>
+    <path
+      fill="#4285F4"
+      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+    />
   </svg>
 );
 
