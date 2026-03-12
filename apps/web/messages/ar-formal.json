@@ -612,6 +612,8 @@
       "uploadImaging": "رفع صور طبية",
       "uploadDocument": "رفع مستند",
       "uploadMedication": "إضافة دواء",
+      "linkToImaging": "ربط بصورة طبية...",
+      "linkToImagingTooltip": "اربط صورة طبية بهذا المستند",
       "voiceNote": "ملاحظة صوتية",
       "voiceNoteDesc": "أرفق ملاحظة صوتية ليتم تشغيلها عند عرض الطبيب لتقريرك المشارك.",
       "selectVoiceNote": "اختر ملاحظة صوتية",

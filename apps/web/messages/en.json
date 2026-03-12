@@ -660,6 +660,8 @@
       "uploadImaging": "Upload Imaging",
       "uploadDocument": "Upload Document",
       "uploadMedication": "Add Medication",
+      "linkToImaging": "Link to imaging...",
+      "linkToImagingTooltip": "Attach imaging to this document",
       "voiceNote": "Voice Note",
       "voiceNoteDesc": "Attach a voice note to be played when the doctor views your shared report.",
       "selectVoiceNote": "Select Voice Note",

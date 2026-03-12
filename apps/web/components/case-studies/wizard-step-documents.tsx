@@ -7,6 +7,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { SelectableRecordCard } from "./selectable-record-card";
 import { useLocale } from "@/components/providers/locale-provider";
 import { FileTypeIcon } from "@/components/shared/file-type-icon";
@@ -102,7 +103,14 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle, selected
                     />
                     {showLinkSelect && (
                       <div className="flex items-center gap-2 ms-12 mt-1 mb-1">
-                        <IconLink className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <IconLink className="h-3.5 w-3.5 text-muted-foreground shrink-0 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            <p>{t("caseStudies.wizard.linkToImagingTooltip") || "Attach imaging to this document"}</p>
+                          </TooltipContent>
+                        </Tooltip>
                         <Select
                           value={documentImagingLinks[doc.id] ?? "none"}
                           onValueChange={(value) => onLinkChange(doc.id, value === "none" ? null : value)}

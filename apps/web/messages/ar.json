@@ -660,6 +660,8 @@
       "uploadImaging": "رفع صور طبية",
       "uploadDocument": "رفع مستند",
       "uploadMedication": "إضافة دواء",
+      "linkToImaging": "ربط بصورة طبية...",
+      "linkToImagingTooltip": "اربط صورة طبية بهذا المستند",
       "voiceNote": "تسجيل صوتي",
       "voiceNoteDesc": "أرفق تسجيل صوتي يشتغل لما الدكتور يشوف التقرير.",
       "selectVoiceNote": "اختر تسجيل صوتي",
