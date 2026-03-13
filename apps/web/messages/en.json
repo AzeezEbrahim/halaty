@@ -1931,6 +1931,7 @@
       "title": "Ready to go digital?",
       "description": "Join thousands of families managing their health records with Halaty.",
       "button": "Get started free",
+      "dashboardButton": "Go to dashboard",
       "noCreditCard": "No credit card required"
     },
     "footer": {

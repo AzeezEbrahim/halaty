@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { Button } from "@workspace/ui/components/button";
 import { PricingSection, type Plan, type PricingLabels } from "@workspace/ui/components/pricing-section";
-import { BrandLogo } from "@/components/brand-logo";
 import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 import { TIER_PRICING } from "@/lib/constants/pricing";
 import { useLocale } from "@/components/providers/locale-provider";
 import { SiteFooter } from "@/components/site-footer";
+import { PublicSiteNav } from "@/components/public-site-nav";
 
 export default function PricingPage() {
   const { t } = useLocale();
@@ -96,23 +94,7 @@ export default function PricingPage() {
   ];
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <nav className="fixed top-0 start-0 end-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="hover:opacity-80 transition-opacity">
-            <BrandLogo height={28} />
-          </Link>
-
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              {t("pricing.nav.home")}
-            </Link>
-            <Button size="sm" asChild>
-              <Link href="/signup">{t("pricing.nav.getStarted")}</Link>
-            </Button>
-          </div>
-        </div>
-      </nav>
+      <PublicSiteNav />
 
       {/* Hero */}
       <section className="pt-32 pb-8 px-6">

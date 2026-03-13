@@ -6,7 +6,6 @@ import Image from "next/image"
 import Link from "next/link"
 import { motion, AnimatePresence, useScroll, useSpring, useInView, useTransform, useMotionValueEvent } from "framer-motion"
 import { Button } from "@workspace/ui/components/button"
-import { createBrowserClient } from "@workspace/supabase/client"
 import {
   IconArrowRight,
   IconHeart,
@@ -40,13 +39,12 @@ const HealthAIShowcase = dynamic(
   () => import("@/components/landing/health-ai-showcase").then(mod => ({ default: mod.HealthAIShowcase })),
   { ssr: false }
 )
-import { LanguageSwitcher } from "@/components/language-switcher"
-import { ThemeToggle } from "@/components/theme-toggle"
 import { useLocale } from "@/components/providers/locale-provider"
 import { AudioScrubber } from "@/components/shared/waveform"
 import { SiteFooter } from "@/components/site-footer"
-import { BrandLogo } from "@/components/brand-logo"
 import { FeatureSection } from "@/components/feature-section"
+import { PublicSiteNav } from "@/components/public-site-nav"
+import { usePublicCta } from "@/lib/hooks/use-public-cta"
 import dynamic from "next/dynamic"
 
 const DotScreenShader = dynamic(
@@ -1045,7 +1043,15 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
 // CTA SECTION
 // ============================================================================
 
-function CTASection({ t, ctaHref }: { t: (key: string) => string; ctaHref: string }) {
+function CTASection({
+  t,
+  ctaHref,
+  isAuthenticated,
+}: {
+  t: (key: string) => string
+  ctaHref: string
+  isAuthenticated: boolean
+}) {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
@@ -1065,14 +1071,16 @@ function CTASection({ t, ctaHref }: { t: (key: string) => string; ctaHref: strin
         <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
           <Button size="lg" className="px-8 h-12" asChild>
             <Link href={ctaHref}>
-              {t("landing.cta.button")}
+              {isAuthenticated ? t("landing.cta.dashboardButton") : t("landing.cta.button")}
               <IconArrowRight className="ms-2 size-4 rtl:rotate-180" />
             </Link>
           </Button>
         </motion.div>
-        <p className="mt-4 text-sm text-muted-foreground">
-          {t("landing.cta.noCreditCard")}
-        </p>
+        {!isAuthenticated && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            {t("landing.cta.noCreditCard")}
+          </p>
+        )}
       </motion.div>
     </section>
   )
@@ -1129,8 +1137,8 @@ export default function LandingPage() {
   const { scrollYProgress, scrollY } = useScroll()
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
   const [isScrolled, setIsScrolled] = useState(false)
-  const [getStartedHref, setGetStartedHref] = useState("/signup")
   const [showShader, setShowShader] = useState(false)
+  const { ctaHref, isAuthenticated } = usePublicCta()
 
   // Defer heavy WebGL shader until browser is idle
   useEffect(() => {
@@ -1145,39 +1153,6 @@ export default function LandingPage() {
 
   useMotionValueEvent(scrollY, "change", (v) => setIsScrolled(v > 50))
 
-  useEffect(() => {
-    const supabase = createBrowserClient()
-    let isMounted = true
-
-    const syncAuthState = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-
-      if (!isMounted) {
-        return
-      }
-
-      setGetStartedHref(user ? "/dashboard" : "/signup")
-    }
-
-    void syncAuthState()
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!isMounted) {
-        return
-      }
-      setGetStartedHref(session?.user ? "/dashboard" : "/signup")
-    })
-
-    return () => {
-      isMounted = false
-      subscription.unsubscribe()
-    }
-  }, [])
-
   return (
     <div className="min-h-screen bg-background">
       {/* Auth callback handler (wrapped in Suspense for SSR) */}
@@ -1191,37 +1166,12 @@ export default function LandingPage() {
         className="fixed top-0 start-0 end-0 h-[2px] bg-foreground/50 origin-start z-50"
       />
 
-      {/* Navigation */}
-      <motion.nav
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-          isScrolled
-            ? "bg-background/60 backdrop-blur-xl border-b border-border/40"
-            : "bg-transparent"
-        }`}
-      >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-          <motion.div whileHover={{ scale: 1.02 }}>
-            <BrandLogo height={24} className="sm:h-7" />
-          </motion.div>
-
-          <div className="flex items-center gap-1.5 sm:gap-4">
-            <Link
-              href="/pricing"
-              className="hidden sm:inline text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {t("landing.nav.pricing")}
-            </Link>
-            <LanguageSwitcher />
-            <ThemeToggle />
-            <Button size="sm" className="text-xs sm:text-sm h-8 px-2.5 sm:px-3" asChild>
-              <Link href={getStartedHref}>{t("landing.nav.getStarted")}</Link>
-            </Button>
-          </div>
-        </div>
-      </motion.nav>
+      <PublicSiteNav
+        ctaHref={ctaHref}
+        isAuthenticated={isAuthenticated}
+        transparentUntilScrolled
+        isScrolled={isScrolled}
+      />
 
       {/* Hero Section with Dot Shader */}
       <section className="relative min-h-svh flex flex-col items-center justify-center px-6 overflow-hidden">
@@ -1272,7 +1222,7 @@ export default function LandingPage() {
       <FeatureSection t={t} />
 
       {/* CTA */}
-      <CTASection t={t} ctaHref={getStartedHref} />
+      <CTASection t={t} ctaHref={ctaHref} isAuthenticated={isAuthenticated} />
 
       <SiteFooter />
     </div>
