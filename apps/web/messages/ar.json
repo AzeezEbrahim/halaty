@@ -52,10 +52,10 @@
   "nav": {
     "dashboard": "الرئيسية",
     "documents": "المستندات",
-    "imaging": "الصور الطبية",
+    "imaging": "الأشعة",
     "medications": "الأدوية",
-    "voiceNotes": "التسجيلات الصوتية",
-    "caseStudies": "الحالات الطبية",
+    "voiceNotes": "التسجيلات",
+    "caseStudies": "الحالات",
     "healthData": "البيانات الصحية",
     "shares": "المشاركات",
     "family": "العائلة",
@@ -72,8 +72,8 @@
     "lightMode": "الوضع الفاتح",
     "darkMode": "الوضع الداكن",
     "toggleTheme": "تغيير المظهر",
-    "switchToLight": "التبديل للوضع الفاتح",
-    "switchToDark": "التبديل للوضع الداكن",
+    "switchToLight": "التبديل للفاتح",
+    "switchToDark": "التبديل للداكن",
     "upgradePlan": "ترقية الخطة",
     "adjustPlan": "تعديل الخطة"
   },
@@ -89,17 +89,17 @@
     "diagnosis": "تشخيص"
   },
   "avatarUpload": {
-    "label": "رفع صورة (اختياري)",
+    "label": "رفع صورة شخصية (اختياري)",
     "clickToUpload": "اضغط لرفع صورة",
     "clickToChange": "اضغط لتغيير الصورة"
   },
   "avatarPicker": {
-    "label": "أو اختر صورة رمزية",
-    "description": "اختر صورة رمزية جاهزة بدل رفع صورة"
+    "label": "أو اختر صورة جاهزة",
+    "description": "اختر صورة من اللي عندنا بدل ما ترفع"
   },
   "colorPicker": {
     "label": "لون الملف الشخصي",
-    "description": "هذا اللون يستخدم لتمييز هذا الملف الشخصي في شريط التنقل"
+    "description": "هذا اللون يميّز ملفك في شريط التنقل"
   },
   "billing": {
     "free": "مجاني",
@@ -151,7 +151,7 @@
     "chronicConditionsPlaceholder": "مثال: سكري، ربو",
     "separateWithCommas": "افصل بفواصل",
     "isSmoker": "مدخن",
-    "isNicotineUser": "مستخدم نيكوتين (DZRT)",
+    "isNicotineUser": "تستخدم نيكوتين (DZRT)",
     "familyChronicDiseases": "أمراض العائلة المزمنة",
     "familyChronicDiseasesPlaceholder": "مثال: السكري، أمراض القلب",
     "importantNotes": "ملاحظات مهمة",
@@ -175,13 +175,13 @@
     "forgotPassword": "نسيت كلمة المرور؟",
     "resetPassword": "إعادة تعيين كلمة المرور",
     "noAccount": "ما عندك حساب؟",
-    "hasAccount": "عندك حساب بالفعل؟",
+    "hasAccount": "عندك حساب؟",
     "home": "الرئيسية",
     "back": "رجوع",
     "or": "أو",
     "leftPanelQuote": "خلّي سجلات صحتك وعائلتك كلها مرتبة وآمنة في مكان واحد.",
     "leftPanelAuthor": "~ فريق حالتي",
-    "termsNotice": "بالمتابعة أنت توافق على",
+    "termsNotice": "بالمتابعة، أنت توافق على",
     "termsOfService": "شروط الخدمة",
     "and": "و",
     "privacyPolicy": "سياسة الخصوصية",
@@ -191,7 +191,7 @@
       "continueWithGoogle": "المتابعة مع جوجل",
       "continueWithMicrosoft": "المتابعة مع مايكروسوفت",
       "continueWithApple": "المتابعة مع أبل",
-      "enterEmailPrompt": "اكتب بريدك الإلكتروني",
+      "emailPrompt": "اكتب بريدك الإلكتروني",
       "emailPlaceholder": "بريدك@example.com",
       "checking": "جاري التحقق...",
       "continueWithEmail": "المتابعة بالإيميل",
@@ -209,11 +209,11 @@
       "lastNamePlaceholder": "محمد",
       "passwordPlaceholder": "٨ أحرف على الأقل",
       "passwordLabel": "كلمة المرور",
-      "passwordHint": "يجب أن تحتوي على حرف ورقم ورمز خاص (!@#$% إلخ)",
+      "passwordHint": "يجب أن تحتوي على حرف ورقم ورمز (!@#$% إلخ)",
       "reqMinLength": "٨ أحرف على الأقل",
       "reqLetter": "يحتوي على حرف",
       "reqNumber": "يحتوي على رقم",
-      "reqSpecial": "يحتوي على رمز خاص (!@#$% إلخ)",
+      "reqSpecial": "يحتوي على رمز (!@#$% إلخ)",
       "reqMatch": "كلمات المرور متطابقة",
       "confirmPassword": "تأكيد كلمة المرور",
       "confirmPasswordLabel": "تأكيد كلمة المرور",
@@ -262,14 +262,14 @@
     "recentActivity": "النشاط الأخير",
     "quickActions": "إجراءات سريعة",
     "recentDocuments": "المستندات الأخيرة",
-    "recentImaging": "الصور الطبية الأخيرة",
-    "recentVoiceNotes": "التسجيلات الصوتية الأخيرة",
+    "recentImaging": "الأشعة الأخيرة",
+    "recentVoiceNotes": "التسجيلات الأخيرة",
     "recentLabResults": "آخر نتائج التحاليل",
     "viewAll": "عرض الكل",
     "actions": {
       "uploadDocument": "رفع مستند",
       "uploadDocumentDesc": "أضف سجلاتك الطبية",
-      "uploadImaging": "رفع صورة طبية",
+      "uploadImaging": "رفع أشعة",
       "uploadImagingDesc": "أضف دراسات DICOM",
       "addMedication": "إضافة دواء",
       "addMedicationDesc": "تابع أدويتك",
@@ -280,17 +280,17 @@
       "documents": "المستندات",
       "imaging": "الدراسات التصويرية",
       "medications": "الأدوية",
-      "caseStudies": "الحالات الطبية"
+      "caseStudies": "الحالات"
     }
   },
   "documents": {
     "title": "المستندات",
-    "subtitle": "رفع وإدارة مستنداتك الطبية.",
+    "subtitle": "ارفع وأدِر مستنداتك الطبية.",
     "upload": "رفع مستند",
     "uploadRecord": "رفع مستند",
     "noDocuments": "ما في مستندات بعد",
     "emptyDescription": "ارفع أول مستند طبي عشان تبدأ.",
-    "addFirst": "ارفع أول مستند طبي",
+    "addFirst": "ارفع أول مستند",
     "searchPlaceholder": "البحث في المستندات...",
     "dropToUpload": "أفلت الملف هنا",
     "dropHint": "PDF أو صور حتى {limit}",
@@ -476,20 +476,20 @@
     "updateFailed": "فشل التحديث"
   },
   "imaging": {
-    "title": "الصور الطبية",
-    "subtitle": "رفع وعرض صورك الطبية.",
-    "upload": "رفع صورة طبية",
-    "noStudies": "ما في صور طبية بعد",
-    "emptyDescription": "ارفع أول صورة DICOM عشان تبدأ.",
+    "title": "الأشعة",
+    "subtitle": "ارفع واعرض أشعتك الطبية.",
+    "upload": "رفع أشعة",
+    "noStudies": "ما في أشعة بعد",
+    "emptyDescription": "ارفع أول دراسة DICOM عشان تبدأ.",
     "addFirst": "ارفع أول دراسة",
-    "searchPlaceholder": "البحث في الصور الطبية...",
+    "searchPlaceholder": "البحث في الأشعة...",
     "dropToUpload": "أفلت ملفات DICOM",
     "dropHint": "ملفات .dcm حتى {limit}",
     "image": "صورة",
     "images": "صور",
-    "deleteTitle": "حذف الصورة الطبية؟",
+    "deleteTitle": "حذف الأشعة؟",
     "deleteDescription": "متأكد تحذفها؟ ما يرجع.",
-    "deleteMultipleTitle": "حذف الصور الطبية؟",
+    "deleteMultipleTitle": "حذف الأشعة؟",
     "deleteMultipleDescription": "متأكد تحذف {count} صورة؟ ما يرجع.",
     "deleteSuccess": "تم الحذف",
     "deleteMultipleSuccess": "تم حذف {count} صورة",
@@ -536,7 +536,7 @@
     }
   },
   "voiceNotes": {
-    "title": "التسجيلات الصوتية",
+    "title": "التسجيلات",
     "subtitle": "سجّل ملاحظاتك الصوتية للحالات.",
     "newRecording": "تسجيل جديد",
     "searchPlaceholder": "بحث في التسجيلات...",
@@ -557,7 +557,7 @@
     "tooLarge": "الملف كبير جداً. الحد 25 ميجا.",
     "durationExceeded": "مدة الصوت تجاوزت الحد الأقصى {duration}.",
     "invalidFormat": "صيغة غير مدعومة. المدعومة: WebM، MP4، M4A، MP3، OGG، WAV، AAC.",
-    "recording": "التسجيل الصوتي",
+    "recording": "التسجيل",
     "play": "تشغيل",
     "pause": "إيقاف مؤقت",
     "dragDropUpload": "اسحب الملف أو اضغط للاختيار",
@@ -569,7 +569,7 @@
     "renameFailed": "فشل تغيير الاسم",
     "createSuccess": "تم حفظ التسجيل",
     "createFailed": "فشل الحفظ",
-    "deleteTitle": "حذف التسجيل الصوتي",
+    "deleteTitle": "حذف التسجيل",
     "bulkDeleteSuccess": "تم حذف {count} تسجيل",
     "bulkDeletePartial": "بعض التسجيلات ما انحذفت",
     "bulkDeleteConfirm": "متأكد تحذف {count} تسجيل؟ ما يرجع.",
@@ -587,7 +587,7 @@
   },
   "family": {
     "title": "ملفات العائلة",
-    "subtitle": "أدِر سجلاتك و سجلات عائلتك.",
+    "subtitle": "أدِر سجلاتك وسجلات عائلتك.",
     "addMember": "إضافة فرد من العائلة",
     "noProfiles": "ما في ملفات شخصية بعد",
     "noProfilesDescription": "أنشئ أول ملف شخصي عشان تبدأ تدير سجلات العائلة.",
@@ -596,15 +596,15 @@
     "profileCountPlural": "{count} ملفات شخصية"
   },
   "caseStudies": {
-    "title": "الحالات الطبية",
-    "subtitle": "نظم وشارك سجلاتك مع الأطباء.",
-    "create": "إنشاء حالة طبية",
-    "noCaseStudies": "ما في حالات طبية بعد",
-    "createFirst": "أنشئ أول حالة طبية",
+    "title": "الحالات",
+    "subtitle": "نظّم وسجّلاتك مع الأطباء.",
+    "create": "إنشاء حالة",
+    "noCaseStudies": "ما في حالات بعد",
+    "createFirst": "أنشئ أول حالة",
     "searchPlaceholder": "البحث في الحالات...",
-    "deleteTitle": "حذف الحالة الطبية",
+    "deleteTitle": "حذف الحالة",
     "deleteDescription": "متأكد تحذفها؟ كل المشاركات راح تلغى. ما يرجع.",
-    "deleteMultipleTitle": "حذف الحالات الطبية",
+    "deleteMultipleTitle": "حذف الحالات",
     "deleteMultipleDescription": "متأكد تحذف {count} حالة؟ كل المشاركات راح تلغى. ما يرجع.",
     "deleteSuccess": "تم الحذف",
     "deleteMultipleSuccess": "تم حذف {count} حالة",
@@ -623,7 +623,7 @@
       "filterDescription": "تصفية حسب تاريخ الإنشاء."
     },
     "wizard": {
-      "stepImaging": "الصور الطبية",
+      "stepImaging": "الأشعة",
       "stepDocuments": "المستندات",
       "stepMedications": "الأدوية",
       "stepDetails": "الاسم والملاحظات",
@@ -633,7 +633,7 @@
       "finishEdit": "حفظ التغييرات",
       "creating": "جاري الإنشاء...",
       "saving": "جاري الحفظ...",
-      "selectImaging": "اختيار الصور الطبية",
+      "selectImaging": "اختيار الأشعة",
       "selectImagingDesc": "اختر الدراسات اللي تبي تضيفها",
       "selectDocuments": "اختيار المستندات",
       "selectDocumentsDesc": "اختر المستندات",
@@ -641,15 +641,15 @@
       "selectMedicationsDesc": "الأدوية النشطة محددة تلقائياً. ألغِ اللي ما تبيه.",
       "nameAndNotes": "اسم الحالة والملاحظات",
       "nameAndNotesDesc": "سمّي الحالة وأضف رسالة للدكتور",
-      "title": "اسم الحالة الطبية",
+      "title": "اسم الحالة",
       "titlePlaceholder": "مثال: زيارة متابعة يناير 2026",
       "notes": "رسالة / ملاحظات",
       "notesPlaceholder": "أضف سياق للدكتور...",
       "summary": "الملخص",
-      "summaryImaging": "{count} صورة طبية",
+      "summaryImaging": "{count} أشعة",
       "summaryDocuments": "{count} مستند",
       "summaryMedications": "{count} دواء",
-      "noImagingStudies": "ما رفعت صور طبية بعد",
+      "noImagingStudies": "ما رفعت أشعة بعد",
       "noDocuments": "ما رفعت مستندات بعد",
       "noMedications": "ما أضفت أدوية بعد",
       "allActivePreselected": "كل الأدوية النشطة محددة",
@@ -657,16 +657,16 @@
       "searchPlaceholder": "بحث...",
       "createSuccess": "تم إنشاء الحالة بنجاح",
       "updateSuccess": "تم التحديث",
-      "uploadImaging": "رفع صور طبية",
+      "uploadImaging": "رفع أشعة",
       "uploadDocument": "رفع مستند",
       "uploadMedication": "إضافة دواء",
-      "linkToImaging": "ربط بصورة طبية...",
-      "linkToImagingTooltip": "اربط صورة طبية بهذا المستند",
+      "linkToImaging": "ربط بأشعة...",
+      "linkToImagingTooltip": "اربط أشعة بهذا المستند",
       "voiceNote": "تسجيل صوتي",
       "voiceNoteDesc": "أرفق تسجيل صوتي يشتغل لما الدكتور يشوف التقرير.",
-      "selectVoiceNote": "اختر تسجيل صوتي",
+      "selectVoiceNote": "اختر تسجيل",
       "recordNew": "تسجيل جديد",
-      "noVoiceNotes": "ما في تسجيلات صوتية بعد.",
+      "noVoiceNotes": "ما في تسجيلات بعد.",
       "selectedVoiceNote": "التسجيل المختار",
       "removeSelection": "إزالة",
       "selectVoiceNoteDesc": "أرفق تسجيل للدكتور. اختر موجود أو سجّل جديد.",
@@ -697,7 +697,7 @@
     "subtitle": "تابع وأدِر كل الحالات اللي شاركتها.",
     "create": "إنشاء مشاركة جديدة",
     "noShares": "ما في مشاركات بعد",
-    "createFirst": "شارك أول حالة طبية",
+    "createFirst": "شارك أول حالة",
     "searchPlaceholder": "البحث في المشاركات...",
     "status": {
       "all": "الكل",
@@ -720,7 +720,7 @@
       "active": "نشط",
       "expired": "منتهي",
       "revoked": "ملغي",
-      "caseStudy": "الحالة الطبية",
+      "caseStudy": "الحالة",
       "allCaseStudies": "جميع الحالات",
       "createdFrom": "تاريخ الإنشاء من",
       "createdTo": "تاريخ الإنشاء إلى",
@@ -1088,7 +1088,7 @@
     }
   },
   "healthData": {
-    "title": "البيانات الصحية المستخرجة",
+    "title": "البيانات الصحية",
     "subtitle": "نتائج التحاليل والأدوية والتشخيصات والعلامات الحيوية",
     "totalExtracted": "{count} عنصر مستخرج",
     "stats": {
@@ -1129,7 +1129,7 @@
       "loading": "جاري تحميل الاتجاهات...",
       "min": "الأدنى",
       "max": "الأعلى",
-      "oneDataPoint": "نقطة بيانات واحدة فقط",
+      "oneDataPoint": "نقطة بيانات واحدة بس",
       "needMore": "تحتاج نتيجتين على الأقل عشان الرسم البياني",
       "referenceRange": "النطاق الطبيعي"
     },
@@ -1383,6 +1383,8 @@
     "dropToSelect": "اضغط عشان تختار ملف",
     "dropToSelectMultiple": "اضغط عشان تختار ملفات",
     "addMoreFiles": "أضف ملفات أخرى",
+    "useCamera": "استخدم الكاميرا",
+    "useCameraHint": "صوّر التقرير الورقي مباشرة من كاميرا الجوال.",
     "supportedFormats": "PDF, JPG, PNG, WebP, HEIC, TIFF",
     "separateDocsNote": "ارفع كل مستند لحاله — لا تدمج تواريخ أو نتائج مختلفة في ملف واحد.",
     "uploading": "جاري الرفع... {percent}%",
@@ -1850,17 +1852,17 @@
     "sharedProfile": {
       "downloadReport": "تحميل التقرير",
       "share": "مشاركة",
-      "voiceNotes": "التسجيلات الصوتية",
+      "voiceNotes": "التسجيلات",
       "recording": "تسجيل",
       "voiceNoteTitle": "ملاحظة صوتية من المريض",
-      "medicalImaging": "الصور الطبية",
+      "medicalImaging": "الأشعة الطبية",
       "studiesAvailable": "دراسات متاحة",
       "documentsReports": "المستندات والتقارير",
       "files": "ملفات",
       "doctorsWorldwide": "الأطباء حول العالم يقدرون يشوفونها"
     },
     "productTour": {
-      "title": "كيف يعمل",
+      "title": "كيف يشتغل",
       "subtitle": "رحلتك الصحية في ٧ خطوات",
       "step1": {
         "title": "أنشئ ملفك الشخصي",
@@ -1871,7 +1873,7 @@
         "description": "سجّل ملاحظاتك للدكتور. أعراضك ومخاوفك بكلماتك — يسمعها كاملة."
       },
       "step3": {
-        "title": "ارفع صورك الطبية",
+        "title": "ارفع أشعتك الطبية",
         "description": "انتهى زمن الأقراص. ارفع الأشعة والرنين — اعرضها وشاركها فوراً."
       },
       "step4": {
@@ -1884,7 +1886,7 @@
       },
       "step6": {
         "title": "خلّي الـ AI يشتغل",
-        "description": "استخراج ذكي وتنظيم تلقائي .  نهتم بالتعقيد."
+        "description": "الـ AI يستخرج وينظّم كل شيء تلقائياً. خلّنا نهتم بالتفاصيل المعقّدة."
       },
       "step7": {
         "title": "شارك مع أي دكتور",
@@ -1896,27 +1898,27 @@
       "subtitle": "أدوات بسيطة لإدارة صحتك كاملة",
       "upload": {
         "title": "ارفع كل شيء",
-        "description": "PDF، أشعة، رنين، فحوصات، DICOM — ارفع كل سجلاتك الطبية وخلّها في مكان واحد آمن ومرتب."
+        "description": "PDF، أشعة، رنين، فحوصات — ارفع كل سجلاتك الطبية في مكان واحد آمن ومرتب."
       },
       "aiInsights": {
         "title": "الذكاء الاصطناعي",
-        "description": "يستخرج التحاليل والأدوية والمعلومات تلقائياً ويحوّلها لشيء واضح ومفيد."
+        "description": "يستخرج التحاليل والأدوية تلقائياً ويخلّيها معلومات واضحة ومفيدة."
       },
       "qrShare": {
         "title": "مشاركة QR",
-        "description": "مسحة واحدة = وصول فوري"
+        "description": "مسحة واحدة وتوصل فوراً"
       },
       "family": {
         "title": "ملفات العائلة",
-        "description": "أدِر سجلات أبوك وأمك وأولادك في ملفات منفصلة ومرتبة تماماً."
+        "description": "أدِر سجلات أبوك وأمك وأولادك في ملفات منفصلة ومرتبة."
       },
       "trends": {
         "title": "الاتجاهات الصحية",
-        "description": "تابع تغيّرات صحتك مع الوقت برسوم بيانية بسيطة وواضحة."
+        "description": "تابع تغيّرات صحتك مع الوقت برسوم بيانية واضحة."
       },
       "secure": {
         "title": "آمن",
-        "description": "تشفير من طرف لطرف"
+        "description": "تشفير كامل من الطرفين"
       },
       "shortLinks": {
         "title": "روابط قصيرة",
@@ -1924,7 +1926,7 @@
       },
       "shareGlobal": {
         "title": "شارك حول العالم",
-        "description": "رابط واحد أو رمز QR — أي دكتور في أي بلد يفتحه فوراً ويشوف الصورة الكاملة لصحتك."
+        "description": "رابط واحد أو QR — أي دكتور في أي مكان يفتحه ويشوف صحتك كاملة."
       }
     },
     "cta": {
@@ -1935,7 +1937,7 @@
       "noCreditCard": "ما يحتاج بطاقة ائتمان"
     },
     "footer": {
-      "tagline": "سجلاتك الصحية متاحة في أي مكان. شارك بأمان مع الأطباء حول العالم.",
+      "tagline": "سجلاتك الصحية معاك في أي مكان. شارك بأمان مع الأطباء حول العالم.",
       "product": "المنتج",
       "blog": "المدونة",
       "legal": "قانوني",
@@ -1943,7 +1945,7 @@
       "terms": "الشروط",
       "contact": "اتصل بنا",
       "allRights": "جميع الحقوق محفوظة.",
-      "builtBy": "تم بناؤه بواسطة"
+      "builtBy": "تم التطوير بواسطة"
     }
   },
   "pricing": {
@@ -1953,7 +1955,7 @@
     },
     "hero": {
       "title": "أسعار بسيطة وواضحة",
-      "description": "اختر الخطة اللي تناسب احتياجك"
+      "description": "اختر الخطة اللي تناسبك"
     },
     "plans": {
       "getStarted": "ابدأ الآن",
@@ -1961,24 +1963,24 @@
         "storage": "تخزين",
         "documents": "مستند",
         "medicalScans": "فحص",
-        "voiceNotes": "تسجيل صوتي",
+        "voiceNotes": "تسجيل",
         "aiOCR": "AI OCR",
         "aiChat": "محادثة AI",
-        "caseStudy": "حالة طبية",
-        "caseStudies": "حالة طبية",
+        "caseStudy": "حالة",
+        "caseStudies": "حالات",
         "items": "عنصر",
         "shareLink": "رابط مشاركة",
-        "shareLinks": "رابط مشاركة",
+        "shareLinks": "روابط مشاركة",
         "profile": "ملف شخصي",
         "profiles": "ملفات شخصية",
-        "selfOnly": "أنت فقط",
+        "selfOnly": "أنت بس",
         "min": "د",
         "pagesMonth": "صفحة/شهر",
         "qMonth": "سؤال/شهر"
       }
     },
     "labels": {
-      "popular": "الأكثر شعبية",
+      "popular": "الأكثر طلباً",
       "percentOff": "% خصم",
       "free": "مجاني",
       "perMonth": "/شهر",
@@ -1994,7 +1996,7 @@
     },
     "tierDescriptions": {
       "free": "مثالي للبداية",
-      "basic": "للي احتياجه أكبر",
+      "basic": "للي يحتاج أكثر",
       "family": "للعائلة كلها"
     },
     "footer": {
@@ -2098,7 +2100,7 @@
     "chronicConditions": "الأمراض المزمنة",
     "chronicConditionsPlaceholder": "مثال: سكري، ضغط",
     "isSmoker": "مدخن",
-    "isNicotineUser": "مستخدم نيكوتين (DZRT)",
+    "isNicotineUser": "تستخدم نيكوتين (DZRT)",
     "familyChronicDiseases": "أمراض العائلة المزمنة",
     "familyChronicDiseasesPlaceholder": "مثال: السكري، أمراض القلب",
     "importantNotes": "ملاحظات مهمة",
@@ -2137,9 +2139,9 @@
   },
   "shareNew": {
     "title": "إنشاء مشاركة جديدة",
-    "subtitle": "شارك حالة طبية مع الأطباء",
+    "subtitle": "شارك حالة مع الأطباء",
     "limitReached": "وصلت لحد المشاركات",
-    "limitReachedDesc": "وصلت {current}/{max}. ارفع خطتك أو ألغِ بعض المشاركات.",
+    "limitReachedDesc": "وصلت {current}/{max}. ارفع خطك أو ألغِ بعض المشاركات.",
     "backToShares": "رجوع للمشاركات",
     "upgradePlan": "ارفع الخطة",
     "steps": {
@@ -2148,7 +2150,7 @@
       "shareReady": "المشاركة جاهزة"
     },
     "step1": {
-      "title": "اختيار الحالة الطبية",
+      "title": "اختيار الحالة",
       "description": "اختر الحالة اللي تبي تشاركها",
       "searchPlaceholder": "البحث في الحالات...",
       "noCaseStudies": "ما لقينا حالات.",
@@ -2302,7 +2304,7 @@
       "shareDesc": "أي شخص عنده الرابط يقدر يشوف المحادثة للقراءة فقط.",
       "delete": "حذف",
       "deleteTitle": "حذف المحادثة",
-      "deleteDesc": "هذا الإجراء لا يمكن التراجع عنه. سيحذف المحادثة وجميع رسائلها نهائياً.",
+      "deleteDesc": "هذا الإجراء لا يمكن التراجع عنه. بيحذف المحادثة وجميع رسائلها نهائياً.",
       "cancel": "إلغاء",
       "save": "حفظ",
       "done": "تم",
@@ -2317,7 +2319,7 @@
         "medications": "الأدوية",
         "imaging": "الأشعة",
         "labResults": "نتائج التحاليل",
-        "voiceNotes": "التسجيلات الصوتية"
+        "voiceNotes": "التسجيلات"
       },
       "attachFile": "إرفاق ملف",
       "voiceStart": "بدء الإدخال الصوتي",
@@ -2349,12 +2351,12 @@
     },
     "panel": {
       "emailLabel": "البريد المباشر",
-      "emailDescription": "استخدمه للدعم أو استفسارات الخصوصية أو أي استفسار تشغيلي عام.",
+      "emailDescription": "استخدمه للدعم أو استفسارات الخصوصية أو أي استفسار عام.",
       "replyLabel": "وقت الرد",
-      "replyValue": "عادة خلال يوم عمل واحد",
-      "replyDescription": "تتم مراجعة الرسائل يدوياً والرد عليها بأسرع وقت ممكن.",
+      "replyValue": "عادة خلال يوم عمل",
+      "replyDescription": "تتم مراجعة الرسائل والرد عليها بأسرع وقت.",
       "supportNote": "استخدم النموذج لأسئلة المنتج أو مشاكل الاشتراك أو أي موضوع يحتاج متابعة من فريق حالتي.",
-      "accountHint": "إذا كانت رسالتك عن اشتراك أو حساب أو طلب خصوصية، أضف البريد المرتبط بحسابك في حالتي حتى نقدر نساعدك بسرعة."
+      "accountHint": "إذا كانت رسالتك عن اشتراك أو حساب، أضف البريد المرتبط بحسابك في حالتي حتى نقدر نساعدك بسرعة."
     },
     "success": {
       "title": "تم إرسال رسالتك!",
