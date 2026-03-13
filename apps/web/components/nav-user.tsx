@@ -1,10 +1,11 @@
 'use client';
 
+import * as React from "react";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   IconCheck,
-  IconCreditCard,
+  IconCrown,
   IconDotsVertical,
   IconLanguage,
   IconLogout,
@@ -39,6 +40,8 @@ import { signOut } from '@/lib/actions/auth';
 import { useLocale } from '@/components/providers/locale-provider';
 import { locales, localeNames } from '@/lib/i18n/config';
 import { getAvatarUrl, getInitials } from '@/lib/utils/avatar';
+import { PlanSelectionModal } from '@/components/billing/plan-selection-modal';
+import type { Subscription } from '@/lib/queries/subscription';
 
 function AvatarWithProgress({
   src,
@@ -106,6 +109,7 @@ function AvatarWithProgress({
 
 export function NavUser({
   user,
+  subscription,
 }: {
   user: {
     name: string;
@@ -116,10 +120,12 @@ export function NavUser({
     avatarColor?: string;
     isFamilyMember?: boolean;
   };
+  subscription?: Subscription | null;
 }) {
   const { isMobile } = useSidebar();
   const router = useRouter();
   const { t, locale, setLocale } = useLocale();
+  const [planModalOpen, setPlanModalOpen] = React.useState(false);
 
   const getPlanLabel = (plan: string) => {
     const key = `plans.${plan}` as const;
@@ -148,66 +154,39 @@ export function NavUser({
   const isProfileComplete = user.profileCompletion >= 100;
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        {/* "Complete your profile" link above the user button */}
-        {!isProfileComplete && (
-          <Link
-            href="/dashboard/settings/profile"
-            className="flex items-center justify-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:underline mb-1 px-2 group-data-[collapsible=icon]:hidden"
-          >
-            {t("profileCompletion.completeYourProfile")}
-          </Link>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+    <>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          {/* "Complete your profile" link above the user button */}
+          {!isProfileComplete && (
+            <Link
+              id="tour-profile-completion"
+              href="/dashboard/settings/profile"
+              className="flex items-center justify-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:underline mb-1 px-2 group-data-[collapsible=icon]:hidden"
             >
-              {/* Full avatar with progress ring - hidden when collapsed */}
-              <div className="group-data-[collapsible=icon]:hidden">
-                <AvatarWithProgress
-                  src={avatarUrl}
-                  alt={user.name}
-                  initials={initials}
-                  percentage={user.profileCompletion}
-                  color={user.isFamilyMember ? user.avatarColor : undefined}
-                />
-              </div>
-              {/* Small avatar - shown only when collapsed */}
-              <Avatar className="h-8 w-8 rounded-full shrink-0 hidden group-data-[collapsible=icon]:block">
-                <AvatarImage src={avatarUrl} alt={user.name} />
-                <AvatarFallback className="rounded-full text-xs">{initials}</AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-start text-sm leading-tight">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate font-medium">{user.name}</span>
-                  <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none ${getPlanBadgeClass(user.plan)}`}>
-                    {getPlanLabel(user.plan)}
-                  </span>
-                </div>
-                <span className="text-muted-foreground truncate text-xs">
-                  {user.email}
-                </span>
-              </div>
-              <IconDotsVertical className="ms-auto size-4" />
-            </SidebarMenuButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
-          >
-            <DropdownMenuLabel className="p-0 font-normal">
-              <Link
-                href="/dashboard/settings/profile"
-                className="flex items-center gap-2 px-1 py-1.5 text-start text-sm rounded-sm hover:bg-accent transition-colors"
+              {t("profileCompletion.completeYourProfile")}
+            </Link>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SidebarMenuButton
+                size="lg"
+                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
-                <Avatar className="h-10 w-10 rounded-full" style={user.isFamilyMember && user.avatarColor ? { boxShadow: `0 0 0 2px ${user.avatarColor}` } : undefined}>
+                {/* Full avatar with progress ring - hidden when collapsed */}
+                <div className="group-data-[collapsible=icon]:hidden">
+                  <AvatarWithProgress
+                    src={avatarUrl}
+                    alt={user.name}
+                    initials={initials}
+                    percentage={user.profileCompletion}
+                    color={user.isFamilyMember ? user.avatarColor : undefined}
+                  />
+                </div>
+                {/* Small avatar - shown only when collapsed */}
+                <Avatar className="h-8 w-8 rounded-full shrink-0 hidden group-data-[collapsible=icon]:block">
                   <AvatarImage src={avatarUrl} alt={user.name} />
-                  <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
+                  <AvatarFallback className="rounded-full text-xs">{initials}</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-start text-sm leading-tight">
                   <div className="flex items-center gap-1.5">
@@ -220,55 +199,94 @@ export function NavUser({
                     {user.email}
                   </span>
                 </div>
-              </Link>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings/profile">
-                  <IconSettings />
-                  {t("nav.settings")}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings/billing">
-                  <IconCreditCard />
-                  {t("nav.billing")}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <IconLanguage />
-                  {t("nav.language")}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {locales.map((loc) => (
-                    <DropdownMenuItem
-                      key={loc}
-                      onClick={() => {
-                        setLocale(loc);
-                        router.refresh();
-                      }}
-                    >
-                      <span className={loc === "ar" ? "font-arabic" : undefined}>
-                        {localeNames[loc]}
+                <IconDotsVertical className="ms-auto size-4" />
+              </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+              side={isMobile ? "bottom" : "right"}
+              align="end"
+              sideOffset={4}
+            >
+              <DropdownMenuLabel className="p-0 font-normal">
+                <Link
+                  href="/dashboard/settings/profile"
+                  className="flex items-center gap-2 px-1 py-1.5 text-start text-sm rounded-sm hover:bg-accent transition-colors"
+                >
+                  <Avatar className="h-10 w-10 rounded-full" style={user.isFamilyMember && user.avatarColor ? { boxShadow: `0 0 0 2px ${user.avatarColor}` } : undefined}>
+                    <AvatarImage src={avatarUrl} alt={user.name} />
+                    <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 text-start text-sm leading-tight">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate font-medium">{user.name}</span>
+                      <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none ${getPlanBadgeClass(user.plan)}`}>
+                        {getPlanLabel(user.plan)}
                       </span>
-                      {locale === loc && (
-                        <IconCheck className="ms-auto h-4 w-4 text-primary" />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleSignOut}>
-              <IconLogout />
-              {t("nav.signOut")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  )
+                    </div>
+                    <span className="text-muted-foreground truncate text-xs">
+                      {user.email}
+                    </span>
+                  </div>
+                </Link>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/settings/profile">
+                    <IconSettings />
+                    {t("nav.settings")}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    router.push("/dashboard/settings/billing?openPlanModal=true");
+                  }}
+                >
+                  <IconCrown />
+                  {user.plan === "free" ? t("nav.upgradePlan") : t("nav.adjustPlan")}
+                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <IconLanguage />
+                    {t("nav.language")}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {locales.map((loc) => (
+                      <DropdownMenuItem
+                        key={loc}
+                        onClick={() => {
+                          setLocale(loc);
+                          router.refresh();
+                        }}
+                      >
+                        <span className={loc === "ar" ? "font-arabic" : undefined}>
+                          {localeNames[loc]}
+                        </span>
+                        {locale === loc && (
+                          <IconCheck className="ms-auto h-4 w-4 text-primary" />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleSignOut}>
+                <IconLogout />
+                {t("nav.signOut")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+
+      <PlanSelectionModal
+        open={planModalOpen}
+        onOpenChange={setPlanModalOpen}
+        subscription={subscription ?? null}
+        userEmail={user.email}
+      />
+    </>
+  );
 }

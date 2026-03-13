@@ -62,6 +62,7 @@
     "settings": "Settings",
     "billing": "Billing",
     "help": "Help",
+    "takeTour": "Take a Tour",
     "logout": "Log out",
     "signOut": "Sign out",
     "records": "Records",
@@ -274,7 +275,9 @@
       "addMedication": "Add Medication",
       "addMedicationDesc": "Track your medications",
       "manageProfiles": "Manage Profiles",
-      "manageProfilesDesc": "Family members"
+      "manageProfilesDesc": "Family members",
+      "recordVoiceNote": "Voice Notes",
+      "recordVoiceNoteDesc": "Record for your doctor"
     },
     "stats": {
       "documents": "Documents",
@@ -551,7 +554,7 @@
     "delete": "Delete",
     "confirmDelete": "Are you sure you want to delete this voice note? This action cannot be undone.",
     "duration": "Duration",
-    "maxDuration": "Max {seconds}s",
+    "maxDuration": "Max: {duration}",
     "permissionDenied": "Microphone permission denied. Please allow microphone access in your browser settings.",
     "unsupported": "Audio recording is not supported in your browser. Please use the upload option.",
     "tooLarge": "File is too large. Maximum size is 25MB.",
@@ -575,7 +578,6 @@
     "bulkDeleteConfirm": "Are you sure you want to delete {count} voice notes? This action cannot be undone.",
     "startRecording": "Start Recording",
     "readyToPlay": "Ready to Play",
-    "maxDuration": "Max: {duration}",
     "mic": {
       "loading": "Loading...",
       "noMicrophone": "No microphone",
@@ -1383,6 +1385,8 @@
     "dropToSelect": "Click to select a file",
     "dropToSelectMultiple": "Click to select files",
     "addMoreFiles": "Add more files",
+    "useCamera": "Use camera",
+    "useCameraHint": "Take a photo of a paper report using your phone camera.",
     "supportedFormats": "PDF, JPG, PNG, WebP, HEIC, TIFF",
     "separateDocsNote": "Please upload each document separately — avoid merging different dates or results into one file.",
     "uploading": "Uploading... {percent}%",
@@ -2362,5 +2366,55 @@
       "backHome": "Back to Home"
     },
     "error": "Something went wrong. Please try again."
+  },
+  "dashboardTour": {
+    "dialogTitle": "Welcome to Halaty!",
+    "dialogDescription": "Take a quick tour to learn how your dashboard works. It only takes a minute.",
+    "startTour": "Start Tour",
+    "skipTour": "Skip Tour",
+    "next": "Next",
+    "previous": "Previous",
+    "finish": "Finish",
+    "step1": {
+      "title": "Complete Your Profile",
+      "description": "Add your personal info, medical history, and vital measurements — your health identity in one place.",
+      "important": "Important"
+    },
+    "step2": {
+      "title": "Documents",
+      "description": "Upload and manage your medical documents — lab results, prescriptions, discharge summaries."
+    },
+    "step3": {
+      "title": "Medical Imaging",
+      "description": "Upload X-rays, MRIs, CT scans, and other DICOM files. View and share them instantly."
+    },
+    "step4": {
+      "title": "Medications",
+      "description": "Track all your medications — dosages, schedules, and instructions in one place."
+    },
+    "step5": {
+      "title": "Voice Notes",
+      "description": "Record voice notes to describe symptoms or concerns in your own words for your doctor."
+    },
+    "step6": {
+      "title": "Case Studies",
+      "description": "Bundle your records into case studies — a clean medical summary designed for doctors."
+    },
+    "step7": {
+      "title": "Share with Doctors",
+      "description": "Share your case studies with any doctor via a secure link or QR code."
+    },
+    "step8": {
+      "title": "AI-Powered Insights",
+      "description": "Smart extraction from your reports, automatic organization, and an AI assistant that understands your health data."
+    },
+    "step9": {
+      "title": "Family Profiles",
+      "description": "Switch between family members. Each profile has its own health records, medications, and imaging."
+    },
+    "step10": {
+      "title": "Your Dashboard",
+      "description": "Your home base — quick actions, recent activity, and everything at a glance."
+    }
   }
 }

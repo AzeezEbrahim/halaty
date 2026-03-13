@@ -32,6 +32,9 @@ export const STORAGE_KEYS = {
 
   // Banners
   OVER_LIMIT_BANNER_DISMISSED: `${PREFIX}:over-limit-banner-dismissed`,
+
+  // Onboarding
+  TOUR_COMPLETED: `${PREFIX}:tour-completed`,
 } as const;
 
 // Type for storage keys

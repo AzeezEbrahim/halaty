@@ -14,6 +14,7 @@ import { getImagingStudies } from "@/lib/queries/imaging";
 import { getLabResults } from "@/lib/queries/health-data";
 import { getVoiceNotes } from "@/lib/queries/voice-notes";
 import { QuickActionCard } from "@/components/dashboard/quick-action-card";
+import { DashboardTour } from "@/components/dashboard/dashboard-tour";
 import { RecentDocumentsList } from "@/components/dashboard/recent-documents-list";
 import { RecentImagingList } from "@/components/dashboard/recent-imaging-list";
 import { RecentLabResultsList } from "@/components/dashboard/recent-lab-results-list";
@@ -57,7 +58,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 lg:gap-8 lg:p-6">
+    <div id="tour-dashboard-overview" className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Welcome Header */}
       <div>
         <h1 className="text-2xl font-semibold">
@@ -71,7 +72,7 @@ export default async function DashboardPage() {
       {/* Quick Actions */}
       <div>
         <h2 className="text-lg font-medium mb-4">{t("dashboard.quickActions")}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div id="tour-quick-actions" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <QuickActionCard
             title={t("dashboard.actions.uploadDocument")}
             description={t("dashboard.actions.uploadDocumentDesc")}
@@ -92,10 +93,10 @@ export default async function DashboardPage() {
             href="/dashboard/medications"
           />
           <QuickActionCard
-            title={t("dashboard.actions.manageProfiles")}
-            description={t("dashboard.actions.manageProfilesDesc")}
-            icon={<IconUsers className="h-6 w-6" />}
-            href="/dashboard/family"
+            title={t("dashboard.actions.recordVoiceNote")}
+            description={t("dashboard.actions.recordVoiceNoteDesc")}
+            icon={<IconMicrophone className="h-6 w-6" />}
+            href="/dashboard/voice-notes"
           />
         </div>
       </div>
@@ -174,6 +175,8 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <DashboardTour />
     </div>
   );
 }

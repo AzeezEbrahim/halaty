@@ -79,7 +79,7 @@ export function ProfileSwitcher({
   const visibleProfiles = profiles.slice(0, 3);
 
   return (
-    <div className="flex items-center -space-x-2">
+    <div id="tour-profile-switcher" className="flex items-center -space-x-2">
       {visibleProfiles.map((profile) => {
         const isActive = profile.id === activeProfile?.id;
         return (

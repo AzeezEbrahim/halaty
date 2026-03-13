@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   IconActivity,
   IconAlertTriangle,
+  IconCompass,
   IconRadioactive,
   IconDashboard,
   IconFolder,
@@ -23,6 +24,8 @@ import { NavSecondary } from '@/components/nav-secondary';
 import { NavUser } from '@/components/nav-user';
 import { useLocale } from '@/components/providers/locale-provider';
 import { useOverLimit } from '@/components/providers/over-limit-provider';
+import { STORAGE_KEYS } from '@/lib/constants/storage-keys';
+import type { Subscription } from '@/lib/queries/subscription';
 import {
   Sidebar,
   SidebarContent,
@@ -45,11 +48,21 @@ export interface AppSidebarUser {
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   user: AppSidebarUser;
+  subscription?: Subscription | null;
 }
 
-export function AppSidebar({ user, ...props }: AppSidebarProps) {
+export function AppSidebar({ user, subscription, ...props }: AppSidebarProps) {
   const { t } = useLocale();
   const { overLimitStatus } = useOverLimit();
+  const handleReplayTour = () => {
+    localStorage.removeItem(STORAGE_KEYS.TOUR_COMPLETED);
+    // Navigate to dashboard (or reload if already there) to re-trigger the tour
+    if (window.location.pathname === '/dashboard') {
+      window.location.reload();
+    } else {
+      window.location.href = '/dashboard';
+    }
+  };
 
   const navTop = [
     {
@@ -60,27 +73,27 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
   ];
 
   const navRecords = [
-    { title: t('nav.documents'), url: '/dashboard/documents', icon: IconFolder },
-    { title: t('nav.imaging'), url: '/dashboard/imaging', icon: IconRadioactive },
-    { title: t('nav.medications'), url: '/dashboard/medications', icon: IconPill },
-    { title: t('nav.voiceNotes'), url: '/dashboard/voice-notes', icon: IconMicrophone },
+    { title: t('nav.documents'), url: '/dashboard/documents', icon: IconFolder, id: 'tour-nav-documents' },
+    { title: t('nav.imaging'), url: '/dashboard/imaging', icon: IconRadioactive, id: 'tour-nav-imaging' },
+    { title: t('nav.medications'), url: '/dashboard/medications', icon: IconPill, id: 'tour-nav-medications' },
+    { title: t('nav.voiceNotes'), url: '/dashboard/voice-notes', icon: IconMicrophone, id: 'tour-nav-voice-notes' },
   ];
 
   const navMiddle = [
-    { title: t('nav.caseStudies'), url: '/dashboard/case-studies', icon: IconPresentation },
-    { title: t('nav.shares'), url: '/dashboard/shares', icon: IconShare },
+    { title: t('nav.caseStudies'), url: '/dashboard/case-studies', icon: IconPresentation, id: 'tour-nav-case-studies' },
+    { title: t('nav.shares'), url: '/dashboard/shares', icon: IconShare, id: 'tour-nav-shares' },
     { title: t('nav.family'), url: '/dashboard/family', icon: IconUsers },
   ];
 
   const navAI = [
-    { title: t('nav.healthInsights'), url: '/dashboard/health-data', icon: IconActivity },
+    { title: t('nav.healthInsights'), url: '/dashboard/health-data', icon: IconActivity, id: 'tour-nav-health-insights' },
     { title: t('nav.aiAssistant'), url: '/dashboard/ai-assistant', icon: IconMessageChatbot },
   ];
 
   const navSecondary = [
     {
       title: t('nav.help'),
-      url: '#',
+      url: '/contact',
       icon: IconHelp,
     },
   ];
@@ -113,8 +126,16 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
         <NavMain items={navTop} />
         <NavMain items={navRecords} label={t('nav.records')} />
         <NavMain items={navMiddle} />
-        <NavMain items={navAI} label={t('nav.aiSection')} />
+        <NavMain items={navAI} label={t('nav.aiSection')} groupId="tour-nav-ai-section" />
         <NavSecondary items={navSecondary} className="mt-auto" />
+        <SidebarMenu className="px-2 pb-1">
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip={t('nav.takeTour')} onClick={handleReplayTour}>
+              <IconCompass />
+              <span>{t('nav.takeTour')}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
         {overLimitStatus?.isOverAnyLimit && (
@@ -129,7 +150,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
             </div>
           </Link>
         )}
-        <NavUser user={user} />
+        <NavUser user={user} subscription={subscription} />
       </SidebarFooter>
     </Sidebar>
   );

@@ -17,28 +17,32 @@ type NavItem = {
   title: string
   url: string
   icon?: Icon
+  id?: string
 }
 
 export function NavMain({
   items,
   label,
+  groupId,
 }: {
   items: NavItem[]
   label?: string
+  groupId?: string
 }) {
   const pathname = usePathname()
 
   const isActive = (url: string) => {
+    if (url === '/dashboard') return pathname === '/dashboard'
     return pathname === url || pathname.startsWith(url + '/')
   }
 
   return (
-    <SidebarGroup>
+    <SidebarGroup id={groupId}>
       {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
+            <SidebarMenuItem key={item.title} id={item.id}>
               <SidebarMenuButton
                 tooltip={item.title}
                 asChild

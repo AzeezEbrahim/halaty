@@ -63,6 +63,7 @@ export function DashboardHeader({
 
         {/* Search Trigger */}
         <Button
+          id="tour-search-button"
           variant="outline"
           onClick={openSearch}
           className="relative flex-1 max-w-md justify-start text-muted-foreground font-normal h-9"
