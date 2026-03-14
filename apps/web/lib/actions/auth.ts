@@ -63,6 +63,10 @@ const errorTranslations: Record<string, { en: string; ar: string }> = {
     en: 'Please enter a valid phone number',
     ar: 'الرجاء إدخال رقم جوال صحيح',
   },
+  'Invalid login credentials': {
+    en: 'Invalid login credentials',
+    ar: 'بيانات تسجيل الدخول غير صحيحة',
+  },
 };
 
 function translateError(message: string, locale: string): string {
@@ -216,6 +220,7 @@ export async function signIn(
   _prevState: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const locale = await getLocale();
   const rawData = {
     email: formData.get('email'),
     password: formData.get('password'),
@@ -226,7 +231,7 @@ export async function signIn(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+      error: translateErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>, locale),
     };
   }
 
@@ -235,7 +240,7 @@ export async function signIn(
   if (!allowed) {
     return {
       success: false,
-      error: { _form: [`Too many sign-in attempts. Try again in ${Math.ceil(retryAfterSec / 60)} minutes.`] },
+      error: { _form: [locale === 'ar' ? `محاولات كثيرة، جرب بعد ${Math.ceil(retryAfterSec / 60)} دقائق` : `Too many sign-in attempts. Try again in ${Math.ceil(retryAfterSec / 60)} minutes.`] },
     };
   }
 
@@ -271,7 +276,7 @@ export async function signIn(
 
     return {
       success: false,
-      error: { _form: [error.message] },
+      error: { _form: [translateError(error.message, locale)] },
     };
   }
 
