@@ -60,6 +60,6 @@ export const config = {
      * - favicon.ico (favicon file)
      * - public folder assets
      */
-    '/((?!_next/static|_next/image|favicon.ico|ohif|.*\\.(?:svg|png|jpg|jpeg|gif|webp|js|css|wasm|map|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|monitoring|ohif|.*\\.(?:svg|png|jpg|jpeg|gif|webp|js|css|wasm|map|ico)$).*)',
   ],
 };

@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ["@workspace/ui"],
@@ -80,4 +82,17 @@ const nextConfig = {
   },
 }
 
-export default nextConfig
+export default withSentryConfig(nextConfig, {
+  org: "azeez-saas",
+  project: "halaty",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Upload wider set of client files for better stack traces
+  widenClientFileUpload: true,
+
+  // Route browser requests to Sentry through a Next.js rewrite to avoid ad blockers
+  tunnelRoute: "/monitoring",
+
+  // Only log source map upload info in CI
+  silent: !process.env.CI,
+})
