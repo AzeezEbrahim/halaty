@@ -554,6 +554,14 @@ export async function bulkDeleteDocuments(documentIds: string[]): Promise<Action
     }
   }
 
+  // Delete AI-extracted medications linked to these documents
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (supabase as any)
+    .from('medications')
+    .delete()
+    .in('source_document_id', documentIds)
+    .eq('ai_suggested', true);
+
   // Delete document records
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: deleteError } = await (supabase as any)
@@ -695,6 +703,15 @@ export async function deleteDocument(documentId: string): Promise<ActionResult<v
     console.error('Error deleting file from storage:', storageError);
     // Continue with database delete even if storage delete fails
   }
+
+  // Delete AI-extracted medications linked to this document
+  // (FK is ON DELETE SET NULL, but we want full cleanup)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (supabase as any)
+    .from('medications')
+    .delete()
+    .eq('source_document_id', documentId)
+    .eq('ai_suggested', true);
 
   // Delete the document record
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

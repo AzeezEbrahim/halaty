@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useBreadcrumb } from "@/components/breadcrumb-context";
 import {
   IconPencil,
+  IconTrash,
   IconSparkles,
   IconAlertTriangle,
   IconCheck,
@@ -62,7 +63,9 @@ import {
 
 import { createBrowserClient } from "@workspace/supabase/client";
 import { DocumentEditDialog } from "@/components/documents/document-form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { BatchReviewDialog } from "@/components/documents/batch-review-dialog";
+import { deleteDocument } from "@/lib/actions/documents";
 import { retryDocumentProcessing } from "@/lib/actions/process-document";
 import { updateLabResult, confirmLabResult, requestAIFix, requestAIFixBatch } from "@/lib/actions/lab-results";
 import type { LabResultSuggestion } from "@/lib/ai/client";
@@ -581,12 +584,18 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
               const displayUnit = showNormalized
                 ? (result.normalized_value != null ? result.canonical_unit : result.unit)
                 : result.unit;
+
+              // Reference range: prefer document-provided, fall back to DB-driven
+              const hasDocRange = result.reference_min != null || result.reference_max != null;
+              const hasDbRange = result.db_reference_min != null || result.db_reference_max != null;
+              const refSource = hasDocRange ? 'document' : (hasDbRange ? 'database' : 'none');
+
               const displayRefMin = showNormalized
-                ? result.reference_min
-                : (result.original_reference_min ?? result.reference_min);
+                ? (result.reference_min ?? result.db_reference_min)
+                : (result.original_reference_min ?? result.reference_min ?? result.db_reference_min);
               const displayRefMax = showNormalized
-                ? result.reference_max
-                : (result.original_reference_max ?? result.reference_max);
+                ? (result.reference_max ?? result.db_reference_max)
+                : (result.original_reference_max ?? result.reference_max ?? result.db_reference_max);
               // Detect which fields were changed by normalization
               const nameChanged = showNormalized && result.canonical_name != null && result.canonical_name !== result.test_name;
               const valueChanged = showNormalized && result.normalized_value != null && result.normalized_value !== result.value;
@@ -652,6 +661,13 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
                       </TooltipTrigger>
                       <TooltipContent>Raw: {result.original_reference_min != null ? String(result.original_reference_min) : "—"}</TooltipContent>
                     </Tooltip>
+                  ) : refSource === 'database' ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help italic text-muted-foreground/70">{displayRefMin != null ? String(displayRefMin) : "—"}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('documents.refRangeDbSource') || 'Reference range from database (not from document)'}</TooltipContent>
+                    </Tooltip>
                   ) : (displayRefMin !== null && displayRefMin !== undefined ? String(displayRefMin) : "—")}
                 </TableCell>
                 <TableCell className={cn("text-sm font-mono text-muted-foreground text-center", refMaxChanged && yellowCell)}>
@@ -661,6 +677,13 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
                         <span className="cursor-help">{displayRefMax != null ? String(displayRefMax) : "—"}</span>
                       </TooltipTrigger>
                       <TooltipContent>Raw: {result.original_reference_max != null ? String(result.original_reference_max) : "—"}</TooltipContent>
+                    </Tooltip>
+                  ) : refSource === 'database' ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help italic text-muted-foreground/70">{displayRefMax != null ? String(displayRefMax) : "—"}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('documents.refRangeDbSource') || 'Reference range from database (not from document)'}</TooltipContent>
                     </Tooltip>
                   ) : (displayRefMax !== null && displayRefMax !== undefined ? String(displayRefMax) : "—")}
                 </TableCell>
@@ -956,8 +979,11 @@ export function DocumentDetailClient({
   isEditMode: initialEditMode,
 }: DocumentDetailClientProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
   const { setDynamicLabel, clearDynamicLabel } = useBreadcrumb();
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(initialEditMode);
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
 
   React.useEffect(() => {
     if (initialEditMode) {
@@ -971,6 +997,23 @@ export function DocumentDetailClient({
     setDynamicLabel(document.id, label);
     return () => clearDynamicLabel(document.id);
   }, [document.id, document.title, document.file_format, setDynamicLabel, clearDynamicLabel]);
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      const result = await deleteDocument(document.id);
+      if (result.success) {
+        toast.success(t("documents.deleteSuccess"));
+        router.push("/dashboard/documents");
+      } else {
+        toast.error(result.error?._form?.[0] ?? t("documents.deleteError"));
+      }
+    } catch {
+      toast.error(t("documents.deleteError"));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="flex items-center gap-1.5 mt-1 shrink-0">
@@ -1035,11 +1078,31 @@ export function DocumentDetailClient({
         <IconPencil className="h-3.5 w-3.5" />
         <span className="sr-only">{t("common.edit")}</span>
       </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className="h-8 w-8 text-destructive hover:text-destructive"
+        onClick={() => setShowDeleteConfirm(true)}
+        disabled={isDeleting}
+      >
+        <IconTrash className="h-3.5 w-3.5" />
+        <span className="sr-only">{t("common.delete")}</span>
+      </Button>
 
       <DocumentEditDialog
         document={document}
         open={isEditDialogOpen}
         onOpenChange={setIsEditDialogOpen}
+      />
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title={t("documents.deleteTitle")}
+        description={t("documents.deleteDescription")}
+        confirmLabel={t("common.delete")}
+        variant="destructive"
+        onConfirm={handleDelete}
+        isLoading={isDeleting}
       />
     </div>
   );

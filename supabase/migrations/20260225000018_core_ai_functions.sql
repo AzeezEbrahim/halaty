@@ -211,16 +211,19 @@ BEGIN
   FOR _med IN SELECT * FROM jsonb_array_elements(p_extraction_data->'medications')
   LOOP
     -- Deduplicate: skip if medication with same name (case-insensitive) already exists
-    SELECT m.source_document_id INTO _existing_doc_id
+    -- Use m.id (never NULL) to detect existence; source_document_id may be NULL
+    -- (e.g. after the linked document was deleted via ON DELETE SET NULL).
+    SELECT m.id, m.source_document_id INTO _med_id, _existing_doc_id
     FROM medications m
     WHERE m.profile_id = p_profile_id
       AND lower(trim(m.name)) = lower(trim(_med->>'name'))
     LIMIT 1;
-    IF _existing_doc_id IS NOT NULL THEN
+    IF _med_id IS NOT NULL THEN
       _dup_med_count := _dup_med_count + 1;
-      IF NOT (_existing_doc_id = ANY(_dup_doc_ids)) THEN
+      IF _existing_doc_id IS NOT NULL AND NOT (_existing_doc_id = ANY(_dup_doc_ids)) THEN
         _dup_doc_ids := array_append(_dup_doc_ids, _existing_doc_id);
       END IF;
+      _med_id := NULL;
       _existing_doc_id := NULL;
       CONTINUE;
     END IF;

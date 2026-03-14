@@ -7,8 +7,6 @@ import { toast } from "sonner";
 import {
   IconFile,
   IconDeviceFloppy,
-  IconTrash,
-  IconLoader2,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -23,9 +21,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@workspace/ui/components/sheet";
-import { Separator } from "@workspace/ui/components/separator";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { updateDocument, deleteDocument, getDocumentDeletionImpact } from "@/lib/actions/documents";
+import { updateDocument, deleteDocument } from "@/lib/actions/documents";
 import type { Document } from "@/lib/queries/documents";
 import { useLocale } from "@/components/providers/locale-provider";
 
@@ -49,11 +46,6 @@ export function DocumentEditDialog({
   const router = useRouter();
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
-  const [isLoadingImpact, setIsLoadingImpact] = React.useState(false);
-  const [deletionImpact, setDeletionImpact] = React.useState<{
-    labResultsCount: number;
-    caseStudiesAffected: Array<{ id: string; title: string; willBeEmpty: boolean; hasActiveShares: boolean }>;
-  } | null>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
   const [documentDate, setDocumentDate] = React.useState("");
 
@@ -97,24 +89,14 @@ export function DocumentEditDialog({
   React.useEffect(() => {
     if (!open) {
       handledStateRef.current = null;
-      setDeletionImpact(null);
       if (formRef.current) {
         formRef.current.reset();
       }
     }
   }, [open]);
 
-  const handleDeleteClick = async () => {
-    setIsLoadingImpact(true);
+  const handleDeleteClick = () => {
     setShowDeleteConfirm(true);
-    try {
-      const impact = await getDocumentDeletionImpact(document.id);
-      setDeletionImpact(impact);
-    } catch {
-      setDeletionImpact(null);
-    } finally {
-      setIsLoadingImpact(false);
-    }
   };
 
   const handleDelete = async () => {
@@ -239,21 +221,6 @@ export function DocumentEditDialog({
                 />
               </div>
 
-              {/* Delete */}
-              <div className="pt-4">
-                <Separator className="mb-4" />
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleDeleteClick}
-                  disabled={isDeleting || isLoadingImpact}
-                >
-                  <IconTrash className="me-2 h-4 w-4" />
-                  {t("documentEdit.delete")}
-                </Button>
-              </div>
-
               {/* Spacer for footer */}
               <div className="h-4" />
             </form>
@@ -291,50 +258,9 @@ export function DocumentEditDialog({
 
       <ConfirmDialog
         open={showDeleteConfirm}
-        onOpenChange={(open) => {
-          setShowDeleteConfirm(open);
-          if (!open) {
-            setDeletionImpact(null);
-          }
-        }}
+        onOpenChange={setShowDeleteConfirm}
         title={t("documents.deleteTitle")}
-        description={
-          isLoadingImpact ? (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <IconLoader2 className="h-4 w-4 animate-spin" />
-              {t("documentDetail.checkingImpact")}
-            </div>
-          ) : deletionImpact && (deletionImpact.labResultsCount > 0 || deletionImpact.caseStudiesAffected.length > 0) ? (
-            <div className="space-y-3">
-              <p>{t("documentDetail.deleteWill")}</p>
-              <ul className="list-disc ps-4 space-y-1 text-sm">
-                {deletionImpact.labResultsCount > 0 && (
-                  <li>
-                    {t("documentDetail.deleteLabResults").replace("{count}", String(deletionImpact.labResultsCount))}
-                  </li>
-                )}
-                {deletionImpact.caseStudiesAffected.length > 0 && (
-                  <li>
-                    {t("documentDetail.removeFromCaseStudies").replace("{count}", String(deletionImpact.caseStudiesAffected.length))}
-                    <ul className="ms-4 mt-1 space-y-0.5 text-muted-foreground">
-                      {deletionImpact.caseStudiesAffected.map((cs) => (
-                        <li key={cs.id} className="flex items-center gap-1">
-                          <span>&ldquo;{cs.title}&rdquo;</span>
-                          {cs.willBeEmpty && cs.hasActiveShares && (
-                            <span className="text-amber-600 text-xs">({t("documentDetail.sharesWillBeRevoked")})</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                )}
-              </ul>
-              <p className="text-destructive font-medium">{t("documentDetail.cannotUndo")}</p>
-            </div>
-          ) : (
-            t("documents.deleteDescription")
-          )
-        }
+        description={t("documents.deleteDescription")}
         confirmLabel={t("common.delete")}
         variant="destructive"
         onConfirm={handleDelete}

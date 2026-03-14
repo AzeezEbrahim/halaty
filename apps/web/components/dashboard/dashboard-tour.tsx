@@ -26,13 +26,17 @@ export function DashboardTour() {
     }
   }, [])
 
-  // Define 10 steps with i18n and RTL-aware positioning
+  // Define steps with i18n and RTL-aware positioning
+  // Profile completion step is only included if the element exists in the DOM
   const buildSteps = useCallback((): TourStep[] => {
     const sidePosition = isRtl ? "left" : "right"
+    const profileIncomplete = !!document.getElementById("tour-profile-completion")
 
-    return [
-      // 1. Complete Your Profile (important!)
-      {
+    const steps: TourStep[] = []
+
+    // 1. Complete Your Profile (only if profile is incomplete)
+    if (profileIncomplete) {
+      steps.push({
         selectorId: "tour-profile-completion",
         position: sidePosition,
         content: (
@@ -48,8 +52,11 @@ export function DashboardTour() {
             </p>
           </div>
         ),
-      },
-      // 2. Documents
+      })
+    }
+
+    // Remaining steps are always included
+    steps.push(
       {
         selectorId: "tour-nav-documents",
         position: sidePosition,
@@ -62,7 +69,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 3. Imaging
       {
         selectorId: "tour-nav-imaging",
         position: sidePosition,
@@ -75,7 +81,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 4. Medications
       {
         selectorId: "tour-nav-medications",
         position: sidePosition,
@@ -88,7 +93,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 5. Voice Notes
       {
         selectorId: "tour-nav-voice-notes",
         position: sidePosition,
@@ -101,7 +105,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 6. Case Studies
       {
         selectorId: "tour-nav-case-studies",
         position: sidePosition,
@@ -114,7 +117,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 7. Shares
       {
         selectorId: "tour-nav-shares",
         position: sidePosition,
@@ -127,7 +129,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 8. AI Section (whole group)
       {
         selectorId: "tour-nav-ai-section",
         position: sidePosition,
@@ -140,7 +141,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 9. Profile Switcher
       {
         selectorId: "tour-profile-switcher",
         position: "bottom",
@@ -153,7 +153,6 @@ export function DashboardTour() {
           </div>
         ),
       },
-      // 10. Dashboard Overview
       {
         selectorId: "tour-dashboard-overview",
         position: "bottom",
@@ -166,7 +165,9 @@ export function DashboardTour() {
           </div>
         ),
       },
-    ]
+    )
+
+    return steps
   }, [t, isRtl])
 
   // Set steps when locale changes
