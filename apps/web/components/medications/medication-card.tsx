@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { toast } from "sonner";
+import Link from "next/link";
 import {
   IconDotsVertical,
   IconPencil,
   IconTrash,
   IconSparkles,
+  IconFileText,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Badge } from "@workspace/ui/components/badge";
@@ -202,6 +204,16 @@ export function MedicationCard({
             {formatDateRange() && (
               <span className="text-xs truncate">{formatDateRange()}</span>
             )}
+            {medication.source_document && (
+              <Link
+                href={`/dashboard/documents/${medication.source_document.id}`}
+                className="flex items-center gap-1 text-xs hover:text-foreground hover:underline truncate"
+                title={medication.source_document.title ?? undefined}
+              >
+                <IconFileText className="h-3 w-3 shrink-0" />
+                <span className="truncate">{medication.source_document.title ?? medication.source_document.id.slice(0, 8)}</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -301,6 +313,17 @@ export function MedicationCard({
           <p className="text-xs text-muted-foreground/70 truncate mt-1.5">
             {dateRange}
           </p>
+        )}
+        {/* Row 4: Source document */}
+        {medication.source_document && (
+          <Link
+            href={`/dashboard/documents/${medication.source_document.id}`}
+            className="flex items-center gap-1 text-xs text-muted-foreground/70 hover:text-foreground mt-1 truncate"
+            title={medication.source_document.title ?? undefined}
+          >
+            <IconFileText className="h-3 w-3 shrink-0" />
+            <span className="truncate">{medication.source_document.title ?? medication.source_document.id.slice(0, 8)}</span>
+          </Link>
         )}
       </RecordCard>
 

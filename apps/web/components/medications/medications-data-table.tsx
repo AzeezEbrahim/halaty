@@ -17,6 +17,7 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 import { toast } from "sonner";
+import Link from "next/link";
 import {
   IconArrowUp,
   IconArrowDown,
@@ -25,6 +26,7 @@ import {
   IconTrash,
   IconSparkles,
   IconUpload,
+  IconFileText,
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -395,6 +397,27 @@ export function MedicationsDataTable({
         header: t("dataTable.columns.source"),
         cell: ({ row }) => {
           const med = row.original;
+          const sourceDoc = med.source_document;
+          if (med.ai_suggested && sourceDoc) {
+            return (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Badge variant="secondary" className="gap-1 shrink-0 text-[11px] px-1.5 py-0">
+                  <IconSparkles className="h-3 w-3" />
+                  {t("dataTable.status.aiExtracted")}
+                </Badge>
+                <Link
+                  href={`/dashboard/documents/${sourceDoc.id}`}
+                  className="text-xs text-muted-foreground hover:text-foreground hover:underline truncate max-w-[120px]"
+                  title={sourceDoc.title ?? undefined}
+                >
+                  <span className="flex items-center gap-1">
+                    <IconFileText className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{sourceDoc.title ?? sourceDoc.id.slice(0, 8)}</span>
+                  </span>
+                </Link>
+              </div>
+            );
+          }
           if (med.ai_suggested) {
             return (
               <Badge variant="secondary" className="gap-1 shrink-0 text-[11px] px-1.5 py-0">
