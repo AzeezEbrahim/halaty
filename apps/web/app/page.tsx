@@ -43,6 +43,8 @@ import { useLocale } from "@/components/providers/locale-provider"
 import { AudioScrubber } from "@/components/shared/waveform"
 import { SiteFooter } from "@/components/site-footer"
 import { FeatureSection } from "@/components/feature-section"
+import { ProblemSection } from "@/components/landing/problem-section"
+import { SolutionSection } from "@/components/landing/solution-section"
 import { PublicSiteNav } from "@/components/public-site-nav"
 import { usePublicCta } from "@/lib/hooks/use-public-cta"
 import dynamic from "next/dynamic"
@@ -110,7 +112,7 @@ const CARD_SIZES = {
   lg: { width: 72, iconSize: 24, textSize: "text-[10px]", padding: "p-3", gap: "gap-1" },
 } as const
 
-function CardStars() {
+function _CardStars() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
       {/* CSS float animation — runs on compositor thread, doesn't block main thread */}
@@ -257,7 +259,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
       setActiveStudy((i) => (i + 1) % IMAGING_STUDIES.length)
     }, 2000)
     return () => clearInterval(interval)
-  }, [scrollStep])
+  }, [scrollStep, IMAGING_STUDIES.length])
 
   // Update active step and auto-scroll preview when page scroll changes
   useMotionValueEvent(activeStepRaw, "change", (v) => {
@@ -327,6 +329,16 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
         </p>
       </motion.div>
 
+      {/* Persona intro */}
+      <motion.p
+        initial={{ opacity: 0, y: 12 }}
+        animate={isHeaderInView ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.5, delay: 0.3 }}
+        className="text-center text-sm text-muted-foreground max-w-lg mx-auto -mt-6 mb-4 px-6"
+      >
+        {t("landing.persona.intro")}
+      </motion.p>
+
       {/* Two-column layout */}
       <div className="max-w-7xl mx-auto px-6 pb-8 lg:pb-24 overflow-visible">
         <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-10 overflow-visible">
@@ -387,25 +399,25 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                         />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-semibold">Abdulaziz Hameed</h3>
-                        <p className="text-[10px] text-muted-foreground">Male, 42 years old</p>
+                        <h3 className="text-sm font-semibold">{t("landing.sharedProfile.name")}</h3>
+                        <p className="text-[10px] text-muted-foreground">{t("landing.sharedProfile.subtitle")}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-4 gap-1.5 mb-3">
                       <div className="rounded-lg bg-muted/50 p-1.5 text-center">
-                        <p className="text-[8px] text-muted-foreground uppercase">Blood</p>
+                        <p className="text-[8px] text-muted-foreground uppercase">{t("landing.sharedProfile.blood")}</p>
                         <p className="text-[11px] font-semibold">O+</p>
                       </div>
                       <div className="rounded-lg bg-muted/50 p-1.5 text-center">
-                        <p className="text-[8px] text-muted-foreground uppercase">Height</p>
+                        <p className="text-[8px] text-muted-foreground uppercase">{t("landing.sharedProfile.height")}</p>
                         <p className="text-[11px] font-semibold">178cm</p>
                       </div>
                       <div className="rounded-lg bg-muted/50 p-1.5 text-center">
-                        <p className="text-[8px] text-muted-foreground uppercase">Weight</p>
+                        <p className="text-[8px] text-muted-foreground uppercase">{t("landing.sharedProfile.weight")}</p>
                         <p className="text-[11px] font-semibold">82kg</p>
                       </div>
                       <div className="rounded-lg bg-muted/50 p-1.5 text-center">
-                        <p className="text-[8px] text-muted-foreground uppercase">Age</p>
+                        <p className="text-[8px] text-muted-foreground uppercase">{t("landing.sharedProfile.age")}</p>
                         <p className="text-[11px] font-semibold">42</p>
                       </div>
                     </div>
@@ -422,13 +434,13 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     <div className="flex flex-wrap gap-1.5">
                       <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[9px] font-medium text-red-600 dark:text-red-400">
                         <IconAlertTriangle className="size-2.5" />
-                        Penicillin Allergy
+                        {t("landing.sharedProfile.penicillinAllergy")}
                       </span>
                       <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] font-medium text-amber-600 dark:text-amber-400">
-                        Type 2 Diabetes
+                        {t("landing.sharedProfile.type2Diabetes")}
                       </span>
                       <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] font-medium text-amber-600 dark:text-amber-400">
-                        Hypertension
+                        {t("landing.sharedProfile.hypertension")}
                       </span>
                     </div>
                   </div>
@@ -1212,7 +1224,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Section 2: Product Showcase — timeline + spotlight preview */}
+      {/* Section 2: Problem — why your records are a mess */}
+      <ProblemSection t={t} />
+
+      {/* Section 3: Solution — the bridge */}
+      <SolutionSection t={t} />
+
+      {/* Section 4: Product Showcase — timeline + spotlight preview */}
       <div className="relative">
         <ProductShowcase t={t} />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none z-10" />

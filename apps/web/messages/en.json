@@ -1762,11 +1762,46 @@
     },
     "hero": {
       "badge": "",
-      "title": "DIGITIZE",
-      "titleHighlight": "your health record",
-      "description": "Share your health digital report with doctors around the world",
+      "title": "All your medical records",
+      "titleHighlight": "in one place.",
+      "description": "Upload, organize, and share your health records with any doctor, anywhere in the world.",
       "cta": "Learn more",
       "freeForever": "Free forever for personal use"
+    },
+    "problem": {
+      "badge": "The Problem",
+      "title": "Sound familiar?",
+      "subtitle": "Your medical records shouldn't be this hard to manage.",
+      "switchDoctor": {
+        "title": "New doctor, start from scratch",
+        "description": "You switch to a new specialist and have to explain your entire history from the beginning — and bring every file you have."
+      },
+      "travelAbroad": {
+        "title": "Traveling abroad for treatment",
+        "description": "A friend recommends a hospital in another country. Now you need to gather, translate, and carry all your reports with you."
+      },
+      "shareRemotely": {
+        "title": "Can't share records remotely",
+        "description": "Your doctor is in another city or country and needs your records — but you have no way to send them securely."
+      },
+      "repeatStory": {
+        "title": "Repeating your story, again",
+        "description": "Every appointment starts the same way. You explain your condition, your medications, your allergies — all over again."
+      },
+      "tooManyRecords": {
+        "title": "Records everywhere, organized nowhere",
+        "description": "Paper files, PDFs, CDs, portal screenshots — scattered across hospitals in different formats, impossible to manage."
+      }
+    },
+    "persona": {
+      "intro": "This is an example of how your health report might look like"
+    },
+    "solution": {
+      "badge": "The Solution",
+      "title": "One place for everything",
+      "description": "Halaty takes all your scattered records — paper reports, CDs, X-rays, prescriptions — and turns them into one organized digital health file you can share with any doctor.",
+      "reportLabel": "Digital Report",
+      "caption": "From scattered records to one digital health file"
     },
     "dicomViewer": {
       "patient": "Patient",
@@ -1852,6 +1887,15 @@
       "ongoing": "Ongoing"
     },
     "sharedProfile": {
+      "name": "Abdulaziz Hameed",
+      "subtitle": "Male, 42 years old",
+      "blood": "Blood",
+      "height": "Height",
+      "weight": "Weight",
+      "age": "Age",
+      "penicillinAllergy": "Penicillin Allergy",
+      "type2Diabetes": "Type 2 Diabetes",
+      "hypertension": "Hypertension",
       "downloadReport": "Download Report",
       "share": "Share",
       "voiceNotes": "Voice Notes",
@@ -1933,7 +1977,7 @@
     },
     "cta": {
       "title": "Ready to go digital?",
-      "description": "Join thousands of families managing their health records with Halaty.",
+      "description": "Your health records, organized and accessible — start in under a minute.",
       "button": "Get started free",
       "dashboardButton": "Go to dashboard",
       "noCreditCard": "No credit card required"
