@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Panzoom, { type PanzoomObject } from "@panzoom/panzoom";
 import {
   IconLoader2,
   IconFileOff,
@@ -14,7 +15,6 @@ import {
 } from "@tabler/icons-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
-import { TransformWrapper, TransformComponent, useControls, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 
 export interface BboxOverlay {
   x1: number;
@@ -37,49 +37,8 @@ interface DocumentViewerProps {
   bboxOverlays?: BboxOverlay[];
 }
 
-function ZoomControls() {
-  const { zoomIn, zoomOut, resetTransform } = useControls();
+// ─── Image Viewer using @panzoom/panzoom ────────────────────────────────────
 
-  return (
-    <div className="flex items-center gap-1 me-2">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={() => zoomOut()}
-        title="Zoom out"
-      >
-        <IconZoomOut className="h-4 w-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={() => resetTransform()}
-        title="Reset zoom"
-      >
-        <IconZoomReset className="h-4 w-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={() => zoomIn()}
-        title="Zoom in"
-      >
-        <IconZoomIn className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-}
-
-// ─── Image Viewer with auto-fit ─────────────────────────────────────────────
-
-/**
- * Wraps react-zoom-pan-pinch so the image is fully visible on load.
- * After the image loads we compute a scale that fits the full image inside
- * the wrapper, then call centerView(scale) to show it entirely.
- */
 function ImageViewer({
   signedUrl,
   fileName,
@@ -103,81 +62,138 @@ function ImageViewer({
   hideDownload?: boolean;
   bboxOverlays?: BboxOverlay[];
 }) {
-  const transformRef = React.useRef<ReactZoomPanPinchRef>(null);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const panzoomRef = React.useRef<PanzoomObject | null>(null);
+  const fitScaleRef = React.useRef(1);
 
-  // Ref to the outer container so we can measure available space reliably
-  // (the library's wrapper has `width/height: fit-content` which may report
-  // the image's own size instead of the available viewport size).
-  const viewportRef = React.useRef<HTMLDivElement>(null);
-
-  /** Compute scale that fits the full image inside the viewport, then center. */
-  const fitImageToView = React.useCallback(() => {
+  const computeFitScale = React.useCallback(() => {
     const img = imgRef.current;
-    const viewport = viewportRef.current;
-    if (!img || !viewport || !img.naturalWidth || !img.naturalHeight) return false;
-
-    const wW = viewport.offsetWidth;
-    const wH = viewport.offsetHeight;
-    if (!wW || !wH) return false;
-
-    const scale = Math.min(wW / img.naturalWidth, wH / img.naturalHeight);
-    // Use the library's own centerView — it reads its internal wrapper/content
-    // refs to compute the correct centered position.
-    transformRef.current?.centerView(scale, 0);
-    return true;
+    const container = containerRef.current;
+    if (!img || !container || !img.naturalWidth || !img.naturalHeight) return 1;
+    const cW = container.clientWidth;
+    const cH = container.clientHeight;
+    if (!cW || !cH) return 1;
+    return Math.min(cW / img.naturalWidth, cH / img.naturalHeight);
   }, [imgRef]);
 
-  const imageLoaded = React.useRef(false);
+  const resetToFit = React.useCallback(() => {
+    const pz = panzoomRef.current;
+    const img = imgRef.current;
+    const container = containerRef.current;
+    if (!pz || !img || !container) return;
+
+    const scale = computeFitScale();
+    fitScaleRef.current = scale;
+
+    // Center the image in the container
+    const cW = container.clientWidth;
+    const cH = container.clientHeight;
+    const scaledW = img.naturalWidth * scale;
+    const scaledH = img.naturalHeight * scale;
+    const x = (cW - scaledW) / 2;
+    const y = (cH - scaledH) / 2;
+
+    pz.zoom(scale, { animate: false });
+    pz.pan(x, y, { animate: false });
+  }, [imgRef, computeFitScale]);
+
+  const initPanzoom = React.useCallback(() => {
+    const content = contentRef.current;
+    const container = containerRef.current;
+    if (!content || !container) return;
+
+    // Destroy previous instance
+    if (panzoomRef.current) {
+      panzoomRef.current.destroy();
+      panzoomRef.current = null;
+    }
+
+    const scale = computeFitScale();
+    fitScaleRef.current = scale;
+
+    const img = imgRef.current;
+    const cW = container.clientWidth;
+    const cH = container.clientHeight;
+    const scaledW = (img?.naturalWidth ?? 0) * scale;
+    const scaledH = (img?.naturalHeight ?? 0) * scale;
+    const x = (cW - scaledW) / 2;
+    const y = (cH - scaledH) / 2;
+
+    const pz = Panzoom(content, {
+      startScale: scale,
+      startX: x,
+      startY: y,
+      minScale: scale * 0.5,
+      maxScale: scale * 10,
+      step: 0.15,
+      pinchAndPan: true,
+      cursor: "grab",
+      canvas: true,
+    });
+
+    panzoomRef.current = pz;
+    container.addEventListener("wheel", pz.zoomWithWheel);
+
+    return () => {
+      container.removeEventListener("wheel", pz.zoomWithWheel);
+      pz.destroy();
+      panzoomRef.current = null;
+    };
+  }, [imgRef, computeFitScale]);
 
   const handleImageLoad = React.useCallback(() => {
-    imageLoaded.current = true;
     onLoad();
-    // Retry fitting until the viewport has settled and the library is ready.
-    // Double-rAF ensures React commit + browser layout have both completed.
-    const tryFit = (retriesLeft: number) => {
-      if (fitImageToView() || retriesLeft <= 0) return;
-      requestAnimationFrame(() => tryFit(retriesLeft - 1));
-    };
+    // Wait for layout to settle, then init panzoom
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => tryFit(10));
+      requestAnimationFrame(() => {
+        initPanzoom();
+      });
     });
-  }, [onLoad, fitImageToView]);
+  }, [onLoad, initPanzoom]);
 
-  // Re-fit when the viewport resizes (initial layout settle, window resize,
-  // sidebar toggle, etc.) — but only after the image has loaded.
+  // Re-fit when container resizes
   React.useEffect(() => {
-    const el = viewportRef.current;
-    if (!el) return;
+    const container = containerRef.current;
+    if (!container) return;
     const ro = new ResizeObserver(() => {
-      if (imageLoaded.current) fitImageToView();
+      if (panzoomRef.current) resetToFit();
     });
-    ro.observe(el);
+    ro.observe(container);
     return () => ro.disconnect();
-  }, [fitImageToView]);
+  }, [resetToFit]);
+
+  // Cleanup on unmount
+  React.useEffect(() => {
+    return () => {
+      panzoomRef.current?.destroy();
+      panzoomRef.current = null;
+    };
+  }, []);
+
+  const handleZoomIn = () => panzoomRef.current?.zoomIn();
+  const handleZoomOut = () => panzoomRef.current?.zoomOut();
+  const handleReset = () => resetToFit();
 
   return (
-    <TransformWrapper
-      ref={transformRef}
-      initialScale={1}
-      minScale={0.1}
-      maxScale={5}
-      centerOnInit={false}
-      wheel={{ step: 0.1 }}
-      doubleClick={{ mode: "reset" }}
-    >
+    <>
       {/* Compact toolbar */}
       <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5 shrink-0">
         <p className="text-xs font-medium truncate text-muted-foreground">{fileName}</p>
         <div className="flex items-center gap-1">
-          <ZoomControls />
+          <div className="flex items-center gap-1 me-2">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleZoomOut} title="Zoom out">
+              <IconZoomOut className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleReset} title="Reset zoom">
+              <IconZoomReset className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleZoomIn} title="Zoom in">
+              <IconZoomIn className="h-4 w-4" />
+            </Button>
+          </div>
           {showFullscreen && !isFullscreen && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={onFullscreen}
-              title="Fullscreen"
-            >
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onFullscreen} title="Fullscreen">
               <IconMaximize className="h-3.5 w-3.5" />
             </Button>
           )}
@@ -197,42 +213,36 @@ function ImageViewer({
           </Button>
         </div>
       </div>
-      <div ref={viewportRef} className="flex-1 min-h-0 relative overflow-hidden">
-        <TransformComponent
-          wrapperStyle={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            background: "rgb(23 23 23)",
-          }}
-        >
-          <div className="relative inline-block">
-            <img
-              ref={imgRef}
-              src={signedUrl}
-              alt={fileName}
-              className="rounded shadow-lg"
-              onLoad={handleImageLoad}
-              onError={onError}
-              draggable={false}
+      <div
+        ref={containerRef}
+        className="flex-1 min-h-0 relative overflow-hidden"
+        style={{ background: "rgb(23 23 23)" }}
+      >
+        <div ref={contentRef} className="relative inline-block origin-top-left">
+          <img
+            ref={imgRef}
+            src={signedUrl}
+            alt={fileName}
+            className="rounded shadow-lg"
+            onLoad={handleImageLoad}
+            onError={onError}
+            draggable={false}
+          />
+          {bboxOverlays?.map((bbox, i) => (
+            <div
+              key={i}
+              className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
+              style={{
+                left: `${(bbox.x1 / bbox.page_width) * 100}%`,
+                top: `${(bbox.y1 / bbox.page_height) * 100}%`,
+                width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
+                height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
+              }}
             />
-            {bboxOverlays?.map((bbox, i) => (
-              <div
-                key={i}
-                className="absolute border-2 border-red-500 bg-red-500/25 rounded-sm pointer-events-none animate-in fade-in duration-200"
-                style={{
-                  left: `${(bbox.x1 / bbox.page_width) * 100}%`,
-                  top: `${(bbox.y1 / bbox.page_height) * 100}%`,
-                  width: `${((bbox.x2 - bbox.x1) / bbox.page_width) * 100}%`,
-                  height: `${((bbox.y2 - bbox.y1) / bbox.page_height) * 100}%`,
-                }}
-              />
-            ))}
-          </div>
-        </TransformComponent>
+          ))}
+        </div>
       </div>
-    </TransformWrapper>
+    </>
   );
 }
 
