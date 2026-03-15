@@ -1365,6 +1365,12 @@
     "allTypes": "جميع الأنواع",
     "filterByType": "تصفية حسب النوع",
     "markAllRead": "تحديد الكل كمقروء",
+    "groups": {
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "thisWeek": "هذا الأسبوع",
+      "earlier": "أقدم"
+    },
     "markAsRead": "تحديد كمقروء",
     "markAsReadFailed": "فشل التحديد",
     "dismiss": "تجاهل",

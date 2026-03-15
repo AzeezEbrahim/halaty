@@ -1365,6 +1365,12 @@
     "allTypes": "All Types",
     "filterByType": "Filter by type",
     "markAllRead": "Mark all read",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This Week",
+      "earlier": "Earlier"
+    },
     "markAsRead": "Mark as read",
     "markAsReadFailed": "Failed to mark as read",
     "dismiss": "Dismiss",
