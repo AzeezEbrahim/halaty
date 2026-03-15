@@ -1,8 +1,8 @@
 import {
   IconFileText,
-  IconAlertTriangle,
   IconHeart,
   IconPill,
+  IconStethoscope,
 } from "@tabler/icons-react";
 import {
   Card,
@@ -24,8 +24,12 @@ interface StatsCardsProps {
 }
 
 export function StatsCards({ stats, t }: StatsCardsProps) {
+  const abnormalPct = stats.totalLabResults > 0
+    ? Math.round((stats.abnormalResults / stats.totalLabResults) * 100)
+    : 0;
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
           <CardTitle className="text-sm font-medium">{t("healthData.stats.labResults")}</CardTitle>
@@ -33,22 +37,13 @@ export function StatsCards({ stats, t }: StatsCardsProps) {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalLabResults}</div>
-          <p className="text-xs text-muted-foreground">{t("healthData.stats.extractedFromDocs")}</p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-          <CardTitle className="text-sm font-medium">{t("healthData.stats.abnormalResults")}</CardTitle>
-          <IconAlertTriangle className="h-4 w-4 text-destructive" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-destructive">{stats.abnormalResults}</div>
-          <p className="text-xs text-muted-foreground">
-            {stats.totalLabResults > 0
-              ? t("healthData.stats.ofTotal").replace("{percent}", String(Math.round((stats.abnormalResults / stats.totalLabResults) * 100)))
-              : t("healthData.stats.noResultsYet")}
-          </p>
+          {stats.abnormalResults > 0 ? (
+            <p className="text-xs text-destructive">
+              {stats.abnormalResults} {t("documentDetail.ai.abnormal")} ({abnormalPct}%)
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">{t("healthData.stats.extractedFromDocs")}</p>
+          )}
         </CardContent>
       </Card>
 
@@ -67,11 +62,22 @@ export function StatsCards({ stats, t }: StatsCardsProps) {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-          <CardTitle className="text-sm font-medium">{t("healthData.stats.medications")} & {t("healthData.stats.diagnoses")}</CardTitle>
+          <CardTitle className="text-sm font-medium">{t("healthData.stats.medications")}</CardTitle>
           <IconPill className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats.totalMedications + stats.totalDiagnoses}</div>
+          <div className="text-2xl font-bold">{stats.totalMedications}</div>
+          <p className="text-xs text-muted-foreground">{t("healthData.stats.aiExtracted")}</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardTitle className="text-sm font-medium">{t("healthData.stats.diagnoses")}</CardTitle>
+          <IconStethoscope className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{stats.totalDiagnoses}</div>
           <p className="text-xs text-muted-foreground">{t("healthData.stats.aiExtracted")}</p>
         </CardContent>
       </Card>

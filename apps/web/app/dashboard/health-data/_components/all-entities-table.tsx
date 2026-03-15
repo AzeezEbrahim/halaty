@@ -4,13 +4,16 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
-  IconEyeCheck,
   IconDatabase,
   IconAlertTriangle,
   IconCheck,
   IconSparkles,
   IconLoader2,
   IconCircleCheck,
+  IconFileText,
+  IconPill,
+  IconHeart,
+  IconStethoscope,
 } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -28,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { cn } from "@workspace/ui/lib/utils";
 import { confirmLabResult, requestAIFix, updateLabResult } from "@/lib/actions/lab-results";
 import type {
@@ -53,13 +57,6 @@ function translateAiNotes(notes: string, t: (key: string) => string): string {
 
 // ─── Review Popover ──────────────────────────────────────────────────────────
 
-interface LabReviewPopoverProps {
-  labId: string;
-  documentId: string;
-  aiNotes: string | null;
-  t: (key: string) => string;
-}
-
 interface LabSuggestion {
   suggested_value: number | null;
   current_value: number | null;
@@ -74,7 +71,7 @@ interface LabSuggestion {
   reasoning: string | null;
 }
 
-function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverProps) {
+function LabReviewPopover({ labId, documentId, aiNotes, t }: { labId: string; documentId: string; aiNotes: string | null; t: (key: string) => string }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [isConfirming, setIsConfirming] = React.useState(false);
@@ -86,40 +83,24 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverPro
     setIsConfirming(true);
     try {
       const res = await confirmLabResult(labId);
-      if (res.success) {
-        toast.success(t("documentDetail.ai.confirmSuccess"));
-        setOpen(false);
-        router.refresh();
-      } else {
-        toast.error(t("documentDetail.ai.confirmError"));
-      }
-    } catch {
-      toast.error(t("documentDetail.ai.confirmError"));
-    } finally {
-      setIsConfirming(false);
-    }
+      if (res.success) { toast.success(t("documentDetail.ai.confirmSuccess")); setOpen(false); router.refresh(); }
+      else toast.error(t("documentDetail.ai.confirmError"));
+    } catch { toast.error(t("documentDetail.ai.confirmError")); }
+    finally { setIsConfirming(false); }
   };
 
   const handleFixWithAI = async () => {
-    setIsFixing(true);
-    setSuggestion(null);
+    setIsFixing(true); setSuggestion(null);
     try {
       const res = await requestAIFix(labId, documentId);
-      if (res.success && res.data?.suggestions?.length) {
-        setSuggestion(res.data.suggestions[0] ?? null);
-      } else if (res.success) {
-        toast.info(t("documentDetail.ai.noChanges"));
-      } else {
-        toast.error(res.error?._form?.[0] ?? t("documentDetail.ai.editError"));
-      }
-    } catch {
-      toast.error(t("documentDetail.ai.editError"));
-    } finally {
-      setIsFixing(false);
-    }
+      if (res.success && res.data?.suggestions?.length) setSuggestion(res.data.suggestions[0] ?? null);
+      else if (res.success) toast.info(t("documentDetail.ai.noChanges"));
+      else toast.error(res.error?._form?.[0] ?? t("documentDetail.ai.editError"));
+    } catch { toast.error(t("documentDetail.ai.editError")); }
+    finally { setIsFixing(false); }
   };
 
-  const handleAcceptSuggestion = async () => {
+  const handleAccept = async () => {
     if (!suggestion) return;
     setIsAccepting(true);
     try {
@@ -130,19 +111,10 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverPro
       if (suggestion.suggested_ref_max !== undefined) input.referenceMax = suggestion.suggested_ref_max;
       if (suggestion.suggested_is_abnormal != null) input.isAbnormal = suggestion.suggested_is_abnormal;
       const res = await updateLabResult(labId, input);
-      if (res.success) {
-        toast.success(t("documentDetail.ai.editSuccess"));
-        setOpen(false);
-        setSuggestion(null);
-        router.refresh();
-      } else {
-        toast.error(t("documentDetail.ai.editError"));
-      }
-    } catch {
-      toast.error(t("documentDetail.ai.editError"));
-    } finally {
-      setIsAccepting(false);
-    }
+      if (res.success) { toast.success(t("documentDetail.ai.editSuccess")); setOpen(false); setSuggestion(null); router.refresh(); }
+      else toast.error(t("documentDetail.ai.editError"));
+    } catch { toast.error(t("documentDetail.ai.editError")); }
+    finally { setIsAccepting(false); }
   };
 
   const hasChanges = suggestion && (
@@ -155,10 +127,7 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverPro
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Badge
-          variant="outline"
-          className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors"
-        >
+        <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors">
           {t("documentDetail.ai.review")}
         </Badge>
       </PopoverTrigger>
@@ -170,7 +139,6 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverPro
               <span>{translateAiNotes(aiNotes, t)}</span>
             </div>
           )}
-
           {suggestion && hasChanges ? (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">{t("documentDetail.ai.aiSuggestion")}</p>
@@ -190,11 +158,9 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverPro
                   </div>
                 )}
               </div>
-              {suggestion.confidence > 0 && (
-                <p className="text-xs text-muted-foreground">{t("documentDetail.ai.aiConfidence")}: {Math.round(suggestion.confidence * 100)}%</p>
-              )}
+              {suggestion.confidence > 0 && <p className="text-xs text-muted-foreground">{t("documentDetail.ai.aiConfidence")}: {Math.round(suggestion.confidence * 100)}%</p>}
               <div className="flex gap-2 pt-1">
-                <Button size="sm" className="flex-1 h-7 text-xs" onClick={handleAcceptSuggestion} disabled={isAccepting}>
+                <Button size="sm" className="flex-1 h-7 text-xs" onClick={handleAccept} disabled={isAccepting}>
                   {isAccepting ? <IconLoader2 className="h-3 w-3 animate-spin me-1" /> : <IconCheck className="h-3 w-3 me-1" />}
                   {t("documentDetail.ai.accept")}
                 </Button>
@@ -215,7 +181,6 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverPro
               </Button>
             </div>
           ) : null}
-
           {!suggestion && (
             <div className="flex gap-2">
               <Button size="sm" variant="outline" className="flex-1 h-7 text-xs" onClick={handleConfirm} disabled={isConfirming}>
@@ -234,6 +199,8 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: LabReviewPopoverPro
   );
 }
 
+// ─── Main Component ──────────────────────────────────────────────────────────
+
 export function AllEntitiesTable({
   labs,
   medications,
@@ -247,64 +214,15 @@ export function AllEntitiesTable({
   diagnoses: ProfileDiagnosis[];
   t: (key: string) => string;
 }) {
-  // Group all entities by document_id
-  const entitiesByDocument = React.useMemo(() => {
-    const docMap = new Map<string, {
-      document_id: string;
-      document_title: string;
-      labs: ProfileLabResult[];
-      medications: ProfileMedication[];
-      vitalSigns: ProfileVitalSign[];
-      diagnoses: ProfileDiagnosis[];
-    }>();
-
-    for (const lab of labs) {
-      const docId = lab.document_id;
-      if (!docMap.has(docId)) {
-        docMap.set(docId, { document_id: docId, document_title: lab.document_title ?? "Unknown", labs: [], medications: [], vitalSigns: [], diagnoses: [] });
-      }
-      docMap.get(docId)!.labs.push(lab);
-    }
-
-    for (const med of medications) {
-      const docId = med.document_id;
-      if (!docMap.has(docId)) {
-        docMap.set(docId, { document_id: docId, document_title: med.document_title ?? "Unknown", labs: [], medications: [], vitalSigns: [], diagnoses: [] });
-      }
-      docMap.get(docId)!.medications.push(med);
-    }
-
-    for (const vs of vitalSigns) {
-      const docId = vs.document_id;
-      if (!docMap.has(docId)) {
-        docMap.set(docId, { document_id: docId, document_title: vs.document_title ?? "Unknown", labs: [], medications: [], vitalSigns: [], diagnoses: [] });
-      }
-      docMap.get(docId)!.vitalSigns.push(vs);
-    }
-
-    for (const dx of diagnoses) {
-      const docId = dx.document_id;
-      if (!docMap.has(docId)) {
-        docMap.set(docId, { document_id: docId, document_title: dx.document_title ?? "Unknown", labs: [], medications: [], vitalSigns: [], diagnoses: [] });
-      }
-      docMap.get(docId)!.diagnoses.push(dx);
-    }
-
-    return Array.from(docMap.values()).sort((a, b) => a.document_title.localeCompare(b.document_title));
-  }, [labs, medications, vitalSigns, diagnoses]);
-
+  const router = useRouter();
   const total = labs.length + medications.length + vitalSigns.length + diagnoses.length;
   const abnormalCount = labs.filter((l) => l.is_abnormal).length;
   const needsReviewCount = labs.filter((l) => l.needs_review).length + diagnoses.filter((d) => d.needs_review).length;
 
-  if (total === 0) {
-    return null;
-  }
+  if (total === 0) return null;
 
-  const handleOpenDoc = (e: React.MouseEvent, documentId: string) => {
-    e.stopPropagation();
-    e.preventDefault();
-    window.open(`/dashboard/documents/${documentId}`, "_blank");
+  const goToDoc = (documentId: string) => {
+    router.push(`/dashboard/documents/${documentId}`);
   };
 
   return (
@@ -327,49 +245,57 @@ export function AllEntitiesTable({
         </div>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="overflow-auto max-h-[500px] [&_[data-slot=table-container]]:overflow-visible">
-          <Table>
-            <TableHeader className="sticky top-0 z-10">
-              <TableRow className="bg-card">
-                <TableHead className="text-[11px] w-8 bg-card" />
-                <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
-                <TableHead className="text-[11px] w-10 bg-card">{t("healthData.entities.type")}</TableHead>
-                <TableHead className="text-[11px] w-[140px] bg-card">{t("healthData.entities.test")}</TableHead>
-                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.value")}</TableHead>
-                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.unit")}</TableHead>
-                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.refMin")}</TableHead>
-                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.refMax")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed w-[140px] bg-card">{t("healthData.entities.canName")}</TableHead>
-                <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 w-16 bg-card">{t("healthData.entities.normValue")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 bg-card">{t("healthData.entities.normUnit")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 bg-card">{t("healthData.entities.normRefMin")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 w-14 bg-card">{t("healthData.entities.normRefMax")}</TableHead>
-                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.status")}</TableHead>
-                <TableHead className="text-[11px] w-16 text-end bg-card">{t("healthData.entities.flags")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {entitiesByDocument.map((doc) => (
-                <React.Fragment key={doc.document_id}>
-                  {/* Labs */}
-                  {doc.labs.map((lab) => (
-                    <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50">
-                      <TableCell className="text-xs">
-                        <button
-                          type="button"
-                          onClick={(e) => handleOpenDoc(e, lab.document_id)}
-                          className="text-muted-foreground hover:text-foreground"
-                          title="Open document"
-                        >
-                          <IconEyeCheck className="h-4 w-4" />
-                        </button>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
-                        {doc.document_title}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        <Badge variant="outline" className="text-[9px] px-1">Lab</Badge>
-                      </TableCell>
+        <Tabs defaultValue="labs">
+          <div className="px-6 pb-3">
+            <TabsList>
+              <TabsTrigger value="labs" className="text-xs gap-1.5">
+                <IconFileText className="h-3.5 w-3.5" />
+                {t("documentDetail.ai.labResults")}
+                <Badge variant="secondary" className="text-[9px] px-1 h-4">{labs.length}</Badge>
+              </TabsTrigger>
+              <TabsTrigger value="medications" className="text-xs gap-1.5">
+                <IconPill className="h-3.5 w-3.5" />
+                {t("documentDetail.ai.medications")}
+                {medications.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{medications.length}</Badge>}
+              </TabsTrigger>
+              <TabsTrigger value="vitals" className="text-xs gap-1.5">
+                <IconHeart className="h-3.5 w-3.5" />
+                {t("documentDetail.ai.vitalSigns")}
+                {vitalSigns.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{vitalSigns.length}</Badge>}
+              </TabsTrigger>
+              <TabsTrigger value="diagnoses" className="text-xs gap-1.5">
+                <IconStethoscope className="h-3.5 w-3.5" />
+                {t("documentDetail.ai.diagnoses")}
+                {diagnoses.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{diagnoses.length}</Badge>}
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          {/* Lab Results Tab */}
+          <TabsContent value="labs" className="mt-0">
+            <div className="overflow-auto max-h-[500px] [&_[data-slot=table-container]]:overflow-visible">
+              <Table>
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-card">
+                    <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] w-[140px] bg-card">{t("healthData.entities.test")}</TableHead>
+                    <TableHead className="text-[11px] w-16 text-center bg-card">{t("healthData.entities.value")}</TableHead>
+                    <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.unit")}</TableHead>
+                    <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMin")}</TableHead>
+                    <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMax")}</TableHead>
+                    <TableHead className="text-[11px] border-s border-dashed w-[140px] bg-card">{t("healthData.entities.canName")}</TableHead>
+                    <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 w-16 text-center bg-card">{t("healthData.entities.normValue")}</TableHead>
+                    <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 text-center bg-card">{t("healthData.entities.normUnit")}</TableHead>
+                    <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 text-center bg-card">{t("healthData.entities.normRefMin")}</TableHead>
+                    <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 w-14 text-center bg-card">{t("healthData.entities.normRefMax")}</TableHead>
+                    <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.status")}</TableHead>
+                    <TableHead className="text-[11px] w-16 text-end bg-card">{t("healthData.entities.flags")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {labs.map((lab) => (
+                    <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(lab.document_id)}>
+                      <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={lab.document_title ?? undefined}>{lab.document_title ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
                       <TableCell className="text-xs font-mono text-center">{lab.value ?? "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground text-center">{lab.unit ?? "—"}</TableCell>
@@ -379,9 +305,7 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs text-muted-foreground font-mono text-center">
                         {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
                       </TableCell>
-                      <TableCell className="text-xs border-s border-dashed max-w-[120px]" title={lab.canonical_name ?? undefined}>
-                        <div className="truncate">{lab.canonical_name ?? "—"}</div>
-                      </TableCell>
+                      <TableCell className="text-xs border-s border-dashed max-w-[120px]"><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
                       <TableCell className={cn("text-xs font-mono text-center", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
                         {lab.normalized_value ?? lab.value ?? "—"}
                       </TableCell>
@@ -399,102 +323,100 @@ export function AllEntitiesTable({
                           <span className="text-xs font-medium text-red-600 dark:text-red-400">{t("healthData.abnormal")}</span>
                         ) : lab.reference_min != null || lab.reference_max != null ? (
                           <span className="text-xs font-medium text-green-600 dark:text-green-400">{t("healthData.trends.normal")}</span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
+                        ) : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                       <TableCell className="text-xs text-end" onClick={(e) => e.stopPropagation()}>
                         {lab.needs_review ? (
-                          <LabReviewPopover
-                            labId={lab.id}
-                            documentId={lab.document_id}
-                            aiNotes={lab.ai_notes ?? null}
-                            t={t}
-                          />
+                          <LabReviewPopover labId={lab.id} documentId={lab.document_id} aiNotes={lab.ai_notes ?? null} t={t} />
                         ) : lab.verified_by_user ? (
-                          <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-green-500/50 text-green-600">
-                            {t("documentDetail.ai.confirmed")}
-                          </Badge>
+                          <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-green-500/50 text-green-600">{t("documentDetail.ai.confirmed")}</Badge>
                         ) : null}
                       </TableCell>
                     </TableRow>
                   ))}
-                  {/* Medications */}
-                  {doc.medications.map((med) => (
-                    <TableRow key={med.id} className="cursor-pointer hover:bg-muted/50">
-                      <TableCell className="text-xs">
-                        <button type="button" onClick={(e) => handleOpenDoc(e, med.document_id)} className="text-muted-foreground hover:text-foreground" title="Open document">
-                          <IconEyeCheck className="h-4 w-4" />
-                        </button>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
-                        {doc.document_title}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        <Badge variant="outline" className="text-[9px] px-1 border-blue-500/50 text-blue-600">Med</Badge>
-                      </TableCell>
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+
+          {/* Medications Tab */}
+          <TabsContent value="medications" className="mt-0">
+            <div className="overflow-auto max-h-[500px] [&_[data-slot=table-container]]:overflow-visible">
+              <Table>
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-card">
+                    <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.medication")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.dosage")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.frequency")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("healthData.entities.canName")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {medications.map((med) => (
+                    <TableRow key={med.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(med.document_id)}>
+                      <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={med.document_title ?? undefined}>{med.document_title ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium">{med.name}</TableCell>
-                      <TableCell className="text-xs font-mono" colSpan={3}>
-                        {med.dosage_amount && med.dosage_unit ? `${med.dosage_amount} ${med.dosage_unit}` : "—"}
-                        {med.frequency_count && med.frequency_unit && ` (${med.frequency_count}x ${med.frequency_unit})`}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">—</TableCell>
-                      <TableCell className="text-xs border-s border-dashed">{med.canonical_name ?? "—"}</TableCell>
-                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={4}>—</TableCell>
-                      <TableCell className="text-xs">—</TableCell>
-                      <TableCell className="text-xs text-end">—</TableCell>
+                      <TableCell className="text-xs font-mono">{med.dosage_amount && med.dosage_unit ? `${med.dosage_amount} ${med.dosage_unit}` : "—"}</TableCell>
+                      <TableCell className="text-xs">{med.frequency_count && med.frequency_unit ? `${med.frequency_count}x ${med.frequency_unit}` : med.frequency_unit === "as_needed" ? "As needed" : "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{med.canonical_name ?? "—"}</TableCell>
                     </TableRow>
                   ))}
-                  {/* Vital Signs */}
-                  {doc.vitalSigns.map((vs) => (
-                    <TableRow key={vs.id} className="cursor-pointer hover:bg-muted/50">
-                      <TableCell className="text-xs">
-                        <button type="button" onClick={(e) => handleOpenDoc(e, vs.document_id)} className="text-muted-foreground hover:text-foreground" title="Open document">
-                          <IconEyeCheck className="h-4 w-4" />
-                        </button>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
-                        {doc.document_title}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        <Badge variant="outline" className="text-[9px] px-1 border-green-500/50 text-green-600">Vital</Badge>
-                      </TableCell>
-                      <TableCell className="text-xs font-medium">{vs.vital_type}</TableCell>
-                      <TableCell className="text-xs font-mono">
-                        {vs.value_secondary ? `${vs.value_primary}/${vs.value_secondary}` : String(vs.value_primary ?? "—")}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{vs.unit ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">—</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">—</TableCell>
-                      <TableCell className="text-xs border-s border-dashed">—</TableCell>
-                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={4}>—</TableCell>
-                      <TableCell className="text-xs">—</TableCell>
-                      <TableCell className="text-xs text-end">—</TableCell>
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+
+          {/* Vital Signs Tab */}
+          <TabsContent value="vitals" className="mt-0">
+            <div className="overflow-auto max-h-[500px] [&_[data-slot=table-container]]:overflow-visible">
+              <Table>
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-card">
+                    <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.type")}</TableHead>
+                    <TableHead className="text-[11px] text-center bg-card">{t("healthData.entities.value")}</TableHead>
+                    <TableHead className="text-[11px] text-center bg-card">{t("healthData.entities.unit")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.date")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {vitalSigns.map((vs) => (
+                    <TableRow key={vs.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(vs.document_id)}>
+                      <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={vs.document_title ?? undefined}>{vs.document_title ?? "—"}</TableCell>
+                      <TableCell className="text-xs font-medium capitalize">{vs.vital_type.replace(/_/g, " ")}</TableCell>
+                      <TableCell className="text-xs font-mono text-center">{vs.value_secondary ? `${vs.value_primary}/${vs.value_secondary}` : String(vs.value_primary ?? "—")}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground text-center">{vs.unit ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{vs.measurement_date ?? "—"}</TableCell>
                     </TableRow>
                   ))}
-                  {/* Diagnoses */}
-                  {doc.diagnoses.map((dx) => (
-                    <TableRow key={dx.id} className="cursor-pointer hover:bg-muted/50">
-                      <TableCell className="text-xs">
-                        <button type="button" onClick={(e) => handleOpenDoc(e, dx.document_id)} className="text-muted-foreground hover:text-foreground" title="Open document">
-                          <IconEyeCheck className="h-4 w-4" />
-                        </button>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate" title={doc.document_title}>
-                        {doc.document_title}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        <Badge variant="outline" className="text-[9px] px-1 border-purple-500/50 text-purple-600">Dx</Badge>
-                      </TableCell>
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+
+          {/* Diagnoses Tab */}
+          <TabsContent value="diagnoses" className="mt-0">
+            <div className="overflow-auto max-h-[500px] [&_[data-slot=table-container]]:overflow-visible">
+              <Table>
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-card">
+                    <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.diagnosis")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.code")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.codeSystem")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.date")}</TableHead>
+                    <TableHead className="text-[11px] text-end bg-card">{t("healthData.entities.flags")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {diagnoses.map((dx) => (
+                    <TableRow key={dx.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(dx.document_id)}>
+                      <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={dx.document_title ?? undefined}>{dx.document_title ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium">{dx.name}</TableCell>
-                      <TableCell className="text-xs font-mono text-muted-foreground" colSpan={3}>
-                        {dx.diagnosis_code ?? "—"}
-                        {dx.code_system && <span className="text-[9px] ms-1">({dx.code_system})</span>}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">—</TableCell>
-                      <TableCell className="text-xs border-s border-dashed">—</TableCell>
-                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={4}>—</TableCell>
-                      <TableCell className="text-xs">—</TableCell>
+                      <TableCell className="text-xs font-mono text-muted-foreground">{dx.diagnosis_code ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{dx.code_system ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{dx.diagnosis_date ?? "—"}</TableCell>
                       <TableCell className="text-xs text-end">
                         {dx.needs_review && (
                           <a href={`/dashboard/documents/${dx.document_id}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
@@ -506,11 +428,11 @@ export function AllEntitiesTable({
                       </TableCell>
                     </TableRow>
                   ))}
-                </React.Fragment>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );

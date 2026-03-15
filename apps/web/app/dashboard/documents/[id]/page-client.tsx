@@ -518,11 +518,11 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
         <Table>
           <TableHeader className="sticky top-0 z-20">
             <TableRow className="bg-background">
-              <TableHead className="text-xs bg-background">{t("documentDetail.ai.biomarker")}</TableHead>
-              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.value")}</TableHead>
-              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.unit")}</TableHead>
-              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.refMin")}</TableHead>
-              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.refMax")}</TableHead>
+              <TableHead className="text-xs bg-background">{showNormalized ? t("documentDetail.ai.normBiomarker") : t("documentDetail.ai.biomarker")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{showNormalized ? t("documentDetail.ai.normValue") : t("documentDetail.ai.value")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{showNormalized ? t("documentDetail.ai.normUnit") : t("documentDetail.ai.unit")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{showNormalized ? t("documentDetail.ai.normRefMin") : t("documentDetail.ai.refMin")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{showNormalized ? t("documentDetail.ai.normRefMax") : t("documentDetail.ai.refMax")}</TableHead>
               <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.statusLabel")}</TableHead>
               <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.flags")}</TableHead>
             </TableRow>
