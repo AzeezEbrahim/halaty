@@ -1,6 +1,6 @@
 import {
-  IconFileText,
-  IconHeart,
+  IconFlask,
+  IconHeartbeat,
   IconPill,
   IconStethoscope,
 } from "@tabler/icons-react";
@@ -33,7 +33,7 @@ export function StatsCards({ stats, t }: StatsCardsProps) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
           <CardTitle className="text-sm font-medium">{t("healthData.stats.labResults")}</CardTitle>
-          <IconFileText className="h-4 w-4 text-muted-foreground" />
+          <IconFlask className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalLabResults}</div>
@@ -50,7 +50,7 @@ export function StatsCards({ stats, t }: StatsCardsProps) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
           <CardTitle className="text-sm font-medium">{t("healthData.stats.vitalSigns")}</CardTitle>
-          <IconHeart className="h-4 w-4 text-muted-foreground" />
+          <IconHeartbeat className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalVitalSigns}</div>

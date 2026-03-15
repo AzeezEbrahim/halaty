@@ -260,5 +260,5 @@ function TrendIcon({ direction }: { direction: "up" | "down" | "stable" | null }
   if (direction === "up") return <IconTrendingUp className="h-3.5 w-3.5 text-red-500" />;
   if (direction === "down") return <IconTrendingDown className="h-3.5 w-3.5 text-green-500" />;
   if (direction === "stable") return <IconArrowRight className="h-3.5 w-3.5 text-muted-foreground" />;
-  return <span className="text-muted-foreground">—</span>;
+  return null;
 }
