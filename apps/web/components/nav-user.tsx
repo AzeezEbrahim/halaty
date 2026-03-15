@@ -33,7 +33,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from '@workspace/ui/components/sidebar';
 import posthog from 'posthog-js';
 import { signOut } from '@/lib/actions/auth';
@@ -122,7 +121,6 @@ export function NavUser({
   };
   subscription?: Subscription | null;
 }) {
-  const { isMobile } = useSidebar();
   const router = useRouter();
   const { t, locale, setLocale } = useLocale();
   const [planModalOpen, setPlanModalOpen] = React.useState(false);
@@ -204,7 +202,7 @@ export function NavUser({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-              side={isMobile ? "bottom" : "right"}
+              side="right"
               align="end"
               sideOffset={4}
             >

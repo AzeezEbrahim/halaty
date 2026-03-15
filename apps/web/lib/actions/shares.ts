@@ -181,29 +181,6 @@ await (supabase as any)
   const randomCode = generateShortCode(6);
   const shortCode = namePrefix ? `${namePrefix}-${randomCode}` : randomCode;
 
-  // Deduplication: check if a share for this case study was created in the last 30 seconds
-  const thirtySecondsAgo = new Date(Date.now() - 30_000).toISOString();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: recentShare } = await (supabase as any)
-    .from('shares')
-    .select('id, share_token, short_code')
-    .eq('case_study_id', caseStudyId)
-    .gte('created_at', thirtySecondsAgo)
-    .limit(1)
-    .single();
-
-  if (recentShare) {
-    revalidatePath('/dashboard/shares');
-    return {
-      success: true,
-      data: {
-        shareId: recentShare.id,
-        shareToken: recentShare.share_token,
-        shortCode: recentShare.short_code,
-      },
-    };
-  }
-
   // Create share
   const { data: share, error: createError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
@@ -225,6 +202,40 @@ await (supabase as any)
     return {
       success: false,
       error: { _form: ['Failed to create share. Please try again.'] },
+    };
+  }
+
+  // Post-insert deduplication: if concurrent requests created multiple shares
+  // for the same case study within 10 seconds, keep only the earliest one.
+  const tenSecondsAgo = new Date(Date.now() - 10_000).toISOString();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: duplicates } = await (supabase as any)
+    .from('shares')
+    .select('id, share_token, short_code, created_at')
+    .eq('case_study_id', caseStudyId)
+    .gte('created_at', tenSecondsAgo)
+    .order('created_at', { ascending: true });
+
+  if (duplicates && duplicates.length > 1) {
+    // Keep the first one, delete the rest
+    const deleteIds = duplicates.slice(1).map((d: { id: string }) => d.id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any)
+      .from('shares')
+      .delete()
+      .in('id', deleteIds);
+
+    // Return the kept share
+    const kept = duplicates[0];
+    revalidatePath('/dashboard/shares');
+    revalidatePath(`/dashboard/case-studies/${caseStudyId}`);
+    return {
+      success: true,
+      data: {
+        shareId: kept.id,
+        shareToken: kept.share_token,
+        shortCode: kept.short_code,
+      },
     };
   }
 
