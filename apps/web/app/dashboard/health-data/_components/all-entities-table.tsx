@@ -181,7 +181,7 @@ export function AllEntitiesTable({
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-end">
-                        {lab.needs_review && <Badge variant="outline" className="text-[9px] px-1 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
+                        {lab.needs_review && <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -261,7 +261,7 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
                       <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">
-                        {dx.needs_review && <Badge variant="outline" className="text-[9px] px-1 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
+                        {dx.needs_review && <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
                       </TableCell>
                     </TableRow>
                   ))}
