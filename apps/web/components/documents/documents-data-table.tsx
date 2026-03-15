@@ -245,15 +245,33 @@ export function DocumentsDataTable({
         header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.title")}</SortableHeader>,
         cell: ({ row }) => {
           const doc = row.original;
+          const meta = doc.ai_metadata as Record<string, unknown> | null;
+          const dupTotal = (meta?.duplicates as { total?: number } | undefined)?.total ?? 0;
           return (
             <div className="flex items-center gap-3 min-w-[200px]">
               <FileTypeIcon type="document" format={doc.file_format} size="md" />
-              <Link
-                href={`/dashboard/documents/${doc.id}`}
-                className="font-medium hover:underline truncate max-w-[300px]"
-              >
-                {doc.title}
-              </Link>
+              <div className="min-w-0">
+                <Link
+                  href={`/dashboard/documents/${doc.id}`}
+                  className="font-medium hover:underline truncate max-w-[300px] block"
+                >
+                  {doc.title}
+                </Link>
+                {dupTotal > 0 && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="text-[10px] text-amber-600 dark:text-amber-400">
+                          {t("dataTable.status.duplicatesSkipped").replace("{count}", String(dupTotal))}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{t("dataTable.status.duplicatesSkipped").replace("{count}", String(dupTotal))}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+              </div>
             </div>
           );
         },
@@ -284,7 +302,20 @@ export function DocumentsDataTable({
       },
       {
         accessorKey: "document_date",
-        header: ({ column }) => <SortableHeader column={column}>{t("dataTable.columns.date")}</SortableHeader>,
+        header: ({ column }) => (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <SortableHeader column={column}>{t("dataTable.columns.date")}</SortableHeader>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{t("dataTable.columns.dateTooltip")}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ),
         cell: ({ row }) => formatDate(row.original.document_date, locale),
         sortingFn: (rowA, rowB) => {
           const dateA = rowA.original.document_date;
@@ -334,30 +365,13 @@ export function DocumentsDataTable({
                   <span className="text-xs">{t("dataTable.status.processing")}</span>
                 </div>
               );
-            case "completed": {
-              const meta = row.original.ai_metadata as Record<string, unknown> | null;
-              const dupTotal = (meta?.duplicates as { total?: number } | undefined)?.total ?? 0;
+            case "completed":
               return (
                 <div className="flex items-center gap-1.5 text-green-500">
                   <IconCircleCheck className="h-4 w-4" />
                   <span className="text-xs">{t("dataTable.status.complete")}</span>
-                  {dupTotal > 0 && (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-700">
-                            {dupTotal} {t("documentDetail.ai.dup")}
-                          </Badge>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>{t("dataTable.status.duplicatesSkipped").replace("{count}", String(dupTotal))}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
                 </div>
               );
-            }
             case "failed":
               return (
                 <div className="flex items-center gap-1.5 text-destructive">

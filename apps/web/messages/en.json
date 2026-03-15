@@ -1630,6 +1630,7 @@
       "title": "Title",
       "type": "Type",
       "date": "Date",
+      "dateTooltip": "The date extracted from the health report, not the upload date",
       "hospital": "Hospital",
       "doctor": "Doctor",
       "aiStatus": "AI Status",
