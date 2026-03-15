@@ -37,7 +37,7 @@ interface PlanDetail {
   price: string;
 }
 
-function usePlanDetails(t: (key: string) => string): { plans: Record<string, PlanDetail>; defaultPlan: PlanDetail } {
+function usePlanDetails(t: (key: string) => string, locale: string): { plans: Record<string, PlanDetail>; defaultPlan: PlanDetail } {
   return React.useMemo(() => {
     const plans: Record<string, PlanDetail> = Object.fromEntries(
       (Object.entries(TIER_PRICING) as [SubscriptionTier, typeof TIER_PRICING.free][]).map(
@@ -46,7 +46,7 @@ function usePlanDetails(t: (key: string) => string): { plans: Record<string, Pla
           {
             name: t(`billing.plans.${tier}`),
             description: t(`billing.planDescriptions.${tier}`),
-            price: info.pricing.monthly === 0 ? t("billing.free") : formatPrice(info.pricing.monthly, "month"),
+            price: info.pricing.monthly === 0 ? t("billing.free") : formatPrice(info.pricing.monthly, "month", locale),
           },
         ]
       )
@@ -57,7 +57,7 @@ function usePlanDetails(t: (key: string) => string): { plans: Record<string, Pla
       price: t("billing.free"),
     };
     return { plans, defaultPlan };
-  }, [t]);
+  }, [t, locale]);
 }
 
 function formatDate(date: Date | string | null, locale: string = "en"): string {
@@ -74,7 +74,7 @@ export function BillingPageClient({ subscription, userEmail, checkoutError, open
   const { t, locale } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const { plans: PLAN_DETAILS, defaultPlan: DEFAULT_PLAN } = usePlanDetails(t);
+  const { plans: PLAN_DETAILS, defaultPlan: DEFAULT_PLAN } = usePlanDetails(t, locale);
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [isResuming, setIsResuming] = React.useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);

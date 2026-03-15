@@ -20,6 +20,8 @@ import type { Subscription } from "@/lib/queries/subscription";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PlanCheckoutEmbed } from "@/components/billing/plan-checkout-embed";
 import { usePlanPricing } from "@/lib/hooks/use-plan-pricing";
+import { getDisplayPrice } from "@/lib/constants/pricing";
+import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 
 interface PlanSelectionModalProps {
   open: boolean;
@@ -47,52 +49,56 @@ interface Plan {
   highlighted?: boolean;
 }
 
-// Features for each tier
-const PLAN_FEATURES: Record<"basic" | "family", string[]> = {
-  basic: [
-    "50 GB storage",
-    "500 documents",
-    "50 medical scans",
-    "100 voice notes",
-    "500 AI OCR pages/month",
-    "150 AI chat questions/month",
-    "20 case studies",
-    "50 share links",
-    "1 profile",
-  ],
-  family: [
-    "200 GB storage",
-    "5,000 documents",
-    "200 medical scans",
-    "1,000 voice notes",
-    "2,000 AI OCR pages/month",
-    "500 AI chat questions/month",
-    "100 case studies",
-    "200 share links",
-    "5 profiles",
-  ],
-};
+function buildPlanFeatures(t: (key: string) => string): Record<"basic" | "family", string[]> {
+  const f = "pricing.plans.features";
+  return {
+    basic: [
+      `50 GB ${t(`${f}.storage`)}`,
+      `500 ${t(`${f}.documents`)}`,
+      `50 ${t(`${f}.medicalScans`)}`,
+      `100 ${t(`${f}.voiceNotes`)}`,
+      `${t(`${f}.aiOCR`)}: 500 ${t(`${f}.pagesMonth`)}`,
+      `${t(`${f}.aiChat`)}: 150 ${t(`${f}.qMonth`)}`,
+      `20 ${t(`${f}.caseStudies`)}`,
+      `50 ${t(`${f}.shareLinks`)}`,
+      `1 ${t(`${f}.profile`)}`,
+    ],
+    family: [
+      `200 GB ${t(`${f}.storage`)}`,
+      `5,000 ${t(`${f}.documents`)}`,
+      `200 ${t(`${f}.medicalScans`)}`,
+      `1,000 ${t(`${f}.voiceNotes`)}`,
+      `${t(`${f}.aiOCR`)}: 2,000 ${t(`${f}.pagesMonth`)}`,
+      `${t(`${f}.aiChat`)}: 500 ${t(`${f}.qMonth`)}`,
+      `100 ${t(`${f}.caseStudies`)}`,
+      `200 ${t(`${f}.shareLinks`)}`,
+      `5 ${t(`${f}.profiles`)}`,
+    ],
+  };
+}
 
-// Plans (2 cards)
-const PLANS: Plan[] = [
-  {
-    tier: "basic",
-    name: "Basic",
-    description: "For individuals with more needs",
-    monthly: 49,
-    yearly: 348,
-    features: PLAN_FEATURES.basic,
-  },
-  {
-    tier: "family",
-    name: "Family",
-    description: "For families managing health together",
-    monthly: 99,
-    yearly: 708,
-    features: PLAN_FEATURES.family,
-    highlighted: true,
-  },
-];
+function buildPlans(t: (key: string) => string): Plan[] {
+  const features = buildPlanFeatures(t);
+  return [
+    {
+      tier: "basic",
+      name: t("pricing.tierNames.basic"),
+      description: t("pricing.tierDescriptions.basic"),
+      monthly: 49,
+      yearly: 348,
+      features: features.basic,
+    },
+    {
+      tier: "family",
+      name: t("pricing.tierNames.family"),
+      description: t("pricing.tierDescriptions.family"),
+      monthly: 99,
+      yearly: 708,
+      features: features.family,
+      highlighted: true,
+    },
+  ];
+}
 
 const TIER_ORDER: Record<"free" | "basic" | "family", number> = {
   free: 0,
@@ -131,6 +137,12 @@ export function PlanSelectionModal({
   const { t, locale } = useLocale();
   const { getPrice } = usePlanPricing();
 
+  const PLANS = React.useMemo(() => buildPlans(t), [t]);
+  const isAr = locale === "ar";
+  const currencySymbol = isAr
+    ? <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
+    : "$";
+
   const currentTier = normalizeTier(subscription?.tier);
   const currentBillingCycle = deriveBillingCycle(subscription);
   const isCancelled = subscription?.status === "cancelled";
@@ -163,6 +175,14 @@ export function PlanSelectionModal({
       dueToday:
         pricingInfo ? pricingInfo.initialPrice + pricingInfo.renewalPrice : fallbackRenewalPrice,
     };
+  };
+
+  /** Format SAR amount for display in the user's locale currency (returns JSX) */
+  const fmtPrice = (sarAmount: number) => {
+    const price = getDisplayPrice(sarAmount, locale);
+    return isAr
+      ? <>{price} {currencySymbol}</>
+      : <>{currencySymbol}{price}</>;
   };
 
   const isUpgradeChange = React.useCallback((plan: Plan) => {
@@ -410,14 +430,14 @@ export function PlanSelectionModal({
                                   {/* Price */}
                                   <div className="mb-4">
                                     <div className="flex items-baseline gap-1">
-                                      <span className="text-3xl font-bold">{price}</span>
+                                      <span className="text-3xl font-bold">{getDisplayPrice(price, locale)}</span>
                                       <span className="text-sm text-muted-foreground">
-                                        SAR/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
+                                        {currencySymbol}/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
                                       </span>
                                     </div>
                                     {billingCycle === "yearly" && (
                                       <p className="text-xs text-muted-foreground mt-1">
-                                        {Math.round(price / 12)} SAR/{t("settings.changePlan.mo")}
+                                        {fmtPrice(Math.round(price / 12))}/{t("settings.changePlan.mo")}
                                       </p>
                                     )}
                                   </div>
@@ -495,7 +515,7 @@ export function PlanSelectionModal({
                                 <p className="text-xs text-muted-foreground mb-1">{t("settings.changePlan.nextCycle")}</p>
                                 <p className="font-medium">{selectedPlan?.name}</p>
                                 <p className="text-sm font-bold text-primary">
-                                  {selectedPlanPrice} SAR/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
+                                  {fmtPrice(selectedPlanPrice)}/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
                                 </p>
                               </div>
                             </div>
@@ -504,7 +524,7 @@ export function PlanSelectionModal({
                                 {selectedActionType === "subscribe" ? (
                                   <div className="flex items-center justify-between text-sm">
                                     <span className="text-muted-foreground">{t("settings.changePlan.dueToday")}</span>
-                                    <span className="font-medium">{selectedPlanDueToday} SAR</span>
+                                    <span className="font-medium">{fmtPrice(selectedPlanDueToday)}</span>
                                   </div>
                                 ) : selectedActionType === "upgradeUnavailable" ? (
                                   <div className="flex items-center justify-between text-sm">
@@ -514,7 +534,7 @@ export function PlanSelectionModal({
                                 ) : isFuturePlanChange ? (
                                   <div className="flex items-center justify-between text-sm">
                                     <span className="text-muted-foreground">{t("settings.changePlan.noChargeToday")}</span>
-                                    <span className="font-medium">0 SAR</span>
+                                    <span className="font-medium">{fmtPrice(0)}</span>
                                   </div>
                                 ) : (
                                   <div className="flex items-center justify-between text-sm">
@@ -528,7 +548,7 @@ export function PlanSelectionModal({
                                   <div className="flex items-center justify-between text-sm">
                                     <span className="text-muted-foreground">{t("settings.changePlan.renewsAt")}</span>
                                     <span className="font-medium">
-                                      {selectedPlanPrice} SAR/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
+                                      {fmtPrice(selectedPlanPrice)}/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
                                     </span>
                                   </div>
                                 )}
@@ -652,12 +672,12 @@ export function PlanSelectionModal({
                                 <div className="space-y-3">
                                   <div className="flex items-center justify-between text-sm">
                                     <span className="text-muted-foreground">{t("settings.changePlan.dueToday")}</span>
-                                    <span className="font-medium">{selectedPlanDueToday} SAR</span>
+                                    <span className="font-medium">{fmtPrice(selectedPlanDueToday)}</span>
                                   </div>
                                   <div className="flex items-center justify-between text-sm">
                                     <span className="text-muted-foreground">{t("settings.changePlan.renewsAt")}</span>
                                     <span className="font-medium">
-                                      {selectedPlanPrice} SAR/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
+                                      {fmtPrice(selectedPlanPrice)}/{billingCycle === "monthly" ? t("settings.changePlan.mo") : t("settings.changePlan.yr")}
                                     </span>
                                   </div>
                                   <div className="flex items-center justify-between text-sm">

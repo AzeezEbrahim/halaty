@@ -6,8 +6,22 @@
  * Prices are in SAR (Saudi Riyal).
  */
 
-export const CURRENCY = "SAR" as const;
-export const CURRENCY_SYMBOL = "SAR" as const;
+export const SAR_TO_USD = 3.75;
+
+/** Get the currency label for a given locale */
+export function getCurrencyLabel(locale: string): string {
+  return locale === "ar" ? "SAR" : "$";
+}
+
+/** Convert SAR amount to USD */
+export function toUSD(sarAmount: number): number {
+  return Math.round(sarAmount / SAR_TO_USD);
+}
+
+/** Get display price for a given locale (SAR for Arabic, USD for English) */
+export function getDisplayPrice(sarAmount: number, locale: string): number {
+  return locale === "ar" ? sarAmount : toUSD(sarAmount);
+}
 
 export type SubscriptionTier = "free" | "basic" | "family";
 
@@ -52,12 +66,15 @@ export const TIER_PRICING: Record<SubscriptionTier, TierInfo> = {
 };
 
 /**
- * Format price for display
+ * Format price for display, locale-aware.
+ * Arabic → SAR, English → USD (converted).
  */
-export function formatPrice(amount: number, period?: "month" | "year"): string {
-  if (amount === 0) return "Free";
-  const suffix = period ? `/${period}` : "";
-  return `${amount} ${CURRENCY}${suffix}`;
+export function formatPrice(sarAmount: number, period?: "month" | "year", locale: string = "ar"): string {
+  if (sarAmount === 0) return locale === "ar" ? "مجاني" : "Free";
+  const price = getDisplayPrice(sarAmount, locale);
+  const currency = getCurrencyLabel(locale);
+  const suffix = period ? `/${period === "month" ? (locale === "ar" ? "شهر" : "mo") : (locale === "ar" ? "سنة" : "yr")}` : "";
+  return locale === "ar" ? `${price} ${currency}${suffix}` : `${currency}${price}${suffix}`;
 }
 
 /**
