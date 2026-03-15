@@ -3,18 +3,11 @@
 import * as React from "react";
 import {
   IconActivity,
-  IconFileText,
-  IconHeart,
-  IconPill,
-  IconStethoscope,
   IconSparkles,
   IconLoader2,
 } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { Profile } from "@/lib/queries/profile";
-import type { LabResultWithDocument, VitalSign, DiagnosisWithDocument } from "@/lib/queries/health-data";
-import type { Tables } from "@workspace/supabase/types";
 import { useLocale } from "@/components/providers/locale-provider";
 import {
   useProfileLabTrends,
@@ -27,18 +20,9 @@ import {
 import { StatsCards } from "./_components/stats-cards";
 import { TrendExplorer } from "./_components/trend-explorer";
 import { AllEntitiesTable } from "./_components/all-entities-table";
-import { LabResultsTab } from "./_components/lab-results-tab";
-import { VitalSignsTab } from "./_components/vital-signs-tab";
-import { MedicationsTab } from "./_components/medications-tab";
-import { DiagnosesTab } from "./_components/diagnoses-tab";
-
-type Medication = Tables<"medications">;
 
 interface HealthDataPageClientProps {
-  profiles: Profile[];
   activeProfile: Profile | null;
-  labResults: LabResultWithDocument[];
-  testNames: string[];
   stats: {
     totalLabResults: number;
     abnormalResults: number;
@@ -49,20 +33,13 @@ interface HealthDataPageClientProps {
     totalDiagnoses: number;
     needsReviewCount: number;
   };
-  vitalSigns: VitalSign[];
-  diagnoses: DiagnosisWithDocument[];
-  medications: Medication[];
 }
 
 export function HealthDataPageClient({
   activeProfile,
-  labResults,
   stats,
-  vitalSigns,
-  diagnoses,
-  medications,
 }: HealthDataPageClientProps) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
 
   const profileId = activeProfile?.id ?? null;
   const [dataVersion, setDataVersion] = React.useState(0);
@@ -125,43 +102,6 @@ export function HealthDataPageClient({
         />
       )}
 
-      {/* Entity Tabs */}
-      <Tabs defaultValue="lab-results" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="lab-results" className="gap-1.5">
-            <IconFileText className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("healthData.stats.labResults")}</span>
-          </TabsTrigger>
-          <TabsTrigger value="vital-signs" className="gap-1.5">
-            <IconHeart className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("healthData.vitals.title")}</span>
-          </TabsTrigger>
-          <TabsTrigger value="medications" className="gap-1.5">
-            <IconPill className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("healthData.medications.title")}</span>
-          </TabsTrigger>
-          <TabsTrigger value="diagnoses" className="gap-1.5">
-            <IconStethoscope className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("healthData.diagnoses.title")}</span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="lab-results">
-          <LabResultsTab labResults={labResults} t={t} locale={locale} />
-        </TabsContent>
-
-        <TabsContent value="vital-signs">
-          <VitalSignsTab vitalSigns={vitalSigns} t={t} locale={locale} />
-        </TabsContent>
-
-        <TabsContent value="medications">
-          <MedicationsTab medications={medications} t={t} />
-        </TabsContent>
-
-        <TabsContent value="diagnoses">
-          <DiagnosesTab diagnoses={diagnoses} t={t} locale={locale} />
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }

@@ -588,7 +588,7 @@ export function AllEntitiesTable({
         <div className="px-6 py-3 border-t bg-amber-500/5">
           <p className="text-[10px] text-muted-foreground leading-relaxed flex items-center gap-1.5">
             <IconAlertTriangle className="h-3 w-3 shrink-0 text-amber-500" />
-            {t("healthData.entities.disclaimer")}
+            {t("documentDetail.ai.disclaimer")}
           </p>
         </div>
       </CardContent>
