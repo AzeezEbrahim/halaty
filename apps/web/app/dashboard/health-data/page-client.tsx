@@ -65,13 +65,15 @@ export function HealthDataPageClient({
   const { t, locale } = useLocale();
 
   const profileId = activeProfile?.id ?? null;
+  const [dataVersion, setDataVersion] = React.useState(0);
+  const refreshData = React.useCallback(() => setDataVersion((v) => v + 1), []);
 
   // Client-side hooks for trend explorer + entity table (fetch ALL data)
-  const { labs: trendLabs, loading: labsLoading } = useProfileLabTrends(profileId);
-  const { vitals: trendVitals, loading: vitalsLoading } = useProfileVitalTrends(profileId);
-  const { medications: profileMeds, loading: medsLoading } = useProfileMedications(profileId);
-  const { vitalSigns: profileVitals, loading: profileVitalsLoading } = useProfileVitalSigns(profileId);
-  const { diagnoses: profileDiagnoses, loading: dxLoading } = useProfileDiagnoses(profileId);
+  const { labs: trendLabs, loading: labsLoading } = useProfileLabTrends(profileId, dataVersion);
+  const { vitals: trendVitals, loading: vitalsLoading } = useProfileVitalTrends(profileId, dataVersion);
+  const { medications: profileMeds, loading: medsLoading } = useProfileMedications(profileId, dataVersion);
+  const { vitalSigns: profileVitals, loading: profileVitalsLoading } = useProfileVitalSigns(profileId, dataVersion);
+  const { diagnoses: profileDiagnoses, loading: dxLoading } = useProfileDiagnoses(profileId, dataVersion);
 
   const totalEntities = stats.totalLabResults + stats.totalVitalSigns + stats.totalMedications + stats.totalDiagnoses;
   const trendsLoading = labsLoading || vitalsLoading;
@@ -119,6 +121,7 @@ export function HealthDataPageClient({
           vitalSigns={profileVitals}
           diagnoses={profileDiagnoses}
           t={t}
+          onDataChanged={refreshData}
         />
       )}
 

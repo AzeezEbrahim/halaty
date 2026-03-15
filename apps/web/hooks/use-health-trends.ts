@@ -42,7 +42,7 @@ export interface ProfileVitalResult {
 
 // ─── Hooks ───────────────────────────────────────────────────────────────────
 
-export function useProfileLabTrends(profileId: string | null): {
+export function useProfileLabTrends(profileId: string | null, _version?: number): {
   labs: ProfileLabResult[];
   loading: boolean;
 } {
@@ -79,12 +79,12 @@ export function useProfileLabTrends(profileId: string | null): {
       });
 
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId, _version]);
 
   return { labs, loading };
 }
 
-export function useProfileVitalTrends(profileId: string | null): {
+export function useProfileVitalTrends(profileId: string | null, _version?: number): {
   vitals: ProfileVitalResult[];
   loading: boolean;
 } {
@@ -121,7 +121,7 @@ export function useProfileVitalTrends(profileId: string | null): {
       });
 
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId, _version]);
 
   return { vitals, loading };
 }
@@ -142,7 +142,7 @@ export interface ProfileMedication {
   document_title: string | null;
 }
 
-export function useProfileMedications(profileId: string | null): {
+export function useProfileMedications(profileId: string | null, _version?: number): {
   medications: ProfileMedication[];
   loading: boolean;
 } {
@@ -181,7 +181,7 @@ export function useProfileMedications(profileId: string | null): {
       });
 
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId, _version]);
 
   return { medications, loading };
 }
@@ -199,7 +199,7 @@ export interface ProfileVitalSign {
   document_title: string | null;
 }
 
-export function useProfileVitalSigns(profileId: string | null): {
+export function useProfileVitalSigns(profileId: string | null, _version?: number): {
   vitalSigns: ProfileVitalSign[];
   loading: boolean;
 } {
@@ -236,7 +236,7 @@ export function useProfileVitalSigns(profileId: string | null): {
       });
 
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId, _version]);
 
   return { vitalSigns, loading };
 }
@@ -255,7 +255,7 @@ export interface ProfileDiagnosis {
   document_title: string | null;
 }
 
-export function useProfileDiagnoses(profileId: string | null): {
+export function useProfileDiagnoses(profileId: string | null, _version?: number): {
   diagnoses: ProfileDiagnosis[];
   loading: boolean;
 } {
@@ -292,7 +292,7 @@ export function useProfileDiagnoses(profileId: string | null): {
       });
 
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId, _version]);
 
   return { diagnoses, loading };
 }

@@ -78,7 +78,7 @@ interface LabSuggestion {
   reasoning: string | null;
 }
 
-function LabReviewPopover({ labId, documentId, aiNotes, t }: { labId: string; documentId: string; aiNotes: string | null; t: (key: string) => string }) {
+function LabReviewPopover({ labId, documentId, aiNotes, t, onChanged }: { labId: string; documentId: string; aiNotes: string | null; t: (key: string) => string; onChanged?: () => void }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [isConfirming, setIsConfirming] = React.useState(false);
@@ -90,7 +90,7 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: { labId: string; do
     setIsConfirming(true);
     try {
       const res = await confirmLabResult(labId);
-      if (res.success) { toast.success(t("documentDetail.ai.confirmSuccess")); setOpen(false); router.refresh(); }
+      if (res.success) { toast.success(t("documentDetail.ai.confirmSuccess")); setOpen(false); onChanged?.(); }
       else toast.error(t("documentDetail.ai.confirmError"));
     } catch { toast.error(t("documentDetail.ai.confirmError")); }
     finally { setIsConfirming(false); }
@@ -118,7 +118,7 @@ function LabReviewPopover({ labId, documentId, aiNotes, t }: { labId: string; do
       if (suggestion.suggested_ref_max !== undefined) input.referenceMax = suggestion.suggested_ref_max;
       if (suggestion.suggested_is_abnormal != null) input.isAbnormal = suggestion.suggested_is_abnormal;
       const res = await updateLabResult(labId, input);
-      if (res.success) { toast.success(t("documentDetail.ai.editSuccess")); setOpen(false); setSuggestion(null); router.refresh(); }
+      if (res.success) { toast.success(t("documentDetail.ai.editSuccess")); setOpen(false); setSuggestion(null); onChanged?.(); }
       else toast.error(t("documentDetail.ai.editError"));
     } catch { toast.error(t("documentDetail.ai.editError")); }
     finally { setIsAccepting(false); }
@@ -214,12 +214,14 @@ export function AllEntitiesTable({
   vitalSigns,
   diagnoses,
   t,
+  onDataChanged,
 }: {
   labs: ProfileLabResult[];
   medications: ProfileMedication[];
   vitalSigns: ProfileVitalSign[];
   diagnoses: ProfileDiagnosis[];
   t: (key: string) => string;
+  onDataChanged?: () => void;
 }) {
   const router = useRouter();
   const total = labs.length + medications.length + vitalSigns.length + diagnoses.length;
@@ -258,7 +260,7 @@ export function AllEntitiesTable({
       if (res.success) {
         toast.success(t("documentDetail.ai.editSuccess"));
         setEditingId(null);
-        router.refresh();
+        onDataChanged?.();
       } else {
         toast.error(t("documentDetail.ai.editError"));
       }
@@ -375,11 +377,11 @@ export function AllEntitiesTable({
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.unit")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMin")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMax")}</TableHead>
-                    <TableHead className="text-[11px] border-s border-dashed w-[140px] bg-card">{t("healthData.entities.canName")}</TableHead>
-                    <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 w-16 text-center bg-card">{t("healthData.entities.normValue")}</TableHead>
-                    <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 text-center bg-card">{t("healthData.entities.normUnit")}</TableHead>
-                    <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 text-center bg-card">{t("healthData.entities.normRefMin")}</TableHead>
-                    <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 w-14 text-center bg-card">{t("healthData.entities.normRefMax")}</TableHead>
+                    <TableHead className="text-[11px] border-s-2 border-primary/20 w-[140px] bg-primary/5">{t("healthData.entities.canName")}</TableHead>
+                    <TableHead className="text-[11px] w-16 text-center bg-primary/5">{t("healthData.entities.normValue")}</TableHead>
+                    <TableHead className="text-[11px] w-14 text-center bg-primary/5">{t("healthData.entities.normUnit")}</TableHead>
+                    <TableHead className="text-[11px] w-14 text-center bg-primary/5">{t("healthData.entities.normRefMin")}</TableHead>
+                    <TableHead className="text-[11px] border-e-2 border-primary/20 w-14 text-center bg-primary/5">{t("healthData.entities.normRefMax")}</TableHead>
                     <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.status")}</TableHead>
                     <TableHead className="text-[11px] w-16 text-end bg-card">
                       <TooltipProvider>
@@ -446,17 +448,17 @@ export function AllEntitiesTable({
                         <TableCell className="text-xs text-muted-foreground font-mono text-center">
                           {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
                         </TableCell>
-                        <TableCell className="text-xs border-s border-dashed max-w-[120px]"><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
-                        <TableCell className={cn("text-xs font-mono text-center", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
+                        <TableCell className="text-xs border-s-2 border-primary/20 max-w-[120px] bg-primary/[0.02]"><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
+                        <TableCell className={cn("text-xs font-mono text-center bg-primary/[0.02]", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) && "font-bold text-primary")}>
                           {lab.normalized_value ?? lab.value ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground text-center", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>
+                        <TableCell className={cn("text-xs text-muted-foreground text-center bg-primary/[0.02]", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() && "font-bold text-primary")}>
                           {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
+                        <TableCell className="text-xs text-muted-foreground font-mono text-center bg-primary/[0.02]">
                           {lab.reference_min ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_max != null && lab.original_reference_max !== lab.reference_max ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
+                        <TableCell className="text-xs text-muted-foreground font-mono text-center bg-primary/[0.02] border-e-2 border-primary/20">
                           {lab.reference_max ?? "—"}
                         </TableCell>
                         <TableCell className="text-xs">
@@ -469,7 +471,7 @@ export function AllEntitiesTable({
                         <TableCell className="text-xs text-end" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
                             {lab.needs_review ? (
-                              <LabReviewPopover labId={lab.id} documentId={lab.document_id} aiNotes={lab.ai_notes ?? null} t={t} />
+                              <LabReviewPopover labId={lab.id} documentId={lab.document_id} aiNotes={lab.ai_notes ?? null} t={t} onChanged={onDataChanged} />
                             ) : lab.verified_by_user ? (
                               <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-green-500/50 text-green-600">{t("documentDetail.ai.confirmed")}</Badge>
                             ) : null}
@@ -590,7 +592,7 @@ export function AllEntitiesTable({
       {/* Batch Review Dialog — same as document detail */}
       <BatchReviewDialog
         open={batchSuggestions !== null && batchSuggestions.length > 0}
-        onOpenChange={(open) => { if (!open) setBatchSuggestions(null); }}
+        onOpenChange={(open) => { if (!open) { setBatchSuggestions(null); onDataChanged?.(); } }}
         suggestions={batchSuggestions ?? []}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         labResults={labs as any}
