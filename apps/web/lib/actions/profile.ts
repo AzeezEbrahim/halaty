@@ -149,35 +149,35 @@ export async function createProfile(
     .select('id')
     .single();
 
-  if (createError || !profile) {
+  if (createError) {
+    if (createError.code === '23505') {
+      // Unique constraint violation — return the existing profile
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: existing } = await (supabase as any)
+        .from('profiles')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('first_name', result.data.firstName)
+        .eq('last_name', result.data.lastName ?? '')
+        .single();
+      if (existing) {
+        revalidatePath('/dashboard');
+        return { success: true, data: { profileId: existing.id } };
+      }
+    }
     console.error('Error creating profile:', createError);
     return {
       success: false,
-      error: { _form: ['Failed to create profile. Please try again.'] },
+      error: { _form: [createError.code === '23505' ? 'A profile with this name already exists.' : 'Failed to create profile. Please try again.'] },
     };
   }
 
-  // Post-insert deduplication: if concurrent requests created duplicate profiles
-  // with the same name for the same user within 10 seconds, keep only the earliest.
-  const tenSecondsAgo = new Date(Date.now() - 10_000).toISOString();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: duplicates } = await (supabase as any)
-    .from('profiles')
-    .select('id, created_at')
-    .eq('user_id', userId)
-    .eq('first_name', result.data.firstName)
-    .eq('last_name', result.data.lastName ?? '')
-    .gte('created_at', tenSecondsAgo)
-    .order('created_at', { ascending: true });
-
-  if (duplicates && duplicates.length > 1) {
-    const deleteIds = duplicates.slice(1).map((d: { id: string }) => d.id);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from('profiles').delete().in('id', deleteIds);
+  if (!profile) {
+    return { success: false, error: { _form: ['Failed to create profile.'] } };
   }
 
   revalidatePath('/dashboard');
-  return { success: true, data: { profileId: duplicates?.[0]?.id ?? profile.id } };
+  return { success: true, data: { profileId: profile.id } };
 }
 
 /**

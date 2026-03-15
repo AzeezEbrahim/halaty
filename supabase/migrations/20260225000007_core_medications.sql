@@ -38,6 +38,7 @@ CREATE TABLE public.medications (
     user_confirmed boolean DEFAULT false,
     ai_notes text,
     CONSTRAINT medications_pkey PRIMARY KEY (id),
+    CONSTRAINT medications_profile_name_unique UNIQUE (profile_id, name),
     CONSTRAINT medications_name_length CHECK (char_length(name) >= 1 AND char_length(name) <= 255),
     CONSTRAINT medications_date_order CHECK (start_date IS NULL OR end_date IS NULL OR start_date <= end_date),
     CONSTRAINT medications_dosage_amount_positive CHECK (dosage_amount IS NULL OR dosage_amount > 0),

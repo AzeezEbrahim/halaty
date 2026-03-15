@@ -60,6 +60,7 @@ CREATE TABLE public.profiles (
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT profiles_pkey PRIMARY KEY (id),
+    CONSTRAINT profiles_user_name_unique UNIQUE (user_id, first_name, last_name),
     CONSTRAINT profiles_blood_type_valid CHECK (blood_type IS NULL OR blood_type ~ '^(A|B|AB|O)[+-]$'),
     CONSTRAINT profiles_display_order_positive CHECK (display_order > 0),
     CONSTRAINT profiles_height_valid CHECK (height_cm IS NULL OR (height_cm >= 0 AND height_cm <= 300)),

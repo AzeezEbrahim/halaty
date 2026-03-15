@@ -135,37 +135,30 @@ export async function createMedication(
     .select('id')
     .single();
 
-  if (createError || !medication) {
+  if (createError) {
+    if (createError.code === '23505') {
+      // Unique constraint violation — return the existing medication
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: existing } = await (supabase as any)
+        .from('medications')
+        .select('id')
+        .eq('profile_id', result.data.profileId)
+        .eq('name', result.data.name)
+        .single();
+      if (existing) {
+        revalidatePath('/dashboard/medications');
+        return { success: true, data: { medicationId: existing.id } };
+      }
+    }
     console.error('Error creating medication:', createError);
-    const detail = createError?.message ? ` (${createError.message})` : '';
     return {
       success: false,
-      error: { _form: [`Failed to create medication${detail}`] },
+      error: { _form: [createError.code === '23505' ? 'A medication with this name already exists.' : `Failed to create medication. ${createError.message ?? ''}`] },
     };
   }
 
-  // Post-insert deduplication: if concurrent requests created duplicate medications
-  // with the same name for the same profile within 10 seconds, keep only the earliest.
-  const tenSecondsAgo = new Date(Date.now() - 10_000).toISOString();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: duplicates } = await (supabase as any)
-    .from('medications')
-    .select('id, created_at')
-    .eq('profile_id', result.data.profileId)
-    .eq('name', result.data.name)
-    .gte('created_at', tenSecondsAgo)
-    .order('created_at', { ascending: true });
-
-  if (duplicates && duplicates.length > 1) {
-    const deleteIds = duplicates.slice(1).map((d: { id: string }) => d.id);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any)
-      .from('medications')
-      .delete()
-      .in('id', deleteIds);
-
-    revalidatePath('/dashboard/medications');
-    return { success: true, data: { medicationId: duplicates[0].id } };
+  if (!medication) {
+    return { success: false, error: { _form: ['Failed to create medication.'] } };
   }
 
   revalidatePath('/dashboard/medications');

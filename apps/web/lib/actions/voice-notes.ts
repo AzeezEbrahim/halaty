@@ -200,37 +200,34 @@ export async function createVoiceNote(
     .select('id')
     .single();
 
-  if (insertError || !voiceNote) {
-    console.error('Error creating voice note:', insertError);
-    // Try to clean up uploaded file
+  if (insertError) {
+    // Clean up uploaded file on any insert error
     await supabase.storage.from('voice-notes').remove([storagePath]);
+
+    if (insertError.code === '23505') {
+      // Unique constraint violation — return the existing voice note
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: existing } = await (supabase as any)
+        .from('voice_notes')
+        .select('id')
+        .eq('profile_id', profileId)
+        .eq('title', titleResult.data.title)
+        .single();
+      if (existing) {
+        revalidatePath('/dashboard/voice-notes');
+        return { success: true, data: { voiceNoteId: existing.id } };
+      }
+    }
+    console.error('Error creating voice note:', insertError);
     return {
       success: false,
-      error: { _form: ['Failed to create voice note. Please try again.'] },
+      error: { _form: [insertError.code === '23505' ? 'A voice note with this title already exists.' : 'Failed to create voice note. Please try again.'] },
     };
   }
 
-  // Post-insert deduplication: if concurrent requests created duplicate voice notes
-  // with the same title for the same profile within 10 seconds, keep only the earliest.
-  const tenSecondsAgo = new Date(Date.now() - 10_000).toISOString();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: duplicates } = await (supabase as any)
-    .from('voice_notes')
-    .select('id, file_path, created_at')
-    .eq('profile_id', profileId)
-    .eq('title', titleResult.data.title)
-    .gte('created_at', tenSecondsAgo)
-    .order('created_at', { ascending: true });
-
-  if (duplicates && duplicates.length > 1) {
-    const deleteIds = duplicates.slice(1).map((d: { id: string }) => d.id);
-    const deletePaths = duplicates.slice(1).map((d: { file_path: string }) => d.file_path);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from('voice_notes').delete().in('id', deleteIds);
-    // Clean up duplicate storage files
-    if (deletePaths.length > 0) {
-      await supabase.storage.from('voice-notes').remove(deletePaths);
-    }
+  if (!voiceNote) {
+    await supabase.storage.from('voice-notes').remove([storagePath]);
+    return { success: false, error: { _form: ['Failed to create voice note.'] } };
   }
 
   await updateStorageUsageForCurrentUser(supabase);
