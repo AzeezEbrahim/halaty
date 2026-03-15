@@ -43,12 +43,9 @@ export function BatchReviewDialog({
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [isAccepting, setIsAccepting] = React.useState(false);
 
-  // Auto-select all suggestions that have changes
+  // Auto-select all suggestions
   React.useEffect(() => {
-    const withChanges = suggestions
-      .filter((s) => hasChanges(s))
-      .map((s) => s.lab_result_id);
-    setSelected(new Set(withChanges));
+    setSelected(new Set(suggestions.map((s) => s.lab_result_id)));
   }, [suggestions]);
 
   const labResultMap = React.useMemo(() => {
@@ -129,12 +126,10 @@ export function BatchReviewDialog({
                   className="rounded-lg border p-3 space-y-2"
                 >
                   <div className="flex items-center gap-3">
-                    {changed && (
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={() => toggleSelection(suggestion.lab_result_id)}
-                      />
-                    )}
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => toggleSelection(suggestion.lab_result_id)}
+                    />
                     <span className="text-sm font-medium flex-1">
                       {lr?.test_name ?? suggestion.lab_result_id}
                     </span>
