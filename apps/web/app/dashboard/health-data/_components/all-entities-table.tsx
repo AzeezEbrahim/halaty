@@ -101,7 +101,7 @@ export function AllEntitiesTable({
           <CardTitle className="text-sm">{t("healthData.entities.title")}</CardTitle>
           <Badge variant="secondary" className="text-[10px]">{total}</Badge>
           {abnormalCount > 0 && (
-            <Badge variant="destructive" className="text-[10px]">
+            <Badge variant="outline" className="text-[10px] border-red-500/50 text-red-600 dark:text-red-400">
               {abnormalCount} {t("documentDetail.ai.abnormal")}
             </Badge>
           )}
@@ -185,9 +185,9 @@ export function AllEntitiesTable({
                       </TableCell>
                       <TableCell className="text-xs">
                         {lab.is_abnormal ? (
-                          <Badge variant="destructive" className="text-[9px] px-1">{t("healthData.abnormal")}</Badge>
+                          <span className="text-xs font-medium text-red-600 dark:text-red-400">{t("healthData.abnormal")}</span>
                         ) : lab.reference_min != null || lab.reference_max != null ? (
-                          <Badge variant="secondary" className="text-[9px] px-1">{t("healthData.trends.normal")}</Badge>
+                          <span className="text-xs font-medium text-green-600 dark:text-green-400">{t("healthData.trends.normal")}</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}

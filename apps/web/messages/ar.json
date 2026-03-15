@@ -439,6 +439,11 @@
         "dx": "تشخيصات"
       },
       "dup": "مكرر",
+      "aiNoteValueNoUnit": "القيمة مستخرجة بدون وحدة",
+      "aiNoteUnitTruncated": "الوحدة مقطوعة في النص الأصلي",
+      "aiNoteUnitIncomplete": "الوحدة غير مكتملة في النص",
+      "aiNoteOcrMisread": "خطأ في قراءة الوحدة",
+      "aiNoteVisionCorrected": "تم التصحيح بالرؤية",
       "steps": {
         "ingestion": "الاستلام",
         "ocr": "التعرف الضوئي",

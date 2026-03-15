@@ -83,6 +83,16 @@ type ProcessingStatus = Database["public"]["Enums"]["processing_status"];
 import { useBboxHighlight } from "./bbox-context";
 import { useLocale } from "@/components/providers/locale-provider";
 
+/** Translate known AI notes patterns to the user's locale */
+function translateAiNotes(notes: string, t: (key: string) => string): string {
+  if (notes === "Value extracted without unit") return t("documentDetail.ai.aiNoteValueNoUnit");
+  if (notes === "Unit truncated in source text") return t("documentDetail.ai.aiNoteUnitTruncated");
+  if (notes.startsWith("Unit incomplete in source text")) return t("documentDetail.ai.aiNoteUnitIncomplete");
+  if (notes.startsWith("OCR misread") || notes.startsWith("OCR read")) return t("documentDetail.ai.aiNoteOcrMisread");
+  if (notes.startsWith("Vision corrected")) return t("documentDetail.ai.aiNoteVisionCorrected");
+  return notes;
+}
+
 // ─── Shared Types ───────────────────────────────────────────────────────────
 
 interface DocumentDetailClientProps {
@@ -252,7 +262,7 @@ function ReviewPopover({ result, documentId, onEdit, t }: ReviewPopoverProps) {
           {result.ai_notes && (
             <div className="flex items-start gap-2 p-2 rounded-md bg-amber-500/10 text-sm">
               <IconAlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <span>{result.ai_notes}</span>
+              <span>{translateAiNotes(result.ai_notes, t)}</span>
             </div>
           )}
 

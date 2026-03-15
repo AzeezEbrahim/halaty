@@ -439,6 +439,11 @@
         "dx": "diagnoses"
       },
       "dup": "dup",
+      "aiNoteValueNoUnit": "Value extracted without unit",
+      "aiNoteUnitTruncated": "Unit truncated in source text",
+      "aiNoteUnitIncomplete": "Unit incomplete in source text",
+      "aiNoteOcrMisread": "OCR misread unit",
+      "aiNoteVisionCorrected": "Vision corrected",
       "steps": {
         "ingestion": "Ingestion",
         "ocr": "OCR",
