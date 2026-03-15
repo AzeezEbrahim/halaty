@@ -10,6 +10,8 @@ import {
   IconSparkles,
   IconLoader2,
   IconCircleCheck,
+  IconPencil,
+  IconX,
   IconFileText,
   IconPill,
   IconHeart,
@@ -17,6 +19,7 @@ import {
 } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { Input } from "@workspace/ui/components/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import {
   Popover,
@@ -33,7 +36,7 @@ import {
 } from "@workspace/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { cn } from "@workspace/ui/lib/utils";
-import { confirmLabResult, requestAIFix, updateLabResult } from "@/lib/actions/lab-results";
+import { confirmLabResult, requestAIFix, requestAIFixBatch, updateLabResult } from "@/lib/actions/lab-results";
 import type {
   ProfileLabResult,
   ProfileMedication,
@@ -217,12 +220,81 @@ export function AllEntitiesTable({
   const router = useRouter();
   const total = labs.length + medications.length + vitalSigns.length + diagnoses.length;
   const abnormalCount = labs.filter((l) => l.is_abnormal).length;
-  const needsReviewCount = labs.filter((l) => l.needs_review).length + diagnoses.filter((d) => d.needs_review).length;
+  const flaggedLabs = labs.filter((l) => l.needs_review);
+  const flaggedDiagnoses = diagnoses.filter((d) => d.needs_review);
+  const needsReviewCount = flaggedLabs.length + flaggedDiagnoses.length;
+  const [isBatchFixing, setIsBatchFixing] = React.useState(false);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editValues, setEditValues] = React.useState({ value: "", unit: "", refMin: "", refMax: "" });
+  const [isSaving, setIsSaving] = React.useState(false);
+
+  const startEdit = (lab: ProfileLabResult) => {
+    setEditingId(lab.id);
+    setEditValues({
+      value: String(lab.normalized_value ?? lab.value ?? ""),
+      unit: lab.canonical_unit || lab.unit || "",
+      refMin: lab.reference_min != null ? String(lab.reference_min) : "",
+      refMax: lab.reference_max != null ? String(lab.reference_max) : "",
+    });
+  };
+
+  const cancelEdit = () => { setEditingId(null); };
+
+  const saveEdit = async () => {
+    if (!editingId) return;
+    setIsSaving(true);
+    try {
+      const input: Record<string, unknown> = {};
+      if (editValues.value) input.value = Number(editValues.value);
+      if (editValues.unit) input.unit = editValues.unit;
+      input.referenceMin = editValues.refMin ? Number(editValues.refMin) : null;
+      input.referenceMax = editValues.refMax ? Number(editValues.refMax) : null;
+      const res = await updateLabResult(editingId, input);
+      if (res.success) {
+        toast.success(t("documentDetail.ai.editSuccess"));
+        setEditingId(null);
+        router.refresh();
+      } else {
+        toast.error(t("documentDetail.ai.editError"));
+      }
+    } catch {
+      toast.error(t("documentDetail.ai.editError"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   if (total === 0) return null;
 
   const goToDoc = (documentId: string) => {
     router.push(`/dashboard/documents/${documentId}`);
+  };
+
+  const handleBatchReanalyze = async () => {
+    if (flaggedLabs.length === 0) return;
+    setIsBatchFixing(true);
+    try {
+      // Group flagged labs by document and call batch fix per document
+      const byDoc = new Map<string, string[]>();
+      for (const lab of flaggedLabs) {
+        const ids = byDoc.get(lab.document_id) ?? [];
+        ids.push(lab.id);
+        byDoc.set(lab.document_id, ids);
+      }
+      let totalFixed = 0;
+      for (const [docId, labIds] of byDoc) {
+        const res = await requestAIFixBatch(docId, labIds);
+        if (res.success) totalFixed += labIds.length;
+      }
+      if (totalFixed > 0) {
+        toast.success(t("documentDetail.ai.batchSuccess").replace("{count}", String(totalFixed)));
+        router.refresh();
+      }
+    } catch {
+      toast.error(t("documentDetail.ai.batchError"));
+    } finally {
+      setIsBatchFixing(false);
+    }
   };
 
   return (
@@ -241,6 +313,18 @@ export function AllEntitiesTable({
             <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
               {needsReviewCount} {t("documentDetail.ai.needsReview")}
             </Badge>
+          )}
+          {flaggedLabs.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs ms-auto"
+              onClick={handleBatchReanalyze}
+              disabled={isBatchFixing}
+            >
+              {isBatchFixing ? <IconLoader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <IconSparkles className="me-1.5 h-3.5 w-3.5" />}
+              {isBatchFixing ? t("documentDetail.ai.fixingWithAI") : t("documentDetail.ai.reanalyzeFlagged").replace("{count}", String(flaggedLabs.length))}
+            </Button>
           )}
         </div>
       </CardHeader>
@@ -293,47 +377,90 @@ export function AllEntitiesTable({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {labs.map((lab) => (
-                    <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(lab.document_id)}>
-                      <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={lab.document_title ?? undefined}>{lab.document_title ?? "—"}</TableCell>
-                      <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
-                      <TableCell className="text-xs font-mono text-center">{lab.value ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground text-center">{lab.unit ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground font-mono text-center">
-                        {(lab.original_reference_min ?? (lab.normalized_value == null ? lab.reference_min : null)) ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground font-mono text-center">
-                        {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-xs border-s border-dashed max-w-[120px]"><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
-                      <TableCell className={cn("text-xs font-mono text-center", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
-                        {lab.normalized_value ?? lab.value ?? "—"}
-                      </TableCell>
-                      <TableCell className={cn("text-xs text-muted-foreground text-center", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>
-                        {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
-                      </TableCell>
-                      <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
-                        {lab.reference_min ?? "—"}
-                      </TableCell>
-                      <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_max != null && lab.original_reference_max !== lab.reference_max ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
-                        {lab.reference_max ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {lab.is_abnormal ? (
-                          <span className="text-xs font-medium text-red-600 dark:text-red-400">{t("healthData.abnormal")}</span>
-                        ) : lab.reference_min != null || lab.reference_max != null ? (
-                          <span className="text-xs font-medium text-green-600 dark:text-green-400">{t("healthData.trends.normal")}</span>
-                        ) : <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="text-xs text-end" onClick={(e) => e.stopPropagation()}>
-                        {lab.needs_review ? (
-                          <LabReviewPopover labId={lab.id} documentId={lab.document_id} aiNotes={lab.ai_notes ?? null} t={t} />
-                        ) : lab.verified_by_user ? (
-                          <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-green-500/50 text-green-600">{t("documentDetail.ai.confirmed")}</Badge>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {labs.map((lab) => {
+                    const isEditing = editingId === lab.id;
+
+                    if (isEditing) {
+                      return (
+                        <TableRow key={lab.id} className="bg-muted/30">
+                          <TableCell className="text-xs text-muted-foreground">{lab.document_title ?? "—"}</TableCell>
+                          <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
+                          <TableCell className="text-center">
+                            <Input type="number" step="any" className="h-7 w-20 font-mono text-xs mx-auto" value={editValues.value} onChange={(e) => setEditValues((v) => ({ ...v, value: e.target.value }))} />
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Input className="h-7 w-16 text-xs mx-auto" value={editValues.unit} onChange={(e) => setEditValues((v) => ({ ...v, unit: e.target.value }))} />
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Input type="number" step="any" className="h-7 w-16 font-mono text-xs mx-auto" placeholder="—" value={editValues.refMin} onChange={(e) => setEditValues((v) => ({ ...v, refMin: e.target.value }))} />
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Input type="number" step="any" className="h-7 w-16 font-mono text-xs mx-auto" placeholder="—" value={editValues.refMax} onChange={(e) => setEditValues((v) => ({ ...v, refMax: e.target.value }))} />
+                          </TableCell>
+                          <TableCell colSpan={5} className="border-s border-dashed" />
+                          <TableCell className="text-xs">—</TableCell>
+                          <TableCell className="text-xs text-end">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button size="sm" className="h-6 text-[10px] px-2" onClick={saveEdit} disabled={isSaving}>
+                                {isSaving ? <IconLoader2 className="h-3 w-3 animate-spin" /> : <IconCheck className="h-3 w-3 me-0.5" />}
+                                {t("documentDetail.ai.save")}
+                              </Button>
+                              <Button size="sm" variant="ghost" className="h-6 text-[10px] px-1.5" onClick={cancelEdit}>
+                                <IconX className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+
+                    return (
+                      <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(lab.document_id)}>
+                        <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={lab.document_title ?? undefined}>{lab.document_title ?? "—"}</TableCell>
+                        <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
+                        <TableCell className="text-xs font-mono text-center">{lab.value ?? "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground text-center">{lab.unit ?? "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground font-mono text-center">
+                          {(lab.original_reference_min ?? (lab.normalized_value == null ? lab.reference_min : null)) ?? "—"}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground font-mono text-center">
+                          {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
+                        </TableCell>
+                        <TableCell className="text-xs border-s border-dashed max-w-[120px]"><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
+                        <TableCell className={cn("text-xs font-mono text-center", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
+                          {lab.normalized_value ?? lab.value ?? "—"}
+                        </TableCell>
+                        <TableCell className={cn("text-xs text-muted-foreground text-center", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>
+                          {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
+                        </TableCell>
+                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
+                          {lab.reference_min ?? "—"}
+                        </TableCell>
+                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_max != null && lab.original_reference_max !== lab.reference_max ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
+                          {lab.reference_max ?? "—"}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {lab.is_abnormal ? (
+                            <span className="text-xs font-medium text-red-600 dark:text-red-400">{t("healthData.abnormal")}</span>
+                          ) : lab.reference_min != null || lab.reference_max != null ? (
+                            <span className="text-xs font-medium text-green-600 dark:text-green-400">{t("healthData.trends.normal")}</span>
+                          ) : <span className="text-muted-foreground">—</span>}
+                        </TableCell>
+                        <TableCell className="text-xs text-end" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1">
+                            {lab.needs_review ? (
+                              <LabReviewPopover labId={lab.id} documentId={lab.document_id} aiNotes={lab.ai_notes ?? null} t={t} />
+                            ) : lab.verified_by_user ? (
+                              <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-green-500/50 text-green-600">{t("documentDetail.ai.confirmed")}</Badge>
+                            ) : null}
+                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => { e.stopPropagation(); startEdit(lab); }}>
+                              <IconPencil className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
