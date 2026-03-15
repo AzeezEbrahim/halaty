@@ -407,14 +407,18 @@ export function AllEntitiesTable({
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-end" onClick={(e) => e.stopPropagation()}>
-                        {lab.needs_review && (
+                        {lab.needs_review ? (
                           <LabReviewPopover
                             labId={lab.id}
                             documentId={lab.document_id}
-                            aiNotes={null}
+                            aiNotes={lab.ai_notes ?? null}
                             t={t}
                           />
-                        )}
+                        ) : lab.verified_by_user ? (
+                          <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-green-500/50 text-green-600">
+                            {t("documentDetail.ai.confirmed")}
+                          </Badge>
+                        ) : null}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -23,6 +23,8 @@ export interface ProfileLabResult {
   document_id: string;
   document_title: string | null;
   needs_review: boolean | null;
+  verified_by_user: boolean | null;
+  ai_notes: string | null;
 }
 
 export interface ProfileVitalResult {
@@ -61,7 +63,7 @@ export function useProfileLabTrends(profileId: string | null): {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("lab_results")
-      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_code, test_date, document_id, needs_review, documents(title)")
+      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_code, test_date, document_id, needs_review, verified_by_user, ai_notes, documents(title)")
       .eq("profile_id", profileId)
       .order("test_date", { ascending: true })
       .then(({ data }: { data: unknown[] | null }) => {
