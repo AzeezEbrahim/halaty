@@ -1,7 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { IconUpload, IconCheck, IconLoader2, IconFolder, IconX, IconAlertCircle, IconChevronDown, IconChevronRight, IconSparkles, IconRotate } from "@tabler/icons-react";
+import {
+  IconAlertCircle,
+  IconCamera,
+  IconCheck,
+  IconChevronDown,
+  IconChevronRight,
+  IconFolder,
+  IconLoader2,
+  IconRotate,
+  IconSparkles,
+  IconUpload,
+  IconX,
+} from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -17,18 +29,35 @@ import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Checkbox } from "@workspace/ui/components/checkbox";
-import { uploadFile, validateFile, generateFilePath } from "@/lib/utils/file-upload";
-import { createDocuments, checkDuplicateDocuments, deleteDocument, type DuplicateDocumentInfo } from "@/lib/actions/documents";
+import {
+  uploadFile,
+  validateFile,
+  generateFilePath,
+} from "@/lib/utils/file-upload";
+import {
+  createDocuments,
+  checkDuplicateDocuments,
+  deleteDocument,
+  type DuplicateDocumentInfo,
+} from "@/lib/actions/documents";
 import { checkUploadLimits } from "@/lib/actions/check-limits";
 import { useLocale } from "@/components/providers/locale-provider";
-import { DEFAULT_DOCUMENT_TAGS, DOCUMENT_TAG_KEYS, type DefaultDocumentTag } from "@/lib/constants/tags";
+import {
+  DEFAULT_DOCUMENT_TAGS,
+  DOCUMENT_TAG_KEYS,
+  type DefaultDocumentTag,
+} from "@/lib/constants/tags";
 import {
   DOCUMENT_ALLOWED_MIME_TYPES,
   DOCUMENT_MAX_SIZE_BYTES,
 } from "@/lib/storage/constraints";
 import { DOCUMENT_ACCEPT_ATTRIBUTE } from "@/lib/constants/documents";
-import { getHumanReadableLimit, STORAGE_BUCKETS } from "@workspace/supabase/storage";
+import {
+  getHumanReadableLimit,
+  STORAGE_BUCKETS,
+} from "@workspace/supabase/storage";
 import { cn } from "@workspace/ui/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const MAX_FILES = 50;
 
@@ -95,8 +124,17 @@ function getFileFormat(file: File): string {
 
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const extMap: Record<string, string> = {
-    pdf: "pdf", jpg: "jpg", jpeg: "jpg", png: "png", webp: "webp",
-    heic: "heic", heif: "heif", tiff: "tiff", tif: "tiff", gif: "gif", bmp: "bmp",
+    pdf: "pdf",
+    jpg: "jpg",
+    jpeg: "jpg",
+    png: "png",
+    webp: "webp",
+    heic: "heic",
+    heif: "heif",
+    tiff: "tiff",
+    tif: "tiff",
+    gif: "gif",
+    bmp: "bmp",
   };
   return extMap[ext] ?? "jpg";
 }
@@ -110,12 +148,16 @@ export function DocumentUploadDialog({
 }: DocumentUploadDialogProps) {
   const { t } = useLocale();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const cameraInputRef = React.useRef<HTMLInputElement>(null);
   const uploadingIdsRef = React.useRef(new Set<string>());
   const duplicateCheckedRef = React.useRef(new Set<string>());
   const prefillStartedRef = React.useRef(new Set<string>());
   const [files, setFiles] = React.useState<FileEntry[]>([]);
   const [isSaving, setIsSaving] = React.useState(false);
-  const [expandedFileId, setExpandedFileId] = React.useState<string | null>(null);
+  const [expandedFileId, setExpandedFileId] = React.useState<string | null>(
+    null,
+  );
+  const isMobile = useIsMobile();
 
   // Persist files across Sheet unmount/remount (Sheet unmounts children when closed)
   const cachedFilesRef = React.useRef<FileEntry[]>([]);
@@ -146,7 +188,12 @@ export function DocumentUploadDialog({
       const currentCount = files.length;
       const remaining = MAX_FILES - currentCount;
       if (remaining <= 0) {
-        toast.error(t("documentUpload.maxFilesReached").replace("{max}", String(MAX_FILES)));
+        toast.error(
+          t("documentUpload.maxFilesReached").replace(
+            "{max}",
+            String(MAX_FILES),
+          ),
+        );
         return;
       }
 
@@ -155,7 +202,7 @@ export function DocumentUploadDialog({
         toast.warning(
           t("documentUpload.filesLimited")
             .replace("{selected}", String(newFiles.length))
-            .replace("{max}", String(MAX_FILES))
+            .replace("{max}", String(MAX_FILES)),
         );
       }
 
@@ -166,7 +213,9 @@ export function DocumentUploadDialog({
           maxSize: MAX_SIZE,
         });
         if (!validation.valid) {
-          toast.error(`${file.name}: ${validation.error ?? t("documentUpload.invalidFile")}`);
+          toast.error(
+            `${file.name}: ${validation.error ?? t("documentUpload.invalidFile")}`,
+          );
           continue;
         }
         validated.push({
@@ -205,21 +254,28 @@ export function DocumentUploadDialog({
         ...validated.map((f) => ({ ...f, status: "uploading" as const })),
       ]);
     },
-    [files.length, t]
+    [files.length, t],
   );
 
   // Upload each file as it enters the list (ref prevents duplicate uploads)
   React.useEffect(() => {
     for (const entry of files) {
-      if (entry.status === "uploading" && !uploadingIdsRef.current.has(entry.id)) {
+      if (
+        entry.status === "uploading" &&
+        !uploadingIdsRef.current.has(entry.id)
+      ) {
         uploadingIdsRef.current.add(entry.id);
-        const filePath = generateFilePath(authUserId, profileId, entry.file.name);
+        const filePath = generateFilePath(
+          authUserId,
+          profileId,
+          entry.file.name,
+        );
 
         uploadFile(entry.file, "documents", filePath, (p) => {
           setFiles((prev) =>
             prev.map((f) =>
-              f.id === entry.id ? { ...f, progress: p.percent } : f
-            )
+              f.id === entry.id ? { ...f, progress: p.percent } : f,
+            ),
           );
         }).then((result) => {
           uploadingIdsRef.current.delete(entry.id);
@@ -227,10 +283,19 @@ export function DocumentUploadDialog({
             prev.map((f) =>
               f.id === entry.id
                 ? result.success
-                  ? { ...f, status: "success" as const, uploadedPath: result.path ?? null, progress: 100 }
-                  : { ...f, status: "error" as const, error: result.error ?? t("documentUpload.uploadFailed") }
-                : f
-            )
+                  ? {
+                      ...f,
+                      status: "success" as const,
+                      uploadedPath: result.path ?? null,
+                      progress: 100,
+                    }
+                  : {
+                      ...f,
+                      status: "error" as const,
+                      error: result.error ?? t("documentUpload.uploadFailed"),
+                    }
+                : f,
+            ),
           );
         });
       }
@@ -251,14 +316,17 @@ export function DocumentUploadDialog({
         // Mark as loading
         setFiles((prev) =>
           prev.map((f) =>
-            f.id === entry.id ? { ...f, prefillStatus: "loading" as const } : f
-          )
+            f.id === entry.id ? { ...f, prefillStatus: "loading" as const } : f,
+          ),
         );
 
         fetch("/api/documents/prefill", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ storagePath: entry.uploadedPath, fileFormat: getFileFormat(entry.file) }),
+          body: JSON.stringify({
+            storagePath: entry.uploadedPath,
+            fileFormat: getFileFormat(entry.file),
+          }),
           signal: AbortSignal.timeout(30_000),
         })
           .then((res) => res.json())
@@ -266,26 +334,36 @@ export function DocumentUploadDialog({
             setFiles((prev) =>
               prev.map((f) => {
                 if (f.id !== entry.id) return f;
-                if (!suggestions) return { ...f, prefillStatus: "done" as const };
+                if (!suggestions)
+                  return { ...f, prefillStatus: "done" as const };
                 return {
                   ...f,
                   prefillStatus: "done" as const,
                   metadata: {
-                    documentDate: f.metadata.documentDate || suggestions.documentDate || "",
-                    hospitalName: f.metadata.hospitalName || suggestions.hospitalName || "",
-                    doctorName: f.metadata.doctorName || suggestions.doctorName || "",
-                    tags: f.metadata.tags || (suggestions.tags?.length > 0 ? suggestions.tags.join(", ") : ""),
+                    documentDate:
+                      f.metadata.documentDate || suggestions.documentDate || "",
+                    hospitalName:
+                      f.metadata.hospitalName || suggestions.hospitalName || "",
+                    doctorName:
+                      f.metadata.doctorName || suggestions.doctorName || "",
+                    tags:
+                      f.metadata.tags ||
+                      (suggestions.tags?.length > 0
+                        ? suggestions.tags.join(", ")
+                        : ""),
                     notes: f.metadata.notes || suggestions.notes || "",
                   },
                 };
-              })
+              }),
             );
           })
           .catch(() => {
             setFiles((prev) =>
               prev.map((f) =>
-                f.id === entry.id ? { ...f, prefillStatus: "error" as const } : f
-              )
+                f.id === entry.id
+                  ? { ...f, prefillStatus: "error" as const }
+                  : f,
+              ),
             );
           });
       }
@@ -295,7 +373,9 @@ export function DocumentUploadDialog({
   // Check for duplicates once all files are uploaded
   React.useEffect(() => {
     const successFiles = files.filter((f) => f.status === "success");
-    const unchecked = successFiles.filter((f) => !duplicateCheckedRef.current.has(f.id));
+    const unchecked = successFiles.filter(
+      (f) => !duplicateCheckedRef.current.has(f.id),
+    );
     if (unchecked.length === 0) return;
 
     // Mark as checked immediately to avoid re-runs
@@ -309,17 +389,25 @@ export function DocumentUploadDialog({
       if (duplicateCount === 0) return;
 
       toast.warning(
-        t("documentUpload.duplicatesFound").replace("{count}", String(duplicateCount))
+        t("documentUpload.duplicatesFound").replace(
+          "{count}",
+          String(duplicateCount),
+        ),
       );
 
       setFiles((prev) =>
         prev.map((f) => {
           const existing = duplicates[f.file.name];
           if (existing) {
-            return { ...f, isDuplicate: true, existingDocument: existing, replaceExisting: false };
+            return {
+              ...f,
+              isDuplicate: true,
+              existingDocument: existing,
+              replaceExisting: false,
+            };
           }
           return f;
-        })
+        }),
       );
     });
   }, [files, profileId, t]);
@@ -327,7 +415,11 @@ export function DocumentUploadDialog({
   // Auto-expand the only file, or the first file when all uploads complete
   React.useEffect(() => {
     const successFiles = files.filter((f) => f.status === "success");
-    if (successFiles.length === 1 && expandedFileId === null && successFiles[0]) {
+    if (
+      successFiles.length === 1 &&
+      expandedFileId === null &&
+      successFiles[0]
+    ) {
       setExpandedFileId(successFiles[0].id);
     }
   }, [files, expandedFileId]);
@@ -344,7 +436,13 @@ export function DocumentUploadDialog({
 
   // Handle initial files from drag-and-drop (only when no cached session exists)
   React.useEffect(() => {
-    if (initialFiles && initialFiles.length > 0 && open && files.length === 0 && cachedFilesRef.current.length === 0) {
+    if (
+      initialFiles &&
+      initialFiles.length > 0 &&
+      open &&
+      files.length === 0 &&
+      cachedFilesRef.current.length === 0
+    ) {
       addFiles(initialFiles);
     }
   }, [initialFiles, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -356,6 +454,13 @@ export function DocumentUploadDialog({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const handleCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const captured = e.target.files;
+    if (!captured || captured.length === 0) return;
+    addFiles(Array.from(captured));
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
+  };
+
   const removeFile = (id: string) => {
     duplicateCheckedRef.current.delete(id);
     setFiles((prev) => prev.filter((f) => f.id !== id));
@@ -364,28 +469,40 @@ export function DocumentUploadDialog({
   const retryFile = (id: string) => {
     setFiles((prev) =>
       prev.map((f) =>
-        f.id === id ? { ...f, status: "uploading" as const, progress: 0, error: null, uploadedPath: null } : f
-      )
+        f.id === id
+          ? {
+              ...f,
+              status: "uploading" as const,
+              progress: 0,
+              error: null,
+              uploadedPath: null,
+            }
+          : f,
+      ),
     );
   };
 
   const updateFileTitle = (id: string, title: string) => {
-    setFiles((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, title } : f))
-    );
+    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, title } : f)));
   };
 
-  const updateFileMetadata = (id: string, field: keyof FileMetadata, value: string) => {
+  const updateFileMetadata = (
+    id: string,
+    field: keyof FileMetadata,
+    value: string,
+  ) => {
     setFiles((prev) =>
       prev.map((f) =>
-        f.id === id ? { ...f, metadata: { ...f.metadata, [field]: value } } : f
-      )
+        f.id === id ? { ...f, metadata: { ...f.metadata, [field]: value } } : f,
+      ),
     );
   };
 
   const toggleReplaceExisting = (id: string) => {
     setFiles((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, replaceExisting: !f.replaceExisting } : f))
+      prev.map((f) =>
+        f.id === id ? { ...f, replaceExisting: !f.replaceExisting } : f,
+      ),
     );
   };
 
@@ -405,14 +522,24 @@ export function DocumentUploadDialog({
     cachedExpandedRef.current = null;
   };
 
-  const allUploaded = files.length > 0 && files.every((f) => f.status === "success");
+  const allUploaded =
+    files.length > 0 && files.every((f) => f.status === "success");
   const someUploading = files.some((f) => f.status === "uploading");
   const anyPrefilling = files.some((f) => f.prefillStatus === "loading");
   const allTitlesValid = files.every((f) => f.title.trim().length > 0);
   // Files that will actually be created: non-duplicates + duplicates the user chose to replace
-  const filesToSubmit = files.filter((f) => !f.isDuplicate || f.replaceExisting);
-  const skippedCount = files.filter((f) => f.isDuplicate && !f.replaceExisting).length;
-  const canSubmit = allUploaded && allTitlesValid && !isSaving && !anyPrefilling && filesToSubmit.length > 0;
+  const filesToSubmit = files.filter(
+    (f) => !f.isDuplicate || f.replaceExisting,
+  );
+  const skippedCount = files.filter(
+    (f) => f.isDuplicate && !f.replaceExisting,
+  ).length;
+  const canSubmit =
+    allUploaded &&
+    allTitlesValid &&
+    !isSaving &&
+    !anyPrefilling &&
+    filesToSubmit.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -420,7 +547,9 @@ export function DocumentUploadDialog({
     setIsSaving(true);
     try {
       // Delete existing documents that the user chose to replace
-      const toReplace = filesToSubmit.filter((f) => f.isDuplicate && f.replaceExisting && f.existingDocument);
+      const toReplace = filesToSubmit.filter(
+        (f) => f.isDuplicate && f.replaceExisting && f.existingDocument,
+      );
       for (const f of toReplace) {
         await deleteDocument(f.existingDocument!.id);
       }
@@ -438,16 +567,23 @@ export function DocumentUploadDialog({
           doctorName: f.metadata.doctorName || null,
           notes: f.metadata.notes || "",
           tags: f.metadata.tags
-            ? f.metadata.tags.split(",").map((t) => t.trim()).filter(Boolean)
+            ? f.metadata.tags
+                .split(",")
+                .map((t) => t.trim())
+                .filter(Boolean)
             : [],
         })),
       });
 
       if (result.success) {
         const count = result.data?.documentIds.length ?? filesToSubmit.length;
-        let msg = count === 1
-          ? t("documentUpload.uploadSuccess")
-          : t("documentUpload.uploadSuccessMultiple").replace("{count}", String(count));
+        let msg =
+          count === 1
+            ? t("documentUpload.uploadSuccess")
+            : t("documentUpload.uploadSuccessMultiple").replace(
+                "{count}",
+                String(count),
+              );
         if (toReplace.length > 0) {
           msg += ` (${toReplace.length} ${t("documentUpload.replaced")})`;
         }
@@ -458,7 +594,9 @@ export function DocumentUploadDialog({
         resetAll();
         onOpenChange(false);
       } else {
-        toast.error(result.error?._form?.[0] ?? t("documentUpload.uploadFailed"));
+        toast.error(
+          result.error?._form?.[0] ?? t("documentUpload.uploadFailed"),
+        );
       }
     } catch {
       toast.error(t("documentUpload.uploadFailed"));
@@ -469,7 +607,10 @@ export function DocumentUploadDialog({
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="right" className="sm:max-w-lg w-full p-0 flex flex-col h-full overflow-hidden">
+      <SheetContent
+        side="right"
+        className="sm:max-w-lg w-full p-0 flex flex-col h-full overflow-hidden"
+      >
         <SheetHeader className="px-6 pt-6 pb-4 border-b bg-muted/30 flex-shrink-0">
           <SheetTitle className="flex items-center gap-2 text-lg">
             <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
@@ -478,9 +619,14 @@ export function DocumentUploadDialog({
             {t("documentUpload.title")}
           </SheetTitle>
           <SheetDescription>
-            {t("documentUpload.description").replace("{limit}", getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS))}
-            {" "}
-            {t("documentUpload.maxFilesHint").replace("{max}", String(MAX_FILES))}
+            {t("documentUpload.description").replace(
+              "{limit}",
+              getHumanReadableLimit(STORAGE_BUCKETS.DOCUMENTS),
+            )}{" "}
+            {t("documentUpload.maxFilesHint").replace(
+              "{max}",
+              String(MAX_FILES),
+            )}
           </SheetDescription>
         </SheetHeader>
 
@@ -500,6 +646,14 @@ export function DocumentUploadDialog({
                   onChange={handleFileSelect}
                   className="hidden"
                 />
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleCameraCapture}
+                  className="hidden"
+                />
                 <IconUpload className="h-10 w-10 mx-auto text-muted-foreground" />
                 <p className="mt-2 text-sm font-medium">
                   {files.length === 0
@@ -512,6 +666,26 @@ export function DocumentUploadDialog({
                 <p className="mt-2 text-xs text-muted-foreground/70">
                   {t("documentUpload.separateDocsNote")}
                 </p>
+                {isMobile && (
+                  <div className="mt-4 flex flex-col items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-w-40"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        cameraInputRef.current?.click();
+                      }}
+                    >
+                      <IconCamera className="h-4 w-4 me-2" />
+                      {t("documentUpload.useCamera")}
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      {t("documentUpload.useCameraHint")}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -520,7 +694,8 @@ export function DocumentUploadDialog({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium">
-                    {t("documentUpload.filesLabel")} ({files.length}/{MAX_FILES})
+                    {t("documentUpload.filesLabel")} ({files.length}/{MAX_FILES}
+                    )
                   </Label>
                   {files.length > 1 && (
                     <Button
@@ -541,10 +716,17 @@ export function DocumentUploadDialog({
                       key={entry.id}
                       className={cn(
                         "flex items-start gap-3 p-3 rounded-lg border transition-colors",
-                        entry.isDuplicate && "border-amber-500/50 bg-amber-500/5",
-                        !entry.isDuplicate && entry.status === "success" && "border-primary/50 bg-primary/5",
-                        !entry.isDuplicate && entry.status === "error" && "border-destructive/50 bg-destructive/5",
-                        !entry.isDuplicate && entry.status === "uploading" && "border-border"
+                        entry.isDuplicate &&
+                          "border-amber-500/50 bg-amber-500/5",
+                        !entry.isDuplicate &&
+                          entry.status === "success" &&
+                          "border-primary/50 bg-primary/5",
+                        !entry.isDuplicate &&
+                          entry.status === "error" &&
+                          "border-destructive/50 bg-destructive/5",
+                        !entry.isDuplicate &&
+                          entry.status === "uploading" &&
+                          "border-border",
                       )}
                     >
                       <div className="mt-0.5 flex-shrink-0">
@@ -564,7 +746,9 @@ export function DocumentUploadDialog({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium truncate">{entry.file.name}</p>
+                          <p className="text-sm font-medium truncate">
+                            {entry.file.name}
+                          </p>
                           {entry.isDuplicate && (
                             <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 flex-shrink-0">
                               {t("documentUpload.duplicate")}
@@ -575,7 +759,10 @@ export function DocumentUploadDialog({
                         {entry.status === "uploading" && (
                           <>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                              {t("documentUpload.uploading").replace("{percent}", String(entry.progress))}
+                              {t("documentUpload.uploading").replace(
+                                "{percent}",
+                                String(entry.progress),
+                              )}
                             </p>
                             <div className="mt-1.5 w-full bg-muted rounded-full h-1">
                               <div
@@ -586,7 +773,9 @@ export function DocumentUploadDialog({
                           </>
                         )}
                         {entry.status === "error" && (
-                          <p className="text-xs text-destructive mt-0.5">{entry.error}</p>
+                          <p className="text-xs text-destructive mt-0.5">
+                            {entry.error}
+                          </p>
                         )}
                         {entry.status === "success" && !entry.isDuplicate && (
                           <p className="text-xs text-muted-foreground mt-0.5">
@@ -598,16 +787,24 @@ export function DocumentUploadDialog({
                         {entry.isDuplicate && entry.existingDocument && (
                           <div className="mt-2 p-2 rounded bg-muted/50 text-xs">
                             <p className="text-muted-foreground">
-                              {t("documentUpload.alreadyUploaded").replace("{title}", entry.existingDocument.title)}
+                              {t("documentUpload.alreadyUploaded").replace(
+                                "{title}",
+                                entry.existingDocument.title,
+                              )}
                             </p>
                             <div className="flex items-center gap-2 mt-1.5">
                               <Checkbox
                                 id={`replace-${entry.id}`}
                                 checked={entry.replaceExisting}
-                                onCheckedChange={() => toggleReplaceExisting(entry.id)}
+                                onCheckedChange={() =>
+                                  toggleReplaceExisting(entry.id)
+                                }
                                 className="h-4 w-4"
                               />
-                              <label htmlFor={`replace-${entry.id}`} className="text-xs cursor-pointer">
+                              <label
+                                htmlFor={`replace-${entry.id}`}
+                                className="text-xs cursor-pointer"
+                              >
                                 {t("documentUpload.replaceExisting")}
                               </label>
                             </div>
@@ -647,7 +844,8 @@ export function DocumentUploadDialog({
             {files.filter((f) => f.status === "success").length > 0 && (
               <div className="space-y-3 pt-2 border-t">
                 <p className="text-xs text-muted-foreground pt-2">
-                  {t("documentUpload.titleLabel")} <span className="text-destructive">*</span>
+                  {t("documentUpload.titleLabel")}{" "}
+                  <span className="text-destructive">*</span>
                 </p>
 
                 {files
@@ -655,18 +853,25 @@ export function DocumentUploadDialog({
                   .map((entry) => {
                     const isExpanded = expandedFileId === entry.id;
                     return (
-                      <div key={entry.id} className="border rounded-lg overflow-hidden">
+                      <div
+                        key={entry.id}
+                        className="border rounded-lg overflow-hidden"
+                      >
                         {/* Card header: file name + prefill status + expand toggle */}
                         <div
                           className="flex items-center gap-2 px-3 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors"
-                          onClick={() => setExpandedFileId(isExpanded ? null : entry.id)}
+                          onClick={() =>
+                            setExpandedFileId(isExpanded ? null : entry.id)
+                          }
                         >
                           {isExpanded ? (
                             <IconChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                           ) : (
                             <IconChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                           )}
-                          <span className="flex-1 text-sm truncate">{entry.file.name}</span>
+                          <span className="flex-1 text-sm truncate">
+                            {entry.file.name}
+                          </span>
                           {entry.prefillStatus === "loading" && (
                             <span className="inline-flex items-center gap-1 text-xs text-primary flex-shrink-0">
                               <IconLoader2 className="h-3 w-3 animate-spin" />
@@ -685,8 +890,10 @@ export function DocumentUploadDialog({
                                 prefillStartedRef.current.delete(entry.id);
                                 setFiles((prev) =>
                                   prev.map((f) =>
-                                    f.id === entry.id ? { ...f, prefillStatus: "idle" as const } : f
-                                  )
+                                    f.id === entry.id
+                                      ? { ...f, prefillStatus: "idle" as const }
+                                      : f,
+                                  ),
                                 );
                               }}
                             >
@@ -701,7 +908,9 @@ export function DocumentUploadDialog({
                           <Input
                             placeholder={t("documentUpload.titlePlaceholder")}
                             value={entry.title}
-                            onChange={(e) => updateFileTitle(entry.id, e.target.value)}
+                            onChange={(e) =>
+                              updateFileTitle(entry.id, e.target.value)
+                            }
                             className="h-8 text-sm"
                           />
                         </div>
@@ -711,42 +920,80 @@ export function DocumentUploadDialog({
                           <div className="px-3 pb-3 space-y-3 border-t pt-3">
                             <div className="grid gap-3 sm:grid-cols-2">
                               <div className="space-y-1.5">
-                                <Label className="text-xs">{t("documentUpload.dateLabel")}</Label>
+                                <Label className="text-xs">
+                                  {t("documentUpload.dateLabel")}
+                                </Label>
                                 <DatePicker
                                   id={`date-${entry.id}`}
                                   name={`date-${entry.id}`}
                                   value={entry.metadata.documentDate}
-                                  onChange={(value) => updateFileMetadata(entry.id, "documentDate", value)}
+                                  onChange={(value) =>
+                                    updateFileMetadata(
+                                      entry.id,
+                                      "documentDate",
+                                      value,
+                                    )
+                                  }
                                   placeholder={t("documentUpload.selectDate")}
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <Label className="text-xs">{t("documentUpload.hospitalLabel")}</Label>
+                                <Label className="text-xs">
+                                  {t("documentUpload.hospitalLabel")}
+                                </Label>
                                 <Input
-                                  placeholder={t("documentUpload.hospitalPlaceholder")}
+                                  placeholder={t(
+                                    "documentUpload.hospitalPlaceholder",
+                                  )}
                                   value={entry.metadata.hospitalName}
-                                  onChange={(e) => updateFileMetadata(entry.id, "hospitalName", e.target.value)}
+                                  onChange={(e) =>
+                                    updateFileMetadata(
+                                      entry.id,
+                                      "hospitalName",
+                                      e.target.value,
+                                    )
+                                  }
                                   className="h-8 text-sm"
                                 />
                               </div>
                             </div>
 
                             <div className="space-y-1.5">
-                              <Label className="text-xs">{t("documentUpload.doctorLabel")}</Label>
+                              <Label className="text-xs">
+                                {t("documentUpload.doctorLabel")}
+                              </Label>
                               <Input
-                                placeholder={t("documentUpload.doctorPlaceholder")}
+                                placeholder={t(
+                                  "documentUpload.doctorPlaceholder",
+                                )}
                                 value={entry.metadata.doctorName}
-                                onChange={(e) => updateFileMetadata(entry.id, "doctorName", e.target.value)}
+                                onChange={(e) =>
+                                  updateFileMetadata(
+                                    entry.id,
+                                    "doctorName",
+                                    e.target.value,
+                                  )
+                                }
                                 className="h-8 text-sm"
                               />
                             </div>
 
                             <div className="space-y-1.5">
-                              <Label className="text-xs">{t("documentUpload.tagsLabel")}</Label>
+                              <Label className="text-xs">
+                                {t("documentUpload.tagsLabel")}
+                              </Label>
                               <Input
-                                placeholder={t("documentUpload.tagsPlaceholder")}
+                                placeholder={t(
+                                  "documentUpload.tagsPlaceholder",
+                                )}
                                 value={entry.metadata.tags}
-                                onChange={(e) => updateFileMetadata(entry.id, "tags", e.target.value)}
+                                onChange={(e) =>
+                                  updateFileMetadata(
+                                    entry.id,
+                                    "tags",
+                                    e.target.value,
+                                  )
+                                }
                                 className="h-8 text-sm"
                               />
                               <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -755,9 +1002,16 @@ export function DocumentUploadDialog({
                                     .split(",")
                                     .map((t) => t.trim().toLowerCase())
                                     .filter(Boolean);
-                                  const isSelected = currentTags.includes(tag.toLowerCase());
-                                  const translationKey = DOCUMENT_TAG_KEYS[tag as DefaultDocumentTag];
-                                  const tagLabel = translationKey ? t(translationKey) : tag;
+                                  const isSelected = currentTags.includes(
+                                    tag.toLowerCase(),
+                                  );
+                                  const translationKey =
+                                    DOCUMENT_TAG_KEYS[
+                                      tag as DefaultDocumentTag
+                                    ];
+                                  const tagLabel = translationKey
+                                    ? t(translationKey)
+                                    : tag;
                                   return (
                                     <button
                                       key={tag}
@@ -765,14 +1019,24 @@ export function DocumentUploadDialog({
                                       onClick={() => {
                                         if (isSelected) {
                                           const newTags = currentTags
-                                            .filter((t) => t !== tag.toLowerCase())
+                                            .filter(
+                                              (t) => t !== tag.toLowerCase(),
+                                            )
                                             .join(", ");
-                                          updateFileMetadata(entry.id, "tags", newTags);
+                                          updateFileMetadata(
+                                            entry.id,
+                                            "tags",
+                                            newTags,
+                                          );
                                         } else {
                                           const newTags = entry.metadata.tags
                                             ? `${entry.metadata.tags}, ${tag}`
                                             : tag;
-                                          updateFileMetadata(entry.id, "tags", newTags);
+                                          updateFileMetadata(
+                                            entry.id,
+                                            "tags",
+                                            newTags,
+                                          );
                                         }
                                       }}
                                       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
@@ -789,12 +1053,22 @@ export function DocumentUploadDialog({
                             </div>
 
                             <div className="space-y-1.5">
-                              <Label className="text-xs">{t("documentUpload.notesLabel")}</Label>
+                              <Label className="text-xs">
+                                {t("documentUpload.notesLabel")}
+                              </Label>
                               <Textarea
-                                placeholder={t("documentUpload.notesPlaceholder")}
+                                placeholder={t(
+                                  "documentUpload.notesPlaceholder",
+                                )}
                                 rows={2}
                                 value={entry.metadata.notes}
-                                onChange={(e) => updateFileMetadata(entry.id, "notes", e.target.value)}
+                                onChange={(e) =>
+                                  updateFileMetadata(
+                                    entry.id,
+                                    "notes",
+                                    e.target.value,
+                                  )
+                                }
                                 className="text-sm"
                               />
                             </div>
@@ -815,7 +1089,10 @@ export function DocumentUploadDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => { resetAll(); onOpenChange(false); }}
+              onClick={() => {
+                resetAll();
+                onOpenChange(false);
+              }}
               className="flex-1 sm:flex-none"
               disabled={isSaving}
             >
@@ -838,7 +1115,10 @@ export function DocumentUploadDialog({
                   {t("documentUpload.uploadingBtn")}
                 </>
               ) : filesToSubmit.length > 1 ? (
-                t("documentUpload.saveDocuments").replace("{count}", String(filesToSubmit.length))
+                t("documentUpload.saveDocuments").replace(
+                  "{count}",
+                  String(filesToSubmit.length),
+                )
               ) : (
                 t("documentUpload.saveDocument")
               )}

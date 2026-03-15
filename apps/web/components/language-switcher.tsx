@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button } from "@workspace/ui/components/button";
 import { useLocale } from "@/components/providers/locale-provider";
+import { cn } from "@workspace/ui/lib/utils";
 
 export function LanguageSwitcher() {
   const { locale, setLocale } = useLocale();
@@ -15,14 +15,33 @@ export function LanguageSwitcher() {
   };
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="text-sm text-muted-foreground hover:text-foreground px-2"
+    <button
       onClick={toggle}
+      className="relative inline-flex h-7 w-[70px] shrink-0 items-center justify-around rounded-full bg-muted transition-colors hover:bg-muted/80 cursor-pointer"
       aria-label="Change language"
     >
-      {locale === "en" ? "عربي" : "English"}
-    </Button>
+      <span
+        className={cn(
+          "absolute top-0.5 h-6 w-[34px] rounded-full bg-background shadow-sm transition-all duration-200 ease-in-out",
+          locale === "en" ? "start-[2px]" : "end-[2px]"
+        )}
+      />
+      <span
+        className={cn(
+          "relative z-10 text-[11px] font-semibold transition-colors duration-200",
+          locale === "en" ? "text-foreground" : "text-muted-foreground"
+        )}
+      >
+        EN
+      </span>
+      <span
+        className={cn(
+          "relative z-10 text-[11px] font-semibold transition-colors duration-200",
+          locale === "ar" ? "text-foreground" : "text-muted-foreground"
+        )}
+      >
+        ع
+      </span>
+    </button>
   );
 }

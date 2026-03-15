@@ -11,7 +11,8 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
 
     if (!key) return
 
-    const init = () => posthog.init(key, {
+    const init = () => {
+      posthog.init(key, {
       api_host: host || "https://us.i.posthog.com",
       defaults: "2026-01-30",
       person_profiles: "identified_only",
@@ -44,6 +45,10 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         return event
       },
     })
+
+      // Tag every event with the environment for filtering
+      posthog.register({ environment: process.env.NODE_ENV })
+    }
 
     // Defer initialization until browser is idle
     if ("requestIdleCallback" in window) {

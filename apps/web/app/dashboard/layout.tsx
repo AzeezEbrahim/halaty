@@ -32,7 +32,7 @@ export default async function DashboardLayout({
 
   if (!currentUser) {
     // Don't redirect on the billing success page — the session may be stale
-    // after returning from Polar's external checkout flow
+    // after returning from Whop's external checkout flow
     const headersList = await headers();
     const pathname = headersList.get("x-pathname") ?? "";
     if (pathname.includes("/billing/success")) {
@@ -128,7 +128,7 @@ export default async function DashboardLayout({
             }
             className="!h-screen !min-h-0 overflow-hidden"
           >
-            <AppSidebar variant="inset" user={sidebarUser} />
+            <AppSidebar variant="inset" user={sidebarUser} subscription={subscription} />
             <SidebarInset className="overflow-hidden flex flex-col">
               <DashboardHeader
                 profiles={profiles}

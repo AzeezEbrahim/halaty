@@ -20,18 +20,23 @@ import { useLocale } from "@/components/providers/locale-provider";
 
 interface TablePaginationProps<TData> {
   table: Table<TData>;
+  hideSelectionSummary?: boolean;
 }
 
-export function TablePagination<TData>({ table }: TablePaginationProps<TData>) {
+export function TablePagination<TData>({ table, hideSelectionSummary = false }: TablePaginationProps<TData>) {
   const { t } = useLocale();
 
   return (
     <div className="flex flex-col gap-3 px-2 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="hidden text-sm text-muted-foreground sm:block">
-        {t("dataTable.pagination.selected")
-          .replace("{selected}", String(table.getFilteredSelectedRowModel().rows.length))
-          .replace("{total}", String(table.getFilteredRowModel().rows.length))}
-      </div>
+      {hideSelectionSummary ? (
+        <div className="hidden sm:block" />
+      ) : (
+        <div className="hidden text-sm text-muted-foreground sm:block">
+          {t("dataTable.pagination.selected")
+            .replace("{selected}", String(table.getFilteredSelectedRowModel().rows.length))
+            .replace("{total}", String(table.getFilteredRowModel().rows.length))}
+        </div>
+      )}
       <div className="flex items-center justify-between gap-4 sm:gap-6">
         <div className="hidden items-center gap-2 sm:flex">
           <Label htmlFor="rows-per-page" className="text-sm font-medium whitespace-nowrap">

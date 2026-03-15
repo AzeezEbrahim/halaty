@@ -12,17 +12,23 @@ import type { Locale } from "@/lib/i18n/config"
 const fontSans = Geist({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+  preload: true,
 })
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+  display: "swap",
+  preload: true,
 })
 
 const fontArabic = Noto_Sans_Arabic({
   subsets: ["arabic"],
   variable: "--font-arabic",
   weight: ["400", "500", "600", "700"],
+  display: "swap",
+  preload: true,
 })
 
 export const metadata: Metadata = {
