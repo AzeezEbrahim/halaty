@@ -144,6 +144,30 @@ export async function createMedication(
     };
   }
 
+  // Post-insert deduplication: if concurrent requests created duplicate medications
+  // with the same name for the same profile within 10 seconds, keep only the earliest.
+  const tenSecondsAgo = new Date(Date.now() - 10_000).toISOString();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: duplicates } = await (supabase as any)
+    .from('medications')
+    .select('id, created_at')
+    .eq('profile_id', result.data.profileId)
+    .eq('name', result.data.name)
+    .gte('created_at', tenSecondsAgo)
+    .order('created_at', { ascending: true });
+
+  if (duplicates && duplicates.length > 1) {
+    const deleteIds = duplicates.slice(1).map((d: { id: string }) => d.id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any)
+      .from('medications')
+      .delete()
+      .in('id', deleteIds);
+
+    revalidatePath('/dashboard/medications');
+    return { success: true, data: { medicationId: duplicates[0].id } };
+  }
+
   revalidatePath('/dashboard/medications');
   return { success: true, data: { medicationId: medication.id } };
 }

@@ -139,8 +139,29 @@ await (supabase as any)
     .select('id')
     .single();
 
-  if (createError || !caseStudy) {
+  if (createError) {
+    // Unique constraint violation = duplicate (same profile + title)
+    if (createError.code === '23505') {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: existing } = await (supabase as any)
+        .from('case_studies')
+        .select('id')
+        .eq('profile_id', result.data.profileId)
+        .eq('title', result.data.title)
+        .single();
+      if (existing) {
+        revalidatePath('/dashboard/case-studies');
+        return { success: true, data: { caseStudyId: existing.id } };
+      }
+    }
     console.error('Error creating case study:', createError);
+    return {
+      success: false,
+      error: { _form: [createError.code === '23505' ? 'A case study with this title already exists.' : 'Failed to create case study. Please try again.'] },
+    };
+  }
+
+  if (!caseStudy) {
     return {
       success: false,
       error: { _form: ['Failed to create case study. Please try again.'] },

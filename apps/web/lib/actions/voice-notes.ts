@@ -210,6 +210,29 @@ export async function createVoiceNote(
     };
   }
 
+  // Post-insert deduplication: if concurrent requests created duplicate voice notes
+  // with the same title for the same profile within 10 seconds, keep only the earliest.
+  const tenSecondsAgo = new Date(Date.now() - 10_000).toISOString();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: duplicates } = await (supabase as any)
+    .from('voice_notes')
+    .select('id, file_path, created_at')
+    .eq('profile_id', profileId)
+    .eq('title', titleResult.data.title)
+    .gte('created_at', tenSecondsAgo)
+    .order('created_at', { ascending: true });
+
+  if (duplicates && duplicates.length > 1) {
+    const deleteIds = duplicates.slice(1).map((d: { id: string }) => d.id);
+    const deletePaths = duplicates.slice(1).map((d: { file_path: string }) => d.file_path);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any).from('voice_notes').delete().in('id', deleteIds);
+    // Clean up duplicate storage files
+    if (deletePaths.length > 0) {
+      await supabase.storage.from('voice-notes').remove(deletePaths);
+    }
+  }
+
   await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/voice-notes');
   return { success: true, data: { voiceNoteId: voiceNote.id } };
