@@ -158,16 +158,16 @@ export function TrendTable({
           ) : (
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-[11px] w-[120px]">{t("healthData.trends.test")}</TableHead>
-                    <TableHead className="text-[11px] w-[80px]">{t("healthData.trends.lastValue")}</TableHead>
-                    <TableHead className="text-[11px] w-[60px]">{t("healthData.trends.status")}</TableHead>
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-card">
+                    <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.trends.test")}</TableHead>
+                    <TableHead className="text-[11px] w-[80px] bg-card">{t("healthData.trends.lastValue")}</TableHead>
+                    <TableHead className="text-[11px] w-[60px] bg-card">{t("healthData.trends.status")}</TableHead>
                     {!isMobile && (
                       <>
-                        <TableHead className="text-[11px] w-[50px]">{t("healthData.trends.trend")}</TableHead>
-                        <TableHead className="text-[11px] w-[60px]">{t("healthData.trends.refRange")}</TableHead>
-                        <TableHead className="text-[11px] w-[40px] text-end">{t("healthData.trends.count")}</TableHead>
+                        <TableHead className="text-[11px] w-[50px] bg-card">{t("healthData.trends.trend")}</TableHead>
+                        <TableHead className="text-[11px] w-[60px] bg-card">{t("healthData.trends.refRange")}</TableHead>
+                        <TableHead className="text-[11px] w-[40px] text-end bg-card">{t("healthData.trends.count")}</TableHead>
                       </>
                     )}
                   </TableRow>
@@ -218,12 +218,12 @@ export function TrendTable({
           ) : (
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-[11px] w-[120px]">{t("healthData.trends.vital")}</TableHead>
-                    <TableHead className="text-[11px] w-[80px]">{t("healthData.trends.lastValue")}</TableHead>
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-card">
+                    <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.trends.vital")}</TableHead>
+                    <TableHead className="text-[11px] w-[80px] bg-card">{t("healthData.trends.lastValue")}</TableHead>
                     {!isMobile && (
-                      <TableHead className="text-[11px] w-[50px]">{t("healthData.trends.trend")}</TableHead>
+                      <TableHead className="text-[11px] w-[50px] bg-card">{t("healthData.trends.trend")}</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
