@@ -90,6 +90,9 @@ function translateAiNotes(notes: string, t: (key: string) => string): string {
   if (notes.startsWith("Unit incomplete in source text")) return t("documentDetail.ai.aiNoteUnitIncomplete");
   if (notes.startsWith("OCR misread") || notes.startsWith("OCR read")) return t("documentDetail.ai.aiNoteOcrMisread");
   if (notes.startsWith("Vision corrected")) return t("documentDetail.ai.aiNoteVisionCorrected");
+  if (notes.startsWith("Unit mismatch")) return t("documentDetail.ai.aiNoteUnitMismatch");
+  if (notes.startsWith("Unit ") && notes.includes("is unusual")) return t("documentDetail.ai.aiNoteUnitUnusual");
+  if (notes.startsWith("Heuristic")) return t("documentDetail.ai.aiNoteHeuristic");
   return notes;
 }
 

@@ -444,6 +444,9 @@
       "aiNoteUnitIncomplete": "Unit incomplete in source text",
       "aiNoteOcrMisread": "OCR misread unit",
       "aiNoteVisionCorrected": "Vision corrected",
+      "aiNoteUnitMismatch": "Unit mismatch between extracted and expected",
+      "aiNoteUnitUnusual": "Unusual unit for this test type",
+      "aiNoteHeuristic": "Value adjusted by heuristic rule",
       "steps": {
         "ingestion": "Ingestion",
         "ocr": "OCR",

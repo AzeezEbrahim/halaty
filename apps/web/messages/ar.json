@@ -444,6 +444,9 @@
       "aiNoteUnitIncomplete": "الوحدة غير مكتملة في النص",
       "aiNoteOcrMisread": "خطأ في قراءة الوحدة",
       "aiNoteVisionCorrected": "تم التصحيح بالرؤية",
+      "aiNoteUnitMismatch": "الوحدة المستخرجة لا تتطابق مع المتوقع",
+      "aiNoteUnitUnusual": "وحدة غير معتادة لهذا النوع من الفحص",
+      "aiNoteHeuristic": "تم تعديل القيمة بقاعدة تلقائية",
       "steps": {
         "ingestion": "الاستلام",
         "ocr": "التعرف الضوئي",
