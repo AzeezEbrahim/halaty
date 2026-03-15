@@ -503,15 +503,15 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
       )}
       <div className="rounded-lg border overflow-auto max-h-[60vh]">
         <Table>
-          <TableHeader className="sticky top-0 bg-background z-20">
-            <TableRow>
-              <TableHead className="text-xs">{t("documentDetail.ai.biomarker")}</TableHead>
-              <TableHead className="text-xs text-center">{t("documentDetail.ai.value")}</TableHead>
-              <TableHead className="text-xs text-center">{t("documentDetail.ai.unit")}</TableHead>
-              <TableHead className="text-xs text-center">{t("documentDetail.ai.refMin")}</TableHead>
-              <TableHead className="text-xs text-center">{t("documentDetail.ai.refMax")}</TableHead>
-              <TableHead className="text-xs text-center">{t("documentDetail.ai.statusLabel")}</TableHead>
-              <TableHead className="text-xs text-center">{t("documentDetail.ai.flags")}</TableHead>
+          <TableHeader className="sticky top-0 z-20">
+            <TableRow className="bg-background">
+              <TableHead className="text-xs bg-background">{t("documentDetail.ai.biomarker")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.value")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.unit")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.refMin")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.refMax")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.statusLabel")}</TableHead>
+              <TableHead className="text-xs text-center bg-background">{t("documentDetail.ai.flags")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
