@@ -205,6 +205,9 @@ function ImageViewer({
             width: "100%",
             height: "100%",
             background: "rgb(23 23 23)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
           }}
         >
           <div className="relative inline-block">

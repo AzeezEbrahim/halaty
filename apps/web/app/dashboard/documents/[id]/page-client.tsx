@@ -1292,22 +1292,22 @@ export function DocumentAiPanel({
                   {isBatchFixing ? t("documentDetail.ai.fixingWithAI") : t("documentDetail.ai.reanalyzeFlagged").replace("{count}", String(flaggedCount))}
                 </Button>
               )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs"
-                onClick={handleRetryProcessing}
-                disabled={isRetrying}
-              >
-                {isRetrying ? <IconLoader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <IconSparkles className="me-1.5 h-3.5 w-3.5" />}
-                {isRetrying
-                  ? t("documentDetail.ai.processingBtn")
-                  : currentStatus === "failed"
-                    ? t("documentDetail.ai.retry")
-                    : currentStatus === "completed"
-                      ? t("documentDetail.ai.reanalyze")
+              {currentStatus !== "completed" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={handleRetryProcessing}
+                  disabled={isRetrying}
+                >
+                  {isRetrying ? <IconLoader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <IconSparkles className="me-1.5 h-3.5 w-3.5" />}
+                  {isRetrying
+                    ? t("documentDetail.ai.processingBtn")
+                    : currentStatus === "failed"
+                      ? t("documentDetail.ai.retry")
                       : t("documentDetail.ai.process")}
-              </Button>
+                </Button>
+              )}
             </div>
           )}
         </div>

@@ -1157,7 +1157,18 @@
       "vitals": "Vital Signs"
     },
     "entities": {
-      "title": "All Extracted Entities"
+      "title": "All Extracted Entities",
+      "document": "Document",
+      "type": "Type",
+      "test": "Test",
+      "rawValue": "Raw Value",
+      "rawUnit": "Raw Unit",
+      "rawRef": "Raw Ref",
+      "canName": "Can. Name",
+      "normValue": "Norm Value",
+      "normUnit": "Norm Unit",
+      "normRef": "Norm Ref",
+      "flags": "Flags"
     },
     "vitals": {
       "title": "Recent Vitals",

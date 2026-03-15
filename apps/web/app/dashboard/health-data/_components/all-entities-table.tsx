@@ -106,17 +106,17 @@ export function AllEntitiesTable({
             <TableHeader className="sticky top-0 z-10">
               <TableRow className="bg-card">
                 <TableHead className="text-[11px] w-[40px] bg-card" />
-                <TableHead className="text-[11px] w-[120px] bg-card">Document</TableHead>
-                <TableHead className="text-[11px] w-[40px] bg-card">Type</TableHead>
-                <TableHead className="text-[11px] bg-card">Test</TableHead>
-                <TableHead className="text-[11px] bg-card">Raw Value</TableHead>
-                <TableHead className="text-[11px] bg-card">Raw Unit</TableHead>
-                <TableHead className="text-[11px] bg-card">Raw Ref</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed w-[100px] bg-card" title="Canonical Name">Can. Name</TableHead>
-                <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 bg-card">Norm Value</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 bg-card">Norm Unit</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 bg-card">Norm Ref</TableHead>
-                <TableHead className="text-[11px] text-end bg-card">Flags</TableHead>
+                <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.entities.document")}</TableHead>
+                <TableHead className="text-[11px] w-[40px] bg-card">{t("healthData.entities.type")}</TableHead>
+                <TableHead className="text-[11px] bg-card">{t("healthData.entities.test")}</TableHead>
+                <TableHead className="text-[11px] bg-card">{t("healthData.entities.rawValue")}</TableHead>
+                <TableHead className="text-[11px] bg-card">{t("healthData.entities.rawUnit")}</TableHead>
+                <TableHead className="text-[11px] bg-card">{t("healthData.entities.rawRef")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed w-[100px] bg-card">{t("healthData.entities.canName")}</TableHead>
+                <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 bg-card">{t("healthData.entities.normValue")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 bg-card">{t("healthData.entities.normUnit")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 bg-card">{t("healthData.entities.normRef")}</TableHead>
+                <TableHead className="text-[11px] text-end bg-card">{t("healthData.entities.flags")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
