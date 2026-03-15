@@ -1,1161 +1,1161 @@
-# AI Pipeline v3 — Comprehensive Analysis
+# Halaty AI Pipeline — Complete Technical Analysis
 
-> Updated 2026-03-07. Based on full source code review of all layers, prompts, models, and database schema.
-> Previous version: 2026-03-06. Updated to reflect targeted vision restructuring and Prefect orchestration.
->
-> **Orchestration**: Each pipeline layer is a Prefect `@task` with retries and timeouts. The full pipeline is a Prefect `@flow`. See `app/pipeline/orchestrator.py`. Dashboard at `:4200`.
-
----
+> Auto-generated from source code analysis. Last updated: 2026-03-08.
 
 ## Table of Contents
 
-1. [Pipeline Overview](#1-pipeline-overview)
-2. [Layer 0: Prefill (Pre-Upload)](#2-layer-0-prefill-pre-upload)
-3. [Layer 1: Document Download](#3-layer-1-document-download)
-4. [Layer 2: Dual OCR](#4-layer-2-dual-ocr)
-5. [Layer 2.5: Preprocessing](#5-layer-25-preprocessing)
-6. [Layer 3: Extraction (Stage A + B)](#6-layer-3-extraction-stage-a--b)
-7. [Layer 4b: Targeted Vision](#7-layer-4b-targeted-vision)
-8. [Layer 4: Canonical Mapping](#8-layer-4-canonical-mapping)
-9. [Layer 5: Normalization + Abnormality](#9-layer-5-normalization--abnormality)
-10. [Layer 6: Persistence + Embedding](#10-layer-6-persistence--embedding)
-11. [Data Flow Diagram](#11-data-flow-diagram)
-12. [Canonical Concepts & Self-Learning](#12-canonical-concepts--self-learning)
-13. [Known Issues](#13-known-issues)
-14. [Recommendations](#14-recommendations)
-15. [Changelog](#15-changelog)
+- [Architecture Overview](#architecture-overview)
+- [Infrastructure](#infrastructure)
+- [Worker & Job System](#worker--job-system)
+- [Layer 0: Prefill](#layer-0-prefill)
+- [Layer 1: Ingestion](#layer-1-ingestion)
+- [Layer 2: Dual OCR](#layer-2-dual-ocr)
+- [Layer 2.5: Regex Preprocessing](#layer-25-regex-preprocessing)
+- [Layer 3: Two-Stage Extraction](#layer-3-two-stage-extraction)
+- [Layer 4: Canonical Mapping](#layer-4-canonical-mapping)
+- [Layer 4b: Targeted Vision](#layer-4b-targeted-vision)
+- [Layer 5: Normalization](#layer-5-normalization)
+- [Layer 5b: Validation](#layer-5b-validation)
+- [Layer 6: Embedding](#layer-6-embedding)
+- [Post-Pipeline: Save & Notify](#post-pipeline-save--notify)
+- [On-Demand Endpoints](#on-demand-endpoints)
+- [Data Models](#data-models)
+- [LLM Client & Routing](#llm-client--routing)
+- [Source Grounding](#source-grounding)
+- [Canonical Seed Data](#canonical-seed-data)
+- [Configuration Reference](#configuration-reference)
+- [File Map](#file-map)
 
 ---
 
-## 1. Pipeline Overview
+## Architecture Overview
 
-The pipeline processes a medical document through 7 layers (including 4b), transforming a raw file into structured, normalized, searchable health records.
+The pipeline processes uploaded medical documents (PDFs, images, DOCX) through 7 sequential layers to extract structured health data (lab results, medications, vital signs, diagnoses) with source grounding, canonical mapping, unit normalization, and RAG embeddings.
 
 ```
-Document Upload
-       |
-       v
-+---------------------------------------------------------+
-|  Layer 0: PREFILL (separate endpoint, pre-upload)       |
-|  Model: gemini-flash-lite (via LiteLLM)                 |
-|  Purpose: Suggest title, date, hospital, doctor         |
-+---------------------------------------------------------+
-       |
-       v  (User confirms upload)
-       |
-+---------------------------------------------------------+
-|  Layer 1: DOWNLOAD                                      |
-|  Downloads file from Supabase Storage                   |
-+---------------------------------------------------------+
-       |
-       v
-+---------------------------------------------------------+
-|  Layer 2: DUAL OCR                                      |
-|  PaddleOCR (bboxes) + GLM-OCR (semantic text), merge    |
-|  Output: MergedOCRResult (text + paddle_pages)          |
-+---------------------------------------------------------+
-       |
-       v
-+---------------------------------------------------------+
-|  Layer 2.5: PREPROCESSING (regex)                       |
-|  Pure regex: date, type, hospital, doctor, language      |
-|  No LLM call -- fast metadata extraction fallback       |
-+---------------------------------------------------------+
-       |
-       v
-+---------------------------------------------------------+
-|  Layer 3: EXTRACTION (two-stage)                        |
-|  Stage A: LangExtract (few-shot + char offsets -> bbox) |
-|  Stage B: Instructor (structured extraction + metadata) |
-|  Merge: A entities + B metadata + B gap-fill            |
-|  Dedup: by test_name/med_name/vital_type/diag_name      |
-+---------------------------------------------------------+
-       |
-       v
-+---------------------------------------------------------+
-|  Layer 4b: TARGETED VISION (after canonical)            |
-|  Model: gemini-flash (vision, via LiteLLM)              |
-|  Only runs for Tier 3 (LLM) or unmapped labs            |
-|  Per-page rendering, targeted per-test prompts          |
-|  Skipped entirely when all labs are Tier 1 (alias)      |
-|  Re-runs canonical if test names corrected              |
-|  Cost: $0 for most docs, ~$0.001/page for Tier 3       |
-+---------------------------------------------------------+
-       |
-       v
-+---------------------------------------------------------+
-|  Layer 4: CANONICAL MAPPING                             |
-|  Tier 1: Multi-term alias search (instant, GIN index)   |
-|  Tier 2: Embedding similarity (fast, HNSW index)        |
-|  Tier 3: LLM arbitration (slow)                         |
-|  Tier 4: New concept creation (slow)                    |
-|  + Confidence blending (match_confidence x extraction)  |
-|  Output: canonical_name, canonical_unit, category       |
-+---------------------------------------------------------+
-       |
-       v  Post-canonical dedup (NEW)
-       |  Merges entities with same canonical_name + value
-       |
-+---------------------------------------------------------+
-|  Layer 5: NORMALIZATION + ABNORMALITY                   |
-|  Pass 1: Deterministic unit conversion                  |
-|  Pass 1.1: Same-unit passthrough (NEW)                  |
-|  Pass 1.5: Ratio->% heuristic                          |
-|  Pass 2: LLM batch conversion fallback                  |
-|  Pass 3: Plausibility + abnormal/critical detection     |
-|  Output: normalized_value, canonical_unit, flags        |
-+---------------------------------------------------------+
-       |
-       v
-+---------------------------------------------------------+
-|  Layer 6: PERSISTENCE + EMBEDDING                       |
-|  save_extraction_results() RPC (atomic upsert)          |
-|  Cross-document dedup by canonical_name (DB index)      |
-|  Chunk text -> embed -> document_embeddings (RAG)       |
-|  Deduct AI credits, send notification                   |
-+---------------------------------------------------------+
+User uploads document
+        |
+        v
+  [Next.js app] --POST /documents/process--> [ai-v3 FastAPI :8000]
+        |                                            |
+        |                                     Creates processing_job
+        |                                     PG NOTIFY -> Worker
+        |                                            |
+        v                                            v
+  [Poll /status]                          [Prefect @flow orchestrator]
+        |                                    |
+        |                          Layer 1: Ingestion (file routing)
+        |                          Layer 2: Dual OCR (PaddleOCR + GLM-OCR)
+        |                          Layer 2.5: Regex preprocessing
+        |                          Layer 3: Extraction (LangExtract + Instructor)
+        |                          Layer 4: Canonical mapping (alias/embed/LLM)
+        |                          Layer 4b: Targeted vision (Tier 3 labs only)
+        |                          Layer 5: Normalization + validation
+        |                          Layer 6: Embedding (3-level RAG)
+        |                          Save to DB + notify user
+        |                                    |
+        v                                    v
+  [UI shows results]              [processing_job.status = completed]
 ```
 
-### Entry Points
+### LLM Call Count Per Document
 
-| Endpoint | What it calls | When |
-|---|---|---|
-| `POST /documents/prefill` | Layer 0 only | User uploads a file, before saving |
-| `POST /documents/{id}/process` | Layers 1-6 | User clicks "Analyze" or auto-trigger |
-| `POST /documents/{id}/rerun/{layer}` | Single layer | Sandbox debug: rerun one layer |
+| Layer | LLM Calls | Model | Purpose |
+|-------|-----------|-------|---------|
+| Layer 2 | 1-N per page | `glm-ocr-local` | GLM-OCR vision (1 call per page) |
+| Layer 3 | 2 | `gemini-flash` | LangExtract (Stage A) + Instructor (Stage B) |
+| Layer 4 | 0-N | `gemini-flash` + `gemini-embedding` | Embedding batch + LLM arbitration (only for unmatched) |
+| Layer 4b | 0-N | `gemini-flash` | Vision verification (only for Tier 3/unmapped labs) |
+| Layer 5 | 0-1 | `gemini-flash` | Batch unit conversion (only for unknown conversions) |
+| Layer 6 | 1 | `gemini-embedding` | Single batch embedding call for all chunks+facts |
 
-### Models Used (all via LiteLLM proxy at :4000)
-
-| Layer | Model Alias | Purpose |
-|---|---|---|
-| 0 (Prefill) | `gemini-flash-lite` | Metadata suggestions |
-| 2 (OCR) | `glm-ocr-local` / `glm-ocr-cloud` | Text extraction from image |
-| 3A (LangExtract) | `gemini-flash` | Entity extraction + offsets |
-| 3B (Instructor) | `gemini-flash` | Structured extraction + metadata |
-| 3b (Vision) | `gemini-flash` (vision) | Image-based verification + extraction |
-| 4 (Canonical) | `gemini-embedding` | Embedding for vector search |
-| 4 (Canonical) | `gemini-flash` | Arbitration + new concept creation |
-| 5 (Normalization) | `gemini-flash` | Batch unit conversion fallback |
+**Best case** (all labs alias-matched, common units): ~N+4 calls (N pages OCR + 2 extraction + 1 canonical embed + 1 RAG embed)
+**Worst case** (many unmapped labs, unknown units): ~2N+6+M calls (M = unmapped labs needing vision)
 
 ---
 
-## 2. Layer 0: Prefill (Pre-Upload)
+## Infrastructure
 
-**File:** `app/pipeline/prefill.py`
-**Endpoint:** `POST /documents/prefill`
-**When:** User picks a file to upload, BEFORE the document is saved to DB.
+All LLM traffic flows through LiteLLM proxy. The infrastructure runs via Docker Compose in `services/infra/`.
 
-### What It Does
+### Docker Compose Services (`services/infra/docker-compose.yml`)
 
-1. Runs **PaddleOCR mobile** (fast det model) on the file to get raw text
-2. Calls `preprocess_quick()`:
-   - Cleans text (NFKC normalization, whitespace collapse)
-   - Sends first 3000 chars to **Gemini Flash Lite** with `PREFILL_SYSTEM_PROMPT`
-   - Timeout: 3 seconds (hard cutoff)
-3. Returns suggestions to the frontend: `title`, `date`, `hospital`, `doctor`, `tags`, `type`
+| Service | Image | Port | Purpose |
+|---------|-------|------|---------|
+| `ollama` | `ollama/ollama` | `:11434` (host network) | Local GLM-OCR vision model, NVIDIA GPU |
+| `ollama-pull` | `ollama/ollama` | -- | One-shot: pulls `glm-ocr` model on first run |
+| `litellm` | `litellm-database:main-latest` | `:4000` (host network) | Unified LLM gateway, dashboard at `/ui` |
+| `redis` | `redis:7-alpine` | `:6379` (host network) | Embedding cache for LiteLLM |
+| `prefect` | `prefecthq/prefect:3-latest` | `:4200` (host network) | Pipeline orchestration dashboard |
 
-### The Prompt
+### LiteLLM Model Aliases (`services/infra/config.yaml`)
+
+| Alias | Provider | Actual Model | Used For |
+|-------|----------|-------------|----------|
+| `gemini-flash` | Gemini | `gemini/gemini-3.1-flash-lite-preview` | Extraction, canonical, normalization, chat, vision |
+| `gemini-flash-lite` | Gemini | `gemini/gemini-3.1-flash-lite-preview` | Prefill (fast/cheap) |
+| `gemini-embedding` | Gemini | `gemini/gemini-embedding-001` | Canonical mapping vectors, RAG chunks (768 dims) |
+| `glm-ocr-local` | Ollama | `ollama_chat/glm-ocr` | Primary OCR (local GPU) |
+| `glm-ocr-cloud` | Zhipu | `openai/glm-ocr` | OCR fallback (cloud API) |
+
+### Fallback Chains
 
 ```
-You are a medical document metadata extractor. Given document text, output a single JSON object.
-
-{"title":"...","date":"YYYY-MM-DD or null","hospital":"...","doctor":"...","tags":[...],"type":"Lab Report"}
+glm-ocr-local  ->  glm-ocr-cloud  ->  gemini-flash
+gemini-flash   ->  glm-ocr-cloud
+gemini-flash-lite -> gemini-flash
 ```
 
-### Example Flow
+### LiteLLM Features
 
+- **Embedding cache**: Redis-backed, only caches `embedding` calls (not completions)
+- **Spend tracking**: Per-user (`user` param passed on every call), stored in `litellm` database
+- **HIPAA**: `turn_off_message_logging: true` -- message content never logged to DB
+- **Retries**: 2 retries per request, 120s timeout, 60s cooldown after 3 fails
+
+### Environment Variables
+
+**`services/infra/.env`** (LiteLLM proxy):
 ```
-Input:  Scanned lab report image
-        |
-PaddleOCR mobile: "LABORATORY REPORT\nKing Fahad Hospital\nDate: 2024-01-15\n..."
-        |
-Gemini Flash Lite: {"title": "Complete Blood Count", "date": "2024-01-15",
-                    "hospital": "King Fahad Hospital", "doctor": "Dr. Ahmed", ...}
-        |
-Frontend: Pre-fills the upload form fields
+LITELLM_MASTER_KEY=sk-halaty-local-dev
+LITELLM_SALT_KEY=sk-halaty-salt-key
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/litellm
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+GEMINI_API_KEY=<your-key>
+GLM_API_KEY=<optional>
+GLM_BASE_URL=https://api.z.ai/api/coding/paas/v4
+OLLAMA_BASE_URL=http://localhost:11434
+```
+
+**`services/ai-v3/.env`** (AI service):
+```
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_SERVICE_ROLE_KEY=<key>
+SUPABASE_JWT_SECRET=<secret>
+AI_SERVICE_API_KEY=<shared-with-nextjs>
+LITELLM_URL=http://localhost:4000
+LITELLM_API_KEY=sk-halaty-local-dev
+MODEL_GEMINI_FLASH=gemini-flash
+MODEL_GEMINI_FLASH_LITE=gemini-flash-lite
+MODEL_EMBEDDING=gemini-embedding
+MODEL_GLM_OCR=glm-ocr-local
+OCR_ENGINE=dual
+PADDLEOCR_LANG=en
+PADDLEOCR_DET_MODEL=PP-OCRv5_server_det
+PADDLEOCR_USE_GPU=false
+PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
+LANGEXTRACT_PASSES=2
+LANGEXTRACT_MAX_WORKERS=4
+PREFILL_MAX_CHARS=3000
+PREFILL_TIMEOUT_SECONDS=3.0
+CANONICAL_HIGH_THRESHOLD=0.85
+CANONICAL_MEDIUM_THRESHOLD=0.65
+MAX_PAGES_PER_DOCUMENT=50
+MAX_FILE_SIZE_MB=50
+WORKER_POLL_INTERVAL_SECONDS=30
+WORKER_MAX_CONCURRENT_JOBS=2
+AI_CREDITS_PER_EXTRACTION=3
+AI_CREDITS_PER_CHAT=1
+HOST=0.0.0.0
+PORT=8000
+LOG_LEVEL=info
 ```
 
 ---
 
-## 3. Layer 1: Document Download
+## Worker & Job System
 
-**File:** `app/pipeline/runner.py` (lines ~105-130)
+**File**: `app/worker.py`
 
-Simple step: downloads the file bytes from Supabase Storage using the document's `file_path`. No LLM involved.
+The worker is a standalone process (`python -m app.worker`) that listens for extraction jobs via PostgreSQL `LISTEN/NOTIFY` on channel `new_extraction_job`.
+
+### Flow
+
+1. **Startup**: Connects to PostgreSQL via `asyncpg`, warms up PaddleOCR models
+2. **Job arrival**: PG NOTIFY payload = `job_id` from `processing_jobs` table
+3. **Claim**: Atomically claims the job (`claim_processing_job`) to prevent races between workers
+4. **Route**:
+   - **Full pipeline** (no `start_from_layer`): Calls `extraction_pipeline_flow()` -- Prefect orchestrated
+   - **Single-layer rerun** (has `start_from_layer`): Calls `run_single_layer()` -- bypasses Prefect
+5. **Concurrency**: `asyncio.Semaphore(worker_max_concurrent_jobs)` gates parallel runs (default: 2)
+6. **Fallback polling**: Every `worker_poll_interval_seconds` (30s), queries for `pending` jobs (in case NOTIFY was missed)
+7. **Reconnection**: Exponential backoff (1s -> 60s) on connection loss
+8. **Graceful shutdown**: SIGINT/SIGTERM sets `_shutdown` flag, exits after current jobs complete
+
+### PHI Redaction
+
+Both `worker.py` and `main.py` configure structlog with a `redact_phi` processor that replaces sensitive fields (`fact`, `chunk_text`, `extracted_text`, `message`, `content`, `source_text`, `raw_value_text`, `summary`) with `[REDACTED]` in all log output.
+
+---
+
+## Prefect Orchestration
+
+**File**: `app/pipeline/orchestrator.py`
+
+The full pipeline is a Prefect `@flow` named `document-extraction-pipeline` with 7 `@task`s. Each task has independent retry/timeout settings.
+
+| Task | Retries | Retry Delay | Timeout | Tags |
+|------|---------|-------------|---------|------|
+| `layer-1-ingestion` | 0 | -- | 30s | pipeline, ingestion |
+| `layer-2-ocr` | 2 | 5s | 120s | pipeline, ocr, gpu |
+| `layer-3-extraction` | 1 | 3s | 180s | pipeline, extraction, llm |
+| `layer-4-canonical` | 1 | 3s | 120s | pipeline, canonical, llm |
+| `layer-4b-targeted-vision` | 1 | 5s | 120s | pipeline, vision, llm |
+| `layer-5-normalization` | 1 | 2s | 60s | pipeline, normalization |
+| `layer-6-embedding` | 2 | 5s | 120s | pipeline, embedding, llm |
+
+All tasks use `cache_policy=NO_CACHE` (no Prefect result caching -- each run is unique).
+
+The flow has a 600s (10 min) global timeout. Progress is tracked in the `processing_jobs` table via `_update_progress()`, reporting both `progress_percent` and structured `layer_statuses`/`layer_outputs`.
+
+### Progress Tracking
+
+| Layer | Progress % |
+|-------|-----------|
+| Download document | 5% |
+| Ingestion | 10% |
+| Dual OCR | 15-30% |
+| Extraction | 30-55% |
+| Canonical mapping | 55-70% |
+| Targeted vision | 70-78% |
+| Normalization | 78-85% |
+| Embedding | 85-95% |
+| Save + Complete | 95-100% |
+
+---
+
+## Layer 0: Prefill
+
+**Files**: `app/pipeline/prefill.py`, `app/api/documents.py` (`/prefill` endpoint)
+
+Called **before** the full pipeline -- runs when a user uploads a file to provide instant metadata suggestions (title, date, hospital, doctor, tags, type).
+
+### Two Modes
+
+**Quick mode** (`preprocess_quick`): Used by the `/prefill` API endpoint
+1. Download file from Supabase Storage
+2. Extract text: PyMuPDF reader -> PaddleOCR mobile -> GLM-OCR -> Gemini fallback (first page only)
+3. Limit to `PREFILL_MAX_CHARS` (3000)
+4. LLM call (`gemini-flash-lite`, max 1000 tokens, temp 0.1)
+5. Post-verify: `_verify_in_text()` -- rejects hallucinated hospital/doctor names by checking if enough tokens appear in OCR text (50% token match threshold)
+6. Timeout: 3 seconds total
+7. Saves suggestions to `documents.ai_suggestions` JSONB column
+
+**Full mode** (`preprocess_full`): Used during pipeline (Layer 2.5)
+- Regex only, no LLM call
+- `clean_text()`: NFKC normalization, strip control chars, collapse whitespace
+- `detect_language()`: Arabic vs Latin character ratio in first 500 chars
+- `detect_type()`: Pattern matching for Lab Report, Prescription, Physical Exam, Discharge Summary, Imaging Report
+- `extract_hospital()`: First 10 lines, pattern `hospital|medical center|clinic|مستشفى|عيادة|مركز`
+- `extract_doctor()`: First 2000 chars, pattern `Dr.` / `physician:` / `attending:` / `دكتور`
+- `extract_date()`: Date extraction utility (from `app/utils/date_parser.py`)
+
+### Valid Tags
+
+Only 4 values accepted: `lab tests`, `medication`, `vital sign`, `diagnosis`
+
+---
+
+## Layer 1: Ingestion
+
+**File**: `app/pipeline/layers/ingestion.py`
+
+Routes files by MIME type and extracts embedded text when possible.
+
+### File Type Handling
+
+| MIME Type | Handler | Output |
+|-----------|---------|--------|
+| `application/pdf` | PyMuPDF (`fitz`) | Text + word-level bboxes (same format as PaddleOCR) |
+| DOCX types | `python-docx` | Paragraph + table text |
+| `text/plain`, `text/csv`, `text/html` | UTF-8/Latin-1 decode | Raw text |
+| `image/*` (jpeg, png, webp, heic, tiff, gif, bmp) | Flagged for OCR | No text extraction |
+
+In the Prefect orchestrator, **ingestion always returns `needs_ocr=True`** -- PaddleOCR handles all PDFs regardless of embedded text (more accurate than PyMuPDF extraction for medical documents).
+
+### PyMuPDF Reader Details
+
+For PDFs with embedded text:
+- Extracts `page.get_text("text")` for text content
+- Extracts `page.get_text("words", sort=True)` for word-level bounding boxes
+- Creates `PaddleOCRPage` objects from word positions (same format as PaddleOCR output)
+- Returns `MergedOCRResult` with `method="reader"`
+
+### Pre-OCR Guards (in Orchestrator)
+
+Before Layer 2 starts, the orchestrator checks:
+- **File size**: Rejects files > `MAX_FILE_SIZE_MB` (50MB)
+- **Page count**: Rejects PDFs > `MAX_PAGES_PER_DOCUMENT` (50 pages) -- checked with PyMuPDF before OCR burns GPU time
+
+---
+
+## Layer 2: Dual OCR
+
+**File**: `app/pipeline/layers/ocr.py`
+
+Configurable via `OCR_ENGINE` env var. Three modes:
+
+### `dual` (default) -- PaddleOCR + GLM-OCR
+
+Runs both engines and merges results:
+- **PaddleOCR v5** (`paddleocr>=3.4.0`): Provides bounding boxes (spatial positions) but less accurate text
+- **GLM-OCR** (via LiteLLM -> Ollama local): Provides accurate semantic text but no bounding boxes
+
+Merge strategy: GLM text is used as the primary text output; PaddleOCR boxes are attached for source grounding.
+
+### `glm_only` -- GLM-OCR only
+
+GLM-OCR text, no bounding boxes. Fallback chain: `glm-ocr-local` -> `glm-ocr-cloud` -> `gemini-flash`.
+
+### `paddle_only` -- PaddleOCR only
+
+PaddleOCR text + bounding boxes. Fully offline, no API keys needed.
+
+### PaddleOCR Details
+
+- **Models**: `PP-OCRv5_server_det` (default, accurate) or `PP-OCRv5_mobile_det` (faster, used for prefill)
+- **Thread safety**: `_paddle_lock` (threading.Lock) serializes GPU access -- PaddleOCR is not thread-safe
+- **Memory management**: Processes one PDF page at a time (render to PNG at 150 DPI -> OCR -> free). Numpy array freed immediately after prediction. `gc.collect()` called after each page.
+- **Warm-up**: Both `main.py` (API server) and `worker.py` pre-load PaddleOCR on startup to avoid slow first request
+- **Event loop**: Synchronous PaddleOCR runs in `asyncio.to_thread()` to avoid blocking
+- **PIR workaround**: `enable_mkldnn=False` for CPU mode (PaddlePaddle 3.3+ PIR compiler breaks OneDNN kernels)
+- **API**: Uses PaddleOCR v3 API -- `ocr.predict(input=img_array)` returns iterator of dict-like results with `rec_texts`, `rec_scores`, `rec_polys`
+
+### GLM-OCR Details
+
+- Each page rendered to PNG at 150 DPI via PyMuPDF
+- Images normalized to RGB PNG before sending (handles format edge cases via PIL)
+- Prompt: `"Extract all text from this document."`
+- Max tokens: 4096
+- Pages processed sequentially (not parallel) to avoid Ollama overload
+
+### Gemini OCR Fallback
+
+- Used when both GLM-OCR local and cloud are down
+- Detailed prompt: preserve structure, tables, numbers, units, reference ranges, dates, names exactly as shown. No summarization.
+- Max tokens: 8192
+- Supports native PDF input (no page-by-page rendering needed)
+- Supported MIME types: PDF, JPEG, PNG, WebP, HEIC, HEIF, TIFF, GIF, BMP
+
+### Output Model
 
 ```python
-file_bytes = await db.download_file(bucket, doc["file_path"])
+MergedOCRResult(
+    text: str,              # Primary text (GLM in dual, PaddleOCR in paddle_only)
+    num_pages: int,
+    paddle_pages: list[PaddleOCRPage],  # Bounding boxes per page
+    glm_text: str,          # GLM text (if available)
+    method: str,            # "merged" | "paddle_only" | "glm_only" | "reader" | "failed"
+    model: str,             # Which LLM was used (e.g. "glm-ocr-local", "gemini-flash")
+)
 ```
 
 ---
 
-## 4. Layer 2: Dual OCR
+## Layer 2.5: Regex Preprocessing
 
-**File:** `app/pipeline/layers/ocr.py` (492 lines)
-**Config:** `OCR_ENGINE=dual` (default)
+**File**: `app/pipeline/prefill.py` (`preprocess_full` function)
 
-### What It Does
+Runs after OCR, before extraction. No LLM calls -- pure regex/heuristic.
 
-Runs two OCR engines in parallel and merges results:
+1. `clean_text()`: NFKC normalization, strip control chars, collapse whitespace, limit to 2 consecutive newlines
+2. `detect_language()`: Arabic vs Latin character ratio in first 500 chars
+3. `detect_type()`: Pattern matching against first 3000 chars for document type (Lab Report, Prescription, Physical Exam, Discharge Summary, Imaging Report)
+4. `extract_hospital()`: Scans first 10 header lines for hospital/clinic/medical center patterns (EN + AR)
+5. `extract_doctor()`: Scans first 2000 chars for `Dr.` / `physician:` / `attending:` / `دكتور` patterns
+6. `extract_date()`: Date extraction utility
 
-```
-+----------------+     +----------------+
-|  PaddleOCR     |     |   GLM-OCR      |
-|  PP-OCRv5      |     |  (Ollama or    |
-|  server det    |     |  Zhipu cloud)  |
-|                |     |                |
-|  Output:       |     |  Output:       |
-|  - Bboxes      |     |  - Markdown    |
-|  - Per-box     |     |    text        |
-|    text        |     |  - Better      |
-|  - Polygons    |     |    quality     |
-|  - Page dims   |     |                |
-+--------+-------+     +--------+-------+
-         |                      |
-         +----------+-----------+
-                    v
-            MergedOCRResult {
-              text: GLM text (preferred for extraction)
-              paddle_pages: PaddleOCR boxes (for grounding)
-              glm_text: GLM markdown
-              method: "merged"
-            }
-```
-
-### Why Two Engines?
-
-| Engine | Strength | Weakness |
-|---|---|---|
-| **PaddleOCR** | Precise bounding boxes per word/phrase, fast, local | Text quality lower, misreads units |
-| **GLM-OCR** | Better text quality, understands tables, markdown output | No bounding boxes, slower |
-
-**Merge strategy:** Use GLM text for LLM extraction (higher quality), PaddleOCR boxes for visual grounding (bbox highlighting in the document viewer).
-
-### Fallback Chain
-
-```
-1. Try GLM-OCR -> if fails:
-2. Try Gemini Vision OCR -> if fails:
-3. PaddleOCR text only (paddle_pages still available)
-```
-
-### PDF Handling
-
-PDFs are converted page-by-page to PNG at 150 DPI via PyMuPDF (`fitz`). Each page is OCR'd separately, then results are concatenated with page separators.
+Results fill metadata gaps if the LLM extraction (Layer 3) doesn't return these fields.
 
 ---
 
-## 5. Layer 2.5: Preprocessing
+## Layer 3: Two-Stage Extraction
 
-**File:** `app/pipeline/prefill.py` -> `preprocess_full()`
-**When:** Called in the main pipeline after OCR, before extraction.
-
-### What It Does
-
-**Pure regex -- no LLM call.** Extracts metadata as a fallback/supplement:
-
-| Field | How |
-|---|---|
-| `suggested_date` | Regex patterns for dates (YYYY-MM-DD, DD/MM/YYYY, etc.) |
-| `suggested_type` | Keyword patterns: "lab report", "prescription", "discharge", etc. |
-| `suggested_hospital` | Regex after "Hospital:", "Medical Center", etc. |
-| `suggested_doctor` | Regex after "Dr.", "Doctor:", "Physician:" |
-| `language` | Arabic vs Latin character ratio |
-
-### Why It Exists
-
-The pipeline uses these values as **fallback** if Layer 3 (LLM extraction) fails to extract metadata. In `runner.py`:
-
-```python
-# After Layer 3:
-if not result.metadata.document_date and preprocess.suggested_date:
-    result.metadata.document_date = preprocess.suggested_date
-```
-
----
-
-## 6. Layer 3: Extraction (Stage A + B)
-
-**File:** `app/pipeline/layers/extraction.py` (orchestrator, 173 lines)
-**Files:** `extraction_langextract.py` (Stage A, 298 lines), `extraction_instructor.py` (Stage B, 188 lines)
-**Models:** Both use `gemini-flash`
-
-### Architecture
-
-Both stages call the **same Gemini API** with **different prompts**:
-
-```
-            +---------------------------------+
-            |       gemini-flash              |
-            |     (via LiteLLM proxy)         |
-            +-----------+---------+-----------+
-                        |         |
-              +---------+--+  +---+----------+
-              |  Stage A   |  |   Stage B     |
-              | LangExtract|  |  Instructor   |
-              |            |  |               |
-              | Few-shot   |  | Zero-shot     |
-              | + char     |  | + metadata    |
-              |   offsets  |  |   extraction  |
-              | -> bboxes  |  |               |
-              +-----+------+  +---+-----------+
-                    |             |
-                    +------+------+
-                           v
-                    Merge + Dedup
-```
+**Files**: `app/pipeline/layers/extraction.py` (orchestrator), `extraction_langextract.py` (Stage A), `extraction_instructor.py` (Stage B)
 
 ### Stage A: LangExtract
 
-**Purpose:** Extract entities WITH character offsets for bounding box grounding.
+**Purpose**: Extract entities with source grounding (character offsets -> bounding boxes)
 
-**Prompt:** `LANGEXTRACT_SYSTEM_PROMPT` + 3 few-shot examples (lab report, prescription, flagged labs).
+1. Build messages with few-shot examples (`app/extraction_examples/few_shot_examples.py`)
+2. LLM call (`gemini-flash`, 8000 tokens, temp 0.1)
+3. Parse JSON response -- entities array with `entity_type`, `name`, `value`, `unit`, `source_text`, `char_start`, `char_end`, `confidence`
+4. For each entity, build grounding source:
+   - Build char offset map from PaddleOCR boxes (`build_char_offset_map`)
+   - Search entity name in PaddleOCR text for bbox lookup (more unique than full source text)
+   - Use entity value for disambiguation when name appears multiple times (e.g., "LYMPH" in header vs data row -- value picks the correct row)
+   - Fallback: char interval in OCR text, then case-insensitive search
+5. Capture PaddleOCR row text (`paddle_row_text`) for each lab -- used as unit fallback in normalization
+6. Blood pressure entities auto-split: `blood_pressure` with `value_primary` and `value_secondary` -> separate `systolic_blood_pressure` and `diastolic_blood_pressure` entities
 
-**Output per entity:**
-```json
-{
-  "entity_type": "lab_result",
-  "name": "Hemoglobin",
-  "value": 14.2,
-  "raw_value_text": "14.2",
-  "unit": "g/dL",
-  "reference_min": 12.0,
-  "reference_max": 17.5,
-  "is_abnormal": false,
-  "source_text": "Hemoglobin     14.2      g/dL      12.0 - 17.5",
-  "char_start": 150,
-  "char_end": 198,
-  "confidence": 0.95,
-  "notes": null,
-  "ai_notes": null
-}
-```
+### Stage A Entity Parsing Details
 
-**After LLM response, grounding happens:**
-
-1. `build_char_offset_map()` -- builds a lookup from PaddleOCR boxes: `[(char_start, char_end, bbox, text), ...]`
-2. For each entity, `_build_source()`:
-   - Searches for `entity_name` in PaddleOCR's concatenated text (NOT GLM text)
-   - If multiple matches: uses `entity_value` to disambiguate (finds the row containing that number within 2% vertical distance)
-   - Falls back to fragment-based matching if exact substring not found
-   - Result: `ExtractionSourceEntity` with `bounding_box: {x1, y1, x2, y2, page_height, page_number}`
-3. Also saves `paddle_row_text` -- all PaddleOCR text on the same visual row (used later in normalization as unit fallback)
-
-**Retry:** Up to 2 attempts. If both fail or return 0 entities, Stage B is the full fallback.
+- **Lab results**: `value` converted to float (string -> float), `reference_min`/`reference_max` parsed with `_fix_ref_range()` (negative min with null max -> positive max, catches OCR em-dash-as-minus)
+- **Medications**: `dosage_amount` as float, `frequency_count` as int, `frequency_unit` validated
+- **Vital signs**: Compound vitals (BP) split into separate entities
+- **Diagnoses**: Simple name + date + confidence
 
 ### Stage B: Instructor
 
-**Purpose:** Structured extraction + document metadata. Always runs (even if Stage A succeeds).
+**Purpose**: Structured extraction with Pydantic validation, also extracts document metadata (title, date, hospital, doctor, type)
 
-**Prompt:** `EXTRACTION_SYSTEM_PROMPT` (longer, more detailed, zero-shot).
-
-**Output:**
-```json
-{
-  "lab_results": [...],
-  "medications": [...],
-  "vital_signs": [...],
-  "diagnoses": [...],
-  "metadata": {
-    "title": "Complete Blood Count",
-    "document_date": "2024-01-15",
-    "hospital_name": "City Medical Center",
-    "doctor_name": "Dr. Ahmed",
-    "document_type": "Lab Report",
-    "ai_notes": null
-  }
-}
-```
-
-**No grounding** -- no char offsets, no bboxes.
+1. Build messages with system prompt specifying exact JSON schema for all entity types + metadata
+2. LLM call (`gemini-flash`, 8000 tokens, temp 0.1)
+3. Parse into typed Pydantic models
+4. Includes diagnosis code extraction (`diagnosis_code`, `code_system` defaulting to ICD-10)
 
 ### Merge Strategy
 
-```
-If Stage A succeeded AND Stage B succeeded:
-  -> entities = Stage A (have bboxes)
-  -> metadata = Stage B (richer metadata extraction)
-  -> gap-fill: for each Stage B entity not in Stage A (by name), append it
+| Scenario | Result |
+|----------|--------|
+| Both succeed | Stage A entities (have grounding) + Stage B metadata. Stage B entities fill gaps not found in Stage A (by name dedup) |
+| Stage A fails | Stage B entirely (lose grounding) |
+| Both fail | Empty result |
 
-If Stage A failed AND Stage B succeeded:
-  -> Use Stage B entirely (lose bounding boxes)
+### Post-Merge Processing
 
-If both failed:
-  -> Empty result, pipeline continues but saves nothing useful
-```
+1. Fill metadata gaps from regex preprocessing (date, type, hospital, doctor)
+2. **Deduplication**: Remove duplicates within each entity list by lowercase name/type, keeping first occurrence
+3. Log dedup count
 
-### Deduplication
+### Retry Logic
 
-After merge, removes exact duplicates within each list:
-- Labs: by `test_name.lower()`
-- Meds: by `name.lower()`
-- Vitals: by `vital_type.lower()`
-- Diagnoses: by `name.lower()`
+Both stages retry up to 2 times (`MAX_RETRIES = 2`) on failure before giving up.
 
----
+### Prompt Design
 
-## 7. Layer 4b: Targeted Vision
-
-**File:** `app/pipeline/layers/targeted_vision.py`
-**When:** After Layer 4 (canonical mapping + dedup), before Layer 5 (normalization). Only runs when Tier 3/unmapped labs exist.
-**Cost:** $0 for most documents (skipped when all labs are Tier 1 alias-mapped). ~$0.001/page when triggered.
-**Added:** 2026-03-07 (replaced Layer 3b whole-file vision verification)
-
-### What It Does
-
-Targeted per-page vision verification for labs that failed to map via alias or embedding (Tier 3 LLM-mapped or unmapped). Runs **after** canonical mapping so it can gate on mapping quality.
-
-1. **Filter**: Find labs where `mapping_method in ("llm", None)` or `needs_review and not canonical_name`
-2. **Skip**: If no qualifying labs → return immediately (zero cost, zero latency)
-3. **Group by page**: Look up page numbers from `extraction_sources` by `entity_index`
-4. **Render**: Convert PDF pages to PNG at 200 DPI (cached per page), or use raw image bytes
-5. **Verify**: For each target lab, send page image + targeted prompt asking Gemini to find that specific test
-6. **Correct**: Apply value/unit/ref_range/test_name corrections when confidence >= 0.7
-7. **Re-map**: If any test names changed (confidence >= 0.8), re-run canonical mapping
-
-### Key Differences from Old Vision Verify (Layer 3b)
-
-| Aspect | Old (3b) | New (4b) |
-|--------|----------|----------|
-| When | Before canonical | After canonical |
-| Scope | ALL labs, ALL pages | Only Tier 3/unmapped, specific pages |
-| Prompt | Generic "extract everything" | Targeted "find test X on this page" |
-| Cost | ~$0.003/doc always | $0 for 97% of docs |
-| Time | ~10.5s/doc | 0s for most, 2-5s when triggered |
-| Accuracy | Low (generic extraction) | High (targeted verification) |
-
-### Deep Analyze (On-Demand)
-
-**Endpoint:** `POST /documents/deep-analyze`
-**When:** User clicks "Deep Analyze" button on completed document
-**Scope:** ALL lab results (not just Tier 3), full document vision verification
-**Returns:** `LabResultSuggestion[]` fed into existing batch review UI
-
-This replaces the old automatic whole-file vision with an opt-in manual action. Users can trigger it when they want full verification of all results.
+Prompts (`app/prompts/extraction.py`) are highly specific:
+- **is_abnormal detection**: Explicit list of flag patterns (H, HH, L, LL, High, Low, *, **, arrows, Arabic flags, bold/highlighted)
+- **source_text**: Must be VERBATIM copy-paste -- never rewrite or expand abbreviations
+- **vital_type**: Enumerated valid values, NEVER use "blood_pressure"
+- **frequency_unit**: Must be one of `hour`, `day`, `week`, `month`, `year`, `as_needed`
+- **PRN handling**: Set `frequency_unit="as_needed"`, `frequency_count=null`, do NOT put in notes
+- **ai_notes**: OCR/extraction problems ONLY, never clinical interpretations
 
 ---
 
-## 8. Layer 4: Canonical Mapping
+## Layer 4: Canonical Mapping
 
-**File:** `app/pipeline/layers/canonical.py` (~620 lines)
-**Models:** `gemini-embedding` (embeddings), `gemini-flash` (arbitration/creation)
-**Database:** `canonical_concepts` table (129 seed concepts + per-user LLM-created)
+**File**: `app/pipeline/layers/canonical.py`
 
-### What It Does
+Maps raw extracted entity names to standardized canonical concepts in the `canonical_concepts` table. Four-tier matching with dimension guard.
 
-Maps raw extracted names (e.g., "WHITEBLOODCELL (WBC) COUNT") to standardized canonical concepts (e.g., "White Blood Cell Count") with canonical_unit, LOINC code, category, and metadata.
+### Step-by-Step
 
-### Four-Tier Matching
+**Step 1: Collect entity refs**
+- Build `_EntityRef` for each lab, medication, diagnosis (not vital signs)
+- Dedup by `(name_lower, concept_type, unit_dimension)` -- same name with different units (e.g., Lymphocytes % vs Lymphocytes absolute) are treated as separate entities
 
-```
-Raw Name: "HEMOGLOBIN (HGB)"
-                |
-    +-----------+--------------+
-    |  Tier 1: Alias Search    |  <- Instant (DB GIN index lookup)
-    |                          |
-    |  Search terms:           |
-    |  1. "hemoglobin (hgb)"   |
-    |  2. "hgb"                |
-    |  3. "hemoglobin"         |
-    |                          |
-    |  Check each against      |
-    |  canonical_concepts      |
-    |  aliases[] column        |
-    |  + dimension guard       |
-    |                          |
-    |  Match: "hemoglobin"     |
-    |  -> Hemoglobin (g/dL)    |
-    |  match_confidence: 0.98  |
-    +--------------------------+
+**Step 2: Multi-term alias search (Tier 1)**
+- `_extract_search_terms()` generates multiple search candidates from raw name, in priority order:
+  - Full name: `"hematocrit (hct)"`
+  - Parenthetical abbreviation: `"hct"` (handles ASCII and fullwidth parens)
+  - Without parenthetical: `"hematocrit"`
+  - Before comma: `"ldl chol."` from `"ldl chol., calculated"`
+  - Comma-reordered: `"total cholesterol"` from `"cholesterol, total"`
+  - Short first word: `"ldl"` (if <=6 chars, likely abbreviation)
+  - Affix-stripped forms of all above: strips prefixes (`serum `, `blood `, `plasma `, `total `, `fasting `, etc.) and suffixes (` level`, ` count`, ` test`, ` value`, ` measurement`, ` concentration`)
+- For each search term, query `canonical_concepts.aliases` (case-insensitive `get_canonical_by_alias_all`)
+- **Dimension guard**: Reject matches where unit dimensions are incompatible:
+  - `percent` vs `count_per_vol` or `concentration`
+  - `concentration` vs `mass_or_volume`
+  - Lenient for `unknown`/`other` dimensions
+- **Multi-candidate tiebreaker**: When multiple concepts match same alias, score by `(value_fits_range, unit_match_score)`:
+  - `value_fits_range`: Checks if extracted value plausibly fits the concept's `metadata.normal_ranges` (within 10x band)
+  - `unit_match_score`: 2 for exact/equivalent match, 1 for same dimension, 0 for no info
+- **Self-learning**: If matched via sub-term (not full name), add original name as new alias to the concept for future instant lookup
 
-Raw Name: "TRANSFERRIN SAT."
-                |
-    +-----------+--------------+
-    |  Tier 1: Alias Search    |
-    |  No match found          |
-    +-----------+--------------+
-                |
-    +-----------+--------------+
-    |  Tier 2: Embedding       |  <- Fast (HNSW vector search)
-    |                          |
-    |  Embed "TRANSFERRIN SAT."|
-    |  -> 768-dim vector       |
-    |                          |
-    |  Vector search against   |
-    |  canonical_concepts      |
-    |  embedding column        |
-    |                          |
-    |  Best match:             |
-    |  "Transferrin Saturation" |
-    |  (similarity=0.92)       |
-    |                          |
-    |  0.92 >= 0.85 ->         |
-    |  Auto-accept             |
-    |  match_confidence: 0.92  |
-    |  + adds alias for next   |
-    +--------------------------+
+**Step 3: Batch embed unmatched names (Tier 2)**
+- Collect all names that had no alias match
+- Single batch embedding call (`gemini-embedding`, 768 dims)
 
-Raw Name: "SGPT"
-                |
-    +-----------+--------------+
-    |  Tier 2: Embedding       |
-    |  Best: "ALT" (sim=0.72)  |
-    |  0.65 <= 0.72 < 0.85     |
-    +-----------+--------------+
-                |
-    +-----------+--------------+
-    |  Tier 3: LLM Arbitrate   |  <- Slow (LLM call)
-    |                          |
-    |  "Is 'SGPT' the same     |
-    |   as 'ALT'?"             |
-    |                          |
-    |  LLM: {"match": "ALT",   |
-    |   "confidence": 0.95}    |
-    |                          |
-    |  Accept, add alias       |
-    |  match_confidence: 0.95  |
-    +--------------------------+
+**Step 4: Parallel vector search**
+- For each embedded name, query `match_canonical_concepts` (pgvector cosine similarity)
+- Returns top 5 candidates above `CANONICAL_MEDIUM_THRESHOLD` (0.65)
+- Dimension guard applied to embedding results too
 
-Raw Name: "CD4+HELPER"
-                |
-    +-----------+--------------+
-    |  Tiers 1-3: No match     |
-    +-----------+--------------+
-                |
-    +-----------+--------------+
-    |  Tier 4: Create New      |  <- Slow (LLM + embed + insert)
-    |                          |
-    |  LLM: "Standardize       |
-    |  'CD4+HELPER'"           |
-    |                          |
-    |  -> {"canonical_name":   |
-    |     "CD4+ T cell count", |
-    |     "code": null,        |
-    |     "category":          |
-    |      "immunology"}       |
-    |                          |
-    |  Embed + insert into     |
-    |  canonical_concepts      |
-    |  (user_id = user's ID)   |
-    |  match_confidence: 0.60  |
-    +--------------------------+
-```
+**Step 5: Route by similarity score**
 
-### Confidence System (Updated 2026-03-06)
+| Similarity | Action | Confidence |
+|------------|--------|------------|
+| >= 0.85 (high) | Auto-accept, add alias for future | similarity score |
+| 0.65-0.85 (medium) | LLM arbitration (Tier 3) | LLM-determined |
+| < 0.65 (low) | Create new concept | 0.60 |
 
-Each tier assigns a `match_confidence` that gets blended with the extraction confidence:
+**Step 6: LLM arbitration (Tier 3)**
+- Prompt (`app/prompts/mapping.py`): Show raw term + candidate list with similarity scores, ask which best matches
+- LLM picks best match (confidence >= 0.7 to accept) or says "none"
+- If match: add alias, return match
+- If no match: falls through to create new concept
 
-| Tier | Match Type | match_confidence |
-|---|---|---|
-| 1 | Alias full-name match | 0.98 |
-| 1 | Alias sub-term match | 0.90 |
-| 2 | Embedding auto-accept (>= 0.85) | actual similarity score |
-| 3 | LLM arbitration | LLM's returned confidence |
-| 4 | New concept (reused existing) | 0.80 |
-| 4 | New concept (truly new) | 0.60 |
-| - | Unmapped | 0.30 |
+**Step 7: Create new concept**
+- LLM standardizes the name: returns `canonical_name`, LOINC/ATC/ICD-10 code, category, `canonical_unit`
+- Prompt specifies: use SHORT canonical names (e.g., "CK-MB", not "Creatine kinase.MB [Mass/volume] in Serum or Plasma")
+- Before inserting, checks if LLM's canonical name already exists in DB (prevents duplicates from garbled OCR -- e.g., "HENOXOLBIN" -> "Hemoglobin")
+- Dimension guard on reuse too (prevents wrong-dimension reuse, e.g., "Neutrophils" % vs absolute)
+- Generates embedding for the new canonical name
+- Inserts with `user_id` (per-user concepts) or NULL (global)
 
-Final confidence: `min(extraction_confidence, match_confidence)`. This ensures that a low-confidence extraction + high-confidence alias still flags for review.
+**Step 8: Apply results back**
+- Sets on each entity: `canonical_name`, `mapping_method`, `canonical_unit`, `category`, `test_code`/`medication_code`/`diagnosis_code`, `needs_review`, `extraction_confidence` (blended with `match_confidence`), `concept_metadata`, `concept_id`
+- Unmapped entities: `mapping_method="unmapped"`, `needs_review=true`, confidence capped at 0.30
 
-### Dimension Guard
+**Post-canonical dedup**: After mapping, deduplicates labs by `canonical_name` (catches "WBC" and "White Blood Cells" mapping to the same concept).
 
-Prevents mixing percentage and absolute lab tests:
+### Mapping Methods Summary
 
-```
-Entity: "LYMPH" with unit "CU.MM" (count_per_vol)
-
-Alias search finds:
-  1. "Lymphocytes (%)"  -> canonical_unit = "%" -> classify = "percent"
-     Entity unit CU.MM  -> classify = "count_per_vol"
-     percent != count_per_vol -> SKIP
-
-  2. "Lymphocytes, absolute" -> canonical_unit = "x10^9/L" -> classify = "count_per_vol"
-     Entity unit CU.MM -> classify = "count_per_vol"
-     count_per_vol = count_per_vol -> MATCH
-```
-
-### Self-Learning
-
-When a match is found via embedding or sub-term, the original full name is added as a new alias to the concept. Next time, Tier 1 catches it instantly:
-
-```
-Document 1: "Hemoglobine" (never seen before)
-  -> Tier 1 (alias): miss
-  -> Tier 2 (embedding): hit! similarity=0.92 to "Hemoglobin"
-  -> Adds "hemoglobine" as alias to Hemoglobin row
-
-Document 2: "Hemoglobine" (seen before)
-  -> Tier 1 (alias): HIT! instant match, no embedding needed
-```
-
-### Post-Canonical Dedup (Added 2026-03-06)
-
-After canonical mapping, `_dedup_by_canonical()` merges entities that mapped to the same concept:
-
-```python
-# Key: (canonical_name.lower(), value, normalized_unit)
-# Keep: highest extraction_confidence, tie-break by grounding
-# Merge: ref ranges from duplicates into the winner
-```
-
-This solves the Stage A/B duplication problem where "CHOLESTROL, TOTAL" (Stage A) and "Total Cholesterol" (Stage B) both map to canonical "Total Cholesterol".
-
-### What Gets Set on Each Entity
-
-```python
-lab.canonical_name = "White Blood Cell Count"
-lab.canonical_unit = "x10^9/L"              # from seed concept
-lab.mapping_method = "alias"                 # or "embedding", "llm", "unmapped"
-lab.category = "hematology"
-lab.test_code = "6690-2"                     # LOINC
-lab.concept_metadata = {"unit_conversions": {"thou/ul": 1.0, ...}, "normal_ranges": {...}}
-lab.concept_id = "uuid-of-concept"
-lab.needs_review = False                     # True for LLM-created concepts
-lab.extraction_confidence = min(original, match_confidence)  # blended
-```
+| Method | Meaning | Confidence |
+|--------|---------|-----------|
+| `alias` | Matched via alias lookup (Tier 1) | 0.98 (full match) / 0.90 (sub-term) |
+| `embedding` | Matched via vector similarity (Tier 2) | similarity score |
+| `llm` | LLM arbitrated or created new concept (Tier 3) | 0.60-0.80 |
+| `unmapped` | No match found at any tier | 0.30 |
 
 ---
 
-## 9. Layer 5: Normalization + Abnormality
+## Layer 4b: Targeted Vision
 
-**File:** `app/pipeline/layers/normalization.py` (~300 lines)
-**File:** `app/utils/unit_converter.py` (~650 lines)
-**Model:** `gemini-flash` (batch conversion fallback only)
+**File**: `app/pipeline/layers/targeted_vision.py`
 
-### What It Does
+Post-canonical verification using page images. **Only runs for Tier 3 (LLM-mapped) or unmapped labs** -- skips entirely when all labs are Tier 1/2 (zero cost for most documents).
 
-Converts raw values/units to canonical units and detects abnormal/critical values.
+### Process
 
-### Pass 1: Deterministic Conversion
+1. **Filter targets**: Labs where `mapping_method in ("llm", None)` or `(needs_review and not canonical_name)`
+2. **Group by page**: Uses extraction sources to find which page each lab is on
+3. **Render pages**: PDF pages to PNG at 200 DPI (via `asyncio.to_thread`), images used as-is
+4. **Parallel verification**: For each target lab on each page, send page image + lab details to Gemini Vision (`chat_completion_vision`, 1000 tokens, temp 0.1)
+5. **Apply corrections** if confidence >= 0.7:
+   - Value, unit, reference range corrections
+   - Test name correction (requires confidence >= 0.8)
+   - Updates `ai_notes` with `"Vision corrected (conf=X.X)"`
+6. **Re-run canonical mapping** if any test names were corrected by vision (names might now match existing concepts)
 
-```
-Input:  value=5.1, unit="THOUS./CU.MM", canonical_unit="x10^9/L"
-                |
-                v
-        normalize_unit_str("THOUS./CU.MM")
-        -> "thou/ul"  (via _SHORTHAND_MAP: cu.mm->/ul, thous.->thou)
-                |
-                v
-        normalize_unit_str("x10^9/L")
-        -> "x10^9/l"
-                |
-                v
-        convert_value(5.1, "THOUS./CU.MM", "White Blood Cell Count",
-                      db_conversions={"thou/ul": 1.0}, target_unit="x10^9/L")
-                |
-        Priority chain:
-        1. Exact match in db_conversions? "thou/ul" -> factor=1.0
-                |
-                v
-        normalized_value = 5.1 * 1.0 = 5.1
-        canonical_unit = "x10^9/L"
-        reference_min = 4 * 1.0 = 4
-        reference_max = 11 * 1.0 = 11
-        original_reference_min = 4   (saved before conversion)
-        original_reference_max = 11
-```
+### Verification Prompt
 
-**Conversion priority chain in `convert_value()`:**
+For each lab, the prompt:
+1. States the current extracted values (test name, value, unit)
+2. Asks to find the test row by name in the page image
+3. Read actual value, unit, reference range from image
+4. Compare and return JSON: corrections or `{"correct": true}`
+5. If test not found on page: `{"correct": true, "confidence": 0.0}`
 
-```
-1. Normalize both units -> if identical after normalization -> factor = 1.0
-2. Check unit equivalence groups (13 groups of chemically identical units)
-   e.g., meq/l = mmol/l for monovalent electrolytes
-3. Check DB conversions (from concept_metadata.unit_conversions)
-4. Check static CANONICAL_UNITS dict (~75 entries)
-5. Special cases: Fahrenheit->Celsius, HbA1c IFCC->NGSP
-6. If all fail -> return (None, None)
-```
+### Skip Conditions
 
-### PaddleOCR Unit Fallback
-
-When the GLM-extracted unit fails conversion, try extracting a unit from the PaddleOCR row text:
-
-```
-GLM extracted:  unit = "UNITS/" (truncated)
-PaddleOCR row:  "AMYLASE,SERUM 33 IU/L 0-100"
-                                ^^^^
-Extracted unit: "IU/L"
-Retry conversion with "IU/L" -> succeeds
-```
-
-### Pass 1.1: Same-Unit Passthrough (Added 2026-03-06)
-
-Ensures `normalized_value` is set even when no conversion is needed (units already match):
-
-```python
-# If unit and canonical_unit normalize to the same string, or are equivalent:
-if from_norm == to_norm or units_equivalent(from_norm, to_norm):
-    lab.normalized_value = lab.value  # passthrough, factor = 1.0
-```
-
-This fixes the UI showing "--" for ref ranges when units matched but `normalized_value` was never set.
-
-### Pass 1.5: Ratio->% Heuristic
-
-```
-Hematocrit: value=0.5, canonical_unit="%"
-0 < 0.5 < 1 and canonical_unit is "%" -> multiply by 100
-normalized_value = 50%
-needs_review = True (flagged for human verification)
-```
-
-### Pass 2: LLM Batch Conversion
-
-All remaining unconverted (from_unit, to_unit) pairs are batched into one LLM call:
-
-```
-Prompt: "Convert these:
-- Amylase: UNITS/ -> U/L
-- MCHC: PERCENT -> pg"
-
-LLM returns: [
-  {"test": "Amylase", "from": "UNITS/", "to": "U/L", "factor": 1.0},
-  {"test": "MCHC", "from": "PERCENT", "to": "pg", "factor": null}  <- impossible
-]
-```
-
-Successful factors are cached in `canonical_concepts.metadata.unit_conversions` so future runs use deterministic conversion (Pass 1) instead of calling the LLM again.
-
-### Pass 3: Plausibility + Abnormality
-
-```
-check_plausibility(value=651, test="CD4+ T cell absolute count",
-                   ref_min=500, ref_max=1500)
-  -> range_width = 1000
-  -> bounds: [500 - 10*1000, 1500 + 10*1000] = [-9500, 11500]
-  -> 651 is within bounds -> plausible
-
-check_abnormal(value=651, ref_min=500, ref_max=1500)
-  -> 500 <= 651 <= 1500 -> is_abnormal=False, is_critical=False
-```
-
-**Critical threshold:** value outside `2 x range_width` beyond bounds.
+Returns `{"skipped": true}` with reason when:
+- No Tier 3/unmapped labs exist (`"no_tier3_or_unmapped"`)
+- No renderable pages available (`"no_renderable_pages"`)
 
 ---
 
-## 10. Layer 6: Persistence + Embedding
+## Layer 5: Normalization
 
-**File:** `app/pipeline/runner.py` -> `_build_extraction_data()` + `db.save_extraction_results()`
-**Database function:** `save_extraction_results()` in `31_ai_functions.sql`
+**File**: `app/pipeline/layers/normalization.py`
 
-### Persistence
+Converts extracted lab values to canonical units and detects abnormal/critical values. Runs AFTER canonical mapping so `canonical_name` and `concept_metadata` are available.
 
-The `_build_extraction_data()` helper serializes the full `ExtractionResult` into a dict matching the RPC parameter schema:
+### Multi-Pass Approach
 
-```python
-{
-  "extracted_text": "full OCR text",
-  "ai_summary": null,  # not used yet
-  "ai_metadata": {"hospital_name": "...", "doctor_name": "...", ...},
-  "lab_results": [
-    {
-      "test_name": "Hemoglobin",
-      "value": 14.0,
-      "unit": "GM/DL",
-      "reference_min": 12.0,
-      "reference_max": 16.0,
-      "is_abnormal": false,
-      "canonical_name": "Hemoglobin",
-      "canonical_unit": "g/dL",
-      "normalized_value": 14.0,
-      "mapping_method": "alias",
-      "category": "hematology",
-      "original_reference_min": 12.0,
-      "original_reference_max": 16.0,
-      ...
-    }, ...
-  ],
-  "medications": [...],
-  "vital_signs": [...],
-  "diagnoses": [...],
-  "extraction_sources": [...]
-}
-```
+**Pass 1: Deterministic conversion**
+- Uses `canonical_name` (not `test_name`) for lookup -- more reliable after mapping
+- Priority chain for conversion factor:
+  1. Normalize unit string (OCR/Unicode fixes via `normalize_unit_str`)
+  2. Exact match (already canonical -- `from_norm == canonical_norm`)
+  3. Unit equivalence groups (no math, just relabel -- e.g., `meq/l` = `mmol/l`)
+  4. DB-driven conversions (from `concept_metadata.unit_conversions`)
+  5. Static `CANONICAL_UNITS` dict (~80 tests with conversion factors)
+  6. Special conversions: Temperature F->C, HbA1c IFCC->NGSP
+- **PaddleOCR fallback**: If conversion fails, extract unit from `paddle_row_text` using regex (`_UNIT_PATTERN`) and retry (catches cases where GLM OCR dropped the unit but PaddleOCR saw it)
+- Reference ranges converted using the same factor as the value
+- Original reference ranges saved to `original_reference_min`/`original_reference_max` before conversion
 
-The PostgreSQL `save_extraction_results()` function:
-1. **Deletes** all existing extractions for the document (idempotent re-processing)
-2. **Inserts** all entities into their respective tables
-3. **Links** extraction sources to entity IDs via `entity_index` mapping
-4. **Updates** the document row with `extracted_text` and `ai_metadata`
+**Pass 1.1: Same-unit passthrough**
+- Sets `normalized_value = value` when units are already equivalent (ensures consistent UI display even without conversion)
 
-### Cross-Document Dedup (Updated 2026-03-06)
+**Pass 1.5: Unitless ratio heuristic**
+- For percentage tests where `canonical_unit == "%"` and `0 < value < 1`: assumes ratio, multiplies by 100
+- Flags `needs_review = true` with note
 
-The DB unique index now uses canonical_name for dedup:
+**Pass 2: LLM batch fallback**
+- Collects all unknown conversions (where deterministic failed and units differ)
+- Deduplicates by `(name.lower(), from_unit_normalized, to_unit_normalized)`
+- Single LLM call (`gemini-flash`, temp 0.0) asking for multiplication factors
+- Prompt: `"Given (test_name, from_unit, to_unit), return factor. null if impossible."`
+- Results cached back to `canonical_concepts.metadata.unit_conversions` for future instant lookups
+- Null factors (impossible conversions) are also cached to prevent re-asking
+- Labs that still fail after all passes: flagged with `needs_review=true` and unit mismatch note
 
-```sql
-CREATE UNIQUE INDEX idx_lab_results_dedup
-  ON public.lab_results (
-    profile_id,
-    lower(trim(COALESCE(canonical_name, test_name))),
-    COALESCE(test_date, '1900-01-01'::date),
-    value,
-    lower(trim(COALESCE(canonical_unit, unit)))
-  );
-```
+**Pass 3: Plausibility + abnormality detection**
+- **Plausibility** (`check_plausibility`): Rejects OCR errors by checking if value is within 10x the reference range width on either side
+  - Priority: document-provided range -> DB range (`concept_metadata.normal_ranges`) -> static `NORMAL_RANGES` -> accept any non-negative
+- **Abnormal detection** (`check_abnormal`): Checks normalized value against reference range
+  - Supports single-bound ranges (only min, only max)
+  - Returns `(is_abnormal, is_critical)`
+- **Critical detection**: Value > 2x range width outside bounds, or value > 3x upper bound (single-bound)
 
-This means re-uploading the same lab report with different OCR names will be caught as a duplicate if both map to the same canonical concept.
+### Unit Converter Details (`app/utils/unit_converter.py`)
 
-### Embedding (RAG)
+**OCR normalization** (`normalize_unit_str`):
+- Unicode NFC + character replacements: `u00b5`/`u03bc` -> `u`, `u00b2` -> `^2`, `u00d7` -> `x`, em/en-dash -> `-`, degree sign removed
+- OCR fixes (~25 patterns): `mmo1` -> `mmol`, `g/d1` -> `g/dl`, `x109/` -> `x10^9/`, `f1` -> `fl`, `p9` -> `pg`, `x10%/` -> `x10^9/` (percent from misread superscript 9), `THOUS./CU MM` -> `x10^3/ul`, etc.
+- Shorthands: `cu.mm`/`cu mm`/`/cmm`/`cmm`/`cumm` -> `/ul`, `mcg` -> `ug`, `thou` -> `x10^3`, `micro` -> `u`
 
-After saving, the pipeline:
-1. Chunks the OCR text (by sentences/paragraphs)
-2. Embeds each chunk with `gemini-embedding` (768 dimensions)
-3. Inserts into `document_embeddings` table with metadata (document_title, page, date)
+**Equivalence groups** (13 groups, no math needed):
+- `meq/l` = `mmol/l` (monovalent electrolytes)
+- `iu/l` = `u/l` (enzyme activity)
+- `uiu/ml` = `miu/l` = `mu/l` (TSH)
+- `ug/l` = `ng/ml` = `mcg/l` (ferritin, prolactin)
+- `pg/ml` = `ng/l` (troponin, BNP)
+- `k/ul` = `x10^3/ul` = `thou/ul` = `10^3/ul` (WBC, platelets)
+- `m/ul` = `x10^6/ul` = `10^6/ul` (RBC)
+- `sec` = `seconds` = `s` (time)
+- `mm/h` = `mm/hr` (ESR)
+- `ug/dl` = `mcg/dl` (micro concentration)
+- `%` = `percent`
+- `ml/min/1.73m2` = `ml/min/1.73m^2` (eGFR)
+- `/ul` = `/mm3` = `cells/ul` = `cells/mm3` (cell counts -- 1 uL = 1 mm3)
 
-These embeddings power the AI chat assistant's RAG retrieval.
+**Dimension classifier** (`classify_unit_dimension`):
+- Returns: `percent`, `count_per_vol`, `concentration`, `mass_or_volume`, `ratio`, `time`, `other`, `unknown`
+- Used by canonical mapping's dimension guard
 
----
+**Static conversion table** (`CANONICAL_UNITS`): ~80 entries covering:
+- Hematology: hemoglobin, hematocrit, WBC, RBC, platelets, MCV, MCH, MCHC, RDW, MPV, ESR, differentials (% and absolute)
+- Chemistry: glucose, HbA1c, lipids (total chol, HDL, LDL, triglycerides, VLDL)
+- Kidney: creatinine, BUN, urea, uric acid, eGFR
+- Liver: ALT, AST, ALP, GGT, bilirubin (total/direct), albumin, total protein
+- Electrolytes: sodium, potassium, chloride, calcium, phosphorus, magnesium, bicarbonate, CO2
+- Thyroid: TSH, free T4, free T3, T4, T3
+- Iron: iron, ferritin, TIBC, transferrin saturation
+- Coagulation: PT, INR, aPTT, fibrinogen, D-dimer
+- Cardiac: troponin I/T, BNP, NT-proBNP, CK, CK-MB, LDH
+- Inflammatory: CRP, hs-CRP, procalcitonin
+- Vitamins: Vitamin D, B12, folate
+- Diabetes: insulin, C-peptide
+- Urinalysis: specific gravity, pH
+- Vitals: BP, heart rate, temperature, respiratory rate, SpO2, weight, height, BMI
 
-## 11. Data Flow Diagram
-
-### What Each Layer Reads and Writes
-
-```
-Layer  | Reads                        | Writes / Modifies
--------+------------------------------+--------------------------------------
-  0    | File bytes (from upload)     | Returns JSON to frontend (not saved)
-  1    | document.file_path           | file_bytes (in memory)
-  2    | file_bytes                   | MergedOCRResult (in memory)
- 2.5   | OCR text                     | PreprocessResult (in memory)
-  3    | OCR text + paddle_pages      | ExtractionResult with entities + sources
- 3b    | file_bytes + ExtractionResult| Updated ExtractionResult (reconciled)
-       |                              | VisionVerification metadata
-  4    | ExtractionResult             | Sets canonical_name, canonical_unit, etc.
-       | canonical_concepts table     | May INSERT new concepts, ADD aliases
-       |                              | Post-canonical dedup (merges duplicates)
-  5    | ExtractionResult             | Sets normalized_value, is_abnormal, etc.
-       | canonical_concepts metadata  | May UPDATE concept metadata (cache factors)
-  6    | ExtractionResult             | lab_results, vital_signs, medications,
-       |                              | diagnoses, extraction_sources,
-       |                              | document_embeddings tables
-       |                              | documents.extracted_text, ai_metadata
-       |                              | Deducts AI credits
-```
-
-### Entity Lifecycle
-
-```
-             Layer 3              Layer 4              Layer 4b             Layer 5            Layer 6
-            ---------            ---------            ---------            ---------          ---------
-test_name -----> "HEMOGLOBIN (HGB)"
-value ---------> 14.0
-unit ----------> "GM/DL"
-ref_min -------> 12.0
-ref_max -------> 16.0
-is_abnormal ---> false
-source_text ---> "HEMOGLOBIN (HGB)  14..."
-confidence ----> 0.95
-                                  ai_notes ----------> null (Tier 1, no vision needed)
-                                                  canonical_name -------> "Hemoglobin"
-                                                  canonical_unit -------> "g/dL"
-                                                  mapping_method -------> "alias"
-                                                  category -------------> "hematology"
-                                                  test_code ------------> "718-7"
-                                                  concept_id -----------> uuid
-                                                  confidence -----------> min(0.95, 0.98) = 0.95
-                                                                        normalized_value ----> 14.0
-                                                                        canonical_unit ------> "g/dL"
-                                                                        reference_min -------> 12.0
-                                                                        reference_max -------> 16.0
-                                                                        orig_ref_min --------> 12.0
-                                                                        orig_ref_max --------> 16.0
-                                                                        is_abnormal ---------> false
-                                                                        is_critical ---------> false
-                                                                                                -> INSERT INTO
-                                                                                                   lab_results
-                                                                                                -> INSERT INTO
-                                                                                                   extraction_sources
-```
+**Static normal ranges** (`NORMAL_RANGES`): ~60 entries with (min, max) in canonical units, used as fallback when DB ranges unavailable.
 
 ---
 
-## 12. Canonical Concepts & Self-Learning
+## Layer 5b: Validation
 
-### Database Schema
+**File**: `app/pipeline/layers/validation.py`
 
-```sql
-CREATE TABLE public.canonical_concepts (
-    id uuid DEFAULT gen_random_uuid() NOT NULL PRIMARY KEY,
-    user_id uuid,                          -- NULL = global (seed), non-NULL = per-user
-    concept_type text NOT NULL,            -- 'lab_test', 'medication', 'diagnosis', 'vital_sign'
-    canonical_name text NOT NULL,
-    canonical_code text,                   -- LOINC code
-    code_system text,                      -- 'LOINC'
-    aliases text[] DEFAULT '{}',           -- searchable via GIN index
-    category text,                         -- 'hematology', 'chemistry', etc.
-    canonical_unit text,                   -- target unit for normalization
-    embedding extensions.vector(768),      -- searchable via HNSW index
-    metadata jsonb DEFAULT '{}',           -- unit_conversions, normal_ranges
-    created_at timestamptz DEFAULT now(),
-    updated_at timestamptz DEFAULT now()
-);
+Pure deterministic checks after normalization. No LLM calls. Catches problems the LLM missed.
+
+### Lab Result Checks
+
+1. **Missed abnormality flags**: Scans `source_text` and `raw_value_text` for flag indicators:
+   - Unambiguous only: `HH`, `LL`, `High`, `Low`, `Abnormal`, `Critical`, `مرتفع`, `منخفض`, `↑`, `↓`, `▲`, `▼`, `*`, `**`
+   - Note: Single-letter `H`/`L` excluded -- causes false positives with OCR-fragmented units like "MMOL/ L", "MMOU L"
+   - Secondary check: value vs reference range using `normalized_value` when available (catches flags missed by text scan)
+2. **Inverted reference range**: Swaps `ref_min`/`ref_max` if `min > max`, flags `needs_review`
+3. **Failed normalization**: If unit present but `normalized_value` is null and canonical unit is known, flags the suspicious unit with details
+4. **Missing unit**: Value without unit flagged for review
+
+### Vital Sign Checks
+
+Physiological survival bounds -- values outside these are OCR/extraction errors, not real measurements:
+
+| Vital | Min | Max | Unit |
+|-------|-----|-----|------|
+| Systolic BP | 40 | 300 | mmHg |
+| Diastolic BP | 20 | 200 | mmHg |
+| Heart Rate | 20 | 300 | bpm |
+| Respiratory Rate | 4 | 60 | breaths/min |
+| SpO2 | 40 | 100 | % |
+| Weight | 0.5 | 500 | kg |
+| Height | 20 | 280 | cm |
+| BMI | 5 | 100 | kg/m2 |
+| Temperature (C) | 25 | 45 | C |
+| Temperature (F) | 77 | 113 | F |
+
+### Medication Checks
+
+- Invalid `dosage_unit` not in: `mg`, `g`, `mcg`, `ml`, `IU`, `tablet`, `capsule`, `drop`, `puff`, `patch`, `unit`
+- Invalid `frequency_unit` not in: `hour`, `day`, `week`, `month`, `year`, `as_needed`
+- Dosage amount without unit (or vice versa)
+
+---
+
+## Layer 6: Embedding
+
+**Files**: `app/pipeline/layers/embedding.py`, `app/services/embedding_service.py`
+
+Three-level embeddings for RAG (Retrieval-Augmented Generation) stored in `document_embeddings` table.
+
+### Embedding Levels
+
+| Level | Type | Content | Purpose |
+|-------|------|---------|---------|
+| 1 | `raw_text` | Overlapping text chunks (512 tokens / ~2048 chars, 64 token / ~256 char overlap) | Full-text semantic search |
+| 2 | `canonical_fact` | Structured fact sentences per entity | Entity-level search ("What was my hemoglobin?") |
+| 3 | `transcript` | Document summary (title, type, date, hospital, entity lists) | Document-level overview search |
+
+### Canonical Fact Format Examples
+
+```
+Hemoglobin: 14.5 g/dL (normal range 12.0-17.5), status: normal, category: hematology
+heart_rate: 72 bpm
+Medication: Metformin 500mg 2x/day
+Diagnosis: Type 2 Diabetes diagnosed 2026-01-15
 ```
 
-### Current Seed
-
-129 concepts loaded from `app/seed/canonical_seed.json` with `python3 -m app.seed.load_seed --reset`. Each concept has:
-- LOINC code (`canonical_code`)
-- **LOINC-enriched aliases** (~15-33 per lab concept, up from ~5-15) including:
-  - English synonyms from LOINC RELATEDNAMES2 (noise-filtered)
-  - SHORTNAME and CONSUMER_NAME
-  - 7 language translations (French, Spanish, German, Turkish, Chinese, Russian, Arabic)
-  - Original custom aliases preserved first (OCR garbles, formatting variants)
-- Unit conversion factors (`metadata.unit_conversions`)
-- Normal ranges by sex (`metadata.normal_ranges`)
-- Pre-computed embedding (768-dim, generated at load time)
-
-### Self-Learning Flow
-
-The 4-tier system creates a feedback loop where every processed document enriches the alias database:
+### Transcript Format Example
 
 ```
-Tier 1 (alias):    Exact match -> instant
-                   Sub-term match -> adds full name as alias for next time
-Tier 2 (embed):    Auto-accept (>= 0.85) -> adds as alias for next time
-                   Low confidence -> asks LLM (Tier 3)
-Tier 3 (LLM):     Confirmed match -> adds as alias for next time
-                   No match -> creates new concept (Tier 4)
-Tier 4 (create):   LLM standardizes name -> checks if concept already exists
-                   If exists: adds raw name as alias
-                   If truly new: inserts new row with embedding
+Document: Complete Blood Count Report
+Type: Lab Report
+Date: 2026-03-01
+Hospital: City Medical Center
+Lab tests: Hemoglobin, WBC, Platelets, RBC
+Medications: Metformin, Amlodipine
+Diagnoses: Type 2 Diabetes
+Vitals: systolic_blood_pressure, diastolic_blood_pressure
 ```
 
-Every successful match or creation adds an alias. Over time, more names hit Tier 1 (instant) instead of requiring expensive embedding searches or LLM calls.
+### Optimization
 
-### LOINC Seed Enrichment (Done 2026-03-06)
+All texts (chunks + facts + transcript) are collected upfront and sent in a **single batch embedding call** to `gemini-embedding` (768 dimensions). Embeddings are then assigned back by index -- avoids N separate API calls.
 
-The seed was enriched from LOINC 2.82 official data using `app/seed/build_seed_from_loinc.py`.
-
-**Results:** 86 lab concepts enriched, aliases expanded from 599 to 1,874 (+1,275). Arabic coverage: 92 concepts (up from ~30 manual).
-
-**Data sources used (from `Loinc_2.82.zip`, extracted to `data/loinc/` — gitignored):**
-
-| Source | Coverage (of 80 LOINC codes) | What it adds |
-|---|---|---|
-| `Loinc.csv` RELATEDNAMES2 | 80/80 | English synonyms (noise-filtered: terms in ≥5 concepts removed) |
-| `Loinc.csv` SHORTNAME | 80/80 | Lab abbreviation (e.g., "Hgb Bld-mCnc") |
-| `ConsumerName.csv` | 80/80 | Patient-friendly name (e.g., "Hemoglobin, Blood") |
-| French (`frFR18`) | 80/80 | French COMPONENT + LONG_COMMON_NAME |
-| Spanish (`esES12`) | 80/80 | Spanish COMPONENT + LONG_COMMON_NAME |
-| Chinese (`zhCN5`) | 80/80 | Chinese COMPONENT |
-| German (`deDE15`) | 77/80 | German COMPONENT + LONG_COMMON_NAME |
-| Turkish (`trTR19`) | 70/80 | Turkish COMPONENT |
-| Russian (`ruRU20`) | 70/80 | Russian COMPONENT |
-| Arabic (`arJO32`) | 24/80 | Arabic RELATEDNAMES2 (full translated names) |
-
-**Noise filtering:** Dynamic blocklist (any RELATEDNAMES2 term appearing in ≥5 of our 80 concepts) + static blocklist (76 generic terms like "chemistry", "quantitative", "serum", "blood", "random", etc.).
-
-**What LOINC does NOT provide:**
-- OCR garbles ("cholestrol", "hemogloben") -- Halaty-specific, kept as custom aliases
-- Lab-specific formatting ("CHOLESTEROL, TOTAL") -- kept as custom aliases
-- Handwriting artifacts -- handled by Tier 2 (embedding) and Tier 3 (LLM)
-
-**Re-running enrichment:** `cd services/ai-v3 && .venv/bin/python -m app.seed.build_seed_from_loinc` (requires `data/loinc/` CSVs extracted from `Loinc_2.82.zip`).
-
-**Impact:** More Tier 1 hits (instant, free), fewer Tier 2-4 calls (expensive). Better worldwide coverage from official translations.
+Each embedding row includes metadata: `chunk_type`, `document_type`, `document_title`, `document_date`, and entity-specific metadata (`entity_type`, `category`).
 
 ---
 
-## 13. Known Issues
+## Post-Pipeline: Save & Notify
 
-### Issue 1: Prefill Hallucinations
+After all layers complete (in `orchestrator.py`):
 
-| Aspect | Detail |
-|---|---|
-| **Where** | Layer 0 (prefill), `preprocess_quick()` |
-| **Model** | `gemini-flash-lite` |
-| **Symptom** | Doctor name, hospital name invented when not in document |
-| **Root cause** | Model too aggressive at completing; prompt lacks strong anti-hallucination constraint; no verification against OCR text |
-| **Impact** | User sees wrong metadata pre-filled in upload form |
-| **Severity** | Medium -- user can correct, but erodes trust |
+1. **Date fallback**: If no date was extracted, uses current UTC date. Applies to all entities missing dates.
+2. **PRN medication normalization**: Converts notes like "as needed", "prn", "عند الحاجة", "عند اللزوم" -> `frequency_unit="as_needed"`, `frequency_count=null`, clears `notes`
+3. **Build extraction data**: `_build_extraction_data()` formats all entities for the PostgreSQL `save_extraction_results` function
+4. **Save to DB**: Calls `save_extraction_results()` -- handles deduplication, returns inserted IDs and duplicate counts
+5. **Deduct credits**: `AI_CREDITS_PER_EXTRACTION` (3) credits from user's balance
+6. **Mark complete**: Updates `processing_jobs` with full result payload:
+   - Entity counts (lab_results, medications, vital_signs, diagnoses)
+   - `needs_review` count
+   - `input_method` ("ocr" or "reader")
+   - `ocr_method` ("merged", "paddle_only", "glm_only")
+   - Duplicate counts (if any skipped)
+   - All `layer_statuses` (name, status, duration_ms, details)
+   - All `layer_outputs` (structured data from each layer)
+7. **Update document**: Sets `documents.processing_status = "completed"`
+8. **Notify user**: Creates notification with summary, e.g.:
+   - `"CBC Report" -- 15 lab results, 2 medications. 3 results need review.`
+   - `"CBC Report" -- all 5 entities were duplicates of existing records.`
+   - Priority `high` if any results need review
 
-### Issue 2: LLM-Created Concepts Missing `canonical_unit`
+### Error Handling
 
-| Aspect | Detail |
-|---|---|
-| **Where** | Layer 4, `_create_new_concept()` |
-| **Symptom** | New concepts always have `canonical_unit: null` |
-| **Root cause** | `MAPPING_NEW_CONCEPT_PROMPT` doesn't ask for canonical_unit; `_create_new_concept()` hardcodes `"canonical_unit": None` in the return dict |
-| **Impact** | All tests matching LLM-created concepts can never be normalized |
-| **Severity** | High -- cascading failure into Layer 5 |
-
-### Issue 3: Stage A/B Are Not True Redundancy
-
-| Aspect | Detail |
-|---|---|
-| **Where** | Layer 3 |
-| **Symptom** | Misleading architecture -- appears to be A->B fallback, but both call same API |
-| **Root cause** | Both stages use `provider="gemini"` (same endpoint). B always runs regardless of A's success |
-| **Impact** | 2x LLM cost per document (both always run). No actual provider fallback |
-| **Severity** | Low-medium -- cost inefficiency, false sense of redundancy |
-
-### Issue 4: Per-User Concepts Survive `--reset`
-
-| Aspect | Detail |
-|---|---|
-| **Where** | `load_seed.py` |
-| **Symptom** | Old LLM-created concepts with wrong aliases/missing canonical_unit persist |
-| **Root cause** | `--reset` only deletes `user_id IS NULL` concepts; per-user concepts survive |
-| **Impact** | Duplicate concepts, stale aliases, polluted search results |
-| **Severity** | Dev/testing only -- but blocks clean iteration |
-
-### ~~Issue 5: Duplicate Lab Results from Stage A + B~~ (FIXED 2026-03-06)
-
-**Fixed by:** Post-canonical dedup (`_dedup_by_canonical()` in runner.py). Now merges entities that map to the same canonical concept.
-
-### ~~Issue 6: Single-Bound Reference Ranges Not Displayed~~ (FIXED 2026-03-06)
-
-**Fixed by:** UI now shows single-bound refs (e.g., `<--199.9` or `60-->`) instead of "--". Same-unit passthrough ensures `normalized_value` is set when no conversion is needed.
-
-### ~~Issue 7: No Document Validation~~ (FIXED 2026-03-06)
-
-**Fixed by:** Deep Analyze (on-demand endpoint) can verify all labs. Targeted vision only runs for Tier 3/unmapped labs.
-
-### ~~Issue 8: No End-to-End Confidence Tracking~~ (FIXED 2026-03-06)
-
-**Fixed by:** Confidence system overhaul. Each mapping tier assigns `match_confidence`, blended with `extraction_confidence` via `min()`.
+On failure at any layer:
+- Sets `documents.processing_status = "failed"`
+- Sets `processing_jobs.status = "failed"` with error message (truncated to 500 chars)
+- Appends failed `LayerStatus` with error details
+- Preserves partial `layer_statuses` and `layer_outputs` from completed layers
+- Notifies user: `"Failed to process 'Document Title'."`
 
 ---
 
-## 14. Recommendations
+## On-Demand Endpoints
 
-### Priority 1: Fix LLM-Created Concepts (High Impact, Easy)
+**File**: `app/api/documents.py`
 
-**Problem:** `_create_new_concept()` doesn't ask for or store `canonical_unit`.
+### `POST /documents/prefill`
+Instant metadata suggestions for newly uploaded documents. See [Layer 0](#layer-0-prefill).
 
-**Fix:**
-1. Add `canonical_unit` to `MAPPING_NEW_CONCEPT_PROMPT`:
-   ```
-   {"canonical_name": "...", "canonical_unit": "cells/uL", "code": "...", ...}
-   ```
-2. In `_create_new_concept()`, read `parsed.get("canonical_unit")` and store it in both the DB insert and the return dict
-3. Passthrough in normalization already handles same-unit case (Pass 1.1)
+### `POST /documents/process`
+Start full extraction pipeline (async). Creates a `processing_job` with `status="pending"`, sends PG NOTIFY to worker. Returns `job_id` for polling.
 
-**Impact:** Fixes CD4+, CD8+, POLY, CD4/CD8RATIO, CHOL.PERCENTILE, and all future LLM-created concepts.
+Supports `start_from_layer` parameter for single-layer reruns (debug/sandbox -- bypasses Prefect, runs directly via `run_single_layer`).
 
-### Priority 2: Fix Prefill Hallucinations (High Impact, Easy)
+### `GET /documents/{id}/status`
+Poll processing status. Returns `status`, `progress_percent`, `result` (layer statuses/outputs), and `error`.
 
-**Problem:** `gemini-flash-lite` fabricates doctor/hospital names.
+### `POST /documents/fix-lab-result`
+AI re-verification of a single flagged lab result against its source page image.
 
-**Recommended:** Post-verification -- verify LLM's doctor_name and hospital_name exist in the OCR text. If not found within fuzzy match threshold, set to null.
+**File**: `app/pipeline/fix_review.py`
 
-### ~~Priority 3: LOINC-Based Seed Enrichment~~ (DONE 2026-03-06)
+Process:
+1. Fetch lab result + extraction source (page number) from DB
+2. Download document, render page at 200 DPI
+3. Send full page image to Gemini Vision with detailed 3-source prompt:
+   - **Source 1**: The image (attached)
+   - **Source 2**: Raw extraction (what OCR extracted -- value, unit, ref range)
+   - **Source 3**: Normalized values (if available -- auto-converted to standard unit)
+4. AI compares all three sources and returns corrections or confirms correctness
+5. Returns `LabResultSuggestion` with current vs suggested values
+6. Handles normalized vs raw reference range comparison (prevents false diffs from unit conversion)
 
-**Fixed by:** `build_seed_from_loinc.py` script. Aliases expanded from 599 to 1,874 across 86 lab concepts using LOINC RELATEDNAMES2, SHORTNAME, CONSUMER_NAME, and 7 language translations.
+### `POST /documents/fix-lab-results-batch`
+Same as above but for multiple lab results in parallel (max 50 per request).
 
-### Priority 4: Reduce LLM Costs in Layer 3 (Medium Impact, Easy)
+### `POST /documents/renormalize-lab-result`
+Re-normalize a single lab result after manual user edit.
 
-**Problem:** Stage B always runs even when Stage A succeeds, costing 2x LLM calls.
+**File**: `app/pipeline/renormalize.py`
 
-**Fix:** Only run Stage B for metadata if Stage A succeeds. Don't use it for gap-filling.
+Process:
+1. Fetch lab result's `canonical_name` from DB
+2. Look up canonical concept by name to get `canonical_unit` + `metadata.unit_conversions`
+3. Run `convert_value()` with new raw values
+4. Save: `normalized_value`, `canonical_unit`, converted `reference_min`/`reference_max`, original refs
 
-### Priority 5: Expand Seed Coverage (Medium Impact, Medium Effort)
+### `POST /documents/renormalize-lab-results-batch`
+Same as above but for multiple lab results in parallel (max 100 per request).
 
-**Problem:** Uncommon tests (CD4+, CD8+, etc.) not in seed -> always go through expensive Tiers 2-4.
+### `POST /documents/deep-analyze`
+On-demand full-document vision verification of ALL lab results (not just Tier 3).
 
-**Fix:** Expand `canonical_seed.json` with:
-- Immunology panel (CD4+, CD8+, CD4/CD8 ratio, CD3+, NK cells)
-- Tumor markers (PSA, CEA, AFP, CA-125, CA 19-9)
-- Hormones (Testosterone, Estradiol, Progesterone, Cortisol, Prolactin)
-- Autoimmune (ANA, Anti-dsDNA, Rheumatoid Factor, Anti-CCP)
-- Hepatitis panel (HBsAg, Anti-HCV, Anti-HBs)
-
-### Priority 6: True Provider Fallback (Low Priority, High Effort)
-
-**Problem:** All layers depend on Gemini (via LiteLLM).
-
-**Fix:** Configure fallback providers in LiteLLM config. Low priority since Gemini has good uptime and LiteLLM already supports fallback chains.
-
----
-
-## 15. Changelog
-
-### 2026-03-07: Prefect Orchestration + Vision Verify Restructuring
-
-**Prefect integration:**
-- **New `app/pipeline/orchestrator.py`** -- Each pipeline layer is a Prefect `@task` with retries and timeouts. Full pipeline is a `@flow(name="document-extraction-pipeline", timeout_seconds=600)`.
-- **Self-hosted Prefect server** in `services/infra/docker-compose.yml` -- Dashboard at `:4200`, uses separate `prefect` database.
-- **Worker updated** (`app/worker.py`) -- Full pipeline runs use `extraction_pipeline_flow` from orchestrator (Prefect-tracked). Single-layer reruns bypass Prefect.
-- **Task retry policies**: OCR (2 retries, 120s timeout), Extraction (1 retry, 180s timeout), Canonical (1 retry, 120s timeout), Vision (1 retry, 120s timeout), Normalization (1 retry, 60s timeout), Embedding (2 retries, 120s timeout).
-
-**Vision restructuring:**
-
-- **Removed Layer 3b (automatic whole-file vision)** -- was running on every document, costing ~$0.003/page and 10.5s avg. 97% of labs were Tier 1 (alias-mapped) and didn't benefit.
-- **Added Layer 4b: Targeted Vision** -- runs after canonical mapping, only for Tier 3 (LLM-mapped) or unmapped labs. Uses per-page rendering and targeted prompts. Zero cost for most documents.
-- **Added Deep Analyze endpoint** -- `POST /documents/deep-analyze` for on-demand full-document vision verification. Frontend "Deep Analyze" button feeds results into existing batch review UI.
-- **Pipeline order changed:** `ingestion -> ocr -> extraction -> canonical -> targeted_vision -> normalization -> embedding` (was: `... -> extraction -> vision_verify -> canonical -> ...`)
-
-**Expected impact:**
-- Avg time/doc: ~30s -> ~20s (skip 10.5s vision for 97% of labs)
-- Gemini vision calls/doc: 1 (every doc) -> 0 (most docs), 1-3 (Tier 3/unmapped only)
-- Cost/doc: ~$0.005 -> ~$0.002
-
-### 2026-03-06: Pipeline Hardening Update
-
-**New features:**
-- **Vision Verification layer (Layer 3b)** -- whole-file vision cross-reference (now replaced by targeted vision, see 2026-03-07)
-- **Post-canonical dedup** -- merges Stage A/B duplicates after canonical mapping
-- **Confidence system overhaul** -- each mapping tier assigns `match_confidence`, blended with `extraction_confidence`
-- **Same-unit passthrough** (Pass 1.1) -- ensures `normalized_value` is set when units match
-- **Single-bound ref range UI fix** -- displays `<--199.9` or `60-->` instead of "--"
-- **DB dedup by canonical_name** -- unique index uses `COALESCE(canonical_name, test_name)`
-- **Alias expansion** -- seed expanded with OCR garbles, worldwide variants, comma-format variants
-- **LOINC seed enrichment** -- `build_seed_from_loinc.py` enriches 86 lab concepts from LOINC 2.82 (RELATEDNAMES2, SHORTNAME, ConsumerName, 7 languages). Aliases: 599 -> 1,874
-- **Comma-reordered search terms** -- `"cholesterol, total"` also tries `"total cholesterol"`
-
-**New files:**
-- `app/pipeline/orchestrator.py` -- Prefect flow + tasks wrapping all pipeline layers
-- `app/pipeline/layers/targeted_vision.py` -- Targeted per-page vision verification (Layer 4b)
-- `app/pipeline/layers/vision_verify.py` -- Legacy whole-file vision (kept for reference, no longer auto-called)
-- `app/prompts/vision_verify.py` -- Legacy vision prompt
-- `app/models/vision.py` -- VisionVerification models
-- `app/seed/build_seed_from_loinc.py` -- LOINC enrichment script
-
-**Modified files:**
-- `app/pipeline/runner.py` -- L3b integration, post-canonical dedup, progress updates
-- `app/pipeline/layers/normalization.py` -- Same-unit passthrough (Pass 1.1)
-- `app/pipeline/layers/canonical.py` -- match_confidence, search term improvements
-- `app/utils/unit_converter.py` -- `units_equivalent()` made public
-- `app/seed/canonical_seed.json` -- Expanded aliases (OCR garbles, worldwide variants)
-- `apps/web/app/dashboard/ai/sandbox/page-client.tsx` -- Single-bound ref range display
-- `supabase/schemas/core/13_health_records.sql` -- Dedup index uses canonical_name
-- `supabase/schemas/core/31_ai_functions.sql` -- Dedup query + ON CONFLICT uses canonical_name
-
-### 2026-03-02: Initial Analysis
-
-- Initial comprehensive analysis of all 6 pipeline layers
-- Documented 6 known issues and 7 recommendations
+Process:
+1. Fetch all lab results for document (includes normalized fields)
+2. Fetch extraction sources for page mapping
+3. Group labs by page, render needed pages at 200 DPI
+4. Verify each lab in parallel against page image (skips user-verified labs via `verified_by_user` flag)
+5. Recomputes abnormality flags from current values (catches wrong flags even when OCR values are correct)
+6. Returns `DeepAnalyzeResponse` with `suggestions` list, `total_labs_checked`, `corrections_found`
 
 ---
 
-## Appendix: File Reference
+## Data Models
 
-| File | Lines | Purpose |
-|---|---|---|
-| `app/pipeline/runner.py` | ~950 | Main orchestrator, persistence, embedding, post-canonical dedup |
-| `app/pipeline/prefill.py` | 150 | Layer 0: prefill metadata |
-| `app/pipeline/layers/ocr.py` | 492 | Layer 2: PaddleOCR + GLM OCR |
-| `app/pipeline/layers/extraction.py` | 173 | Layer 3: orchestrator + merge + dedup |
-| `app/pipeline/layers/extraction_langextract.py` | 298 | Layer 3A: few-shot extraction + grounding |
-| `app/pipeline/layers/extraction_instructor.py` | 188 | Layer 3B: structured extraction + metadata |
-| `app/pipeline/layers/targeted_vision.py` | ~200 | Layer 4b: targeted per-page vision verification |
-| `app/pipeline/layers/vision_verify.py` | 288 | Legacy: whole-file vision (no longer auto-called) |
-| `app/pipeline/layers/canonical.py` | ~620 | Layer 4: 4-tier canonical mapping + confidence |
-| `app/pipeline/layers/normalization.py` | ~300 | Layer 5: unit conversion + abnormality |
-| `app/utils/unit_converter.py` | ~650 | Deterministic conversion + static tables |
-| `app/utils/grounding.py` | 195 | OCR text -> bounding box mapping |
-| `app/models/extraction.py` | 124 | Pydantic entity models |
-| `app/models/vision.py` | ~40 | Vision verification models |
-| `app/models/ocr.py` | 43 | OCR result models |
-| `app/config.py` | ~90 | Settings (env vars) |
-| `app/services/llm_client.py` | ~270 | Multi-provider LLM client (via LiteLLM) |
-| `app/services/supabase_client.py` | ~640 | DB client (PostgREST) |
-| `app/prompts/extraction.py` | ~180 | Extraction + prefill prompts |
-| `app/prompts/vision_verify.py` | ~50 | Vision verification prompt |
-| `app/prompts/mapping.py` | ~80 | Canonical mapping prompts |
-| `app/prompts/conversion.py` | ~30 | Unit conversion prompt |
-| `app/prompts/chat.py` | ~50 | RAG chat prompt |
-| `app/seed/canonical_seed.json` | ~4100 | 129 seed concepts (LOINC-enriched aliases, unit conversions) |
-| `app/seed/build_seed_from_loinc.py` | ~230 | LOINC enrichment script (reads data/loinc/ CSVs) |
-| `app/seed/load_seed.py` | ~80 | Seed loader with --reset |
+**File**: `app/models/extraction.py`
+
+### LabResultEntity
+
+| Field | Type | Source | Description |
+|-------|------|--------|-------------|
+| `test_name` | `str` | Layer 3 | Raw extracted test name |
+| `test_code` | `str?` | Layer 4 | LOINC code from canonical mapping |
+| `value` | `float?` | Layer 3 | Raw extracted numeric value |
+| `raw_value_text` | `str?` | Layer 3 | Original text ("positive", ">200", "12.5") |
+| `unit` | `str?` | Layer 3 | Raw extracted unit |
+| `reference_min` | `float?` | Layer 3/5 | After normalization: converted reference range |
+| `reference_max` | `float?` | Layer 3/5 | After normalization: converted reference range |
+| `original_reference_min` | `float?` | Layer 5 | Pre-normalization reference range (saved before conversion) |
+| `original_reference_max` | `float?` | Layer 5 | Pre-normalization reference range |
+| `is_abnormal` | `bool` | Layer 5/5b | From normalization + validation checks |
+| `is_critical` | `bool` | Layer 5 | Value > 2x range width outside bounds |
+| `test_date` | `str?` | Layer 3 | YYYY-MM-DD |
+| `extraction_confidence` | `float` | Layer 3/4 | 0.0-1.0 (blended extraction + mapping confidence) |
+| `source_text` | `str` | Layer 3 | Verbatim from document |
+| `canonical_name` | `str?` | Layer 4 | Standard name from canonical mapping |
+| `canonical_unit` | `str?` | Layer 4 | Standard unit from canonical concept |
+| `normalized_value` | `float?` | Layer 5 | Value converted to canonical unit |
+| `mapping_method` | `str?` | Layer 4 | "alias", "embedding", "llm", "unmapped" |
+| `category` | `str?` | Layer 4 | "hematology", "lipids", etc. |
+| `needs_review` | `bool` | Layer 4/5/5b | Flagged for user review |
+| `notes` | `str?` | Layer 3 | Lab comments ("fasting sample", "hemolyzed") |
+| `ai_notes` | `str?` | Layer 3/4b/5/5b | OCR/extraction/normalization problems only |
+| `concept_metadata` | `dict?` | Layer 4 | Transient -- from canonical_concepts.metadata |
+| `concept_id` | `str?` | Layer 4 | Transient -- canonical concept UUID |
+| `paddle_row_text` | `str?` | Layer 3 | Transient -- PaddleOCR row text for unit fallback |
+
+### MedicationEntity
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | `str` | Medication name |
+| `dosage_amount` | `float?` | e.g., 500 |
+| `dosage_unit` | `str?` | mg, g, mcg, ml, IU, tablet, capsule, drop, puff, patch, unit |
+| `frequency_count` | `int?` | e.g., 2 (null for as_needed) |
+| `frequency_unit` | `str?` | hour, day, week, month, year, as_needed |
+| `medication_code` | `str?` | ATC code |
+| `start_date` / `end_date` | `str?` | YYYY-MM-DD |
+| `source_text` | `str` | Verbatim from document |
+| `notes` | `str?` | Instructions ("take with food") |
+| `canonical_name` | `str?` | From canonical mapping |
+| `mapping_method` | `str?` | alias/embedding/llm/unmapped |
+| `needs_review` | `bool` | Flagged for review |
+
+### VitalSignEntity
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `vital_type` | `str` | systolic_blood_pressure, diastolic_blood_pressure, heart_rate, temperature, respiratory_rate, oxygen_saturation, weight, height, bmi |
+| `value_primary` | `float?` | ONE value per entity (BP split into 2 entities) |
+| `unit` | `str?` | mmHg, bpm, C, etc. |
+| `measurement_date` | `str?` | YYYY-MM-DD |
+
+### DiagnosisEntity
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | `str` | Diagnosis name |
+| `diagnosis_code` | `str?` | ICD-10 code |
+| `code_system` | `str` | Default "ICD-10" |
+| `diagnosis_date` | `str?` | YYYY-MM-DD |
+| `canonical_name` | `str?` | From canonical mapping |
+| `mapping_method` | `str?` | alias/embedding/llm/unmapped |
+
+### ExtractionSourceEntity (Grounding)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `entity_type` | `str` | "lab_result", "medication", "vital_sign", "diagnosis" |
+| `entity_table` | `str` | DB table name |
+| `entity_index` | `int?` | 0-based index within entity type array |
+| `source_type` | `str` | "bounding_box" or "char_interval" |
+| `page_number` | `int?` | Page in document |
+| `raw_text` | `str` | Source text snippet |
+| `confidence` | `float` | 0.0-1.0 |
+| `bounding_box` | `dict?` | {page, x1, y1, x2, y2, page_width, page_height} |
+| `char_interval` | `dict?` | {start, end, text} |
+
+### Pipeline Models (`app/models/pipeline.py`)
+
+- **LayerStatus**: `name`, `status` (pending/running/completed/failed/skipped), `duration_ms`, `error`, `details`
+- **PipelineResult**: Full result with extraction, text, counts, telemetry, layer statuses
+- **PreprocessResult**: Regex preprocessing output (cleaned text, suggested metadata, language)
+
+---
+
+## LLM Client & Routing
+
+**File**: `app/services/llm_client.py`
+
+Single `AsyncOpenAI` client pointing at LiteLLM proxy (`LITELLM_URL/v1`). Singleton pattern via `get_llm_client()`. All calls go through one gateway.
+
+### Provider Aliases
+
+| Provider string | Model alias |
+|----------------|-------------|
+| `"gemini"` | `gemini-flash` (from `MODEL_GEMINI_FLASH`) |
+| `"gemini-lite"` | `gemini-flash-lite` (from `MODEL_GEMINI_FLASH_LITE`) |
+
+### Methods
+
+| Method | Purpose | Used By |
+|--------|---------|---------|
+| `chat_completion()` | Text completion | Extraction, mapping arbitration, unit conversion |
+| `chat_completion_json()` | Text completion + `response_format: json_object` | Prefill |
+| `chat_completion_vision()` | Image + text (base64 encoded) | OCR, targeted vision, fix review, deep analyze |
+| `get_embedding()` | Single text embedding | New concept creation |
+| `get_embeddings_batch()` | Batch text embeddings | Canonical mapping, RAG embedding |
+
+### JSON Extraction (`_extract_json`)
+
+Robust JSON parser that handles LLM output quirks:
+1. Try direct `json.loads()`
+2. Strip markdown code fences (`\`\`\`json ... \`\`\``) and retry
+3. Balanced-brace extraction -- walks the string character by character tracking `{}`/`[]` depth, string escaping, and quote state. Extracts the **last** valid JSON object/array found (handles reasoning preamble).
+
+---
+
+## Source Grounding
+
+**File**: `app/utils/grounding.py`
+
+Maps extracted entities back to their source locations in the document for UI highlighting.
+
+### Char Offset Map
+
+`build_char_offset_map(paddle_pages)` builds:
+- A sorted list of `(char_start, char_end, bbox, text)` from all PaddleOCR boxes across all pages
+- Concatenated `paddle_text` string that the offsets refer to
+- Page separators (`\n\n---\n\n`) accounted for in offsets
+- Individual boxes separated by newlines in the offset calculation
+
+**Important**: Grounding searches against `paddle_text` (not GLM text) for correct bbox lookups in dual mode.
+
+### Bbox Lookup Strategy (`find_bboxes_for_text`)
+
+1. **Exact substring match**: Find ALL occurrences of search text (lowercased) in PaddleOCR's concatenated text
+2. **Disambiguation by value**: When entity name appears multiple times, prefer the match whose row contains the entity value (checks all boxes on same page within 2% vertical distance). Example: "LYMPH" appears as section header AND as test name -- the one with "45" in the same row is the correct match.
+3. **Fragment matching** (fallback): Extract tokens (words >= 2 chars, numbers) from search text, score each PaddleOCR box by token hits. Groups same-row boxes (same page, within 2% vertical distance of best match). Handles cases where PaddleOCR splits text differently than GLM (e.g., separate boxes for "WBC", "14.8", "x 10^9/L").
+
+### Row Text Extraction (`get_row_text`)
+
+Concatenates all PaddleOCR box texts on the same row (same page, within 2% vertical distance) -- used for unit fallback in normalization when GLM OCR missed the unit.
+
+---
+
+## Canonical Seed Data
+
+**Files**: `app/seed/canonical_seed.json`, `app/seed/build_seed_from_loinc.py`, `app/seed/loinc_codes.json`, `app/seed/non_loinc_concepts.json`
+
+### Seed Contents
+
+129 canonical concepts:
+- **Lab tests** (~90): Hematology (CBC, differential %), chemistry (glucose, HbA1c), lipids, kidney, liver, electrolytes, thyroid, iron, coagulation, cardiac, inflammatory, vitamins, diabetes, urinalysis
+- **Medications** (~15): Common drugs (Metformin, Amlodipine, Atorvastatin, etc.)
+- **Diagnoses** (~15): Common conditions (Type 2 Diabetes, Hypertension, etc.)
+- **Vital signs** (~9): BP (systolic/diastolic), heart rate, temperature, respiratory rate, SpO2, weight, height, BMI
+
+### LOINC Enrichment (`build_seed_from_loinc.py`)
+
+Reads LOINC 2.82 CSV files (~230MB in `data/loinc/`, gitignored) to enrich seed concepts:
+- English aliases from LOINC `RELATEDNAMES2`, `SHORTNAME`, `CONSUMER_NAME`
+- 7 language translations: Arabic (arJO32), French (frFR18), Spanish (esES12), German (deDE15), Turkish (trTR19), Chinese (zhCN5), Russian (ruRU20)
+- Result: 599 -> 1,874 aliases across all concepts
+
+Each concept in `canonical_seed.json` includes:
+- `canonical_name`, `canonical_code` (LOINC/ATC/ICD-10), `code_system`
+- `aliases` (multilingual, lowercase, deduplicated)
+- `category` (hematology, lipids, kidney, liver, etc.)
+- `canonical_unit` (standard reporting unit)
+- `metadata.normal_ranges` (default, male, female reference ranges)
+
+### Seed Loading
+
+```bash
+cd services/ai-v3 && python -m app.seed.load_seed
+```
+
+Loads `canonical_seed.json` into `canonical_concepts` table, generating embeddings for each concept.
+
+---
+
+## Configuration Reference
+
+**File**: `app/config.py` -- Pydantic `BaseSettings` with `.env` file loading.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `supabase_url` | (required) | Supabase project URL |
+| `supabase_service_role_key` | (required) | Bypasses RLS |
+| `supabase_jwt_secret` | (required) | JWT verification |
+| `ai_service_api_key` | (required) | Shared with Next.js app |
+| `litellm_url` | `http://localhost:4000` | LiteLLM proxy URL |
+| `litellm_api_key` | `sk-halaty-local-dev` | LiteLLM auth key |
+| `model_gemini_flash` | `gemini-flash` | Main model alias |
+| `model_gemini_flash_lite` | `gemini-flash-lite` | Fast/cheap model alias |
+| `model_embedding` | `gemini-embedding` | Embedding model alias |
+| `model_glm_ocr` | `glm-ocr-local` | OCR model alias |
+| `embedding_dimensions` | `768` | Embedding vector size |
+| `ocr_engine` | `dual` | `dual` / `glm_only` / `paddle_only` |
+| `paddleocr_lang` | `en` | PaddleOCR language model |
+| `paddleocr_use_gpu` | `false` | GPU for PaddleOCR |
+| `paddleocr_det_model` | `PP-OCRv5_server_det` | Detection model (server or mobile) |
+| `langextract_passes` | `2` | Extraction retry attempts |
+| `langextract_max_workers` | `4` | Parallel extraction workers |
+| `prefill_max_chars` | `3000` | Max text sent to prefill LLM |
+| `prefill_timeout_seconds` | `3.0` | Prefill total timeout |
+| `canonical_high_threshold` | `0.85` | Auto-accept embedding similarity |
+| `canonical_medium_threshold` | `0.65` | LLM arbitration threshold |
+| `max_pages_per_document` | `50` | Reject PDFs above this |
+| `max_file_size_mb` | `50` | Reject files above this |
+| `worker_poll_interval_seconds` | `30` | Fallback polling interval |
+| `worker_max_concurrent_jobs` | `2` | Concurrent pipeline runs per worker |
+| `ai_credits_per_extraction` | `3` | Credits deducted per document |
+| `ai_credits_per_chat` | `1` | Credits deducted per chat |
+| `prefect_api_url` | `http://localhost:4200/api` | Prefect server URL |
+| `database_url` | `""` | Direct PG DSN (optional, derived from supabase_url if empty) |
+| `allowed_origins` | `http://localhost:3000,...` | CORS origins (comma-separated) |
+| `log_level` | `INFO` | Logging level |
+
+### Derived Properties
+
+- `cors_origins`: Splits `allowed_origins` by comma
+- `pg_dsn`: If `database_url` is set, uses it directly. Otherwise derives from `supabase_url`:
+  - localhost/127.0.0.1 -> `postgresql://postgres:postgres@127.0.0.1:54322/postgres`
+  - host.docker.internal -> same but with docker host
+  - Production: extracts project ref from Supabase URL
+
+---
+
+## File Map
+
+```
+services/ai-v3/
+├── app/
+│   ├── main.py                          # FastAPI app, CORS, Scalar docs (dev), PaddleOCR warmup
+│   ├── worker.py                        # Job worker (PG LISTEN/NOTIFY, Prefect, PHI redaction)
+│   ├── config.py                        # Pydantic BaseSettings (all env vars)
+│   ├── dependencies.py                  # API key verification middleware
+│   │
+│   ├── api/
+│   │   ├── router.py                    # API router setup
+│   │   ├── documents.py                 # /prefill, /process, /status, /fix, /deep-analyze, /renormalize
+│   │   ├── chat.py                      # AI chat endpoint
+│   │   └── health.py                    # Health check
+│   │
+│   ├── pipeline/
+│   │   ├── orchestrator.py              # Prefect @flow + 7 @tasks (retries, timeouts, progress)
+│   │   ├── runner.py                    # Non-Prefect pipeline runner + shared helpers
+│   │   ├── prefill.py                   # Layer 0: regex + LLM metadata suggestions
+│   │   ├── fix_review.py                # AI re-verification (Gemini Vision, 3-source prompt)
+│   │   ├── renormalize.py               # Re-normalize after manual edits
+│   │   └── layers/
+│   │       ├── ingestion.py             # Layer 1: file routing (PDF/DOCX/text/image)
+│   │       ├── ocr.py                   # Layer 2: PaddleOCR v5 + GLM-OCR + Gemini fallback
+│   │       ├── extraction.py            # Layer 3: orchestrator (Stage A + B merge + dedup)
+│   │       ├── extraction_langextract.py # Layer 3 Stage A: LLM extraction + bbox grounding
+│   │       ├── extraction_instructor.py  # Layer 3 Stage B: structured extraction + metadata
+│   │       ├── canonical.py             # Layer 4: 4-tier mapping (alias/embed/LLM/create)
+│   │       ├── targeted_vision.py       # Layer 4b: per-page vision for Tier 3 labs
+│   │       ├── normalization.py         # Layer 5: unit conversion + abnormality detection
+│   │       ├── validation.py            # Layer 5b: deterministic validation checks
+│   │       ├── embedding.py             # Layer 6: 3-level RAG embeddings
+│   │       └── vision_verify.py         # Legacy (kept for reference, not in auto pipeline)
+│   │
+│   ├── models/
+│   │   ├── extraction.py                # LabResult, Medication, VitalSign, Diagnosis, Metadata, Source
+│   │   ├── pipeline.py                  # LayerStatus, PipelineResult, PreprocessResult
+│   │   ├── ocr.py                       # PaddleOCRBox/Page, GLMOCRResult, MergedOCRResult
+│   │   ├── common.py                    # BoundingBox, CharInterval
+│   │   ├── documents.py                 # API request/response models
+│   │   ├── chat.py                      # Chat models
+│   │   └── vision.py                    # Vision models
+│   │
+│   ├── prompts/
+│   │   ├── extraction.py                # 3 prompts: extraction, prefill, langextract
+│   │   ├── mapping.py                   # 2 prompts: arbitration, new concept
+│   │   ├── conversion.py               # 1 prompt: batch unit conversion
+│   │   ├── chat.py                      # Chat system prompt
+│   │   └── vision_verify.py            # Vision verification prompt (legacy)
+│   │
+│   ├── services/
+│   │   ├── llm_client.py                # AsyncOpenAI -> LiteLLM singleton (5 methods)
+│   │   ├── supabase_client.py           # PostgREST + Storage client (service role)
+│   │   ├── embedding_service.py         # 3-level embedding generation (batch)
+│   │   └── chat_service.py             # AI chat service
+│   │
+│   ├── utils/
+│   │   ├── unit_converter.py            # OCR normalization, equivalence, conversions, ranges
+│   │   ├── grounding.py                 # Char offset -> bbox mapping, row text, fragments
+│   │   ├── date_parser.py              # Date extraction/validation
+│   │   └── bbox.py                      # Bounding box utilities
+│   │
+│   ├── seed/
+│   │   ├── canonical_seed.json          # 129 concepts, 1874 aliases (LOINC-enriched)
+│   │   ├── loinc_codes.json             # Curated LOINC codes + metadata + ref ranges
+│   │   ├── non_loinc_concepts.json      # Medications, diagnoses, vital signs
+│   │   ├── build_seed_from_loinc.py     # LOINC CSV -> seed generator (7 languages)
+│   │   └── load_seed.py                 # Seed -> DB loader (generates embeddings)
+│   │
+│   └── extraction_examples/
+│       └── few_shot_examples.py         # Few-shot examples for LangExtract Stage A
+│
+├── data/
+│   └── loinc/                           # LOINC 2.82 CSVs (gitignored, ~230MB)
+│       ├── Loinc.csv                    # Main LOINC table (82MB)
+│       ├── ConsumerName.csv             # Patient-friendly names (3.2MB)
+│       └── *LinguisticVariant.csv       # 7 language translations
+│
+├── pyproject.toml                       # Python >=3.11, deps: fastapi, paddleocr, prefect, etc.
+├── .env.example                         # All env vars with documentation
+├── install.sh                           # Interactive setup script
+└── README.md
+```
+
+```
+services/infra/
+├── docker-compose.yml                   # 5 services: Ollama, ollama-pull, LiteLLM, Redis, Prefect
+├── config.yaml                          # 5 model aliases, fallback chains, Redis cache, HIPAA
+├── .env.example                         # LiteLLM env vars (master key, DB, Redis, API keys)
+├── ensure-databases.sh                  # Creates litellm + prefect databases in Supabase PG
+└── README.md                            # Full infrastructure docs
+```
+
+### Dependencies (`pyproject.toml`)
+
+**Core**: `fastapi`, `uvicorn`, `httpx`, `pydantic`, `pydantic-settings`, `structlog`, `tenacity`, `asyncpg`, `openai`, `PyJWT`
+**Document processing**: `Pillow`, `pymupdf`, `python-docx`, `python-multipart`
+**OCR**: `paddleocr>=3.4.0` (+ `paddlepaddle>=3.2.0` or `paddlepaddle-gpu` for GPU)
+**Extraction**: `langextract>=0.1.0`, `instructor>=1.7.0`
+**Orchestration**: `prefect>=3.6.0`
+**Constraint**: `numpy<2.4` (PaddlePaddle breaks on numpy 2.4+)

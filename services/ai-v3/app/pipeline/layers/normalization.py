@@ -189,6 +189,16 @@ async def run_normalization(
             if is_abnormal:
                 abnormal_count += 1
 
+        # Populate db_reference_min/max if document has no reference range
+        # but concept metadata has normal_ranges
+        if lab.reference_min is None and lab.reference_max is None:
+            if db_ranges and isinstance(db_ranges, dict):
+                # Use default range (could be enhanced to use sex-specific later)
+                default_range = db_ranges.get("default")
+                if default_range and isinstance(default_range, list) and len(default_range) >= 2:
+                    lab.db_reference_min = float(default_range[0])
+                    lab.db_reference_max = float(default_range[1])
+
     logger.info(
         "normalization_complete",
         total_labs=len(result.lab_results),

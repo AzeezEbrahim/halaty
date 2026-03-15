@@ -21,7 +21,10 @@
     "unit_conversions": {
       "g/l": 0.1,
       "mmol/l": 1.611
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "4544-3",
@@ -45,7 +48,10 @@
     "unit_conversions": {
       "l/l": 100,
       "ratio": 100
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "6690-2",
@@ -62,7 +68,10 @@
       "x10^3/ul": 1.0,
       "/ul": 0.001,
       "cells/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "789-8",
@@ -86,7 +95,10 @@
     "unit_conversions": {
       "x10^6/ul": 1.0,
       "m/ul": 1.0
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "777-3",
@@ -102,7 +114,10 @@
     "unit_conversions": {
       "x10^3/ul": 1.0,
       "/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "787-2",
@@ -114,7 +129,8 @@
         80.0,
         100.0
       ]
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "785-6",
@@ -126,7 +142,8 @@
         27.0,
         33.0
       ]
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "786-4",
@@ -141,7 +158,8 @@
     },
     "unit_conversions": {
       "g/l": 0.1
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "788-0",
@@ -153,7 +171,10 @@
         11.5,
         14.5
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "32623-1",
@@ -165,7 +186,10 @@
         7.5,
         11.5
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "4537-7",
@@ -188,7 +212,10 @@
     },
     "unit_conversions": {
       "mm/h": 1.0
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "770-8",
@@ -200,7 +227,10 @@
         40.0,
         70.0
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "736-9",
@@ -212,7 +242,10 @@
         20.0,
         40.0
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "5905-5",
@@ -224,7 +257,10 @@
         2.0,
         8.0
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "713-8",
@@ -236,7 +272,10 @@
         1.0,
         4.0
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "706-2",
@@ -248,7 +287,10 @@
         0.0,
         1.0
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "751-8",
@@ -265,7 +307,10 @@
       "x10^3/ul": 1.0,
       "/ul": 0.001,
       "cells/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "731-0",
@@ -282,7 +327,10 @@
       "x10^3/ul": 1.0,
       "/ul": 0.001,
       "cells/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "742-7",
@@ -299,7 +347,10 @@
       "x10^3/ul": 1.0,
       "/ul": 0.001,
       "cells/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "711-2",
@@ -316,7 +367,10 @@
       "x10^3/ul": 1.0,
       "/ul": 0.001,
       "cells/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "704-7",
@@ -333,7 +387,10 @@
       "x10^3/ul": 1.0,
       "/ul": 0.001,
       "cells/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "21000-5",
@@ -345,7 +402,8 @@
         39.0,
         46.0
       ]
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "19023-1",
@@ -357,7 +415,10 @@
         40.0,
         75.0
       ]
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "20482-6",
@@ -374,7 +435,10 @@
       "x10^3/ul": 1.0,
       "/ul": 0.001,
       "cells/ul": 0.001
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "2345-7",
@@ -389,7 +453,11 @@
     },
     "unit_conversions": {
       "mmol/l": 18.018
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "4548-4",
@@ -404,7 +472,10 @@
     },
     "unit_conversions": {
       "mmol/mol": null
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "2093-3",
@@ -419,7 +490,11 @@
     },
     "unit_conversions": {
       "mmol/l": 38.67
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2085-9",
@@ -442,7 +517,11 @@
     },
     "unit_conversions": {
       "mmol/l": 38.67
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2089-1",
@@ -457,7 +536,11 @@
     },
     "unit_conversions": {
       "mmol/l": 38.67
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2571-8",
@@ -472,7 +555,11 @@
     },
     "unit_conversions": {
       "mmol/l": 88.57
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2091-7",
@@ -487,7 +574,11 @@
     },
     "unit_conversions": {
       "mmol/l": 88.57
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2160-0",
@@ -510,7 +601,11 @@
     },
     "unit_conversions": {
       "umol/l": 0.0113
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3094-0",
@@ -525,7 +620,11 @@
     },
     "unit_conversions": {
       "mmol/l": 2.8
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3091-6",
@@ -540,7 +639,11 @@
     },
     "unit_conversions": {
       "mmol/l": 6.006
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3084-1",
@@ -563,7 +666,11 @@
     },
     "unit_conversions": {
       "umol/l": 0.0168
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "33914-3",
@@ -575,7 +682,11 @@
         90.0,
         120.0
       ]
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1742-6",
@@ -598,7 +709,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1920-8",
@@ -613,7 +728,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "6768-6",
@@ -628,7 +747,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2324-2",
@@ -643,7 +766,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1975-2",
@@ -658,7 +785,11 @@
     },
     "unit_conversions": {
       "umol/l": 0.0585
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1968-7",
@@ -673,7 +804,11 @@
     },
     "unit_conversions": {
       "umol/l": 0.0585
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1751-7",
@@ -688,7 +823,11 @@
     },
     "unit_conversions": {
       "g/l": 0.1
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2885-2",
@@ -703,7 +842,11 @@
     },
     "unit_conversions": {
       "g/l": 0.1
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2951-2",
@@ -718,7 +861,11 @@
     },
     "unit_conversions": {
       "mmol/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2823-3",
@@ -733,7 +880,11 @@
     },
     "unit_conversions": {
       "mmol/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2075-0",
@@ -748,7 +899,11 @@
     },
     "unit_conversions": {
       "mmol/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "17861-6",
@@ -763,7 +918,11 @@
     },
     "unit_conversions": {
       "mmol/l": 4.008
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2777-1",
@@ -778,7 +937,11 @@
     },
     "unit_conversions": {
       "mmol/l": 3.097
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "19123-9",
@@ -793,7 +956,11 @@
     },
     "unit_conversions": {
       "mmol/l": 2.431
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1963-8",
@@ -808,7 +975,11 @@
     },
     "unit_conversions": {
       "mmol/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3016-3",
@@ -823,7 +994,11 @@
     },
     "unit_conversions": {
       "uiu/ml": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3024-7",
@@ -838,7 +1013,11 @@
     },
     "unit_conversions": {
       "pmol/l": 0.0777
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3051-0",
@@ -853,7 +1032,11 @@
     },
     "unit_conversions": {
       "pmol/l": 0.651
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2498-4",
@@ -876,7 +1059,11 @@
     },
     "unit_conversions": {
       "umol/l": 5.585
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2276-4",
@@ -900,7 +1087,11 @@
     "unit_conversions": {
       "ug/l": 1.0,
       "pmol/l": 0.449
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2500-7",
@@ -915,7 +1106,11 @@
     },
     "unit_conversions": {
       "umol/l": 5.585
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2502-3",
@@ -927,7 +1122,11 @@
         20.0,
         50.0
       ]
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "5902-2",
@@ -943,7 +1142,8 @@
     "unit_conversions": {
       "sec": 1.0,
       "s": 1.0
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "6301-6",
@@ -955,7 +1155,8 @@
         0.8,
         1.2
       ]
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "3173-2",
@@ -971,7 +1172,10 @@
     "unit_conversions": {
       "sec": 1.0,
       "s": 1.0
-    }
+    },
+    "specimen_types": [
+      "blood"
+    ]
   },
   {
     "code": "3255-7",
@@ -986,7 +1190,8 @@
     },
     "unit_conversions": {
       "g/l": 100
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "48065-7",
@@ -1002,7 +1207,8 @@
     "unit_conversions": {
       "ug/ml": 1000,
       "mg/l": 1000
-    }
+    },
+    "specimen_types": []
   },
   {
     "code": "10839-9",
@@ -1018,7 +1224,11 @@
     "unit_conversions": {
       "ug/l": 1.0,
       "ng/l": 0.001
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "30934-4",
@@ -1033,7 +1243,11 @@
     },
     "unit_conversions": {
       "ng/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "33762-6",
@@ -1048,7 +1262,11 @@
     },
     "unit_conversions": {
       "ng/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2157-6",
@@ -1071,7 +1289,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "13969-1",
@@ -1086,7 +1308,11 @@
     },
     "unit_conversions": {
       "ug/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2532-0",
@@ -1101,7 +1327,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1988-5",
@@ -1116,7 +1346,11 @@
     },
     "unit_conversions": {
       "mg/dl": 10.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "30522-7",
@@ -1131,7 +1365,11 @@
     },
     "unit_conversions": {
       "mg/dl": 10.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "33959-8",
@@ -1146,7 +1384,11 @@
     },
     "unit_conversions": {
       "ug/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1989-3",
@@ -1162,7 +1404,11 @@
     "unit_conversions": {
       "nmol/l": 0.4,
       "ug/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2132-9",
@@ -1178,7 +1424,11 @@
     "unit_conversions": {
       "pmol/l": 1.355,
       "ng/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2284-8",
@@ -1193,7 +1443,11 @@
     },
     "unit_conversions": {
       "nmol/l": 0.441
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2484-4",
@@ -1209,7 +1463,11 @@
     "unit_conversions": {
       "pmol/l": 0.144,
       "miu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1986-9",
@@ -1224,7 +1482,11 @@
     },
     "unit_conversions": {
       "nmol/l": 0.333
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "2756-5",
@@ -1236,7 +1498,10 @@
         4.5,
         8.0
       ]
-    }
+    },
+    "specimen_types": [
+      "urine"
+    ]
   },
   {
     "code": "2965-2",
@@ -1248,7 +1513,10 @@
         1.005,
         1.03
       ]
-    }
+    },
+    "specimen_types": [
+      "urine"
+    ]
   },
   {
     "code": "10834-0",
@@ -1263,7 +1531,10 @@
     },
     "unit_conversions": {
       "g/l": 0.1
-    }
+    },
+    "specimen_types": [
+      "serum"
+    ]
   },
   {
     "code": "1759-0",
@@ -1275,7 +1546,11 @@
         1.1,
         2.5
       ]
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3097-3",
@@ -1287,7 +1562,11 @@
         10.0,
         20.0
       ]
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1798-8",
@@ -1302,7 +1581,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "3040-3",
@@ -1317,7 +1600,11 @@
     },
     "unit_conversions": {
       "iu/l": 1.0
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "9830-1",
@@ -1329,7 +1616,11 @@
         0.0,
         5.0
       ]
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   },
   {
     "code": "1971-1",
@@ -1344,6 +1635,10 @@
     },
     "unit_conversions": {
       "umol/l": 0.0585
-    }
+    },
+    "specimen_types": [
+      "serum",
+      "plasma"
+    ]
   }
 ]

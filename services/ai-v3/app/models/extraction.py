@@ -15,6 +15,8 @@ class LabResultEntity(BaseModel):
     reference_max: float | None = None
     original_reference_min: float | None = None
     original_reference_max: float | None = None
+    db_reference_min: float | None = None  # From canonical_concepts metadata
+    db_reference_max: float | None = None  # From canonical_concepts metadata
     is_abnormal: bool = False
     is_critical: bool = False
     test_date: str | None = None  # YYYY-MM-DD

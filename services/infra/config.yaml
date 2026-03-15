@@ -22,7 +22,7 @@ model_list:
   # Embeddings — canonical mapping, RAG, document chunks
   - model_name: gemini-embedding
     litellm_params:
-      model: gemini/gemini-embedding-001
+      model: gemini/gemini-embedding-2-preview
       api_key: os.environ/GEMINI_API_KEY
 
   # GLM-OCR local via Ollama (vision model for document OCR)

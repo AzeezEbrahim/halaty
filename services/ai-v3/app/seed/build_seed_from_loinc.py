@@ -54,6 +54,92 @@ CLASS_TO_CATEGORY = {
     "UA": "urinalysis",
     "SERO": "immunology",
     "DRUG/TOX": "toxicology",
+    # Additional classes for auto-selected codes
+    "MICRO": "microbiology",
+    "ALLERGY": "immunology",
+}
+
+# LOINC SYSTEM → specimen_types mapping
+SYSTEM_TO_SPECIMEN = {
+    "Bld": ["blood"],
+    "Ser": ["serum"],
+    "Plas": ["plasma"],
+    "Ser/Plas": ["serum", "plasma"],
+    "Bld/Bone mar": ["blood", "bone_marrow"],
+    "Urine": ["urine"],
+    "CSF": ["cerebrospinal_fluid"],
+    "Saliva": ["saliva"],
+    "Tiss": ["tissue"],
+    "BldA": ["arterial_blood"],
+    "BldV": ["venous_blood"],
+    "BldC": ["cord_blood"],
+    "BldCo": ["cord_blood"],
+    "Amn": ["amniotic_fluid"],
+    "Synv": ["synovial_fluid"],
+    "Per": ["peritoneal_fluid"],
+    "Pleu": ["pleural_fluid"],
+    "Prt": ["pericardial_fluid"],
+    "Semen": ["semen"],
+    "Stool": ["stool"],
+    "Sweat": ["sweat"],
+    "Tears": ["tears"],
+    "Hair": ["hair"],
+    "Nail": ["nail"],
+    "Bite": ["bite_wound"],
+    "Burn": ["burn_tissue"],
+    "Cxl": ["chorionic_villus"],
+    "Cyst": ["cyst_fluid"],
+    "Dent": ["dental"],
+    "Drn": ["drainage"],
+    "Equiv": ["equivocal"],
+    "Exhl": ["exhaled_breath"],
+    "Fibr": ["fibrin"],
+    "Fist": ["fistula"],
+    "Flui": ["body_fluid"],
+    "Gases": ["gases"],
+    "Gen": ["genital"],
+    "Imag": ["imaging"],
+    "Inh": ["inhalation"],
+    "Intub": ["intubation"],
+    "Isld": ["islet_cells"],
+    "Joint": ["joint_fluid"],
+    "Lns": ["lens"],
+    "Lymph": ["lymph"],
+    "Marc": ["amniotic_membrane"],
+    "Mol": ["molar"],
+    "Muc": ["mucous"],
+    "Nails": ["nails"],
+    "Neph": ["nephrectomy"],
+    "Nphl": ["nephrolith"],
+    "Onco": ["oncology"],
+    "Oral": ["oral"],
+    "Pap": ["pap_smear"],
+    "Pilon": ["pilonidal_cyst"],
+    "Pust": ["pustule"],
+    "RBC": ["red_blood_cells"],
+    "Retch": ["retch"],
+    "Secret": ["secretion"],
+    "Ser/Plas/Bld": ["serum", "plasma", "blood"],
+    "Skin": ["skin"],
+    "Spec": ["specimen"],
+    "Sput": ["sputum"],
+    "SptC": ["sputum_cytology"],
+    "SptX": ["sputum_expectorated"],
+    "Syrng": ["syringe"],
+    "Tasp": ["throat_swab"],
+    "TaspA": ["throat_swab_anterior"],
+    "Tkg": ["tracheal_aspirate"],
+    "U bladder": ["urinary_bladder"],
+    "Ure": ["urethra"],
+    "Uris": ["urethral_swab"],
+    "Vag": ["vaginal"],
+    "VitF": ["vitreous_fluid"],
+    "Vomit": ["vomit"],
+    "WBC": ["white_blood_cells"],
+    "Whl": ["whole"],
+    "Wound": ["wound"],
+    "WouD": ["wound_deep"],
+    "WouS": ["wound_superficial"],
 }
 
 # Terms too generic for alias matching — appear across many LOINC concepts
@@ -125,6 +211,40 @@ def split_related_names(text: str) -> list[str]:
     return [t.strip() for t in text.split(";") if t.strip()]
 
 
+def parse_specimen_types(system: str) -> list[str]:
+    """Parse LOINC SYSTEM column to specimen_types list."""
+    if not system:
+        return []
+    # Handle compound systems like "Bld^Patient" or "Ser/Plas"
+    parts = system.replace("^", "/").split("/")
+    specimens = []
+    for part in parts:
+        part = part.strip()
+        if part in SYSTEM_TO_SPECIMEN:
+            specimens.extend(SYSTEM_TO_SPECIMEN[part])
+        elif part.startswith("^"):
+            # Skip patient context markers like ^Patient
+            continue
+    return list(dict.fromkeys(specimens))  # Dedup preserving order
+
+
+def derive_canonical_name(row: dict) -> str:
+    """Derive canonical name from LOINC row.
+
+    Uses LONG_COMMON_NAME which includes specimen context, making it unique.
+    Falls back to COMPONENT if LONG_COMMON_NAME is missing.
+    """
+    long_name = row.get("LONG_COMMON_NAME", "").strip()
+    component = row.get("COMPONENT", "").strip()
+
+    # Prefer LONG_COMMON_NAME as it includes specimen type
+    # e.g., "Hemoglobin [Mass/volume] in Blood" vs "Hemoglobin [Mass/volume] in Urine"
+    if long_name:
+        return long_name
+
+    return component or row.get("SHORTNAME", "")
+
+
 # ── LOINC data loaders ──────────────────────────────────────────────────
 
 
@@ -181,6 +301,77 @@ def build_dynamic_blocklist(loinc_data: dict[str, dict], threshold: int = 5) -> 
         for t in unique:
             term_counts[t] += 1
     return {term for term, count in term_counts.items() if count >= threshold}
+
+
+# ── Auto-selection of LOINC codes ────────────────────────────────────────
+
+
+def auto_select_loinc_codes(
+    curated_codes: set[str],
+    loinc_data_all: dict[str, dict],
+    max_rank: int = 2700,
+) -> list[dict]:
+    """Auto-select common lab tests from LOINC not in curated list.
+
+    Selection criteria:
+    - STATUS = ACTIVE
+    - SCALE_TYP = Qn (quantitative only)
+    - CLASSTYPE = 1 (laboratory tests only)
+    - COMMON_TEST_RANK > 0 and <= max_rank (top ranked tests only)
+    - Has EXAMPLE_UCUM_UNITS (excludes narrative/ordinal)
+
+    Returns list of entries ready for build_seed().
+    """
+    codes = []
+
+    for code, row in loinc_data_all.items():
+        # Skip curated (handled separately with manual ranges)
+        if code in curated_codes:
+            continue
+
+        # Filter: ACTIVE + quantitative + lab class
+        if row.get("STATUS") != "ACTIVE":
+            continue
+        if row.get("SCALE_TYP") != "Qn":
+            continue
+        if row.get("CLASSTYPE", "2") != "1":
+            continue
+
+        # Skip if no unit (usually non-numeric or placeholder)
+        if not row.get("EXAMPLE_UCUM_UNITS"):
+            continue
+
+        # Only ranked tests within max_rank
+        rank_str = row.get("COMMON_TEST_RANK", "") or "0"
+        try:
+            rank = int(float(rank_str))
+        except ValueError:
+            continue
+        if rank == 0 or rank > max_rank:
+            continue
+
+        # Derive canonical name
+        canonical_name = derive_canonical_name(row)
+
+        # Get category from CLASS
+        loinc_class = row.get("CLASS", "")
+        category = CLASS_TO_CATEGORY.get(loinc_class, "chemistry")
+
+        # Parse specimen types
+        specimen_types = parse_specimen_types(row.get("SYSTEM", ""))
+
+        codes.append({
+            "code": code,
+            "canonical_name": canonical_name,
+            "category": category,
+            "canonical_unit": row.get("EXAMPLE_UCUM_UNITS", ""),
+            "specimen_types": specimen_types,
+            "rank": rank,
+            "reference_source": "pending",  # No curated ranges
+        })
+
+    # Sort by rank (lower = more common, so ascending)
+    return sorted(codes, key=lambda x: x["rank"])
 
 
 # ── Alias extraction from LOINC ─────────────────────────────────────────
@@ -308,6 +499,16 @@ def build_seed(
         if entry.get("unit_conversions"):
             metadata["unit_conversions"] = entry["unit_conversions"]
 
+        # Add specimen_types (from entry or derive from LOINC SYSTEM)
+        specimen_types = entry.get("specimen_types")
+        if specimen_types is None and loinc_row:
+            specimen_types = parse_specimen_types(loinc_row.get("SYSTEM", ""))
+        if specimen_types:
+            metadata["specimen_types"] = specimen_types
+
+        # Add reference_source
+        metadata["reference_source"] = entry.get("reference_source", "curated")
+
         # Extract aliases from LOINC
         raw_aliases = extract_loinc_aliases(
             code, loinc_data, consumer_names, lang_variants, blocklist
@@ -315,6 +516,12 @@ def build_seed(
 
         # Add canonical_name itself as first alias
         raw_aliases.insert(0, canonical_name)
+
+        # Add extra_aliases from entry (for curated codes to claim priority aliases)
+        # These are inserted after canonical_name so they have priority
+        extra_aliases = entry.get("extra_aliases", [])
+        if extra_aliases:
+            raw_aliases[1:1] = extra_aliases  # Insert after canonical_name
 
         # Normalize, dedup, and filter cross-concept conflicts
         seen: set[str] = set()
@@ -343,19 +550,33 @@ def build_seed(
             "aliases": final_aliases,
             "category": category,
             "canonical_unit": canonical_unit or None,
-            "metadata": metadata or {},
+            "metadata": metadata,
         }
         concepts.append(concept)
 
     return concepts
 
 
+def load_all_loinc_data() -> dict[str, dict]:
+    """Load entire Loinc.csv into memory for auto-selection."""
+    result = {}
+    path = LOINC_DIR / "Loinc.csv"
+    if not path.exists():
+        print(f"ERROR: {path} not found.", file=sys.stderr)
+        sys.exit(1)
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            result[row["LOINC_NUM"]] = row
+    return result
+
+
 def main():
-    # Load input files
-    print("Loading LOINC codes definition...")
+    # Load curated LOINC codes
+    print("Loading curated LOINC codes...")
     with open(LOINC_CODES_FILE, encoding="utf-8") as f:
-        loinc_entries = json.load(f)
-    print(f"  {len(loinc_entries)} lab test codes")
+        curated_entries = json.load(f)
+    curated_codes = {e["code"] for e in curated_entries}
+    print(f"  {len(curated_entries)} curated lab test codes")
 
     non_lab_concepts = []
     if NON_LOINC_FILE.exists():
@@ -363,35 +584,43 @@ def main():
             non_lab_concepts = json.load(f)
         print(f"  {len(non_lab_concepts)} non-lab concepts (medications, diagnoses, vitals)")
 
-    # Collect all LOINC codes
-    codes = {e["code"] for e in loinc_entries}
-    print(f"\nLoading LOINC data for {len(codes)} codes...")
+    # Load ALL LOINC data for auto-selection
+    print("\nLoading all LOINC data...")
+    loinc_data_all = load_all_loinc_data()
+    print(f"  {len(loinc_data_all)} total LOINC codes")
 
-    loinc_data = load_loinc_main(codes)
-    print(f"  Matched {len(loinc_data)}/{len(codes)} codes in Loinc.csv")
+    # Auto-select codes not in curated list
+    print("\nAuto-selecting common lab tests...")
+    auto_entries = auto_select_loinc_codes(curated_codes, loinc_data_all)
+    print(f"  {len(auto_entries)} auto-selected codes")
 
-    # Report missing codes
-    missing = codes - set(loinc_data.keys())
-    if missing:
-        print(f"  WARNING: {len(missing)} codes not found: {missing}")
+    # Merge curated + auto-selected (curated first for priority)
+    all_loinc_entries = curated_entries + auto_entries
+    all_loinc_codes = {e["code"] for e in all_loinc_entries}
+    print(f"  Total: {len(all_loinc_entries)} LOINC codes")
 
-    consumer_names = load_consumer_names(codes)
+    # Load auxiliary data for all codes
+    print("\nLoading auxiliary LOINC data...")
+    consumer_names = load_consumer_names(all_loinc_codes)
     print(f"  {len(consumer_names)} consumer names")
 
     print("Loading linguistic variants...")
-    lang_variants = load_linguistic_variants(codes)
+    lang_variants = load_linguistic_variants(all_loinc_codes)
     for lang, data in lang_variants.items():
-        print(f"  {lang}: {len(data)}/{len(codes)} codes")
+        print(f"  {lang}: {len(data)}/{len(all_loinc_codes)} codes")
 
-    print("Building blocklist...")
-    dynamic_blocklist = build_dynamic_blocklist(loinc_data, threshold=5)
+    # Build blocklist with scaled threshold
+    print("\nBuilding blocklist...")
+    # Scale threshold: 2% of codes, minimum 5
+    threshold = max(5, int(len(all_loinc_entries) * 0.02))
+    dynamic_blocklist = build_dynamic_blocklist(loinc_data_all, threshold=threshold)
     blocklist = STATIC_BLOCKLIST | dynamic_blocklist
     print(f"  Static: {len(STATIC_BLOCKLIST)}, Dynamic: {len(dynamic_blocklist)}, Total: {len(blocklist)}")
 
     # Build lab test concepts
     print("\nBuilding lab test concepts...")
     lab_concepts = build_seed(
-        loinc_entries, loinc_data, consumer_names, lang_variants, blocklist
+        all_loinc_entries, loinc_data_all, consumer_names, lang_variants, blocklist
     )
 
     # Merge with non-lab concepts (ensure their aliases are lowercase too)
@@ -420,14 +649,22 @@ def main():
         print(f"\n  Zero cross-concept alias conflicts")
 
     # Stats
+    curated_count = len(curated_entries)
+    auto_count = len(auto_entries)
     total_aliases = sum(len(c.get("aliases", [])) for c in all_concepts)
     lab_aliases = sum(len(c.get("aliases", [])) for c in lab_concepts)
+
     print(f"\nStats:")
-    print(f"  Lab concepts: {len(lab_concepts)}")
+    print(f"  Curated lab concepts: {curated_count}")
+    print(f"  Auto-selected lab concepts: {auto_count}")
     print(f"  Non-lab concepts: {len(non_lab_concepts)}")
     print(f"  Total concepts: {len(all_concepts)}")
     print(f"  Lab aliases: {lab_aliases}")
     print(f"  Total aliases: {total_aliases}")
+
+    # Count concepts with reference ranges
+    with_ranges = sum(1 for c in lab_concepts if c.get("metadata", {}).get("normal_ranges"))
+    print(f"  Concepts with reference ranges: {with_ranges}/{len(lab_concepts)}")
 
     # Write output
     print(f"\nWriting {OUTPUT_FILE.name}...")

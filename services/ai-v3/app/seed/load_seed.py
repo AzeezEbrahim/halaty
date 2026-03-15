@@ -13,7 +13,9 @@ from pathlib import Path
 from app.services.supabase_client import get_supabase_client
 
 SEED_FILE = Path(__file__).parent / "canonical_seed.json"
-BATCH_SIZE = 50  # Embedding batch limit
+EMBED_BATCH_SIZE = 50   # Max texts per embedding API call
+EMBED_CONCURRENCY = 5   # Parallel embedding requests
+INSERT_BATCH_SIZE = 200  # Rows per bulk insert
 
 
 async def _embed_batch(texts: list[str]) -> list[list[float]]:
@@ -46,25 +48,32 @@ async def main(reset: bool = False) -> None:
         )
         print(f"  Delete global response: {resp_global.status_code}")
 
-    # Generate embeddings in batches
+    # Generate embeddings — concurrent batches
     names = [c["canonical_name"] for c in concepts]
-    all_embeddings: list[list[float]] = []
+    all_embeddings: list[list[float]] = [[] for _ in names]
+    semaphore = asyncio.Semaphore(EMBED_CONCURRENCY)
 
-    for i in range(0, len(names), BATCH_SIZE):
-        batch = names[i : i + BATCH_SIZE]
-        print(f"  Embedding batch {i // BATCH_SIZE + 1} ({len(batch)} concepts)...")
-        embeddings = await _embed_batch(batch)
-        all_embeddings.extend(embeddings)
+    async def _embed_with_index(batch_idx: int, batch: list[str], start: int) -> None:
+        async with semaphore:
+            print(f"  Embedding batch {batch_idx + 1} ({len(batch)} concepts)...")
+            embeddings = await _embed_batch(batch)
+            for j, emb in enumerate(embeddings):
+                all_embeddings[start + j] = emb
 
+    tasks = []
+    for i in range(0, len(names), EMBED_BATCH_SIZE):
+        batch = names[i : i + EMBED_BATCH_SIZE]
+        tasks.append(_embed_with_index(i // EMBED_BATCH_SIZE, batch, i))
+
+    await asyncio.gather(*tasks)
     print(f"Generated {len(all_embeddings)} embeddings")
 
-    # Upsert concepts
-    inserted = 0
-    skipped = 0
-
+    # Bulk insert via PostgREST
+    rows = []
     for concept, embedding in zip(concepts, all_embeddings):
-        row = {
-            "user_id": None,  # Global concept
+        emb_str = "[" + ",".join(str(v) for v in embedding) + "]"
+        rows.append({
+            "user_id": None,
             "concept_type": concept["concept_type"],
             "canonical_name": concept["canonical_name"],
             "canonical_code": concept.get("canonical_code"),
@@ -73,15 +82,24 @@ async def main(reset: bool = False) -> None:
             "category": concept.get("category"),
             "canonical_unit": concept.get("canonical_unit"),
             "metadata": concept.get("metadata"),
-            "embedding": embedding,
-        }
+            "embedding": emb_str,
+        })
 
-        result = await db.insert_canonical_concept(row)
-        if result:
-            inserted += 1
+    inserted = 0
+    for i in range(0, len(rows), INSERT_BATCH_SIZE):
+        batch = rows[i : i + INSERT_BATCH_SIZE]
+        resp = await db._client.post(
+            "/canonical_concepts",
+            json=batch,
+            headers={**db._headers, "Prefer": "return=representation,resolution=ignore-duplicates"},
+        )
+        if resp.status_code in (200, 201):
+            result = resp.json()
+            inserted += len(result)
         else:
-            skipped += 1
+            print(f"  Insert batch failed: {resp.status_code} {resp.text[:300]}")
 
+    skipped = len(concepts) - inserted
     print(f"Done: {inserted} inserted, {skipped} skipped (already exist)")
     await db.close()
 
