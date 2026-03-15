@@ -331,38 +331,38 @@ export function AllEntitiesTable({
             <Button
               variant="outline"
               size="sm"
-              className="h-7 text-xs ms-auto"
+              className="h-7 text-xs ms-auto shrink-0"
               onClick={handleBatchReanalyze}
               disabled={isBatchFixing}
             >
-              {isBatchFixing ? <IconLoader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <IconSparkles className="me-1.5 h-3.5 w-3.5" />}
-              {isBatchFixing ? t("documentDetail.ai.fixingWithAI") : t("documentDetail.ai.reanalyzeFlagged").replace("{count}", String(flaggedLabs.length))}
+              {isBatchFixing ? <IconLoader2 className="sm:me-1.5 h-3.5 w-3.5 animate-spin" /> : <IconSparkles className="sm:me-1.5 h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{isBatchFixing ? t("documentDetail.ai.fixingWithAI") : t("documentDetail.ai.reanalyzeFlagged").replace("{count}", String(flaggedLabs.length))}</span>
             </Button>
           )}
         </div>
       </CardHeader>
       <CardContent className="p-0">
         <Tabs defaultValue="labs">
-          <div className="px-6 pb-3">
-            <TabsList>
-              <TabsTrigger value="labs" className="text-xs gap-1.5">
+          <div className="px-4 sm:px-6 pb-3 overflow-x-auto">
+            <TabsList className="w-max sm:w-auto">
+              <TabsTrigger value="labs" className="text-xs gap-1">
                 <IconFlask className="h-3.5 w-3.5" />
-                {t("documentDetail.ai.labResults")}
+                <span className="hidden sm:inline">{t("documentDetail.ai.labResults")}</span>
                 <Badge variant="secondary" className="text-[9px] px-1 h-4">{labs.length}</Badge>
               </TabsTrigger>
-              <TabsTrigger value="medications" className="text-xs gap-1.5">
+              <TabsTrigger value="medications" className="text-xs gap-1">
                 <IconPill className="h-3.5 w-3.5" />
-                {t("documentDetail.ai.medications")}
+                <span className="hidden sm:inline">{t("documentDetail.ai.medications")}</span>
                 {medications.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{medications.length}</Badge>}
               </TabsTrigger>
-              <TabsTrigger value="vitals" className="text-xs gap-1.5">
+              <TabsTrigger value="vitals" className="text-xs gap-1">
                 <IconHeartbeat className="h-3.5 w-3.5" />
-                {t("documentDetail.ai.vitalSigns")}
+                <span className="hidden sm:inline">{t("documentDetail.ai.vitalSigns")}</span>
                 {vitalSigns.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{vitalSigns.length}</Badge>}
               </TabsTrigger>
-              <TabsTrigger value="diagnoses" className="text-xs gap-1.5">
+              <TabsTrigger value="diagnoses" className="text-xs gap-1">
                 <IconStethoscope className="h-3.5 w-3.5" />
-                {t("documentDetail.ai.diagnoses")}
+                <span className="hidden sm:inline">{t("documentDetail.ai.diagnoses")}</span>
                 {diagnoses.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{diagnoses.length}</Badge>}
               </TabsTrigger>
             </TabsList>

@@ -148,13 +148,13 @@ export function TrendTable({
       <CardHeader className="pb-3">
         <Tabs value={activeTab} onValueChange={onTabChange}>
           <TabsList className="h-8">
-            <TabsTrigger value="labs" className="text-xs px-3 h-6">
-              <IconFlask className="h-3 w-3 me-1" />
-              {t("healthData.trends.labs")} ({labRows.length})
+            <TabsTrigger value="labs" className="text-xs px-2 sm:px-3 h-6 gap-1">
+              <IconFlask className="h-3 w-3" />
+              <span className="hidden sm:inline">{t("healthData.trends.labs")}</span> ({labRows.length})
             </TabsTrigger>
-            <TabsTrigger value="vitals" className="text-xs px-3 h-6">
-              <IconHeartbeat className="h-3 w-3 me-1" />
-              {t("healthData.trends.vitals")} ({vitalRows.length})
+            <TabsTrigger value="vitals" className="text-xs px-2 sm:px-3 h-6 gap-1">
+              <IconHeartbeat className="h-3 w-3" />
+              <span className="hidden sm:inline">{t("healthData.trends.vitals")}</span> ({vitalRows.length})
             </TabsTrigger>
           </TabsList>
         </Tabs>
