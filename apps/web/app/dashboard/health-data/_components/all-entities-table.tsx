@@ -80,6 +80,8 @@ export function AllEntitiesTable({
   }, [labs, medications, vitalSigns, diagnoses]);
 
   const total = labs.length + medications.length + vitalSigns.length + diagnoses.length;
+  const abnormalCount = labs.filter((l) => l.is_abnormal).length;
+  const needsReviewCount = labs.filter((l) => l.needs_review).length + diagnoses.filter((d) => d.needs_review).length;
 
   if (total === 0) {
     return null;
@@ -94,10 +96,20 @@ export function AllEntitiesTable({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <IconDatabase className="h-4 w-4" />
           <CardTitle className="text-sm">{t("healthData.entities.title")}</CardTitle>
           <Badge variant="secondary" className="text-[10px]">{total}</Badge>
+          {abnormalCount > 0 && (
+            <Badge variant="destructive" className="text-[10px]">
+              {abnormalCount} {t("documentDetail.ai.abnormal")}
+            </Badge>
+          )}
+          {needsReviewCount > 0 && (
+            <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
+              {needsReviewCount} {t("documentDetail.ai.needsReview")}
+            </Badge>
+          )}
         </div>
       </CardHeader>
       <CardContent className="p-0">
@@ -105,19 +117,19 @@ export function AllEntitiesTable({
           <Table>
             <TableHeader className="sticky top-0 z-10">
               <TableRow className="bg-card">
-                <TableHead className="text-[11px] w-[40px] bg-card" />
-                <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.entities.document")}</TableHead>
-                <TableHead className="text-[11px] w-[40px] bg-card">{t("healthData.entities.type")}</TableHead>
-                <TableHead className="text-[11px] bg-card">{t("healthData.entities.test")}</TableHead>
-                <TableHead className="text-[11px] bg-card">{t("healthData.entities.rawValue")}</TableHead>
-                <TableHead className="text-[11px] bg-card">{t("healthData.entities.rawUnit")}</TableHead>
-                <TableHead className="text-[11px] bg-card">{t("healthData.entities.rawRef")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed w-[100px] bg-card">{t("healthData.entities.canName")}</TableHead>
-                <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 bg-card">{t("healthData.entities.normValue")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 bg-card">{t("healthData.entities.normUnit")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 bg-card">{t("healthData.entities.normRef")}</TableHead>
-                <TableHead className="text-[11px] bg-card">{t("healthData.trends.status")}</TableHead>
-                <TableHead className="text-[11px] text-end bg-card">{t("healthData.entities.flags")}</TableHead>
+                <TableHead className="text-[11px] w-8 bg-card" />
+                <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                <TableHead className="text-[11px] w-10 bg-card">{t("healthData.entities.type")}</TableHead>
+                <TableHead className="text-[11px] w-[140px] bg-card">{t("healthData.entities.test")}</TableHead>
+                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.rawValue")}</TableHead>
+                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.rawUnit")}</TableHead>
+                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.rawRef")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed w-[140px] bg-card">{t("healthData.entities.canName")}</TableHead>
+                <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 w-16 bg-card">{t("healthData.entities.normValue")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 bg-card">{t("healthData.entities.normUnit")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 w-16 bg-card">{t("healthData.entities.normRef")}</TableHead>
+                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.trends.status")}</TableHead>
+                <TableHead className="text-[11px] w-16 text-end bg-card">{t("healthData.entities.flags")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
