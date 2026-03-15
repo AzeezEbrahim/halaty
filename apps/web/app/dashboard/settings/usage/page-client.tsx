@@ -204,7 +204,7 @@ export function UsagePageClient({
               <span>{t("settings.usagePage.extractionCost")}</span>
               <span>{t("settings.usagePage.chatCost")}</span>
             </div>
-            {creditsResetDate && (
+            {creditsResetDate && subscription?.tier !== "free" && (
               <p className="text-xs text-muted-foreground">
                 {t("settings.usagePage.resetsOn").replace("{date}", formatDate(creditsResetDate, locale))}
               </p>
