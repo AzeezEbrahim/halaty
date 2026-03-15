@@ -1425,7 +1425,10 @@
       "labResults": "نتائج مخبرية",
       "medications": "أدوية",
       "vitalSigns": "علامات حيوية",
-      "diagnoses": "تشخيصات"
+      "diagnoses": "تشخيصات",
+      "needReview": "نتائج تحتاج مراجعة",
+      "duplicatesSkipped": "مكررات تم تخطيها",
+      "allDuplicates": "جميع العناصر مكررة من سجلات موجودة"
     }
   },
   "toast": {

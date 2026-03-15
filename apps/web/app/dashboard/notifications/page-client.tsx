@@ -71,31 +71,50 @@ function translateNotificationContent(
   message: string,
   t: (key: string) => string
 ): { title: string; message: string } {
-  const titleMap: Record<string, string> = {
-    'Document Processed': t('notifications.content.documentProcessed'),
-    'AI Analysis Complete': t('notifications.content.aiAnalysisComplete'),
-    'AI Analysis Failed': t('notifications.content.aiAnalysisFailed'),
-  };
-  const translatedTitle = titleMap[title] ?? title;
+  // Title translation (case-insensitive matching)
+  const titleLower = title.toLowerCase();
+  let translatedTitle = title;
+  if (titleLower === 'document processed') translatedTitle = t('notifications.content.documentProcessed');
+  else if (titleLower === 'ai analysis complete') translatedTitle = t('notifications.content.aiAnalysisComplete');
+  else if (titleLower === 'ai analysis failed') translatedTitle = t('notifications.content.aiAnalysisFailed');
 
+  // Message translation — match various pipeline output formats
   let translatedMessage = message;
 
+  // Format: "title" — X lab results, Y medications, Z vital signs, W diagnoses.
+  const detailedMatch = message.match(/^"(.+?)"\s*[—–-]\s*(.+)$/);
+  if (detailedMatch?.[1] && detailedMatch[2]) {
+    const docTitle = detailedMatch[1];
+    const details = detailedMatch[2];
+
+    // Extract counts from details
+    const labMatch = details.match(/(\d+)\s*lab results?/);
+    const medMatch = details.match(/(\d+)\s*medications?/);
+    const vitalMatch = details.match(/(\d+)\s*vital signs?/);
+    const dxMatch = details.match(/(\d+)\s*diagnos/);
+    const reviewMatch = details.match(/(\d+)\s*results?\s*need\s*review/);
+    const dupMatch = details.match(/all\s*\d+\s*entities?\s*were\s*duplicates/);
+    const dupCountMatch = details.match(/(\d+)\s*duplicates?\s*skipped/);
+
+    const parts: string[] = [];
+    if (labMatch) parts.push(`${labMatch[1]} ${t('notifications.content.labResults')}`);
+    if (medMatch) parts.push(`${medMatch[1]} ${t('notifications.content.medications')}`);
+    if (vitalMatch) parts.push(`${vitalMatch[1]} ${t('notifications.content.vitalSigns')}`);
+    if (dxMatch) parts.push(`${dxMatch[1]} ${t('notifications.content.diagnoses')}`);
+
+    if (parts.length > 0) {
+      translatedMessage = `"${docTitle}" — ${parts.join(', ')}.`;
+      if (reviewMatch) translatedMessage += ` ${reviewMatch[1]} ${t('notifications.content.needReview')}.`;
+      if (dupCountMatch) translatedMessage += ` (${dupCountMatch[1]} ${t('notifications.content.duplicatesSkipped')})`;
+    } else if (dupMatch) {
+      translatedMessage = `"${docTitle}" — ${t('notifications.content.allDuplicates')}.`;
+    }
+  }
+
+  // Fallback patterns
   const extractedMatch = message.match(/^Extracted (\d+) entities from your document\.$/);
   if (extractedMatch?.[1]) {
     translatedMessage = t('notifications.content.extractedEntities').replace('{count}', extractedMatch[1]);
-  }
-
-  const processedWithEntitiesMatch = message.match(/^"(.+)" has been processed\. Found (\d+) entities\.$/);
-  if (processedWithEntitiesMatch?.[1] && processedWithEntitiesMatch[2]) {
-    translatedMessage = t('notifications.content.documentProcessedWithEntities')
-      .replace('{title}', processedWithEntitiesMatch[1])
-      .replace('{count}', processedWithEntitiesMatch[2]);
-  }
-
-  const processedMatch = message.match(/^"(.+)" has been processed\.$/);
-  if (processedMatch?.[1] && !processedWithEntitiesMatch) {
-    translatedMessage = t('notifications.content.documentHasBeenProcessed')
-      .replace('{title}', processedMatch[1]);
   }
 
   const failedMatch = message.match(/^Failed to process "(.+)"\..*$/);
