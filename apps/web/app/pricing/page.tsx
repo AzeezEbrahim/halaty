@@ -4,12 +4,31 @@ import { motion } from "framer-motion";
 import { PricingSection, type Plan, type PricingLabels } from "@workspace/ui/components/pricing-section";
 import { SaudiRiyalIcon } from "@workspace/ui/components/icons";
 import { TIER_PRICING } from "@/lib/constants/pricing";
+import { usePlanPricing } from "@/lib/hooks/use-plan-pricing";
 import { useLocale } from "@/components/providers/locale-provider";
 import { SiteFooter } from "@/components/site-footer";
 import { PublicSiteNav } from "@/components/public-site-nav";
 
 export default function PricingPage() {
   const { t } = useLocale();
+  const { getPrice } = usePlanPricing();
+
+  // Get dynamic prices from Whop, fallback to static
+  const basicPrice = getPrice("basic", "monthly");
+  const familyPrice = getPrice("family", "monthly");
+  const basicYearly = getPrice("basic", "yearly");
+  const familyYearly = getPrice("family", "yearly");
+
+  const dynamicPricing = {
+    basic: {
+      monthly: basicPrice?.renewalPrice ?? TIER_PRICING.basic.pricing.monthly,
+      yearly: basicYearly?.renewalPrice ?? TIER_PRICING.basic.pricing.yearly,
+    },
+    family: {
+      monthly: familyPrice?.renewalPrice ?? TIER_PRICING.family.pricing.monthly,
+      yearly: familyYearly?.renewalPrice ?? TIER_PRICING.family.pricing.yearly,
+    },
+  };
 
   /**
    * Pricing plans configuration.
@@ -53,7 +72,7 @@ export default function PricingPage() {
     {
       name: t("pricing.tierNames.basic"),
       info: t("pricing.tierDescriptions.basic"),
-      price: TIER_PRICING.basic.pricing,
+      price: dynamicPricing.basic,
       features: [
         { text: `50 GB ${t(`${f}.storage`)}` },
         { text: `500 ${t(`${f}.documents`)}` },
@@ -74,7 +93,7 @@ export default function PricingPage() {
     {
       name: t("pricing.tierNames.family"),
       info: t("pricing.tierDescriptions.family"),
-      price: TIER_PRICING.family.pricing,
+      price: dynamicPricing.family,
       features: [
         { text: `200 GB ${t(`${f}.storage`)}` },
         { text: `5,000 ${t(`${f}.documents`)}` },

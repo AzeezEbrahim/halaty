@@ -227,7 +227,7 @@ export function PricingCard({
 						</p>
 						{frequency === "yearly" && (
 							<p className="inline-flex items-center gap-0.5">
-								{l.billedYearly.replace("{amount}", String(plan.price.yearly)).replace("{currency}", "").trim()}
+								{l.billedYearly.replace("{amount}", String(plan.price.yearly)).replace("{currency}", currency).trim()}
 								<SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
 							</p>
 						)}

@@ -13,7 +13,7 @@ import type { SubscriptionTier } from '@workspace/types/subscription';
 
 /**
  * Update subscription tier and limits.
- * DEV ONLY: In production, subscriptions are managed via Polar.sh webhooks.
+ * DEV ONLY: In production, subscriptions are managed via Whop webhooks.
  */
 export async function updateSubscriptionTier(
   tier: SubscriptionTier
@@ -21,7 +21,7 @@ export async function updateSubscriptionTier(
   if (process.env.NODE_ENV === 'production') {
     return {
       success: false,
-      error: { _form: ['Subscription changes are managed through Polar. Use the billing page to change your plan.'] },
+      error: { _form: ['Subscription changes are managed through Whop. Use the billing page to change your plan.'] },
     };
   }
 

@@ -9,7 +9,12 @@ export default async function ChangePlanPage() {
     redirect("/signup");
   }
 
-  const { subscription } = currentUser;
+  const { subscription, user } = currentUser;
 
-  return <ChangePlanPageClient subscription={subscription} />;
+  return (
+    <ChangePlanPageClient
+      subscription={subscription}
+      userEmail={user?.email}
+    />
+  );
 }

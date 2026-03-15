@@ -13,9 +13,10 @@ export default async function BillingPage({
     redirect("/signup");
   }
 
-  const { subscription } = currentUser;
+  const { user, subscription } = currentUser;
   const params = await searchParams;
   const checkoutError = typeof params.error === "string" ? params.error : undefined;
+  const openPlanModal = params.openPlanModal === "true";
 
-  return <BillingPageClient subscription={subscription} checkoutError={checkoutError} />;
+  return <BillingPageClient subscription={subscription} userEmail={user.email} checkoutError={checkoutError} openPlanModal={openPlanModal} />;
 }

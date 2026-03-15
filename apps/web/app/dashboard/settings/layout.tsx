@@ -6,15 +6,20 @@ export default function SettingsLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-1 flex-col p-4 sm:p-6">
-      <div className="mx-auto w-full max-w-4xl">
-        {/* Navigation */}
-        <nav className="mb-6">
-          <SettingsNav />
-        </nav>
+    <div className="flex justify-center p-6">
+      <div className="flex w-full max-w-6xl gap-10">
+        {/* Settings sidebar - sticky at top */}
+        <aside className="w-52 shrink-0">
+          <div className="sticky top-6">
+            <h2 className="text-lg font-semibold mb-4">Settings</h2>
+            <SettingsNav />
+          </div>
+        </aside>
 
-        {/* Main Content */}
-        <main>{children}</main>
+        {/* Main content area */}
+        <main className="flex-1 min-w-0 pb-8">
+          {children}
+        </main>
       </div>
     </div>
   );
