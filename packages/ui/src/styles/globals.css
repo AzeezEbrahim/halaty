@@ -319,3 +319,22 @@ select:-webkit-autofill:active {
   caret-color: var(--foreground) !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+/* Show thin scrollbar on horizontally scrollable table containers */
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 3px;
+}

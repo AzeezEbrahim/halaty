@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { IconPlus, IconUpload } from "@tabler/icons-react";
+import { IconPlus, IconUpload, IconCamera } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -97,6 +97,7 @@ export function DocumentsPageClient({
   const [isDragging, setIsDragging] = React.useState(false);
   const [droppedFiles, setDroppedFiles] = React.useState<File[] | null>(null);
   const dragCounterRef = React.useRef(0);
+  const pageCameraRef = React.useRef<HTMLInputElement>(null);
 
   // Delete confirmation dialogs
   const [deleteConfirmId, setDeleteConfirmId] = React.useState<string | null>(null);
@@ -418,10 +419,35 @@ export function DocumentsPageClient({
             {t("documents.subtitle")}
           </p>
         </div>
-        <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
-          <IconPlus className="h-4 w-4" />
-          {t("documents.uploadRecord")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => pageCameraRef.current?.click()}
+            className="gap-2 sm:hidden"
+          >
+            <IconCamera className="h-4 w-4" />
+            {t("documentUpload.useCamera")}
+          </Button>
+          <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
+            <IconPlus className="h-4 w-4" />
+            {t("documents.uploadRecord")}
+          </Button>
+        </div>
+        {/* Hidden camera input for mobile capture */}
+        <input
+          ref={pageCameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={(e) => {
+            const files = e.target.files;
+            if (!files || files.length === 0) return;
+            setDroppedFiles(Array.from(files));
+            setShowUploadDialog(true);
+            if (pageCameraRef.current) pageCameraRef.current.value = "";
+          }}
+          className="hidden"
+        />
       </div>
 
       {/* Toolbar with search, filters, and view toggle */}

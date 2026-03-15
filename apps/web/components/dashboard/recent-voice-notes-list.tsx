@@ -56,7 +56,7 @@ export function RecentVoiceNotesList({
                 {formatDuration(note.duration_seconds)}
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground" suppressHydrationWarning>
               {formatDistanceToNow(new Date(note.created_at), { addSuffix: true, locale: dateLocale })}
             </p>
           </div>

@@ -102,15 +102,15 @@ export default async function DashboardPage() {
       </div>
 
       {/* Recent Activity */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 min-w-0">
         {/* Recent Documents */}
-        <Card>
+        <Card className="overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-base font-medium">{t("dashboard.recentDocuments")}</CardTitle>
             {recentDocuments.length > 0 && (
               <Link
                 href="/dashboard/documents"
-                className="text-sm text-primary hover:underline"
+                className="text-sm text-primary hover:underline shrink-0"
               >
                 {t("dashboard.viewAll")}
               </Link>
@@ -122,13 +122,13 @@ export default async function DashboardPage() {
         </Card>
 
         {/* Recent Imaging */}
-        <Card>
+        <Card className="overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-base font-medium">{t("dashboard.recentImaging")}</CardTitle>
             {recentImaging.length > 0 && (
               <Link
                 href="/dashboard/imaging"
-                className="text-sm text-primary hover:underline"
+                className="text-sm text-primary hover:underline shrink-0"
               >
                 {t("dashboard.viewAll")}
               </Link>
@@ -140,13 +140,13 @@ export default async function DashboardPage() {
         </Card>
 
         {/* Recent Voice Notes */}
-        <Card>
+        <Card className="overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-base font-medium">{t("dashboard.recentVoiceNotes")}</CardTitle>
             {recentVoiceNotes.length > 0 && (
               <Link
                 href="/dashboard/voice-notes"
-                className="text-sm text-primary hover:underline"
+                className="text-sm text-primary hover:underline shrink-0"
               >
                 {t("dashboard.viewAll")}
               </Link>
@@ -158,13 +158,13 @@ export default async function DashboardPage() {
         </Card>
 
         {/* Recent Lab Results */}
-        <Card>
+        <Card className="overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-base font-medium">{t("dashboard.recentLabResults")}</CardTitle>
             {recentLabResults.length > 0 && (
               <Link
                 href="/dashboard/health-data"
-                className="text-sm text-primary hover:underline"
+                className="text-sm text-primary hover:underline shrink-0"
               >
                 {t("dashboard.viewAll")}
               </Link>

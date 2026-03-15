@@ -598,38 +598,6 @@ export function PlanSelectionModal({
                           </p>
                         )}
 
-                        {/* Terms Agreement - Above button */}
-                        {selectedPlan && requiresTermsAgreement && (
-                          <div className={cn(
-                            "flex items-start gap-3 cursor-pointer p-3 rounded-lg border transition-colors",
-                            !agreedToTerms && "border-primary/50 bg-primary/5"
-                          )}>
-                            <Checkbox
-                              id="terms"
-                              checked={agreedToTerms}
-                              onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
-                            />
-                            <div className="text-sm text-muted-foreground leading-relaxed">
-                              <label htmlFor="terms" className="cursor-pointer">
-                                {t("settings.changePlan.termsAgreement").replace("{cycle}", billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase())}
-                                {" "}
-                              </label>
-                              <Link
-                                href="/terms"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-primary underline underline-offset-4"
-                                onClick={(event) => event.stopPropagation()}
-                              >
-                                {t("settings.changePlan.terms")}
-                              </Link>
-                              <label htmlFor="terms" className="cursor-pointer">
-                                {t("settings.changePlan.cancelAnytime")}
-                              </label>
-                            </div>
-                          </div>
-                        )}
-
                         {/* Confirm Button */}
                         <Button
                           size="lg"
@@ -653,6 +621,38 @@ export function PlanSelectionModal({
                                 ? t("settings.changePlan.waitForExpiry")
                               : t("settings.changePlan.confirmPlan").replace("{planName}", selectedPlan?.name ?? "")}
                         </Button>
+
+                        {/* Terms Agreement - Below button */}
+                        {selectedPlan && requiresTermsAgreement && (
+                          <label
+                            htmlFor="terms"
+                            className={cn(
+                              "flex items-start gap-3 cursor-pointer p-3 rounded-lg border transition-colors",
+                              !agreedToTerms && "border-primary/50 bg-primary/5"
+                            )}
+                          >
+                            <Checkbox
+                              id="terms"
+                              checked={agreedToTerms}
+                              onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
+                              className="mt-0.5 h-5 w-5 shrink-0 border-2"
+                            />
+                            <div className="text-sm text-muted-foreground leading-relaxed">
+                              {t("settings.changePlan.termsAgreement").replace("{cycle}", billingCycle === "monthly" ? t("settings.changePlan.monthly").toLowerCase() : t("settings.changePlan.yearly").toLowerCase())}
+                              {" "}
+                              <Link
+                                href="/terms"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary underline underline-offset-4"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                {t("settings.changePlan.terms")}
+                              </Link>
+                              {t("settings.changePlan.cancelAnytime")}
+                            </div>
+                          </label>
+                        )}
                       </div>
                     ) : step === "checkout" ? (
                       /* Checkout Step */

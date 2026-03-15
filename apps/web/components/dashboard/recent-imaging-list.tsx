@@ -53,7 +53,7 @@ export function RecentImagingList({
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground" suppressHydrationWarning>
               {study.image_count} {study.image_count !== 1 ? t("imaging.images") : t("imaging.image")} •{" "}
               {formatDistanceToNow(new Date(study.created_at), { addSuffix: true, locale: dateLocale })}
             </p>

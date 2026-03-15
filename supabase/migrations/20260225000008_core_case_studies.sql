@@ -22,8 +22,11 @@ CREATE TABLE public.case_studies (
     updated_at timestamptz DEFAULT now() NOT NULL,
     voice_note_id uuid,
     profile_visibility jsonb DEFAULT '{"showName": true, "showGender": true, "showAllergies": true, "showBloodType": true, "showContactInfo": true, "showDateOfBirth": true, "showMeasurements": true, "showProfileImage": true, "showImportantNotes": true, "showChronicConditions": true, "showSmokerStatus": true, "showNicotineStatus": true, "showFamilyChronicDiseases": true}'::jsonb NOT NULL,
+    idempotency_key uuid,
     CONSTRAINT case_studies_pkey PRIMARY KEY (id),
-    CONSTRAINT case_studies_title_length CHECK (char_length(title) >= 1 AND char_length(title) <= 255)
+    CONSTRAINT case_studies_title_length CHECK (char_length(title) >= 1 AND char_length(title) <= 255),
+    CONSTRAINT case_studies_idempotency_key_unique UNIQUE (idempotency_key),
+    CONSTRAINT case_studies_profile_title_unique UNIQUE (profile_id, title)
 );
 COMMENT ON TABLE public.case_studies IS 'Curated collection of documents/images for sharing with healthcare providers';
 COMMENT ON COLUMN public.case_studies.description IS 'Notes/message for the doctor viewing this case study';

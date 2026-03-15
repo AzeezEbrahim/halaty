@@ -253,7 +253,7 @@ export function InvoicesDataTable({ invoices }: InvoicesDataTableProps) {
           </div>
         </div>
       ) : (
-        <>
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
@@ -284,7 +284,7 @@ export function InvoicesDataTable({ invoices }: InvoicesDataTableProps) {
           <div className="border-t px-4">
             <TablePagination table={table} hideSelectionSummary />
           </div>
-        </>
+        </div>
       )}
     </div>
   );

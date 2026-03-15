@@ -34,7 +34,7 @@ export function SettingsNav() {
   ];
 
   return (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex gap-1 overflow-x-auto lg:flex-col pb-2 lg:pb-0">
       {navItems.map((item) => {
         const isActive = pathname === item.href;
         const Icon = item.icon;
@@ -44,7 +44,7 @@ export function SettingsNav() {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "flex items-center gap-2 lg:gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 lg:shrink",
               isActive
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"

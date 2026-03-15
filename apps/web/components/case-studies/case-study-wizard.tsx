@@ -112,6 +112,7 @@ interface CaseStudyWizardProps {
     documentImagingLinks: Record<string, string>;
     voiceNoteId?: string | null;
     profileVisibility?: ProfileVisibility;
+    idempotencyKey?: string;
   }) => Promise<void>;
   isSubmitting: boolean;
   mode: "create" | "edit";
@@ -132,6 +133,9 @@ export function CaseStudyWizard({
   maxVoiceNoteDurationSeconds,
 }: CaseStudyWizardProps) {
   const { t } = useLocale();
+
+  // Stable idempotency key per wizard mount — prevents duplicate creation from concurrent submissions
+  const idempotencyKey = React.useMemo(() => crypto.randomUUID(), []);
 
   const [currentStep, setCurrentStep] = React.useState(0);
   const [selectedImaging, setSelectedImaging] = React.useState<Set<string>>(
@@ -255,6 +259,7 @@ export function CaseStudyWizard({
       documentImagingLinks,
       voiceNoteId: selectedVoiceNoteId,
       profileVisibility,
+      idempotencyKey: mode === "create" ? idempotencyKey : undefined,
     });
   };
 

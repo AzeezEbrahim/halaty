@@ -243,6 +243,7 @@ export type Database = {
           created_by_user_id: string
           description: string
           id: string
+          idempotency_key: string | null
           profile_id: string
           profile_visibility: Json
           title: string
@@ -254,6 +255,7 @@ export type Database = {
           created_by_user_id: string
           description?: string
           id?: string
+          idempotency_key?: string | null
           profile_id: string
           profile_visibility?: Json
           title: string
@@ -265,6 +267,7 @@ export type Database = {
           created_by_user_id?: string
           description?: string
           id?: string
+          idempotency_key?: string | null
           profile_id?: string
           profile_visibility?: Json
           title?: string

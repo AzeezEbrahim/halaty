@@ -2708,6 +2708,7 @@ function AllProfileEntitiesTable({
             <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40">Norm Value</TableHead>
             <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40">Norm Unit</TableHead>
             <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2">Norm Ref</TableHead>
+            <TableHead className="text-[11px] border-s border-dashed">Method</TableHead>
             <TableHead className="text-[11px] text-end">Flags</TableHead>
           </TableRow>
         </TableHeader>
@@ -2766,6 +2767,18 @@ function AllProfileEntitiesTable({
                         : lab.reference_max != null ? `< ${lab.reference_max}` : `> ${lab.reference_min}`)
                       : "—"}
                   </TableCell>
+                  <TableCell className="text-xs border-s border-dashed">
+                    {lab.mapping_method && (
+                      <Badge variant="outline" className={cn(
+                        "text-[9px] px-1.5 py-0 font-mono",
+                        lab.mapping_method === "alias" && "border-emerald-500/50 text-emerald-600 bg-emerald-500/10",
+                        lab.mapping_method === "embedding" && "border-blue-500/50 text-blue-600 bg-blue-500/10",
+                        lab.mapping_method === "unmapped" && "border-red-500/50 text-red-600 bg-red-500/10",
+                      )}>
+                        {lab.mapping_method}
+                      </Badge>
+                    )}
+                  </TableCell>
                   <TableCell className="text-xs text-end space-x-1">
                     {lab.is_abnormal && <Badge variant="destructive" className="text-[9px] px-1">ABN</Badge>}
                     {lab.needs_review && <Badge variant="outline" className="text-[9px] px-1">REV</Badge>}
@@ -2803,6 +2816,9 @@ function AllProfileEntitiesTable({
                   <TableCell className="text-xs text-muted-foreground">—</TableCell>
                   <TableCell className="text-xs border-s border-dashed">{med.canonical_name ?? "—"}</TableCell>
                   <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">
+                    {med.mapping_method && <Badge variant="outline" className="text-[9px] px-1">{med.mapping_method}</Badge>}
+                  </TableCell>
                   <TableCell className="text-xs text-end">—</TableCell>
                 </TableRow>
               ))}
@@ -2837,6 +2853,7 @@ function AllProfileEntitiesTable({
                   <TableCell className="text-xs text-muted-foreground">—</TableCell>
                   <TableCell className="text-xs border-s border-dashed">—</TableCell>
                   <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">—</TableCell>
                   <TableCell className="text-xs text-end">—</TableCell>
                 </TableRow>
               ))}
@@ -2871,6 +2888,9 @@ function AllProfileEntitiesTable({
                   <TableCell className="text-xs text-muted-foreground">—</TableCell>
                   <TableCell className="text-xs border-s border-dashed">—</TableCell>
                   <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">
+                    {dx.mapping_method && <Badge variant="outline" className="text-[9px] px-1">{dx.mapping_method}</Badge>}
+                  </TableCell>
                   <TableCell className="text-xs text-end">
                     {dx.needs_review && <Badge variant="outline" className="text-[9px] px-1">REV</Badge>}
                   </TableCell>

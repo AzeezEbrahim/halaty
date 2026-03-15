@@ -68,7 +68,7 @@ export function RecentLabResultsList({
                 {result.needs_review && (
                   <IconAlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
                 )}
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground" suppressHydrationWarning>
                   {result.test_date
                     ? formatDistanceToNow(new Date(result.test_date), {
                         addSuffix: true,

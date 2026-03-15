@@ -229,6 +229,7 @@ export async function createCaseStudyFromWizard(params: {
   documentImagingLinks?: Record<string, string>;
   voiceNoteId?: string | null;
   profileVisibility?: Record<string, boolean>;
+  idempotencyKey?: string;
 }): Promise<CaseStudyActionResult> {
   const supabase = await createServerClient();
 
@@ -382,23 +383,50 @@ await (supabase as any)
     }
   }
 
-  // Insert case study
+  // Insert case study — unique constraint on (profile_id, title) prevents duplicates
+  const insertData: Record<string, unknown> = {
+    profile_id: params.profileId,
+    created_by_user_id: internalUserId,
+    title: parsed.data.title,
+    description: parsed.data.notes,
+    voice_note_id: parsed.data.voiceNoteId || null,
+    profile_visibility: parsed.data.profileVisibility || undefined,
+  };
+  if (params.idempotencyKey) {
+    insertData.idempotency_key = params.idempotencyKey;
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: caseStudy, error: createError } = await (supabase as any)
     .from('case_studies')
-    .insert({
-      profile_id: params.profileId,
-      created_by_user_id: internalUserId,
-      title: parsed.data.title,
-      description: parsed.data.notes,
-      voice_note_id: parsed.data.voiceNoteId || null,
-      profile_visibility: parsed.data.profileVisibility || undefined,
-    })
+    .insert(insertData)
     .select('id')
     .single();
 
-  if (createError || !caseStudy) {
+  if (createError) {
+    // Unique constraint violation = duplicate (same profile + title, or same idempotency key)
+    if (createError.code === '23505') {
+      // Return the existing case study
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: existing } = await (supabase as any)
+        .from('case_studies')
+        .select('id')
+        .eq('profile_id', params.profileId)
+        .eq('title', parsed.data.title)
+        .single();
+      if (existing) {
+        revalidatePath('/dashboard/case-studies');
+        return { success: true, data: { caseStudyId: existing.id } };
+      }
+    }
     console.error('Error creating case study:', createError);
+    return {
+      success: false,
+      error: { _form: [createError.code === '23505' ? 'A case study with this title already exists. Please use a different title.' : 'Failed to create case study. Please try again.'] },
+    };
+  }
+
+  if (!caseStudy) {
     return {
       success: false,
       error: { _form: ['Failed to create case study. Please try again.'] },

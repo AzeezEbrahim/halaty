@@ -32,7 +32,7 @@ export function WizardStepper({ currentStep, steps, onStepClick }: WizardStepper
   const { t } = useLocale();
 
   return (
-    <div className="flex items-center justify-center gap-2 py-4 flex-wrap">
+    <div className="flex items-center gap-1.5 lg:gap-2 py-4 overflow-x-auto lg:justify-center lg:overflow-visible pb-2 lg:pb-4">
       {steps.map((step, index) => {
         const isActive = index === currentStep;
         const isCompleted = index < currentStep;
@@ -41,13 +41,13 @@ export function WizardStepper({ currentStep, steps, onStepClick }: WizardStepper
         const StepIcon = step.icon;
 
         return (
-          <div key={index} className="flex items-center gap-2">
+          <div key={index} className="flex items-center gap-1.5 lg:gap-2 shrink-0">
             <button
               type="button"
               disabled={!isClickable}
               onClick={() => isClickable && onStepClick(index)}
               className={cn(
-                "flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors",
+                "flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-4 py-2 rounded-full text-sm font-medium transition-colors",
                 isActive && "bg-primary text-primary-foreground",
                 isCompleted && "bg-muted",
                 isFuture && "bg-muted text-muted-foreground",
@@ -69,10 +69,10 @@ export function WizardStepper({ currentStep, steps, onStepClick }: WizardStepper
                 </span>
               )}
               <StepIcon className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("caseStudies." + step.labelKey)}</span>
+              <span className="hidden lg:inline">{t("caseStudies." + step.labelKey)}</span>
             </button>
             {index < steps.length - 1 && (
-              <IconArrowRight className="hidden sm:block h-4 w-4 text-muted-foreground rtl:rotate-180" />
+              <IconArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground rtl:rotate-180 shrink-0" />
             )}
           </div>
         );

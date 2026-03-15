@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { BreadcrumbNav } from "@/components/breadcrumb-nav";
@@ -120,6 +120,7 @@ export default async function DashboardLayout({
             tier={subscription?.tier ?? "free"}
           />
           <SidebarProvider
+            defaultOpen={(await cookies()).get("sidebar_state")?.value !== "false"}
             style={
               {
                 "--sidebar-width": "calc(var(--spacing) * 72)",

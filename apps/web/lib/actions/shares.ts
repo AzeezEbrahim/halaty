@@ -181,6 +181,29 @@ await (supabase as any)
   const randomCode = generateShortCode(6);
   const shortCode = namePrefix ? `${namePrefix}-${randomCode}` : randomCode;
 
+  // Deduplication: check if a share for this case study was created in the last 30 seconds
+  const thirtySecondsAgo = new Date(Date.now() - 30_000).toISOString();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: recentShare } = await (supabase as any)
+    .from('shares')
+    .select('id, share_token, short_code')
+    .eq('case_study_id', caseStudyId)
+    .gte('created_at', thirtySecondsAgo)
+    .limit(1)
+    .single();
+
+  if (recentShare) {
+    revalidatePath('/dashboard/shares');
+    return {
+      success: true,
+      data: {
+        shareId: recentShare.id,
+        shareToken: recentShare.share_token,
+        shortCode: recentShare.short_code,
+      },
+    };
+  }
+
   // Create share
   const { data: share, error: createError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)

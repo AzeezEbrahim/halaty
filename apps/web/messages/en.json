@@ -1133,10 +1133,36 @@
       "max": "Max",
       "oneDataPoint": "Only one data point",
       "needMore": "Need at least 2 results to show trends",
-      "referenceRange": "Reference range"
+      "referenceRange": "Reference range",
+      "explorer": "Trend Explorer",
+      "explorerDesc": "Click a test to view its trend over time",
+      "perDocument": "Per document",
+      "combined": "Combined",
+      "noData": "No data in this range — try a wider date range",
+      "noValues": "No values for this test",
+      "dragToSelect": "Drag to select date range",
+      "viewDocument": "View document",
+      "normal": "Normal",
+      "stable": "Stable",
+      "increasing": "Increasing",
+      "decreasing": "Decreasing",
+      "lastValue": "Last value",
+      "status": "Status",
+      "trend": "Trend",
+      "refRange": "Ref range",
+      "count": "Count",
+      "test": "Test",
+      "vital": "Vital",
+      "labs": "Lab Tests",
+      "vitals": "Vital Signs"
+    },
+    "entities": {
+      "title": "All Extracted Entities"
     },
     "vitals": {
-      "title": "Recent Vitals"
+      "title": "Recent Vitals",
+      "noVitals": "No vital signs found",
+      "noVitalsDesc": "Vital signs will appear here when extracted from your documents"
     },
     "medications": {
       "title": "Extracted Medications",

@@ -144,11 +144,11 @@ export function ListToolbar({
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
       {/* Left side: Search and filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-1">
+      <div className="flex flex-wrap gap-3 items-center flex-1 min-w-0">
         {/* Search */}
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-sm">
+        <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[140px] max-w-sm">
           <IconSearch className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -236,11 +236,11 @@ export function ListToolbar({
       </div>
 
       {/* Right side: Bulk actions and View toggle */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {/* Bulk actions - shown when items are selected */}
         {selectedCount > 0 && (
           <>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
               {selectedCount} {t("common.selected")}
             </span>
             {onClearSelection && (
@@ -248,8 +248,10 @@ export function ListToolbar({
                 variant="ghost"
                 size="sm"
                 onClick={onClearSelection}
+                className="h-8 px-2"
               >
-                {t("filters.clear")}
+                <IconX className="h-3.5 w-3.5 sm:me-1" />
+                <span className="hidden sm:inline">{t("filters.clear")}</span>
               </Button>
             )}
             {onBulkDelete && (
@@ -257,9 +259,10 @@ export function ListToolbar({
                 variant="destructive"
                 size="sm"
                 onClick={onBulkDelete}
+                className="h-8 px-2 sm:px-3"
               >
-                <IconTrash className="me-2 h-4 w-4" />
-                {t("common.delete")}
+                <IconTrash className="h-4 w-4 sm:me-1" />
+                <span className="hidden sm:inline">{t("common.delete")}</span>
               </Button>
             )}
           </>

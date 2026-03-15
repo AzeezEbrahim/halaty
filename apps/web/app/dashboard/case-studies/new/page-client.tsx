@@ -97,6 +97,7 @@ export function CaseStudyNewPageClient({
     documentImagingLinks: Record<string, string>;
     voiceNoteId?: string | null;
     profileVisibility?: Record<string, boolean>;
+    idempotencyKey?: string;
   }): Promise<void> => {
     setIsSubmitting(true);
     try {

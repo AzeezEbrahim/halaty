@@ -33,19 +33,35 @@ export default function HealthDataLoading() {
         ))}
       </div>
 
-      {/* Trend Chart — full width */}
-      <Card>
-        <CardHeader className="pb-4">
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-9 w-[200px]" />
-          </div>
-          <Skeleton className="h-4 w-48" />
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-[300px] w-full" />
-        </CardContent>
-      </Card>
+      {/* Trend Explorer — 2-column grid */}
+      <div className="space-y-2">
+        <Skeleton className="h-5 w-32" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-2">
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-4 w-24 mt-1" />
+              <div className="flex items-center justify-between mt-2.5">
+                <Skeleton className="h-7 w-32" />
+                <Skeleton className="h-7 w-44" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-[280px] w-full rounded-lg" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <Skeleton className="h-8 w-48" />
+            </CardHeader>
+            <CardContent className="p-0">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       {/* Tabs skeleton */}
       <div className="space-y-4">

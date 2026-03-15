@@ -28,9 +28,6 @@ export function SiteFooter() {
             <Link href="/pricing" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.nav.pricing")}
             </Link>
-            <Link href="/blog" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
-              {t("landing.footer.blog")}
-            </Link>
             <Link href="/contact" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.footer.contact")}
             </Link>

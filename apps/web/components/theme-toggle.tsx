@@ -21,7 +21,6 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
   const [mounted, setMounted] = React.useState(false);
   const { t } = useLocale();
 
-  // Avoid hydration mismatch
   React.useEffect(() => {
     setMounted(true);
   }, []);
@@ -30,16 +29,12 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   };
 
-  if (!mounted) {
-    return (
-      <Button variant="ghost" size="icon" className={cn("h-9 w-9", className)}>
-        <IconSun className="h-4 w-4" />
-        <span className="sr-only">{t("nav.toggleTheme")}</span>
-      </Button>
-    );
-  }
-
-  const label = resolvedTheme === "dark" ? t("nav.switchToLight") : t("nav.switchToDark");
+  // Always render the same tree structure to avoid Radix ID hydration mismatch.
+  // Before mount, show a placeholder icon; after mount, show the correct one.
+  const isDark = mounted && resolvedTheme === "dark";
+  const label = mounted
+    ? (isDark ? t("nav.switchToLight") : t("nav.switchToDark"))
+    : t("nav.toggleTheme");
 
   return (
     <Tooltip>
@@ -48,9 +43,9 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
           variant="ghost"
           size="icon"
           className={cn("h-9 w-9", className)}
-          onClick={toggleTheme}
+          onClick={mounted ? toggleTheme : undefined}
         >
-          {resolvedTheme === "dark" ? (
+          {isDark ? (
             <IconSun className="h-4 w-4" />
           ) : (
             <IconMoon className="h-4 w-4" />

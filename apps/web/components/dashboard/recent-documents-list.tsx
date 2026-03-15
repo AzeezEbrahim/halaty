@@ -54,7 +54,7 @@ export function RecentDocumentsList({
                 {formatFileFormat(doc.file_format)}
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground" suppressHydrationWarning>
               {formatDistanceToNow(new Date(doc.created_at), { addSuffix: true, locale: dateLocale })}
             </p>
           </div>

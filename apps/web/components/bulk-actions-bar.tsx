@@ -30,13 +30,13 @@ export function BulkActionsBar({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-4 rounded-lg border bg-muted/50 px-4 py-3",
+        "flex flex-wrap items-center justify-between gap-2 sm:gap-4 rounded-lg border bg-muted/50 px-3 sm:px-4 py-2.5 sm:py-3",
         className
       )}
     >
       {/* Left: Selection count and clear */}
-      <div className="flex items-center gap-3">
-        <span className="text-sm font-medium">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <span className="text-xs sm:text-sm font-medium whitespace-nowrap">
           {selectedCount} selected
         </span>
         <Button
@@ -46,7 +46,7 @@ export function BulkActionsBar({
           className="h-7 gap-1 px-2"
         >
           <IconX className="h-3.5 w-3.5" />
-          Clear
+          <span className="hidden sm:inline">Clear</span>
         </Button>
       </div>
 
@@ -61,7 +61,7 @@ export function BulkActionsBar({
           className="gap-1"
         >
           <IconTrash className="h-4 w-4" />
-          Delete
+          <span className="hidden sm:inline">Delete</span>
         </Button>
       </div>
     </div>

@@ -34,6 +34,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@workspace/ui/components/sidebar';
 
 export interface AppSidebarUser {
@@ -54,7 +55,9 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 export function AppSidebar({ user, subscription, ...props }: AppSidebarProps) {
   const { t } = useLocale();
   const { overLimitStatus } = useOverLimit();
+  const { setOpen, isMobile } = useSidebar();
   const handleReplayTour = () => {
+    if (isMobile) setOpen(false);
     localStorage.removeItem(STORAGE_KEYS.TOUR_COMPLETED);
     // Navigate to dashboard (or reload if already there) to re-trigger the tour
     if (window.location.pathname === '/dashboard') {

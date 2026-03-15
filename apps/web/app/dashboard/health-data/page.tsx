@@ -21,9 +21,10 @@ export default async function HealthDataPage() {
   const { activeProfile } = currentUser;
 
   // Fetch data in parallel
+  // Lab results + vitals for tabs (limited), trend data is fetched client-side via hooks
   const [profiles, labResults, testNames, stats, vitalSigns, diagnoses, medications] = await Promise.all([
     getProfiles(),
-    getLabResults({ profileId: activeProfile?.id, limit: 50 }),
+    getLabResults({ profileId: activeProfile?.id, limit: 30 }),
     getUniqueTestNames(activeProfile?.id),
     getHealthDataStats(activeProfile?.id),
     getVitalSigns({ profileId: activeProfile?.id, limit: 20 }),

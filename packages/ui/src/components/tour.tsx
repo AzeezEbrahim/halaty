@@ -61,15 +61,20 @@ interface TourProviderProps {
 
 const TourContext = createContext<TourContextType | null>(null)
 
-const PADDING = 16
+const PADDING = 12
 const CONTENT_WIDTH = 300
 const CONTENT_HEIGHT = 174
+const MOBILE_BREAKPOINT = 768
+
+function isMobileViewport() {
+  if (typeof window === "undefined") return false
+  return window.innerWidth < MOBILE_BREAKPOINT
+}
 
 function getElementPosition(id: string) {
   const element = document.getElementById(id)
   if (!element) return null
-  // Scroll element into view if needed
-  element.scrollIntoView({ behavior: "smooth", block: "center" })
+  element.scrollIntoView({ behavior: "smooth", block: "nearest" })
   const rect = element.getBoundingClientRect()
   return {
     top: rect.top,
@@ -84,6 +89,18 @@ function calculateContentPosition(
   position: "top" | "bottom" | "left" | "right" = "bottom",
   contentHeight: number = CONTENT_HEIGHT,
 ) {
+  // On mobile: fixed card at top or bottom of screen (whichever is farther from the element)
+  if (isMobileViewport()) {
+    const width = Math.min(CONTENT_WIDTH, window.innerWidth - PADDING * 2)
+    const elementCenter = elementPos.top + elementPos.height / 2
+    const useTop = elementCenter > window.innerHeight / 2
+    return {
+      top: useTop ? PADDING : window.innerHeight - contentHeight - PADDING,
+      left: (window.innerWidth - width) / 2,
+      width,
+    }
+  }
+
   let left = elementPos.left
   let top = elementPos.top
 
@@ -150,13 +167,16 @@ export function TourProvider({
 
   useEffect(() => {
     if (currentStep < 0) return
-    // Small delay to allow scrollIntoView to finish
-    const timer = setTimeout(updateElementPosition, 100)
+    // Measure immediately, then re-measure after scroll/layout settles
+    updateElementPosition()
+    const t1 = setTimeout(updateElementPosition, 150)
+    const t2 = setTimeout(updateElementPosition, 400)
     window.addEventListener("resize", updateElementPosition)
     window.addEventListener("scroll", updateElementPosition)
 
     return () => {
-      clearTimeout(timer)
+      clearTimeout(t1)
+      clearTimeout(t2)
       window.removeEventListener("resize", updateElementPosition)
       window.removeEventListener("scroll", updateElementPosition)
     }
@@ -266,7 +286,7 @@ export function TourProvider({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[60] overflow-hidden bg-black/50"
+              className="fixed inset-0 z-[100] overflow-hidden bg-black/50"
               style={{
                 clipPath: `polygon(
                   0% 0%,
@@ -294,7 +314,7 @@ export function TourProvider({
                 width: steps[currentStep]?.width || elementPosition.width,
                 height: steps[currentStep]?.height || elementPosition.height,
               }}
-              className={cn("z-[100] rounded-md border-2 border-primary", className)}
+              className={cn("z-[101] rounded-md border-2 border-primary", className)}
             />
 
             <motion.div
@@ -317,7 +337,6 @@ export function TourProvider({
               style={{
                 position: "fixed",
                 zIndex: 1000,
-                width: CONTENT_WIDTH,
               }}
               className="bg-background relative rounded-lg border p-4 shadow-lg min-h-[120px]"
             >

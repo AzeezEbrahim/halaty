@@ -8,16 +8,13 @@ import { useLocale } from "@/components/providers/locale-provider"
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys"
 
 export function DashboardTour() {
-  const { setSteps, isTourCompleted, setIsTourCompleted } = useTour()
-  const { setOpen: setSidebarOpen } = useSidebar()
+  const { setSteps, isTourCompleted, setIsTourCompleted, currentStep, steps } = useTour()
+  const { setOpen: setSidebarOpen, isMobile } = useSidebar()
   const { t, isRtl } = useLocale()
   const [showDialog, setShowDialog] = useState(false)
 
   // Check localStorage on mount
   useEffect(() => {
-    // Skip on mobile — sidebar is hidden/overlay
-    if (window.innerWidth < 768) return
-
     const completed = localStorage.getItem(STORAGE_KEYS.TOUR_COMPLETED)
     if (!completed) {
       // Small delay to let the page render fully
@@ -188,6 +185,15 @@ export function DashboardTour() {
       dismissTour()
     }
   }, [dismissTour])
+
+  // On mobile: expand sidebar for sidebar steps, collapse for content steps
+  useEffect(() => {
+    if (currentStep < 0 || !isMobile) return
+    const step = steps[currentStep]
+    if (!step) return
+    const isContentStep = step.selectorId === "tour-profile-switcher" || step.selectorId === "tour-dashboard-overview"
+    setSidebarOpen(!isContentStep)
+  }, [currentStep, steps, isMobile, setSidebarOpen])
 
   // When tour starts, expand sidebar so nav items are visible
   const handleTourStart = useCallback(() => {

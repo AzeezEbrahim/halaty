@@ -123,7 +123,7 @@ export function CaseStudyDetailPageClient({
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
           <Button variant="ghost" size="icon" asChild>
             <Link href="/dashboard/case-studies">
@@ -132,11 +132,11 @@ export function CaseStudyDetailPageClient({
             </Link>
           </Button>
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <IconPresentation className="h-6 w-6" />
             </div>
-            <div>
-              <h1 className="text-xl font-semibold">{caseStudy.title}</h1>
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold truncate">{caseStudy.title}</h1>
               <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <IconCalendar className="h-3.5 w-3.5" />
@@ -148,7 +148,7 @@ export function CaseStudyDetailPageClient({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Button asChild variant="outline" size="sm">
             <Link href={`/dashboard/shares/new?caseStudyId=${caseStudy.id}`}>
               <IconShare className="h-4 w-4 sm:me-1" />
