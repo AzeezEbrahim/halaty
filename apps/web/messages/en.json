@@ -1166,7 +1166,7 @@
       "stable": "Stable",
       "increasing": "Increasing",
       "decreasing": "Decreasing",
-      "lastValue": "Last value",
+      "lastValue": "Last 3 results",
       "status": "Status",
       "trend": "Trend",
       "refRange": "Ref range",
@@ -1175,6 +1175,17 @@
       "vital": "Vital",
       "labs": "Lab Tests",
       "vitals": "Vital Signs"
+    },
+    "dotPopover": {
+      "document": "Document",
+      "original": "Original",
+      "date": "Date",
+      "raw": "Raw",
+      "normalized": "Normalized",
+      "value": "Value",
+      "unit": "Unit",
+      "ref": "Ref",
+      "status": "Status"
     },
     "entities": {
       "title": "All Extracted Entities",

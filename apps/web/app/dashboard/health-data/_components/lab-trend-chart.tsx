@@ -339,7 +339,7 @@ export function LabTrendChart({
             {!isMobile && chartData.length >= 2 && (
               <p className="text-[10px] text-muted-foreground/60 text-center mt-1">{t("healthData.trends.dragToSelect")}</p>
             )}
-            <DotPopover ref={popoverRef} containerRef={chartContainerRef} />
+            <DotPopover ref={popoverRef} containerRef={chartContainerRef} t={t} />
           </div>
         )}
       </CardContent>

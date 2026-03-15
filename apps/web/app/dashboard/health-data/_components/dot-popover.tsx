@@ -9,8 +9,8 @@ export interface DotPopoverHandle {
   reset: () => void;
 }
 
-export const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.RefObject<HTMLDivElement | null> }>(
-  function DotPopover({ containerRef }, ref) {
+export const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: React.RefObject<HTMLDivElement | null>; t: (key: string) => string }>(
+  function DotPopover({ containerRef, t }, ref) {
     const [data, setData] = React.useState<Record<string, unknown> | null>(null);
     const [visible, setVisible] = React.useState(false);
     const [mousePos, setMousePos] = React.useState({ x: 0, y: 0 });
@@ -83,35 +83,35 @@ export const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: Re
       >
         {/* Header */}
         <p className="text-muted-foreground">
-          Document: <span className="text-foreground font-medium">{String(d.documentTitle ?? "—")}</span>
+          {t("healthData.dotPopover.document")}: <span className="text-foreground font-medium">{String(d.documentTitle ?? "—")}</span>
         </p>
         <p className="text-muted-foreground mt-0.5">
-          Original: <span className="font-mono">{String(d.originalTestName || "—")}</span>
+          {t("healthData.dotPopover.original")}: <span className="font-mono">{String(d.originalTestName || "—")}</span>
         </p>
-        <p className="text-muted-foreground mt-0.5">Date: {String(d.date ?? "—")}</p>
+        <p className="text-muted-foreground mt-0.5">{t("healthData.dotPopover.date")}: {String(d.date ?? "—")}</p>
 
         {/* Two-column Raw | Normalized table */}
         <table className="w-full mt-1.5 border-t border-border/50 text-[10px]">
           <thead>
             <tr className="text-muted-foreground">
               <th className="text-start font-normal pt-1 pe-3" />
-              <th className="text-start font-medium pt-1 pe-2">Raw</th>
-              <th className="text-start font-medium pt-1">Normalized</th>
+              <th className="text-start font-medium pt-1 pe-2">{t("healthData.dotPopover.raw")}</th>
+              <th className="text-start font-medium pt-1">{t("healthData.dotPopover.normalized")}</th>
             </tr>
           </thead>
           <tbody className="font-mono">
             <tr>
-              <td className="text-muted-foreground pe-3 py-px">Value</td>
+              <td className="text-muted-foreground pe-3 py-px">{t("healthData.dotPopover.value")}</td>
               <td className="pe-2 py-px">{rawVal}</td>
               <td className="py-px">{normVal}</td>
             </tr>
             <tr>
-              <td className="text-muted-foreground pe-3 py-px">Unit</td>
+              <td className="text-muted-foreground pe-3 py-px">{t("healthData.dotPopover.unit")}</td>
               <td className="pe-2 py-px">{rawUnit}</td>
               <td className="py-px">{normUnit}</td>
             </tr>
             <tr>
-              <td className="text-muted-foreground pe-3 py-px">Ref</td>
+              <td className="text-muted-foreground pe-3 py-px">{t("healthData.dotPopover.ref")}</td>
               <td className="pe-2 py-px">{rawRef}</td>
               <td className="py-px">{normRef}</td>
             </tr>
@@ -120,11 +120,11 @@ export const DotPopover = React.forwardRef<DotPopoverHandle, { containerRef?: Re
 
         {/* Status */}
         <div className="mt-1.5 pt-1 border-t border-border/50">
-          Status:{" "}
+          {t("healthData.dotPopover.status")}:{" "}
           {d.dotStatus === "abnormal" || d.dotStatus === "borderline" ? (
-            <Badge variant="destructive" className="text-[9px]">Abnormal</Badge>
+            <Badge variant="destructive" className="text-[9px]">{t("healthData.abnormal")}</Badge>
           ) : (
-            <Badge variant="secondary" className="text-[9px]">Normal</Badge>
+            <Badge variant="secondary" className="text-[9px]">{t("healthData.trends.normal")}</Badge>
           )}
         </div>
       </div>

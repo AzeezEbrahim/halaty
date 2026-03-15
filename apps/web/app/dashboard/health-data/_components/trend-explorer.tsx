@@ -3,6 +3,7 @@
 import * as React from "react";
 import { IconChartLine } from "@tabler/icons-react";
 import type { ProfileLabResult, ProfileVitalResult } from "@/hooks/use-health-trends";
+import { groupLabsByTest } from "@/hooks/use-health-trends";
 import { LabTrendChart } from "./lab-trend-chart";
 import { VitalTrendChart } from "./vital-trend-chart";
 import { TrendTable } from "./trend-table";
@@ -16,8 +17,22 @@ export function TrendExplorer({
   vitals: ProfileVitalResult[];
   t: (key: string) => string;
 }) {
+  // Auto-select the first lab test if available
+  const firstLabKey = React.useMemo(() => {
+    const grouped = groupLabsByTest(labs);
+    const first = grouped.keys().next();
+    return first.done ? "" : first.value;
+  }, [labs]);
+
   const [selectedItem, setSelectedItem] = React.useState<string>("");
   const [activeTab, setActiveTab] = React.useState<"labs" | "vitals">("labs");
+
+  // Set initial selection when data loads
+  React.useEffect(() => {
+    if (!selectedItem && firstLabKey) {
+      setSelectedItem(firstLabKey);
+    }
+  }, [firstLabKey, selectedItem]);
 
   const handleTabChange = React.useCallback((tab: string) => {
     setActiveTab(tab as "labs" | "vitals");
