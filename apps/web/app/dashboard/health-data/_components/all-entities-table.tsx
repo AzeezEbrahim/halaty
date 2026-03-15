@@ -193,7 +193,18 @@ export function AllEntitiesTable({
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-end">
-                        {lab.needs_review && <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
+                        {lab.needs_review && (
+                          <a
+                            href={`/dashboard/documents/${lab.document_id}?highlight=${lab.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors">
+                              {t("documentDetail.ai.review")}
+                            </Badge>
+                          </a>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -273,7 +284,18 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
                       <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">
-                        {dx.needs_review && <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
+                        {dx.needs_review && (
+                          <a
+                            href={`/dashboard/documents/${dx.document_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors">
+                              {t("documentDetail.ai.review")}
+                            </Badge>
+                          </a>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
