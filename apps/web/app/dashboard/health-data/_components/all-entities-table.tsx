@@ -335,14 +335,16 @@ export function AllEntitiesTable({
                 <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
                 <TableHead className="text-[11px] w-10 bg-card">{t("healthData.entities.type")}</TableHead>
                 <TableHead className="text-[11px] w-[140px] bg-card">{t("healthData.entities.test")}</TableHead>
-                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.rawValue")}</TableHead>
-                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.rawUnit")}</TableHead>
-                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.rawRef")}</TableHead>
+                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.value")}</TableHead>
+                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.unit")}</TableHead>
+                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.refMin")}</TableHead>
+                <TableHead className="text-[11px] w-14 bg-card">{t("healthData.entities.refMax")}</TableHead>
                 <TableHead className="text-[11px] border-s border-dashed w-[140px] bg-card">{t("healthData.entities.canName")}</TableHead>
                 <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 w-16 bg-card">{t("healthData.entities.normValue")}</TableHead>
                 <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 bg-card">{t("healthData.entities.normUnit")}</TableHead>
-                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 w-16 bg-card">{t("healthData.entities.normRef")}</TableHead>
-                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.trends.status")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 bg-card">{t("healthData.entities.normRefMin")}</TableHead>
+                <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 w-14 bg-card">{t("healthData.entities.normRefMax")}</TableHead>
+                <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.status")}</TableHead>
                 <TableHead className="text-[11px] w-16 text-end bg-card">{t("healthData.entities.flags")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -369,33 +371,28 @@ export function AllEntitiesTable({
                         <Badge variant="outline" className="text-[9px] px-1">Lab</Badge>
                       </TableCell>
                       <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
-                      <TableCell className="text-xs font-mono">{lab.value ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{lab.unit ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground font-mono">
-                        {(() => {
-                          const rMin = lab.original_reference_min ?? (lab.normalized_value == null ? lab.reference_min : null);
-                          const rMax = lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null);
-                          if (rMin != null && rMax != null) return `${rMin}–${rMax}`;
-                          if (rMax != null) return `< ${rMax}`;
-                          if (rMin != null) return `> ${rMin}`;
-                          return "—";
-                        })()}
+                      <TableCell className="text-xs font-mono text-center">{lab.value ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground text-center">{lab.unit ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground font-mono text-center">
+                        {(lab.original_reference_min ?? (lab.normalized_value == null ? lab.reference_min : null)) ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground font-mono text-center">
+                        {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
                       </TableCell>
                       <TableCell className="text-xs border-s border-dashed max-w-[120px]" title={lab.canonical_name ?? undefined}>
                         <div className="truncate">{lab.canonical_name ?? "—"}</div>
                       </TableCell>
-                      <TableCell className={cn("text-xs font-mono", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
+                      <TableCell className={cn("text-xs font-mono text-center", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "text-muted-foreground italic")}>
                         {lab.normalized_value ?? lab.value ?? "—"}
                       </TableCell>
-                      <TableCell className={cn("text-xs text-muted-foreground", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>
+                      <TableCell className={cn("text-xs text-muted-foreground text-center", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : lab.normalized_value == null && "italic")}>
                         {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
                       </TableCell>
-                      <TableCell className={cn("text-xs text-muted-foreground font-mono", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
-                        {lab.reference_min != null || lab.reference_max != null
-                          ? (lab.reference_min != null && lab.reference_max != null
-                            ? `${lab.reference_min}–${lab.reference_max}`
-                            : lab.reference_max != null ? `< ${lab.reference_max}` : `> ${lab.reference_min}`)
-                          : "—"}
+                      <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
+                        {lab.reference_min ?? "—"}
+                      </TableCell>
+                      <TableCell className={cn("text-xs text-muted-foreground font-mono text-center", lab.original_reference_max != null && lab.original_reference_max !== lab.reference_max ? "border border-dashed border-yellow-500/40 bg-yellow-500/5" : "")}>
+                        {lab.reference_max ?? "—"}
                       </TableCell>
                       <TableCell className="text-xs">
                         {lab.is_abnormal ? (
@@ -437,13 +434,13 @@ export function AllEntitiesTable({
                         <Badge variant="outline" className="text-[9px] px-1 border-blue-500/50 text-blue-600">Med</Badge>
                       </TableCell>
                       <TableCell className="text-xs font-medium">{med.name}</TableCell>
-                      <TableCell className="text-xs font-mono" colSpan={2}>
+                      <TableCell className="text-xs font-mono" colSpan={3}>
                         {med.dosage_amount && med.dosage_unit ? `${med.dosage_amount} ${med.dosage_unit}` : "—"}
                         {med.frequency_count && med.frequency_unit && ` (${med.frequency_count}x ${med.frequency_unit})`}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">—</TableCell>
                       <TableCell className="text-xs border-s border-dashed">{med.canonical_name ?? "—"}</TableCell>
-                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={4}>—</TableCell>
                       <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">—</TableCell>
                     </TableRow>
@@ -468,8 +465,9 @@ export function AllEntitiesTable({
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{vs.unit ?? "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">—</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">—</TableCell>
                       <TableCell className="text-xs border-s border-dashed">—</TableCell>
-                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={4}>—</TableCell>
                       <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">—</TableCell>
                     </TableRow>
@@ -489,13 +487,13 @@ export function AllEntitiesTable({
                         <Badge variant="outline" className="text-[9px] px-1 border-purple-500/50 text-purple-600">Dx</Badge>
                       </TableCell>
                       <TableCell className="text-xs font-medium">{dx.name}</TableCell>
-                      <TableCell className="text-xs font-mono text-muted-foreground" colSpan={2}>
+                      <TableCell className="text-xs font-mono text-muted-foreground" colSpan={3}>
                         {dx.diagnosis_code ?? "—"}
                         {dx.code_system && <span className="text-[9px] ms-1">({dx.code_system})</span>}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">—</TableCell>
                       <TableCell className="text-xs border-s border-dashed">—</TableCell>
-                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                      <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={4}>—</TableCell>
                       <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">
                         {dx.needs_review && (
