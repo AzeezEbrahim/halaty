@@ -273,8 +273,11 @@ export function AllEntitiesTable({
 
   if (total === 0) return null;
 
-  const goToDoc = (documentId: string) => {
-    router.push(`/dashboard/documents/${documentId}`);
+  const goToDoc = (documentId: string, entityId?: string) => {
+    const url = entityId
+      ? `/dashboard/documents/${documentId}?highlight=${entityId}`
+      : `/dashboard/documents/${documentId}`;
+    router.push(url);
   };
 
   const handleBatchReanalyze = async () => {
@@ -437,7 +440,7 @@ export function AllEntitiesTable({
                     }
 
                     return (
-                      <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(lab.document_id)}>
+                      <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(lab.document_id, lab.id)}>
                         <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={lab.document_title ?? undefined}>{lab.document_title ?? "—"}</TableCell>
                         <TableCell className="text-xs font-medium max-w-[140px] truncate" title={lab.test_name}>{lab.test_name}</TableCell>
                         <TableCell className="text-xs font-mono text-center">{lab.value ?? "—"}</TableCell>
@@ -503,7 +506,7 @@ export function AllEntitiesTable({
                 </TableHeader>
                 <TableBody>
                   {medications.map((med) => (
-                    <TableRow key={med.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(med.document_id)}>
+                    <TableRow key={med.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(med.document_id, med.id)}>
                       <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={med.document_title ?? undefined}>{med.document_title ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium">{med.name}</TableCell>
                       <TableCell className="text-xs font-mono">{med.dosage_amount && med.dosage_unit ? `${med.dosage_amount} ${med.dosage_unit}` : "—"}</TableCell>
@@ -531,7 +534,7 @@ export function AllEntitiesTable({
                 </TableHeader>
                 <TableBody>
                   {vitalSigns.map((vs) => (
-                    <TableRow key={vs.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(vs.document_id)}>
+                    <TableRow key={vs.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(vs.document_id, vs.id)}>
                       <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={vs.document_title ?? undefined}>{vs.document_title ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium capitalize">{vs.vital_type.replace(/_/g, " ")}</TableCell>
                       <TableCell className="text-xs font-mono text-center">{vs.value_secondary ? `${vs.value_primary}/${vs.value_secondary}` : String(vs.value_primary ?? "—")}</TableCell>
@@ -560,7 +563,7 @@ export function AllEntitiesTable({
                 </TableHeader>
                 <TableBody>
                   {diagnoses.map((dx) => (
-                    <TableRow key={dx.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(dx.document_id)}>
+                    <TableRow key={dx.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(dx.document_id, dx.id)}>
                       <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={dx.document_title ?? undefined}>{dx.document_title ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium">{dx.name}</TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">{dx.diagnosis_code ?? "—"}</TableCell>
@@ -583,8 +586,8 @@ export function AllEntitiesTable({
           </TabsContent>
         </Tabs>
         <div className="px-6 py-3 border-t bg-amber-500/5">
-          <p className="text-[10px] text-amber-700 dark:text-amber-400 leading-relaxed flex items-center gap-1.5">
-            <IconAlertTriangle className="h-3 w-3 shrink-0" />
+          <p className="text-[10px] text-muted-foreground leading-relaxed flex items-center gap-1.5">
+            <IconAlertTriangle className="h-3 w-3 shrink-0 text-amber-500" />
             {t("healthData.entities.disclaimer")}
           </p>
         </div>
