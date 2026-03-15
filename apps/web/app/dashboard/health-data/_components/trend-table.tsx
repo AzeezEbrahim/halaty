@@ -8,7 +8,7 @@ import {
   IconTrendingDown,
   IconArrowRight,
 } from "@tabler/icons-react";
-import { Badge } from "@workspace/ui/components/badge";
+// Badge removed — status column removed from trend table
 import { Card, CardContent, CardHeader } from "@workspace/ui/components/card";
 import {
   Table,
@@ -161,7 +161,6 @@ export function TrendTable({
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.trends.test")}</TableHead>
                     <TableHead className="text-[11px] w-[80px] bg-card">{t("healthData.trends.lastValue")}</TableHead>
-                    <TableHead className="text-[11px] w-[60px] bg-card">{t("healthData.trends.status")}</TableHead>
                     {!isMobile && (
                       <>
                         <TableHead className="text-[11px] w-[50px] bg-card">{t("healthData.trends.trend")}</TableHead>
@@ -184,15 +183,6 @@ export function TrendTable({
                       </TableCell>
                       <TableCell className="text-xs font-mono max-w-[80px] truncate" title={`${row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} ${row.lastUnit}`}>
                         {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} {row.lastUnit}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {row.status === "abnormal" ? (
-                          <Badge variant="destructive" className="text-[9px] px-1">{t("healthData.abnormal")}</Badge>
-                        ) : row.status === "normal" ? (
-                          <Badge variant="secondary" className="text-[9px] px-1">{t("healthData.trends.normal")}</Badge>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
                       </TableCell>
                       {!isMobile && (
                         <>

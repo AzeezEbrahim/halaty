@@ -116,6 +116,7 @@ export function AllEntitiesTable({
                 <TableHead className="text-[11px] border-s-2 border-dashed border-yellow-500/40 bg-card">{t("healthData.entities.normValue")}</TableHead>
                 <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 bg-card">{t("healthData.entities.normUnit")}</TableHead>
                 <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 bg-card">{t("healthData.entities.normRef")}</TableHead>
+                <TableHead className="text-[11px] bg-card">{t("healthData.trends.status")}</TableHead>
                 <TableHead className="text-[11px] text-end bg-card">{t("healthData.entities.flags")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -170,9 +171,17 @@ export function AllEntitiesTable({
                             : lab.reference_max != null ? `< ${lab.reference_max}` : `> ${lab.reference_min}`)
                           : "—"}
                       </TableCell>
-                      <TableCell className="text-xs text-end space-x-1">
-                        {lab.is_abnormal && <Badge variant="destructive" className="text-[9px] px-1">ABN</Badge>}
-                        {lab.needs_review && <Badge variant="outline" className="text-[9px] px-1">REV</Badge>}
+                      <TableCell className="text-xs">
+                        {lab.is_abnormal ? (
+                          <Badge variant="destructive" className="text-[9px] px-1">{t("healthData.abnormal")}</Badge>
+                        ) : lab.reference_min != null || lab.reference_max != null ? (
+                          <Badge variant="secondary" className="text-[9px] px-1">{t("healthData.trends.normal")}</Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs text-end">
+                        {lab.needs_review && <Badge variant="outline" className="text-[9px] px-1 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -198,6 +207,7 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs text-muted-foreground">—</TableCell>
                       <TableCell className="text-xs border-s border-dashed">{med.canonical_name ?? "—"}</TableCell>
                       <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                      <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">—</TableCell>
                     </TableRow>
                   ))}
@@ -223,6 +233,7 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs text-muted-foreground">—</TableCell>
                       <TableCell className="text-xs border-s border-dashed">—</TableCell>
                       <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                      <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">—</TableCell>
                     </TableRow>
                   ))}
@@ -248,8 +259,9 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs text-muted-foreground">—</TableCell>
                       <TableCell className="text-xs border-s border-dashed">—</TableCell>
                       <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
+                      <TableCell className="text-xs">—</TableCell>
                       <TableCell className="text-xs text-end">
-                        {dx.needs_review && <Badge variant="outline" className="text-[9px] px-1">REV</Badge>}
+                        {dx.needs_review && <Badge variant="outline" className="text-[9px] px-1 border-amber-500/50 text-amber-600">{t("documentDetail.ai.review")}</Badge>}
                       </TableCell>
                     </TableRow>
                   ))}

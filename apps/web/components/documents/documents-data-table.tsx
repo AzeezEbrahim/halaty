@@ -550,7 +550,7 @@ export function DocumentsDataTable({
                   onClick={(e) => {
                     const target = e.target as HTMLElement;
                     if (target.closest("a, button, input, [role=checkbox]")) return;
-                    router.push(`/dashboard/documents/${row.original.id}`);
+                    onPreview?.(row.original);
                   }}
                 >
                   {row.getVisibleCells().map((cell) => (
