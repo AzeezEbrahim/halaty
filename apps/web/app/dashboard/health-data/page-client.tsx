@@ -3,10 +3,8 @@
 import * as React from "react";
 import {
   IconActivity,
-  IconSparkles,
   IconLoader2,
 } from "@tabler/icons-react";
-import { Badge } from "@workspace/ui/components/badge";
 import type { Profile } from "@/lib/queries/profile";
 import { useLocale } from "@/components/providers/locale-provider";
 import {
@@ -52,7 +50,6 @@ export function HealthDataPageClient({
   const { vitalSigns: profileVitals, loading: profileVitalsLoading } = useProfileVitalSigns(profileId, dataVersion);
   const { diagnoses: profileDiagnoses, loading: dxLoading } = useProfileDiagnoses(profileId, dataVersion);
 
-  const totalEntities = stats.totalLabResults + stats.totalVitalSigns + stats.totalMedications + stats.totalDiagnoses;
   const trendsLoading = labsLoading || vitalsLoading;
   const entitiesLoading = labsLoading || medsLoading || profileVitalsLoading || dxLoading;
 
@@ -69,12 +66,6 @@ export function HealthDataPageClient({
             <p className="text-sm text-muted-foreground">{t("healthData.subtitle")}</p>
           </div>
         </div>
-        {totalEntities > 0 && (
-          <Badge variant="outline" className="gap-1.5 text-xs self-start sm:self-auto">
-            <IconSparkles className="h-3 w-3" />
-            {t("healthData.totalExtracted").replace("{count}", String(totalEntities))}
-          </Badge>
-        )}
       </div>
 
       {/* Stats Cards */}

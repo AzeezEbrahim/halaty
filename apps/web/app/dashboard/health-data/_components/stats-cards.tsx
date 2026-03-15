@@ -67,7 +67,7 @@ export function StatsCards({ stats, t }: StatsCardsProps) {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalMedications}</div>
-          <p className="text-xs text-muted-foreground">{t("healthData.stats.aiExtracted")}</p>
+          <p className="text-xs text-muted-foreground">{t("healthData.stats.extractedFromDocs")}</p>
         </CardContent>
       </Card>
 
@@ -78,7 +78,7 @@ export function StatsCards({ stats, t }: StatsCardsProps) {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalDiagnoses}</div>
-          <p className="text-xs text-muted-foreground">{t("healthData.stats.aiExtracted")}</p>
+          <p className="text-xs text-muted-foreground">{t("healthData.stats.extractedFromDocs")}</p>
         </CardContent>
       </Card>
     </div>
