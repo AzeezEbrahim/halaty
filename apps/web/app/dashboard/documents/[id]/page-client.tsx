@@ -1274,17 +1274,16 @@ export function DocumentAiPanel({
             <CardTitle className="text-sm truncate">{t("documentDetail.ai.title")}</CardTitle>
           </div>
           {abnormalCount > 0 && (
-            <Badge variant="destructive" className="text-[10px] h-5 shrink-0">
+            <Badge variant="outline" className="text-[10px] h-5 shrink-0 border-red-500/50 text-red-600 dark:text-red-400">
               {abnormalCount} {t("documentDetail.ai.abnormal")}
             </Badge>
           )}
           {needsReviewCount > 0 && (
             <Badge variant="outline" className="text-[10px] h-5 shrink-0 border-amber-500/50 text-amber-600">
-              <IconAlertTriangle className="h-3 w-3 me-1" />
               {needsReviewCount} {t("documentDetail.ai.needsReview")}
             </Badge>
           )}
-          <Badge variant={statusConfig.variant} className={cn("text-[10px] h-5 gap-1 shrink-0", statusConfig.className)}>
+          <Badge variant="outline" className={cn("text-[10px] h-5 gap-1 shrink-0", statusConfig.className)}>
             <StatusIcon className={cn("h-3 w-3", statusConfig.iconClassName)} />
             {statusConfig.label}
           </Badge>
