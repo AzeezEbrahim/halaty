@@ -346,7 +346,7 @@ export function DocumentsDataTable({
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-700">
-                            {dupTotal} dup
+                            {dupTotal} {t("documentDetail.ai.dup")}
                           </Badge>
                         </TooltipTrigger>
                         <TooltipContent>

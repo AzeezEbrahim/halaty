@@ -432,6 +432,13 @@
       "batchError": "Failed to update lab results",
       "verified": "Verified by user",
       "confirmed": "Confirmed",
+      "tabs": {
+        "lab": "lab results",
+        "med": "medications",
+        "vital": "vital signs",
+        "dx": "diagnoses"
+      },
+      "dup": "dup",
       "steps": {
         "ingestion": "Ingestion",
         "ocr": "OCR",
