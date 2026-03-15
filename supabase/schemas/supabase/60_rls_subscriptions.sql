@@ -3,13 +3,14 @@
 -- SCHEMA: supabase
 -- DESCRIPTION: Row Level Security for subscriptions and AI credits
 --
--- TABLES: subscriptions, ai_credits, ai_credit_transactions
+-- TABLES: subscriptions, ai_credits, ai_credit_transactions, billing_webhook_events
 -- DEPENDS ON: 50_auth_helpers
 -- ==========================================================================
 
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_credits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_credit_transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.billing_webhook_events ENABLE ROW LEVEL SECURITY;
 
 -- Service role
 CREATE POLICY "Service role has full access to subscriptions" ON public.subscriptions
@@ -19,6 +20,9 @@ CREATE POLICY "Service role has full access to ai_credits" ON public.ai_credits
     USING ((auth.jwt() ->> 'role') = 'service_role');
 
 CREATE POLICY "Service role has full access to ai_credit_transactions" ON public.ai_credit_transactions
+    USING ((auth.jwt() ->> 'role') = 'service_role');
+
+CREATE POLICY "Service role has full access to billing_webhook_events" ON public.billing_webhook_events
     USING ((auth.jwt() ->> 'role') = 'service_role');
 
 -- Users (read-only for subscriptions and credits)

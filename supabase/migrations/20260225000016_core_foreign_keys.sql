@@ -45,7 +45,7 @@ ALTER TABLE ONLY public.lab_results
 ALTER TABLE ONLY public.vital_signs
     ADD CONSTRAINT vital_signs_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.vital_signs
-    ADD CONSTRAINT vital_signs_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(id) ON DELETE SET NULL;
+    ADD CONSTRAINT vital_signs_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(id) ON DELETE CASCADE;
 
 -- diagnoses → documents, profiles
 ALTER TABLE ONLY public.diagnoses

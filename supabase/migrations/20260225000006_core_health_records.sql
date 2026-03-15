@@ -32,6 +32,9 @@ CREATE TABLE public.lab_results (
     -- Original reference range (before unit conversion)
     original_reference_min numeric(18,6),
     original_reference_max numeric(18,6),
+    -- DB-driven reference range (from canonical_concepts.metadata)
+    db_reference_min numeric(18,6),
+    db_reference_max numeric(18,6),
     -- AI normalization columns
     canonical_name text,
     canonical_unit text,
@@ -54,6 +57,8 @@ COMMENT ON COLUMN public.lab_results.extraction_confidence IS 'AI confidence sco
 COMMENT ON COLUMN public.lab_results.canonical_name IS 'Normalized test name from terminology mapping';
 COMMENT ON COLUMN public.lab_results.canonical_unit IS 'Normalized unit from terminology mapping';
 COMMENT ON COLUMN public.lab_results.mapping_method IS 'How the term was mapped: exact, fuzzy, llm, unmapped';
+COMMENT ON COLUMN public.lab_results.db_reference_min IS 'Reference range from canonical_concepts metadata (when document has no range)';
+COMMENT ON COLUMN public.lab_results.db_reference_max IS 'Reference range from canonical_concepts metadata (when document has no range)';
 
 CREATE INDEX idx_lab_results_profile_id ON public.lab_results USING btree (profile_id);
 CREATE INDEX idx_lab_results_document_id ON public.lab_results USING btree (document_id);

@@ -160,6 +160,27 @@ export type Database = {
           },
         ]
       }
+      billing_webhook_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          payload: Json | null
+          processed_at: string
+        }
+        Insert: {
+          event_id: string
+          event_type: string
+          payload?: Json | null
+          processed_at?: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          payload?: Json | null
+          processed_at?: string
+        }
+        Relationships: []
+      }
       canonical_concepts: {
         Row: {
           aliases: string[] | null
@@ -938,6 +959,8 @@ export type Database = {
           canonical_unit: string | null
           category: string | null
           created_at: string
+          db_reference_max: number | null
+          db_reference_min: number | null
           document_id: string
           extraction_confidence: number | null
           id: string
@@ -968,6 +991,8 @@ export type Database = {
           canonical_unit?: string | null
           category?: string | null
           created_at?: string
+          db_reference_max?: number | null
+          db_reference_min?: number | null
           document_id: string
           extraction_confidence?: number | null
           id?: string
@@ -998,6 +1023,8 @@ export type Database = {
           canonical_unit?: string | null
           category?: string | null
           created_at?: string
+          db_reference_max?: number | null
+          db_reference_min?: number | null
           document_id?: string
           extraction_confidence?: number | null
           id?: string
@@ -1538,6 +1565,9 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          billing_customer_id: string | null
+          billing_member_id: string | null
+          billing_provider_id: string | null
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
@@ -1554,14 +1584,15 @@ export type Database = {
           max_storage_bytes: number
           max_voice_note_duration_seconds: number
           max_voice_notes: number
-          polar_customer_id: string | null
-          polar_subscription_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
           tier: Database["public"]["Enums"]["subscription_tier"]
           updated_at: string
           user_id: string
         }
         Insert: {
+          billing_customer_id?: string | null
+          billing_member_id?: string | null
+          billing_provider_id?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
@@ -1578,14 +1609,15 @@ export type Database = {
           max_storage_bytes: number
           max_voice_note_duration_seconds?: number
           max_voice_notes?: number
-          polar_customer_id?: string | null
-          polar_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           tier?: Database["public"]["Enums"]["subscription_tier"]
           updated_at?: string
           user_id: string
         }
         Update: {
+          billing_customer_id?: string | null
+          billing_member_id?: string | null
+          billing_provider_id?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
@@ -1602,8 +1634,6 @@ export type Database = {
           max_storage_bytes?: number
           max_voice_note_duration_seconds?: number
           max_voice_notes?: number
-          polar_customer_id?: string | null
-          polar_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           tier?: Database["public"]["Enums"]["subscription_tier"]
           updated_at?: string

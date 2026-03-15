@@ -3,7 +3,7 @@
 -- SCHEMA: core
 -- DESCRIPTION: Subscription tiers, AI credit allocation and usage
 --
--- TABLES: subscriptions, ai_credits, ai_credit_transactions
+-- TABLES: subscriptions, ai_credits, ai_credit_transactions, billing_webhook_events
 -- DEPENDS ON: 00_extensions, 01_enums
 --
 -- NOTES:
@@ -18,7 +18,7 @@ CREATE TABLE public.subscriptions (
     user_id uuid NOT NULL,
     tier public.subscription_tier DEFAULT 'free'::public.subscription_tier NOT NULL,
     status public.subscription_status DEFAULT 'active'::public.subscription_status NOT NULL,
-    polar_subscription_id text,
+    billing_provider_id text,
     max_profiles integer NOT NULL,
     max_storage_bytes bigint NOT NULL,
     max_case_studies integer NOT NULL,
@@ -27,7 +27,8 @@ CREATE TABLE public.subscriptions (
     current_period_end timestamptz,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
-    polar_customer_id text,
+    billing_customer_id text,
+    billing_member_id text,
     max_documents integer DEFAULT 50 NOT NULL,
     max_dicom_studies integer DEFAULT 5 NOT NULL,
     max_ocr_pages_monthly integer DEFAULT 20 NOT NULL,
@@ -41,7 +42,9 @@ CREATE TABLE public.subscriptions (
     CONSTRAINT subscriptions_limits_positive CHECK (max_profiles > 0 AND max_storage_bytes > 0 AND max_case_studies > 0 AND max_shares > 0)
 );
 COMMENT ON TABLE public.subscriptions IS 'User subscription tier and resource limits';
-COMMENT ON COLUMN public.subscriptions.polar_customer_id IS 'Polar.sh customer ID for portal access';
+COMMENT ON COLUMN public.subscriptions.billing_provider_id IS 'Billing provider membership/subscription ID (e.g. Whop membership ID)';
+COMMENT ON COLUMN public.subscriptions.billing_customer_id IS 'Billing provider customer/user ID (e.g. Whop user ID)';
+COMMENT ON COLUMN public.subscriptions.billing_member_id IS 'Billing provider member ID (e.g. Whop member ID used for saved payment methods)';
 COMMENT ON COLUMN public.subscriptions.max_documents IS 'Maximum number of document uploads';
 COMMENT ON COLUMN public.subscriptions.max_dicom_studies IS 'Maximum number of DICOM imaging studies';
 COMMENT ON COLUMN public.subscriptions.max_ocr_pages_monthly IS 'Maximum OCR pages per month';
@@ -53,8 +56,9 @@ COMMENT ON COLUMN public.subscriptions.downgraded_at IS 'Timestamp when the user
 
 CREATE INDEX idx_subscriptions_user_id ON public.subscriptions USING btree (user_id);
 CREATE INDEX idx_subscriptions_status ON public.subscriptions USING btree (status);
-CREATE INDEX idx_subscriptions_polar_id ON public.subscriptions USING btree (polar_subscription_id) WHERE (polar_subscription_id IS NOT NULL);
-CREATE INDEX idx_subscriptions_polar_customer_id ON public.subscriptions USING btree (polar_customer_id) WHERE (polar_customer_id IS NOT NULL);
+CREATE INDEX idx_subscriptions_billing_provider_id ON public.subscriptions USING btree (billing_provider_id) WHERE (billing_provider_id IS NOT NULL);
+CREATE INDEX idx_subscriptions_billing_customer_id ON public.subscriptions USING btree (billing_customer_id) WHERE (billing_customer_id IS NOT NULL);
+CREATE INDEX idx_subscriptions_billing_member_id ON public.subscriptions USING btree (billing_member_id) WHERE (billing_member_id IS NOT NULL);
 
 -- ---------------------------------------------------------------------------
 
@@ -95,3 +99,14 @@ COMMENT ON TABLE public.ai_credit_transactions IS 'Log of AI credit usage';
 CREATE INDEX idx_ai_credit_transactions_user_id ON public.ai_credit_transactions USING btree (user_id);
 CREATE INDEX idx_ai_credit_transactions_operation ON public.ai_credit_transactions USING btree (operation);
 CREATE INDEX idx_ai_credit_transactions_created_at ON public.ai_credit_transactions USING btree (created_at DESC);
+
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE public.billing_webhook_events (
+    event_id text NOT NULL,
+    event_type text NOT NULL,
+    payload jsonb,
+    processed_at timestamptz DEFAULT now() NOT NULL,
+    CONSTRAINT billing_webhook_events_pkey PRIMARY KEY (event_id)
+);
+COMMENT ON TABLE public.billing_webhook_events IS 'Idempotency guard for billing webhook events';
