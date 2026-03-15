@@ -449,16 +449,16 @@ export function AllEntitiesTable({
                           {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
                         </TableCell>
                         <TableCell className="text-xs border-s-2 border-primary/20 max-w-[120px] bg-primary/[0.02]"><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
-                        <TableCell className={cn("text-xs font-mono text-center bg-primary/[0.02]", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) && "font-bold text-primary")}>
+                        <TableCell className={cn("text-xs font-mono text-center bg-primary/[0.02]", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) && "bg-yellow-500/10 font-bold")}>
                           {lab.normalized_value ?? lab.value ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground text-center bg-primary/[0.02]", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() && "font-bold text-primary")}>
+                        <TableCell className={cn("text-xs text-muted-foreground text-center bg-primary/[0.02]", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() && "bg-yellow-500/10 font-bold text-foreground")}>
                           {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono text-center bg-primary/[0.02]">
+                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center bg-primary/[0.02]", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min && "bg-yellow-500/10")}>
                           {lab.reference_min ?? "—"}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono text-center bg-primary/[0.02] border-e-2 border-primary/20">
+                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center bg-primary/[0.02] border-e-2 border-primary/20", lab.original_reference_max != null && lab.original_reference_max !== lab.reference_max && "bg-yellow-500/10")}>
                           {lab.reference_max ?? "—"}
                         </TableCell>
                         <TableCell className="text-xs">
