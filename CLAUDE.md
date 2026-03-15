@@ -13,7 +13,7 @@ Halaty is a personal health records SaaS platform. Users store medical documents
 - **UI**: Tailwind CSS + shadcn/ui (nova theme) + @tabler/icons-react
 - **Monorepo**: Turborepo + pnpm 10.4 workspaces
 - **Database**: Supabase (Auth, PostgreSQL, Storage, Realtime)
-- **Payments**: Polar.sh (subscriptions)
+- **Payments**: Whop (subscriptions)
 - **Email**: Resend (2FA codes)
 - **AI Gateway**: LiteLLM proxy (unified routing, fallbacks, cost tracking)
 - **Pipeline Orchestration**: Prefect 3.x (per-layer retries, timeouts, dashboard)
