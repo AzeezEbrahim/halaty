@@ -1191,7 +1191,9 @@
       "normRefMin": "Norm. Min",
       "normRefMax": "Norm. Max",
       "status": "Status",
-      "flags": "Flags"
+      "flags": "Flags",
+      "flagsTooltip": "AI extraction notes — review flagged items to verify accuracy",
+      "disclaimer": "These are AI-extracted data. Always verify against the original document."
     },
     "vitals": {
       "title": "Recent Vitals",

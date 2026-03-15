@@ -12,6 +12,7 @@ import {
   IconCircleCheck,
   IconPencil,
   IconX,
+  IconInfoCircle,
   IconFileText,
   IconPill,
   IconHeart,
@@ -35,8 +36,11 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import { confirmLabResult, requestAIFix, requestAIFixBatch, updateLabResult } from "@/lib/actions/lab-results";
+import { BatchReviewDialog } from "@/components/documents/batch-review-dialog";
+import type { LabResultSuggestion } from "@/lib/ai/client";
 import type {
   ProfileLabResult,
   ProfileMedication,
@@ -224,6 +228,7 @@ export function AllEntitiesTable({
   const flaggedDiagnoses = diagnoses.filter((d) => d.needs_review);
   const needsReviewCount = flaggedLabs.length + flaggedDiagnoses.length;
   const [isBatchFixing, setIsBatchFixing] = React.useState(false);
+  const [batchSuggestions, setBatchSuggestions] = React.useState<LabResultSuggestion[] | null>(null);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editValues, setEditValues] = React.useState({ value: "", unit: "", refMin: "", refMax: "" });
   const [isSaving, setIsSaving] = React.useState(false);
@@ -281,14 +286,17 @@ export function AllEntitiesTable({
         ids.push(lab.id);
         byDoc.set(lab.document_id, ids);
       }
-      let totalFixed = 0;
+      const allSuggestions: LabResultSuggestion[] = [];
       for (const [docId, labIds] of byDoc) {
         const res = await requestAIFixBatch(docId, labIds);
-        if (res.success) totalFixed += labIds.length;
+        if (res.success && res.data?.suggestions?.length) {
+          allSuggestions.push(...res.data.suggestions);
+        }
       }
-      if (totalFixed > 0) {
-        toast.success(t("documentDetail.ai.batchSuccess").replace("{count}", String(totalFixed)));
-        router.refresh();
+      if (allSuggestions.length > 0) {
+        setBatchSuggestions(allSuggestions);
+      } else {
+        toast.info(t("documentDetail.ai.noChanges"));
       }
     } catch {
       toast.error(t("documentDetail.ai.batchError"));
@@ -373,7 +381,19 @@ export function AllEntitiesTable({
                     <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 w-14 text-center bg-card">{t("healthData.entities.normRefMin")}</TableHead>
                     <TableHead className="text-[11px] border-s border-dashed border-yellow-500/40 border-e-2 w-14 text-center bg-card">{t("healthData.entities.normRefMax")}</TableHead>
                     <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.status")}</TableHead>
-                    <TableHead className="text-[11px] w-16 text-end bg-card">{t("healthData.entities.flags")}</TableHead>
+                    <TableHead className="text-[11px] w-16 text-end bg-card">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex items-center gap-1 cursor-help">
+                              {t("healthData.entities.flags")}
+                              <IconInfoCircle className="h-3 w-3 text-muted-foreground" />
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent><p className="max-w-[200px]">{t("healthData.entities.flagsTooltip")}</p></TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -560,7 +580,22 @@ export function AllEntitiesTable({
             </div>
           </TabsContent>
         </Tabs>
+        <div className="px-6 py-3 border-t">
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            {t("healthData.entities.disclaimer")}
+          </p>
+        </div>
       </CardContent>
+
+      {/* Batch Review Dialog — same as document detail */}
+      <BatchReviewDialog
+        open={batchSuggestions !== null && batchSuggestions.length > 0}
+        onOpenChange={(open) => { if (!open) setBatchSuggestions(null); }}
+        suggestions={batchSuggestions ?? []}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        labResults={labs as any}
+        t={t}
+      />
     </Card>
   );
 }

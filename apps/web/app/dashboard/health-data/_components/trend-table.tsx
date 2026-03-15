@@ -50,7 +50,7 @@ export function TrendTable({
       key: string;
       lastValue: number;
       lastUnit: string;
-      status: "normal" | "abnormal" | "unknown";
+      last3: string;
       trendDirection: "up" | "down" | "stable" | null;
       refRange: string;
       count: number;
@@ -63,10 +63,6 @@ export function TrendTable({
       const lastDisplayValue = last.normalized_value ?? last.value;
       const lastDisplayUnit = last.canonical_unit || last.unit;
 
-      const status: "normal" | "abnormal" | "unknown" = last.is_abnormal
-        ? "abnormal"
-        : (last.reference_min !== null && last.reference_max !== null ? "normal" : "unknown");
-
       let trendDirection: "up" | "down" | "stable" | null = null;
       if (sorted.length >= 2) {
         const prev = sorted[sorted.length - 2]!;
@@ -75,6 +71,12 @@ export function TrendTable({
         else if (diff > 0) trendDirection = "up";
         else trendDirection = "down";
       }
+
+      const last3Items = sorted.slice(-3);
+      const last3 = last3Items.map((l) => {
+        const v = l.normalized_value ?? l.value;
+        return v % 1 === 0 ? String(v) : v.toFixed(1);
+      }).join(" → ");
 
       const refEntry = [...sorted].reverse().find((l) => l.reference_min !== null || l.reference_max !== null);
       const refRange = refEntry?.reference_min != null && refEntry?.reference_max != null
@@ -86,7 +88,7 @@ export function TrendTable({
         key: testName,
         lastValue: lastDisplayValue,
         lastUnit: lastDisplayUnit,
-        status,
+        last3,
         trendDirection,
         refRange,
         count: results.length,
@@ -102,6 +104,7 @@ export function TrendTable({
       displayName: string;
       lastValue: number;
       lastUnit: string;
+      last3: string;
       trendDirection: "up" | "down" | "stable" | null;
       count: number;
     }[] = [];
@@ -121,11 +124,18 @@ export function TrendTable({
         else trendDirection = "down";
       }
 
+      const last3Items = sorted.slice(-3);
+      const last3 = last3Items.map((v) => {
+        const val = Number(v.value_primary);
+        return val % 1 === 0 ? String(val) : val.toFixed(1);
+      }).join(" → ");
+
       rows.push({
         key: vitalType,
         displayName: formatVitalType(vitalType),
         lastValue: lastVal,
         lastUnit: last.unit,
+        last3,
         trendDirection,
         count: results.length,
       });
@@ -159,13 +169,13 @@ export function TrendTable({
             <Table>
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
-                    <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.trends.test")}</TableHead>
-                    <TableHead className="text-[11px] w-[80px] bg-card">{t("healthData.trends.lastValue")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("healthData.trends.test")}</TableHead>
+                    <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.lastValue")}</TableHead>
                     {!isMobile && (
                       <>
-                        <TableHead className="text-[11px] w-[50px] bg-card">{t("healthData.trends.trend")}</TableHead>
-                        <TableHead className="text-[11px] w-[60px] bg-card">{t("healthData.trends.refRange")}</TableHead>
-                        <TableHead className="text-[11px] w-[40px] text-end bg-card">{t("healthData.trends.count")}</TableHead>
+                        <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.trend")}</TableHead>
+                        <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.refRange")}</TableHead>
+                        <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.count")}</TableHead>
                       </>
                     )}
                   </TableRow>
@@ -181,16 +191,20 @@ export function TrendTable({
                         {row.key}
                         {isMobile && <span className="text-muted-foreground font-normal ms-1">({row.count})</span>}
                       </TableCell>
-                      <TableCell className="text-xs font-mono max-w-[80px] truncate" title={`${row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} ${row.lastUnit}`}>
-                        {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(2)} {row.lastUnit}
+                      <TableCell className="text-xs font-mono text-center" title={row.last3}>
+                        <span className="flex items-center justify-center gap-1">
+                          <TrendIcon direction={row.trendDirection} />
+                          <span className="truncate max-w-[120px]">{row.last3}</span>
+                          <span className="text-muted-foreground">{row.lastUnit}</span>
+                        </span>
                       </TableCell>
                       {!isMobile && (
                         <>
-                          <TableCell className="text-xs">
+                          <TableCell className="text-xs text-center">
                             <TrendIcon direction={row.trendDirection} />
                           </TableCell>
-                          <TableCell className="text-xs font-mono text-muted-foreground">{row.refRange}</TableCell>
-                          <TableCell className="text-xs text-end text-muted-foreground">{row.count}</TableCell>
+                          <TableCell className="text-xs font-mono text-muted-foreground text-center">{row.refRange}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground text-center">{row.count}</TableCell>
                         </>
                       )}
                     </TableRow>
@@ -207,10 +221,10 @@ export function TrendTable({
             <Table>
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
-                    <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.trends.vital")}</TableHead>
-                    <TableHead className="text-[11px] w-[80px] bg-card">{t("healthData.trends.lastValue")}</TableHead>
+                    <TableHead className="text-[11px] bg-card">{t("healthData.trends.vital")}</TableHead>
+                    <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.lastValue")}</TableHead>
                     {!isMobile && (
-                      <TableHead className="text-[11px] w-[50px] bg-card">{t("healthData.trends.trend")}</TableHead>
+                      <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.trend")}</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -225,11 +239,15 @@ export function TrendTable({
                         {row.displayName}
                         <span className="text-muted-foreground font-normal ms-1">({row.count})</span>
                       </TableCell>
-                      <TableCell className="text-xs font-mono max-w-[80px] truncate" title={`${row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(1)} ${row.lastUnit}`}>
-                        {row.lastValue % 1 === 0 ? row.lastValue : row.lastValue.toFixed(1)} {row.lastUnit}
+                      <TableCell className="text-xs font-mono text-center" title={row.last3}>
+                        <span className="flex items-center justify-center gap-1">
+                          <TrendIcon direction={row.trendDirection} />
+                          <span className="truncate max-w-[100px]">{row.last3}</span>
+                          <span className="text-muted-foreground">{row.lastUnit}</span>
+                        </span>
                       </TableCell>
                       {!isMobile && (
-                        <TableCell className="text-xs">
+                        <TableCell className="text-xs text-center">
                           <TrendIcon direction={row.trendDirection} />
                         </TableCell>
                       )}
