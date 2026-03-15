@@ -127,7 +127,7 @@ export function WizardStepProfileVisibility({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>{t("caseStudies.wizard.personalInfo")}</CardTitle>
             <CardDescription>{t("caseStudies.wizard.personalInfoDesc")}</CardDescription>
@@ -144,7 +144,7 @@ export function WizardStepProfileVisibility({
         </div>
       </CardHeader>
       <CardContent>
-        <ScrollArea type="always" className="h-[406px] -me-3">
+        <ScrollArea type="always" className="h-[250px] sm:h-[406px] -me-3">
           <div className="space-y-1 pe-3">
             {VISIBILITY_FIELDS.map((field) => {
               const FieldIcon = field.icon;

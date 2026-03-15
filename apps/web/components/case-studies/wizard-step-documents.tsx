@@ -54,12 +54,12 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle, selected
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>{t("caseStudies.wizard.selectDocuments")}</CardTitle>
             <CardDescription>{t("caseStudies.wizard.selectDocumentsDesc")}</CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Badge variant="secondary">{t("caseStudies.wizard.selectedCount").replace("{count}", String(selectedIds.size))}</Badge>
             <Button
               type="button"
@@ -69,7 +69,7 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle, selected
               className="gap-2"
             >
               <IconPlus className="h-4 w-4" />
-              {t("caseStudies.wizard.uploadDocument") || "Upload Document"}
+              <span className="hidden sm:inline">{t("caseStudies.wizard.uploadDocument") || "Upload Document"}</span>
             </Button>
           </div>
         </div>
@@ -79,7 +79,7 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle, selected
           <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder={t("caseStudies.wizard.searchPlaceholder")} value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9" />
         </div>
-        <ScrollArea type="always" className="h-[350px] -me-3">
+        <ScrollArea type="always" className="h-[250px] sm:h-[350px] -me-3">
           {filtered.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground pe-3">
               <p>{t("caseStudies.wizard.noDocuments")}</p>
@@ -102,7 +102,7 @@ export function WizardStepDocuments({ documents, selectedIds, onToggle, selected
                       date={formatDate(doc.document_date, locale)}
                     />
                     {showLinkSelect && (
-                      <div className="flex items-center gap-2 ms-12 mt-1 mb-1">
+                      <div className="flex items-center gap-2 ms-4 sm:ms-12 mt-1 mb-1">
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <IconLink className="h-3.5 w-3.5 text-muted-foreground shrink-0 cursor-help" />

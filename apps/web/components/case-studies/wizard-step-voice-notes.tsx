@@ -186,12 +186,12 @@ function WizardStepVoiceNotesInner({
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>{t("caseStudies.wizard.selectVoiceNote")}</CardTitle>
               <CardDescription>{t("caseStudies.wizard.selectVoiceNoteDesc")}</CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {selectedId && (
                 <Badge variant="secondary">
                   {t("caseStudies.wizard.selectedCount").replace("{count}", "1")}
@@ -220,7 +220,7 @@ function WizardStepVoiceNotesInner({
               className="ps-9"
             />
           </div>
-          <ScrollArea type="always" className="h-[350px] -me-3">
+          <ScrollArea type="always" className="h-[250px] sm:h-[350px] -me-3">
             {filtered.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground pe-3">
                 <p>{t("caseStudies.wizard.noVoiceNotes")}</p>

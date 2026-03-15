@@ -42,12 +42,12 @@ export function WizardStepImaging({ imagingStudies, selectedIds, onToggle }: Wiz
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>{t("caseStudies.wizard.selectImaging")}</CardTitle>
             <CardDescription>{t("caseStudies.wizard.selectImagingDesc")}</CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Badge variant="secondary">{t("caseStudies.wizard.selectedCount").replace("{count}", String(selectedIds.size))}</Badge>
             <Button
               type="button"
@@ -57,7 +57,7 @@ export function WizardStepImaging({ imagingStudies, selectedIds, onToggle }: Wiz
               className="gap-2"
             >
               <IconPlus className="h-4 w-4" />
-              {t("caseStudies.wizard.uploadImaging") || "Upload Imaging"}
+              <span className="hidden sm:inline">{t("caseStudies.wizard.uploadImaging") || "Upload Imaging"}</span>
             </Button>
           </div>
         </div>
@@ -67,7 +67,7 @@ export function WizardStepImaging({ imagingStudies, selectedIds, onToggle }: Wiz
           <IconSearch className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder={t("caseStudies.wizard.searchPlaceholder")} value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9" />
         </div>
-        <ScrollArea type="always" className="h-[350px] -me-3">
+        <ScrollArea type="always" className="h-[250px] sm:h-[350px] -me-3">
           {filtered.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground pe-3">
               <p>{t("caseStudies.wizard.noImagingStudies")}</p>
