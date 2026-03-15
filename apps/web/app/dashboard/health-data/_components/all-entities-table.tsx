@@ -13,9 +13,9 @@ import {
   IconPencil,
   IconX,
   IconInfoCircle,
-  IconFileText,
+  IconFlask,
   IconPill,
-  IconHeart,
+  IconHeartbeat,
   IconStethoscope,
 } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
@@ -346,7 +346,7 @@ export function AllEntitiesTable({
           <div className="px-6 pb-3">
             <TabsList>
               <TabsTrigger value="labs" className="text-xs gap-1.5">
-                <IconFileText className="h-3.5 w-3.5" />
+                <IconFlask className="h-3.5 w-3.5" />
                 {t("documentDetail.ai.labResults")}
                 <Badge variant="secondary" className="text-[9px] px-1 h-4">{labs.length}</Badge>
               </TabsTrigger>
@@ -356,7 +356,7 @@ export function AllEntitiesTable({
                 {medications.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{medications.length}</Badge>}
               </TabsTrigger>
               <TabsTrigger value="vitals" className="text-xs gap-1.5">
-                <IconHeart className="h-3.5 w-3.5" />
+                <IconHeartbeat className="h-3.5 w-3.5" />
                 {t("documentDetail.ai.vitalSigns")}
                 {vitalSigns.length > 0 && <Badge variant="secondary" className="text-[9px] px-1 h-4">{vitalSigns.length}</Badge>}
               </TabsTrigger>
