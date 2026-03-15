@@ -173,7 +173,7 @@ export function TrendTable({
                     <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.lastValue")}</TableHead>
                     {!isMobile && (
                       <>
-                        <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.trend")}</TableHead>
+                        <TableHead className="text-[11px] text-center bg-card">{t("healthData.entities.unit")}</TableHead>
                         <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.refRange")}</TableHead>
                         <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.count")}</TableHead>
                       </>
@@ -195,14 +195,11 @@ export function TrendTable({
                         <span className="flex items-center justify-center gap-1">
                           <TrendIcon direction={row.trendDirection} />
                           <span className="truncate max-w-[120px]">{row.last3}</span>
-                          <span className="text-muted-foreground">{row.lastUnit}</span>
                         </span>
                       </TableCell>
                       {!isMobile && (
                         <>
-                          <TableCell className="text-xs text-center">
-                            <TrendIcon direction={row.trendDirection} />
-                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground text-center">{row.lastUnit}</TableCell>
                           <TableCell className="text-xs font-mono text-muted-foreground text-center">{row.refRange}</TableCell>
                           <TableCell className="text-xs text-muted-foreground text-center">{row.count}</TableCell>
                         </>
@@ -224,7 +221,7 @@ export function TrendTable({
                     <TableHead className="text-[11px] bg-card">{t("healthData.trends.vital")}</TableHead>
                     <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.lastValue")}</TableHead>
                     {!isMobile && (
-                      <TableHead className="text-[11px] text-center bg-card">{t("healthData.trends.trend")}</TableHead>
+                      <TableHead className="text-[11px] text-center bg-card">{t("healthData.entities.unit")}</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -243,13 +240,10 @@ export function TrendTable({
                         <span className="flex items-center justify-center gap-1">
                           <TrendIcon direction={row.trendDirection} />
                           <span className="truncate max-w-[100px]">{row.last3}</span>
-                          <span className="text-muted-foreground">{row.lastUnit}</span>
                         </span>
                       </TableCell>
                       {!isMobile && (
-                        <TableCell className="text-xs text-center">
-                          <TrendIcon direction={row.trendDirection} />
-                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground text-center">{row.lastUnit}</TableCell>
                       )}
                     </TableRow>
                   ))}

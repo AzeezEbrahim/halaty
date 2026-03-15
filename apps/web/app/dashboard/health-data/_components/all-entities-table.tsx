@@ -406,7 +406,7 @@ export function AllEntitiesTable({
                       return (
                         <TableRow key={lab.id} className="bg-muted/30">
                           <TableCell className="text-xs text-muted-foreground">{lab.document_title ?? "—"}</TableCell>
-                          <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
+                          <TableCell className="text-xs font-medium max-w-[140px] truncate" title={lab.test_name}>{lab.test_name}</TableCell>
                           <TableCell className="text-center">
                             <Input type="number" step="any" className="h-7 w-20 font-mono text-xs mx-auto" value={editValues.value} onChange={(e) => setEditValues((v) => ({ ...v, value: e.target.value }))} />
                           </TableCell>
@@ -439,7 +439,7 @@ export function AllEntitiesTable({
                     return (
                       <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(lab.document_id)}>
                         <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={lab.document_title ?? undefined}>{lab.document_title ?? "—"}</TableCell>
-                        <TableCell className="text-xs font-medium">{lab.test_name}</TableCell>
+                        <TableCell className="text-xs font-medium max-w-[140px] truncate" title={lab.test_name}>{lab.test_name}</TableCell>
                         <TableCell className="text-xs font-mono text-center">{lab.value ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground text-center">{lab.unit ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground font-mono text-center">
@@ -448,7 +448,7 @@ export function AllEntitiesTable({
                         <TableCell className="text-xs text-muted-foreground font-mono text-center">
                           {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
                         </TableCell>
-                        <TableCell className="text-xs border-s-2 border-primary/20 max-w-[120px] bg-primary/[0.02]"><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
+                        <TableCell className="text-xs border-s-2 border-primary/20 max-w-[120px] bg-primary/[0.02]" title={lab.canonical_name ?? undefined}><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
                         <TableCell className={cn("text-xs font-mono text-center bg-primary/[0.02]", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) && "bg-yellow-500/10 font-bold")}>
                           {lab.normalized_value ?? lab.value ?? "—"}
                         </TableCell>

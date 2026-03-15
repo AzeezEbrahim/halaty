@@ -163,7 +163,7 @@ export function useProfileMedications(profileId: string | null, _version?: numbe
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("medications")
-      .select("id, name, canonical_name, dosage_amount, dosage_unit, frequency_count, frequency_unit, medication_code, mapping_method, source_document_id, documents(title)")
+      .select("id, name, canonical_name, dosage_amount, dosage_unit, frequency_count, frequency_unit, medication_code, mapping_method, source_document_id, documents!medications_source_document_id_fkey(title)")
       .eq("profile_id", profileId)
       .order("created_at", { ascending: false })
       .then(({ data }: { data: unknown[] | null }) => {
