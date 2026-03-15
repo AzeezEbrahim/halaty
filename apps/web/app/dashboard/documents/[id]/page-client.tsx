@@ -501,7 +501,7 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
           </Button>
         </div>
       )}
-      <div className="rounded-lg border overflow-auto max-h-[60vh]">
+      <div className="rounded-lg border overflow-auto max-h-[60vh] [&>[data-slot=table-container]]:overflow-visible">
         <Table>
           <TableHeader className="sticky top-0 z-20">
             <TableRow className="bg-background">

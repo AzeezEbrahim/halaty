@@ -149,15 +149,14 @@ export function TrendTable({
           </TabsList>
         </Tabs>
       </CardHeader>
-      <CardContent className="p-0 max-h-[300px] overflow-y-auto">
+      <CardContent className="p-0 max-h-[300px] overflow-auto [&_[data-slot=table-container]]:overflow-visible">
         {activeTab === "labs" ? (
           labRows.length === 0 ? (
             <div className="py-6 text-center text-muted-foreground text-sm">
               {t("healthData.noLabResults")}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <Table>
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.trends.test")}</TableHead>
@@ -208,7 +207,6 @@ export function TrendTable({
                   ))}
                 </TableBody>
               </Table>
-            </div>
           )
         ) : (
           vitalRows.length === 0 ? (
@@ -216,8 +214,7 @@ export function TrendTable({
               {t("healthData.vitals.noVitals")}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <Table>
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-[120px] bg-card">{t("healthData.trends.vital")}</TableHead>
@@ -250,7 +247,6 @@ export function TrendTable({
                   ))}
                 </TableBody>
               </Table>
-            </div>
           )
         )}
       </CardContent>
