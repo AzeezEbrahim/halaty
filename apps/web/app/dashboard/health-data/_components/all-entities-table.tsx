@@ -388,7 +388,7 @@ export function AllEntitiesTable({
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.unit")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMin")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMax")}</TableHead>
-                    <TableHead className="text-[11px] border-s-2 border-primary/20 w-[140px] bg-primary/5">
+                    <TableHead className="text-[11px] border-s-2 border-primary/20 w-[140px] bg-muted/60">
                       <TooltipProvider delayDuration={200}>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -401,10 +401,10 @@ export function AllEntitiesTable({
                         </Tooltip>
                       </TooltipProvider>
                     </TableHead>
-                    <TableHead className="text-[11px] w-16 text-center bg-primary/5">{t("healthData.entities.normValue")}</TableHead>
-                    <TableHead className="text-[11px] w-14 text-center bg-primary/5">{t("healthData.entities.normUnit")}</TableHead>
-                    <TableHead className="text-[11px] w-14 text-center bg-primary/5">{t("healthData.entities.normRefMin")}</TableHead>
-                    <TableHead className="text-[11px] border-e-2 border-primary/20 w-14 text-center bg-primary/5">{t("healthData.entities.normRefMax")}</TableHead>
+                    <TableHead className="text-[11px] w-16 text-center bg-muted/60">{t("healthData.entities.normValue")}</TableHead>
+                    <TableHead className="text-[11px] w-14 text-center bg-muted/60">{t("healthData.entities.normUnit")}</TableHead>
+                    <TableHead className="text-[11px] w-14 text-center bg-muted/60">{t("healthData.entities.normRefMin")}</TableHead>
+                    <TableHead className="text-[11px] border-e-2 border-primary/20 w-14 text-center bg-muted/60">{t("healthData.entities.normRefMax")}</TableHead>
                     <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.status")}</TableHead>
                     <TableHead className="text-[11px] w-16 text-center bg-card">
                       <TooltipProvider>
@@ -471,17 +471,17 @@ export function AllEntitiesTable({
                         <TableCell className="text-xs text-muted-foreground font-mono text-center">
                           {(lab.original_reference_max ?? (lab.normalized_value == null ? lab.reference_max : null)) ?? "—"}
                         </TableCell>
-                        <TableCell className="text-xs border-s-2 border-primary/20 max-w-[120px] bg-primary/[0.02]" title={lab.canonical_name ?? undefined}><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
-                        <TableCell className={cn("text-xs font-mono text-center bg-primary/[0.02]", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) && "bg-yellow-500/10 font-bold")}>
+                        <TableCell className="text-xs border-s-2 border-primary/20 max-w-[120px] bg-muted/40" title={lab.canonical_name ?? undefined}><div className="truncate">{lab.canonical_name ?? "—"}</div></TableCell>
+                        <TableCell className={cn("text-xs font-mono text-center bg-muted/40", lab.normalized_value != null && String(lab.normalized_value) !== String(lab.value) && "bg-yellow-500/10 font-bold")}>
                           {lab.normalized_value ?? lab.value ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground text-center bg-primary/[0.02]", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() && "bg-yellow-500/10 font-bold text-foreground")}>
+                        <TableCell className={cn("text-xs text-muted-foreground text-center bg-muted/40", lab.canonical_unit && lab.unit && lab.canonical_unit.toLowerCase() !== lab.unit.toLowerCase() && "bg-yellow-500/10 font-bold text-foreground")}>
                           {lab.normalized_value != null ? (lab.canonical_unit ?? "—") : (lab.unit ?? "—")}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center bg-primary/[0.02]", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min && "bg-yellow-500/10")}>
+                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center bg-muted/40", lab.original_reference_min != null && lab.original_reference_min !== lab.reference_min && "bg-yellow-500/10")}>
                           {lab.reference_min ?? "—"}
                         </TableCell>
-                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center bg-primary/[0.02] border-e-2 border-primary/20", lab.original_reference_max != null && lab.original_reference_max !== lab.reference_max && "bg-yellow-500/10")}>
+                        <TableCell className={cn("text-xs text-muted-foreground font-mono text-center bg-muted/40 border-e-2 border-primary/20", lab.original_reference_max != null && lab.original_reference_max !== lab.reference_max && "bg-yellow-500/10")}>
                           {lab.reference_max ?? "—"}
                         </TableCell>
                         <TableCell className="text-xs">
