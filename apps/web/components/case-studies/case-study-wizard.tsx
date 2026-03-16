@@ -180,8 +180,8 @@ export function CaseStudyWizard({
       showChronicConditions: (profile.chronic_conditions?.length ?? 0) > 0,
       showMeasurements: profile.height_cm != null || profile.weight_kg != null,
       showImportantNotes: !!profile.important_notes?.trim(),
-      showSmokerStatus: profile.is_smoker,
-      showNicotineStatus: profile.is_nicotine_user,
+      showSmokerStatus: true,
+      showNicotineStatus: true,
       showFamilyChronicDiseases: (profile.family_chronic_diseases?.length ?? 0) > 0,
     };
     const updated = { ...DEFAULT_VISIBILITY };

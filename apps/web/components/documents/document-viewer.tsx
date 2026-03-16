@@ -164,6 +164,8 @@ function ImageViewer({
       centerOnInit={false}
       wheel={{ step: 0.1 }}
       doubleClick={{ mode: "reset" }}
+      panning={{ velocityDisabled: true }}
+      alignmentAnimation={{ disabled: true }}
     >
       {/* Compact toolbar */}
       <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5 shrink-0">

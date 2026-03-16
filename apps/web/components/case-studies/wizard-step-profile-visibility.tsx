@@ -11,8 +11,6 @@ import {
   IconHeartbeat,
   IconRulerMeasure,
   IconNote,
-  IconFlame,
-  IconPill,
   IconUsersGroup,
 } from "@tabler/icons-react";
 import { Switch } from "@workspace/ui/components/switch";
@@ -61,8 +59,6 @@ const VISIBILITY_FIELDS: {
   { key: "showChronicConditions", labelKey: "caseStudies.wizard.visibilityChronic", icon: IconHeartbeat },
   { key: "showMeasurements", labelKey: "caseStudies.wizard.visibilityMeasurements", icon: IconRulerMeasure },
   { key: "showImportantNotes", labelKey: "caseStudies.wizard.visibilityNotes", icon: IconNote },
-  { key: "showSmokerStatus", labelKey: "caseStudies.wizard.visibilitySmoker", icon: IconFlame },
-  { key: "showNicotineStatus", labelKey: "caseStudies.wizard.visibilityNicotine", icon: IconPill },
   { key: "showFamilyChronicDiseases", labelKey: "caseStudies.wizard.visibilityFamilyDiseases", icon: IconUsersGroup },
 ];
 
@@ -79,8 +75,8 @@ function getFieldFilledCheck(profile: ProfileData): Record<keyof ProfileVisibili
     showChronicConditions: (profile.chronic_conditions?.length ?? 0) > 0,
     showMeasurements: profile.height_cm != null || profile.weight_kg != null,
     showImportantNotes: !!profile.important_notes?.trim(),
-    showSmokerStatus: true,
-    showNicotineStatus: true,
+    showSmokerStatus: true, // always visible
+    showNicotineStatus: true, // always visible
     showFamilyChronicDiseases: (profile.family_chronic_diseases?.length ?? 0) > 0,
   };
 }
