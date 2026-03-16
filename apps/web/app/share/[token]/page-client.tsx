@@ -80,6 +80,26 @@ interface PublicShareData {
       endDate: string | null;
     } | null;
   }>;
+  extractedData?: {
+    labResults: Array<{
+      id: string; testName: string; value: number | null; unit: string | null;
+      refMin: number | null; refMax: number | null; isAbnormal: boolean;
+      date: string | null; documentTitle: string | null;
+    }>;
+    vitalSigns: Array<{
+      id: string; vitalType: string; valuePrimary: number; valueSecondary: number | null;
+      unit: string | null; date: string | null; documentTitle: string | null;
+    }>;
+    diagnoses: Array<{
+      id: string; name: string; code: string | null; codeSystem: string | null;
+      date: string | null; documentTitle: string | null;
+    }>;
+    medications: Array<{
+      id: string; name: string; dosageAmount: number | null; dosageUnit: string | null;
+      frequencyCount: number | null; frequencyUnit: string | null;
+      date: string | null; documentTitle: string | null;
+    }>;
+  };
 }
 
 type ShareStatus = "loading" | "not_found" | "expired" | "revoked" | "password_required" | "ready";
@@ -224,6 +244,7 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
         items={shareData.items ?? []}
         shortCode={shareData.shortCode}
         sharePassword={sharePassword}
+        extractedData={shareData.extractedData}
       />
     );
   }

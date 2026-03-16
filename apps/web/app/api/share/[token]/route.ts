@@ -417,6 +417,74 @@ export async function GET(
       )
     );
 
+    // Fetch AI-extracted data for documents that have include_extracted_data enabled
+    const extractedDocIds = (items || [])
+      .filter((item: { include_extracted_data: boolean; document: { id: string } | null }) => item.include_extracted_data && item.document?.id)
+      .map((item: { document: { id: string } }) => item.document.id);
+
+    let extractedData: {
+      labResults: Array<Record<string, unknown>>;
+      vitalSigns: Array<Record<string, unknown>>;
+      diagnoses: Array<Record<string, unknown>>;
+      medications: Array<Record<string, unknown>>;
+    } = { labResults: [], vitalSigns: [], diagnoses: [], medications: [] };
+
+    if (extractedDocIds.length > 0) {
+      const [labsRes, vitalsRes, dxRes, medsRes] = await Promise.all([
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("lab_results")
+          .select("id, test_name, value, unit, reference_min, reference_max, is_abnormal, test_date, document_id, documents(title, document_date)")
+          .in("document_id", extractedDocIds)
+          .order("test_date", { ascending: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("vital_signs")
+          .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, document_id, documents(title, document_date)")
+          .in("document_id", extractedDocIds)
+          .order("measurement_date", { ascending: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("diagnoses")
+          .select("id, name, diagnosis_code, code_system, diagnosis_date, document_id, documents(title, document_date)")
+          .in("document_id", extractedDocIds)
+          .order("diagnosis_date", { ascending: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("medications")
+          .select("id, name, dosage_amount, dosage_unit, frequency_count, frequency_unit, source_document_id, documents!medications_source_document_id_fkey(title, document_date)")
+          .in("source_document_id", extractedDocIds)
+          .order("name", { ascending: true }),
+      ]);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      extractedData = {
+        labResults: (labsRes.data ?? []).map((r: any) => ({
+          id: r.id, testName: r.test_name, value: r.value, unit: r.unit,
+          refMin: r.reference_min, refMax: r.reference_max, isAbnormal: r.is_abnormal,
+          date: r.test_date ?? r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+        vitalSigns: (vitalsRes.data ?? []).map((r: any) => ({
+          id: r.id, vitalType: r.vital_type, valuePrimary: r.value_primary,
+          valueSecondary: r.value_secondary, unit: r.unit,
+          date: r.measurement_date ?? r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+        diagnoses: (dxRes.data ?? []).map((r: any) => ({
+          id: r.id, name: r.name, code: r.diagnosis_code, codeSystem: r.code_system,
+          date: r.diagnosis_date ?? r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+        medications: (medsRes.data ?? []).map((r: any) => ({
+          id: r.id, name: r.name, dosageAmount: r.dosage_amount, dosageUnit: r.dosage_unit,
+          frequencyCount: r.frequency_count, frequencyUnit: r.frequency_unit,
+          date: r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+      };
+    }
+
     // Generate signed URL for voice note if present
     let voiceNoteUrl: string | null = null;
     let voiceNoteTitle: string | null = null;
@@ -475,6 +543,7 @@ export async function GET(
         profile: filteredProfile,
       },
       items: processedItems,
+      extractedData,
     });
   } catch (error) {
     console.error("Error fetching share:", error);

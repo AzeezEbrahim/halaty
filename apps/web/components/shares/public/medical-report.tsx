@@ -114,11 +114,33 @@ interface CaseStudyItem {
   } | null;
 }
 
+export interface ExtractedData {
+  labResults: Array<{
+    id: string; testName: string; value: number | null; unit: string | null;
+    refMin: number | null; refMax: number | null; isAbnormal: boolean;
+    date: string | null; documentTitle: string | null;
+  }>;
+  vitalSigns: Array<{
+    id: string; vitalType: string; valuePrimary: number; valueSecondary: number | null;
+    unit: string | null; date: string | null; documentTitle: string | null;
+  }>;
+  diagnoses: Array<{
+    id: string; name: string; code: string | null; codeSystem: string | null;
+    date: string | null; documentTitle: string | null;
+  }>;
+  medications: Array<{
+    id: string; name: string; dosageAmount: number | null; dosageUnit: string | null;
+    frequencyCount: number | null; frequencyUnit: string | null;
+    date: string | null; documentTitle: string | null;
+  }>;
+}
+
 interface MedicalReportProps {
   caseStudy: CaseStudy;
   items: CaseStudyItem[];
   shortCode: string;
   sharePassword?: string | null;
+  extractedData?: ExtractedData;
 }
 
 function formatDate(dateString: string | null): string {
@@ -232,6 +254,7 @@ export function MedicalReport({
   items,
   shortCode,
   sharePassword,
+  extractedData,
 }: MedicalReportProps) {
   // Separate items by type
   const imagingItems = items.filter((item) => item.imagingStudy !== null);
@@ -749,19 +772,25 @@ export function MedicalReport({
     sections.push(medicationsSection);
   }
 
-  // 6. AI Extracted Data (screen only — placeholder/coming soon)
-  sections.push({
-    id: "ai-extracted-data",
-    key: "ai",
-    icon: IconSparkles,
-    title: "AI Extracted Data",
-    tinted: false,
-    content: (
-      <div className="print:hidden">
-        <AiExtractedDataSection />
-      </div>
-    ),
-  });
+  // 6. AI Extracted Data
+  const hasExtractedData = extractedData && (
+    extractedData.labResults.length > 0 || extractedData.vitalSigns.length > 0 ||
+    extractedData.diagnoses.length > 0 || extractedData.medications.length > 0
+  );
+  if (hasExtractedData) {
+    sections.push({
+      id: "ai-extracted-data",
+      key: "ai",
+      icon: IconSparkles,
+      title: "AI Extracted Data",
+      tinted: false,
+      content: (
+        <div className="print:hidden">
+          <AiExtractedDataSection data={extractedData} />
+        </div>
+      ),
+    });
+  }
 
   if (caseStudy.description) {
     sections.push({
