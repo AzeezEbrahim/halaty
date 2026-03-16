@@ -323,9 +323,17 @@ export function AllEntitiesTable({
             </Badge>
           )}
           {needsReviewCount > 0 && (
-            <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600">
-              {needsReviewCount} {t("documentDetail.ai.needsReview")}
-            </Badge>
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-600 cursor-help gap-1">
+                    {needsReviewCount} {t("documentDetail.ai.needsReview")}
+                    <IconInfoCircle className="h-3 w-3" />
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent><p className="max-w-[220px]">{t("healthData.entities.needsReviewTooltip")}</p></TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           )}
           {flaggedLabs.length > 0 && (
             <Button
@@ -380,13 +388,25 @@ export function AllEntitiesTable({
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.unit")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMin")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.refMax")}</TableHead>
-                    <TableHead className="text-[11px] border-s-2 border-primary/20 w-[140px] bg-primary/5">{t("healthData.entities.canName")}</TableHead>
+                    <TableHead className="text-[11px] border-s-2 border-primary/20 w-[140px] bg-primary/5">
+                      <TooltipProvider delayDuration={200}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex items-center gap-1 cursor-help">
+                              {t("healthData.entities.canName")}
+                              <IconInfoCircle className="h-3 w-3 text-muted-foreground" />
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom"><p className="max-w-[240px]">{t("healthData.entities.canNameTooltip")}</p></TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </TableHead>
                     <TableHead className="text-[11px] w-16 text-center bg-primary/5">{t("healthData.entities.normValue")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-primary/5">{t("healthData.entities.normUnit")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-primary/5">{t("healthData.entities.normRefMin")}</TableHead>
                     <TableHead className="text-[11px] border-e-2 border-primary/20 w-14 text-center bg-primary/5">{t("healthData.entities.normRefMax")}</TableHead>
                     <TableHead className="text-[11px] w-16 bg-card">{t("healthData.entities.status")}</TableHead>
-                    <TableHead className="text-[11px] w-16 text-end bg-card">
+                    <TableHead className="text-[11px] w-16 text-center bg-card">
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -471,8 +491,8 @@ export function AllEntitiesTable({
                             <span className="text-xs font-medium text-green-600 dark:text-green-400">{t("healthData.trends.normal")}</span>
                           ) : <span className="text-muted-foreground">—</span>}
                         </TableCell>
-                        <TableCell className="text-xs text-end" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1">
+                        <TableCell className="text-xs text-center" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-center gap-1">
                             {lab.needs_review ? (
                               <LabReviewPopover labId={lab.id} documentId={lab.document_id} aiNotes={lab.ai_notes ?? null} t={t} onChanged={onDataChanged} />
                             ) : lab.verified_by_user ? (
@@ -498,10 +518,9 @@ export function AllEntitiesTable({
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.medication")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.dosage")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.frequency")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("healthData.entities.canName")}</TableHead>
+                    <TableHead className="text-[11px] w-[180px] bg-card">{t("documentDetail.ai.medication")}</TableHead>
+                    <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.dosage")}</TableHead>
+                    <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.frequency")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -511,7 +530,6 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs font-medium">{med.name}</TableCell>
                       <TableCell className="text-xs font-mono">{med.dosage_amount && med.dosage_unit ? `${med.dosage_amount} ${med.dosage_unit}` : "—"}</TableCell>
                       <TableCell className="text-xs">{med.frequency_count && med.frequency_unit ? `${med.frequency_count}x ${med.frequency_unit}` : med.frequency_unit === "as_needed" ? "As needed" : "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{med.canonical_name ?? "—"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -526,10 +544,10 @@ export function AllEntitiesTable({
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.type")}</TableHead>
-                    <TableHead className="text-[11px] text-center bg-card">{t("healthData.entities.value")}</TableHead>
-                    <TableHead className="text-[11px] text-center bg-card">{t("healthData.entities.unit")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.date")}</TableHead>
+                    <TableHead className="text-[11px] w-[140px] bg-card">{t("documentDetail.ai.type")}</TableHead>
+                    <TableHead className="text-[11px] w-20 text-center bg-card">{t("healthData.entities.value")}</TableHead>
+                    <TableHead className="text-[11px] w-16 text-center bg-card">{t("healthData.entities.unit")}</TableHead>
+                    <TableHead className="text-[11px] w-24 bg-card">{t("documentDetail.ai.date")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -554,11 +572,11 @@ export function AllEntitiesTable({
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.diagnosis")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.code")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.codeSystem")}</TableHead>
-                    <TableHead className="text-[11px] bg-card">{t("documentDetail.ai.date")}</TableHead>
-                    <TableHead className="text-[11px] text-end bg-card">{t("healthData.entities.flags")}</TableHead>
+                    <TableHead className="text-[11px] w-[200px] bg-card">{t("documentDetail.ai.diagnosis")}</TableHead>
+                    <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.code")}</TableHead>
+                    <TableHead className="text-[11px] w-16 bg-card">{t("documentDetail.ai.codeSystem")}</TableHead>
+                    <TableHead className="text-[11px] w-24 bg-card">{t("documentDetail.ai.date")}</TableHead>
+                    <TableHead className="text-[11px] w-16 text-center bg-card">{t("healthData.entities.flags")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -569,7 +587,7 @@ export function AllEntitiesTable({
                       <TableCell className="text-xs font-mono text-muted-foreground">{dx.diagnosis_code ?? "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{dx.code_system ?? "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{dx.diagnosis_date ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-end">
+                      <TableCell className="text-xs text-center">
                         {dx.needs_review && (
                           <a href={`/dashboard/documents/${dx.document_id}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
                             <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600 cursor-pointer hover:bg-amber-500/10 transition-colors">

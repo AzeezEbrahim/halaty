@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { IconChartLine } from "@tabler/icons-react";
+import { IconChartLine, IconInfoCircle } from "@tabler/icons-react";
 import { Brush, CartesianGrid, Line, LineChart, XAxis, YAxis, ReferenceArea } from "recharts";
 import { type ChartConfig, ChartContainer } from "@workspace/ui/components/chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import type { ProfileLabResult } from "@/hooks/use-health-trends";
 import { groupLabsByTest, normalizeDate, formatDateTick, filterByDateRange, type DateRange } from "@/hooks/use-health-trends";
@@ -27,6 +28,8 @@ export function LabTrendChart({
   const grouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
   const [dateRange, setDateRange] = React.useState<DateRange>("all");
   const [refMode, setRefMode] = React.useState<"per-doc" | "general">("per-doc");
+  const [hoveredRefKey, setHoveredRefKey] = React.useState<string | null>(null);
+  const [hoveredDotIndex, setHoveredDotIndex] = React.useState<number | null>(null);
   const popoverRef = React.useRef<DotPopoverHandle>(null);
   const chartContainerRef = React.useRef<HTMLDivElement>(null);
 
@@ -156,12 +159,22 @@ export function LabTrendChart({
     const isAbnormal = status === "abnormal" || status === "borderline";
     const pointColor = isAbnormal ? ABNORMAL_RED : "var(--foreground)";
     const displayVal = val != null ? (val % 1 === 0 ? String(val) : val.toFixed(1)) : "";
+    const dotRefKey = `${(pl.refMin as number | null) ?? ""}:${(pl.refMax as number | null) ?? ""}`;
+    const isDimmed = hoveredDotIndex != null && hoveredDotIndex !== idx;
     return (
       <g
         key={idx}
-        style={{ cursor: "pointer" }}
-        onMouseEnter={() => { popoverRef.current?.show({ data: pl }); }}
-        onMouseLeave={() => { popoverRef.current?.hide(); }}
+        style={{ cursor: "pointer", opacity: isDimmed ? 0.25 : 1, transition: "opacity 0.15s" }}
+        onMouseEnter={() => {
+          setHoveredDotIndex(idx);
+          setHoveredRefKey(dotRefKey);
+          popoverRef.current?.show({ data: pl });
+        }}
+        onMouseLeave={() => {
+          setHoveredDotIndex(null);
+          setHoveredRefKey(null);
+          popoverRef.current?.hide();
+        }}
         onClick={(e) => {
           e.stopPropagation();
           const docId = pl.documentId as string;
@@ -176,7 +189,7 @@ export function LabTrendChart({
         </text>
       </g>
     );
-  }, []);
+  }, [hoveredDotIndex]);
 
   const chartConfig = {
     value: { label: selectedTest, color: "var(--foreground)" },
@@ -222,27 +235,40 @@ export function LabTrendChart({
         </div>
 
         <div className="flex items-center justify-between mt-2.5 flex-wrap gap-2">
-          <div className="flex items-center rounded-md border border-border/60 p-0.5">
-            <button
-              type="button"
-              className={cn(
-                "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
-                refMode === "per-doc" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-              )}
-              onClick={() => setRefMode("per-doc")}
-            >
-              {t("healthData.trends.perDocument")}
-            </button>
-            <button
-              type="button"
-              className={cn(
-                "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
-                refMode === "general" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-              )}
-              onClick={() => setRefMode("general")}
-            >
-              {t("healthData.trends.combined")}
-            </button>
+          <div className="flex items-center gap-1">
+            <div className="flex items-center rounded-md border border-border/60 p-0.5">
+              <button
+                type="button"
+                className={cn(
+                  "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                  refMode === "per-doc" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                )}
+                onClick={() => setRefMode("per-doc")}
+              >
+                {t("healthData.trends.perDocument")}
+              </button>
+              <button
+                type="button"
+                className={cn(
+                  "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                  refMode === "general" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                )}
+                onClick={() => setRefMode("general")}
+              >
+                {t("healthData.trends.combined")}
+              </button>
+            </div>
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <IconInfoCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-[240px] text-xs space-y-1.5">
+                  <p><span className="font-semibold">{t("healthData.trends.perDocument")}</span> — {t("healthData.trends.perDocumentDesc")}</p>
+                  <p><span className="font-semibold">{t("healthData.trends.combined")}</span> — {t("healthData.trends.combinedDesc")}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <DateRangePills value={dateRange} onChange={setDateRange} />
         </div>
@@ -259,6 +285,10 @@ export function LabTrendChart({
               <LineChart data={chartData} margin={{ top: 28, right: 36, left: 4, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--foreground)" strokeOpacity={0.06} />
                 {refMode === "per-doc" && perDocRefBands.map((band) => {
+                  const bandKey = `${band.rawMin ?? ""}:${band.rawMax ?? ""}`;
+                  const isHovered = hoveredRefKey != null && hoveredRefKey === bandKey;
+                  const isHidden = hoveredRefKey != null && !isHovered;
+                  if (isHidden) return null;
                   const refLabel = band.rawMin != null && band.rawMax != null
                     ? `${band.rawMin}–${band.rawMax}`
                     : band.rawMin != null ? `> ${band.rawMin}` : `< ${band.rawMax}`;
@@ -268,11 +298,11 @@ export function LabTrendChart({
                       y1={band.y1}
                       y2={band.y2}
                       fill="var(--foreground)"
-                      fillOpacity={0.04}
+                      fillOpacity={isHovered ? 0.08 : 0.04}
                       stroke="var(--foreground)"
-                      strokeOpacity={0.15}
+                      strokeOpacity={isHovered ? 0.4 : 0.15}
                       strokeDasharray="3 3"
-                      label={{ value: refLabel, position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" }}
+                      label={isHovered ? { value: refLabel, position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" } : undefined}
                     />
                   );
                 })}

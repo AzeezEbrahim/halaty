@@ -2814,11 +2814,9 @@ function AllProfileEntitiesTable({
                     {med.frequency_count && med.frequency_unit && ` (${med.frequency_count}x ${med.frequency_unit})`}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">—</TableCell>
-                  <TableCell className="text-xs border-s border-dashed">{med.canonical_name ?? "—"}</TableCell>
+                  <TableCell className="text-xs border-s border-dashed">—</TableCell>
                   <TableCell className="text-xs border-s-2 border-dashed border-yellow-500/40" colSpan={3}>—</TableCell>
-                  <TableCell className="text-xs border-s border-dashed">
-                    {med.mapping_method && <Badge variant="outline" className="text-[9px] px-1">{med.mapping_method}</Badge>}
-                  </TableCell>
+                  <TableCell className="text-xs border-s border-dashed">—</TableCell>
                   <TableCell className="text-xs text-end">—</TableCell>
                 </TableRow>
               ))}

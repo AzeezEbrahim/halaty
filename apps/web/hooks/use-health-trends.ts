@@ -131,13 +131,11 @@ export function useProfileVitalTrends(profileId: string | null, _version?: numbe
 export interface ProfileMedication {
   id: string;
   name: string;
-  canonical_name: string | null;
   dosage_amount: number | null;
   dosage_unit: string | null;
   frequency_count: number | null;
   frequency_unit: string | null;
   medication_code: string | null;
-  mapping_method: string | null;
   document_id: string;
   document_title: string | null;
 }
@@ -163,7 +161,7 @@ export function useProfileMedications(profileId: string | null, _version?: numbe
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("medications")
-      .select("id, name, canonical_name, dosage_amount, dosage_unit, frequency_count, frequency_unit, medication_code, mapping_method, source_document_id, documents!medications_source_document_id_fkey(title)")
+      .select("id, name, dosage_amount, dosage_unit, frequency_count, frequency_unit, medication_code, source_document_id, documents!medications_source_document_id_fkey(title)")
       .eq("profile_id", profileId)
       .order("created_at", { ascending: false })
       .then(({ data }: { data: unknown[] | null }) => {
