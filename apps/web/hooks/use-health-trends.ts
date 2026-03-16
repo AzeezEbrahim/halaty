@@ -22,6 +22,7 @@ export interface ProfileLabResult {
   test_date: string | null;
   document_id: string;
   document_title: string | null;
+  document_date: string | null;
   needs_review: boolean | null;
   verified_by_user: boolean | null;
   ai_notes: string | null;
@@ -63,7 +64,7 @@ export function useProfileLabTrends(profileId: string | null, _version?: number)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("lab_results")
-      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_code, test_date, document_id, needs_review, verified_by_user, ai_notes, documents(title)")
+      .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_code, test_date, document_id, needs_review, verified_by_user, ai_notes, documents(title, document_date, created_at)")
       .eq("profile_id", profileId)
       .order("test_date", { ascending: true })
       .then(({ data }: { data: unknown[] | null }) => {
@@ -72,6 +73,7 @@ export function useProfileLabTrends(profileId: string | null, _version?: number)
         const mapped = (data ?? []).map((r: any) => ({
           ...r,
           document_title: r.documents?.title ?? null,
+          document_date: r.documents?.document_date ?? r.documents?.created_at?.slice(0, 10) ?? null,
           documents: undefined,
         })) as ProfileLabResult[];
         setLabs(mapped);
@@ -138,6 +140,7 @@ export interface ProfileMedication {
   medication_code: string | null;
   document_id: string;
   document_title: string | null;
+  document_date: string | null;
 }
 
 export function useProfileMedications(profileId: string | null, _version?: number): {
@@ -161,7 +164,7 @@ export function useProfileMedications(profileId: string | null, _version?: numbe
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("medications")
-      .select("id, name, dosage_amount, dosage_unit, frequency_count, frequency_unit, medication_code, source_document_id, documents!medications_source_document_id_fkey(title)")
+      .select("id, name, dosage_amount, dosage_unit, frequency_count, frequency_unit, medication_code, source_document_id, documents!medications_source_document_id_fkey(title, document_date, created_at)")
       .eq("profile_id", profileId)
       .order("created_at", { ascending: false })
       .then(({ data }: { data: unknown[] | null }) => {
@@ -171,6 +174,7 @@ export function useProfileMedications(profileId: string | null, _version?: numbe
           ...r,
           document_id: r.source_document_id,
           document_title: r.documents?.title ?? null,
+          document_date: r.documents?.document_date ?? r.documents?.created_at?.slice(0, 10) ?? null,
           documents: undefined,
           source_document_id: undefined,
         })) as ProfileMedication[];
@@ -195,6 +199,7 @@ export interface ProfileVitalSign {
   measurement_date: string | null;
   document_id: string;
   document_title: string | null;
+  document_date: string | null;
 }
 
 export function useProfileVitalSigns(profileId: string | null, _version?: number): {
@@ -218,7 +223,7 @@ export function useProfileVitalSigns(profileId: string | null, _version?: number
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("vital_signs")
-      .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, document_id, documents(title)")
+      .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, document_id, documents(title, document_date, created_at)")
       .eq("profile_id", profileId)
       .order("measurement_date", { ascending: false })
       .then(({ data }: { data: unknown[] | null }) => {
@@ -227,6 +232,7 @@ export function useProfileVitalSigns(profileId: string | null, _version?: number
         const mapped = (data ?? []).map((r: any) => ({
           ...r,
           document_title: r.documents?.title ?? null,
+          document_date: r.documents?.document_date ?? r.documents?.created_at?.slice(0, 10) ?? null,
           documents: undefined,
         })) as ProfileVitalSign[];
         setVitalSigns(mapped);
@@ -251,6 +257,7 @@ export interface ProfileDiagnosis {
   needs_review: boolean | null;
   document_id: string;
   document_title: string | null;
+  document_date: string | null;
 }
 
 export function useProfileDiagnoses(profileId: string | null, _version?: number): {
@@ -274,7 +281,7 @@ export function useProfileDiagnoses(profileId: string | null, _version?: number)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("diagnoses")
-      .select("id, name, diagnosis_code, code_system, diagnosis_date, mapping_method, needs_review, document_id, documents(title)")
+      .select("id, name, diagnosis_code, code_system, diagnosis_date, mapping_method, needs_review, document_id, documents(title, document_date, created_at)")
       .eq("profile_id", profileId)
       .order("diagnosis_date", { ascending: false })
       .then(({ data }: { data: unknown[] | null }) => {
@@ -283,6 +290,7 @@ export function useProfileDiagnoses(profileId: string | null, _version?: number)
         const mapped = (data ?? []).map((r: any) => ({
           ...r,
           document_title: r.documents?.title ?? null,
+          document_date: r.documents?.document_date ?? r.documents?.created_at?.slice(0, 10) ?? null,
           documents: undefined,
         })) as ProfileDiagnosis[];
         setDiagnoses(mapped);

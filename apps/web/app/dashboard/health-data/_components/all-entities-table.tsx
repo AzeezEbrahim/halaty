@@ -383,6 +383,7 @@ export function AllEntitiesTable({
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.date")}</TableHead>
                     <TableHead className="text-[11px] w-[140px] bg-card">{t("healthData.entities.test")}</TableHead>
                     <TableHead className="text-[11px] w-16 text-center bg-card">{t("healthData.entities.value")}</TableHead>
                     <TableHead className="text-[11px] w-14 text-center bg-card">{t("healthData.entities.unit")}</TableHead>
@@ -429,6 +430,7 @@ export function AllEntitiesTable({
                       return (
                         <TableRow key={lab.id} className="bg-muted/30">
                           <TableCell className="text-xs text-muted-foreground">{lab.document_title ?? "—"}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{lab.test_date ?? lab.document_date ?? "—"}</TableCell>
                           <TableCell className="text-xs font-medium max-w-[140px] truncate" title={lab.test_name}>{lab.test_name}</TableCell>
                           <TableCell className="text-center">
                             <Input type="number" step="any" className="h-7 w-20 font-mono text-xs mx-auto" value={editValues.value} onChange={(e) => setEditValues((v) => ({ ...v, value: e.target.value }))} />
@@ -462,6 +464,7 @@ export function AllEntitiesTable({
                     return (
                       <TableRow key={lab.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(lab.document_id, lab.id)}>
                         <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={lab.document_title ?? undefined}>{lab.document_title ?? "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{lab.test_date ?? lab.document_date ?? "—"}</TableCell>
                         <TableCell className="text-xs font-medium max-w-[140px] truncate" title={lab.test_name}>{lab.test_name}</TableCell>
                         <TableCell className="text-xs font-mono text-center">{lab.value ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground text-center">{lab.unit ?? "—"}</TableCell>
@@ -518,6 +521,7 @@ export function AllEntitiesTable({
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.date")}</TableHead>
                     <TableHead className="text-[11px] w-[180px] bg-card">{t("documentDetail.ai.medication")}</TableHead>
                     <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.dosage")}</TableHead>
                     <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.frequency")}</TableHead>
@@ -527,6 +531,7 @@ export function AllEntitiesTable({
                   {medications.map((med) => (
                     <TableRow key={med.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(med.document_id, med.id)}>
                       <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={med.document_title ?? undefined}>{med.document_title ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{med.document_date ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium">{med.name}</TableCell>
                       <TableCell className="text-xs font-mono">{med.dosage_amount && med.dosage_unit ? `${med.dosage_amount} ${med.dosage_unit}` : "—"}</TableCell>
                       <TableCell className="text-xs">{med.frequency_count && med.frequency_unit ? `${med.frequency_count}x ${med.frequency_unit}` : med.frequency_unit === "as_needed" ? "As needed" : "—"}</TableCell>
@@ -544,20 +549,20 @@ export function AllEntitiesTable({
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.date")}</TableHead>
                     <TableHead className="text-[11px] w-[140px] bg-card">{t("documentDetail.ai.type")}</TableHead>
                     <TableHead className="text-[11px] w-20 text-center bg-card">{t("healthData.entities.value")}</TableHead>
                     <TableHead className="text-[11px] w-16 text-center bg-card">{t("healthData.entities.unit")}</TableHead>
-                    <TableHead className="text-[11px] w-24 bg-card">{t("documentDetail.ai.date")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {vitalSigns.map((vs) => (
                     <TableRow key={vs.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(vs.document_id, vs.id)}>
                       <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={vs.document_title ?? undefined}>{vs.document_title ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{vs.measurement_date ?? vs.document_date ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium capitalize">{vs.vital_type.replace(/_/g, " ")}</TableCell>
                       <TableCell className="text-xs font-mono text-center">{vs.value_secondary ? `${vs.value_primary}/${vs.value_secondary}` : String(vs.value_primary ?? "—")}</TableCell>
                       <TableCell className="text-xs text-muted-foreground text-center">{vs.unit ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{vs.measurement_date ?? "—"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -572,10 +577,10 @@ export function AllEntitiesTable({
                 <TableHeader className="sticky top-0 z-10">
                   <TableRow className="bg-card">
                     <TableHead className="text-[11px] w-24 bg-card">{t("healthData.entities.document")}</TableHead>
+                    <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.date")}</TableHead>
                     <TableHead className="text-[11px] w-[200px] bg-card">{t("documentDetail.ai.diagnosis")}</TableHead>
                     <TableHead className="text-[11px] w-20 bg-card">{t("documentDetail.ai.code")}</TableHead>
                     <TableHead className="text-[11px] w-16 bg-card">{t("documentDetail.ai.codeSystem")}</TableHead>
-                    <TableHead className="text-[11px] w-24 bg-card">{t("documentDetail.ai.date")}</TableHead>
                     <TableHead className="text-[11px] w-16 text-center bg-card">{t("healthData.entities.flags")}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -583,10 +588,10 @@ export function AllEntitiesTable({
                   {diagnoses.map((dx) => (
                     <TableRow key={dx.id} className="cursor-pointer hover:bg-muted/50" onClick={() => goToDoc(dx.document_id, dx.id)}>
                       <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={dx.document_title ?? undefined}>{dx.document_title ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{dx.diagnosis_date ?? dx.document_date ?? "—"}</TableCell>
                       <TableCell className="text-xs font-medium">{dx.name}</TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">{dx.diagnosis_code ?? "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{dx.code_system ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{dx.diagnosis_date ?? "—"}</TableCell>
                       <TableCell className="text-xs text-center">
                         {dx.needs_review && (
                           <a href={`/dashboard/documents/${dx.document_id}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
