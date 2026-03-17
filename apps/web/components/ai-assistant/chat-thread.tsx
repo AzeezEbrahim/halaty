@@ -1,6 +1,6 @@
 "use client";
 
-import { type FC } from "react";
+import { useState, useCallback, useRef, type FC } from "react";
 import {
   ThreadPrimitive,
   useComposerRuntime,
@@ -9,22 +9,71 @@ import {
   IconMessageChatbot,
   IconPlus,
   IconLoader2,
+  IconUpload,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useChatContext } from "./chat-provider";
 import { UserMessage, AssistantMessage } from "./chat-message";
-import { ChatComposer, DragDropOverlay } from "./chat-composer";
+import { ChatComposer } from "./chat-composer";
 import { WelcomeScreen } from "./welcome-screen";
 
 export const ChatThread: FC = () => {
   const { t } = useLocale();
   const { activeProfile, handleNewConversation, error } = useChatContext();
+  const [isDragging, setIsDragging] = useState(false);
+  const dragCountRef = useRef(0);
+
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragCountRef.current++;
+    if (e.dataTransfer?.types.includes('Files')) {
+      setIsDragging(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragCountRef.current--;
+    if (dragCountRef.current === 0) {
+      setIsDragging(false);
+    }
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragCountRef.current = 0;
+    setIsDragging(false);
+    const files = e.dataTransfer?.files;
+    if (files?.length) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const dropHandler = (window as any).__chatComposerDropFiles;
+      if (dropHandler) dropHandler(files);
+    }
+  }, []);
 
   return (
-    <div className="relative flex flex-1 flex-col min-w-0">
-      {/* Drag-drop overlay for the entire chat area */}
-      <DragDropOverlay />
+    <div
+      className="relative flex flex-1 flex-col min-w-0"
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      {/* Drag-drop overlay */}
+      {isDragging && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/80 backdrop-blur-sm border-2 border-dashed border-primary rounded-lg m-2 transition-all animate-in fade-in duration-200">
+          <div className="flex flex-col items-center gap-3 text-primary">
+            <IconUpload className="h-12 w-12 animate-bounce" />
+            <p className="text-sm font-medium">Drop files here to attach</p>
+            <p className="text-xs text-muted-foreground">Images, PDFs, Documents</p>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <ChatThreadHeader />
 

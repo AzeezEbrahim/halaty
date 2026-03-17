@@ -12,7 +12,6 @@ import {
   IconTestPipe,
   IconMicrophone2,
   IconAt,
-  IconUpload,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -234,8 +233,8 @@ export const ChatComposer: FC = () => {
             }
           }}
         >
-          {/* Action buttons — ABOVE textarea */}
-          <div className="flex items-center gap-1">
+          {/* Action buttons — ABOVE textarea, aligned right */}
+          <div className="flex items-center gap-1 justify-end">
             <TooltipProvider delayDuration={300}>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -355,63 +354,3 @@ export const ChatComposer: FC = () => {
   );
 };
 
-// ── Drag Drop Overlay (used by ChatThread) ──────────────────────────────
-
-export const DragDropOverlay: FC = () => {
-  const [isDragging, setIsDragging] = useState(false);
-
-  const handleDragEnter = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.dataTransfer?.types.includes('Files')) {
-      setIsDragging(true);
-    }
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    // Only hide if leaving the container (not entering a child)
-    if (e.currentTarget === e.target) {
-      setIsDragging(false);
-    }
-  }, []);
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-    const files = e.dataTransfer?.files;
-    if (files?.length) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const dropHandler = (window as any).__chatComposerDropFiles;
-      if (dropHandler) dropHandler(files);
-    }
-  }, []);
-
-  return (
-    <div
-      className="absolute inset-0 z-30"
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-      style={{ pointerEvents: isDragging ? 'auto' : 'none' }}
-    >
-      {isDragging && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/80 backdrop-blur-sm border-2 border-dashed border-primary rounded-lg m-4 transition-all animate-in fade-in duration-200">
-          <div className="flex flex-col items-center gap-3 text-primary">
-            <IconUpload className="h-12 w-12 animate-bounce" />
-            <p className="text-sm font-medium">Drop files here to attach</p>
-            <p className="text-xs text-muted-foreground">Images, PDFs, Documents</p>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
