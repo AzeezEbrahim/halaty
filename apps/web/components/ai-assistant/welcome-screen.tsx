@@ -42,9 +42,11 @@ export function WelcomeScreen({ onSuggestion }: WelcomeScreenProps) {
 
   return (
     <div className="flex flex-col items-center justify-center gap-6 py-12">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <IconMessageChatbot className="h-8 w-8 text-primary" />
-      </div>
+      <img
+        src="/ai-assistant-avatar.png"
+        alt="Health Assistant"
+        className="h-20 w-20 rounded-full object-cover"
+      />
       <div className="text-center space-y-2">
         <h2 className="text-lg font-semibold">
           {t("aiAssistant.chat.welcomeTitle")}
