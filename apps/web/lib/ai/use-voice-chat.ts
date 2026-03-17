@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
-import { buildSystemPrompt } from './system-prompt';
+// Voice chat system prompt is minimal — full prompt managed via LiteLLM
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -140,7 +140,7 @@ export function useVoiceChat({
 
       ws.onopen = () => {
         // Send session update with system prompt and voice config
-        const systemPrompt = buildSystemPrompt(profileFirstName);
+        const systemPrompt = `You are a health records assistant for Halaty. Help ${profileFirstName || 'the user'} understand their health data. Respond in the same language they speak. Never provide medical advice.`;
 
         ws.send(JSON.stringify({
           type: 'session.update',

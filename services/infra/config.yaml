@@ -51,6 +51,9 @@ litellm_settings:
   num_retries: 2
   request_timeout: 120
 
+  # Guardrails — prompt injection detection
+  callbacks: ["detect_prompt_injection"]
+
   # Fallbacks: primary fails (429, 500, timeout) -> try next
   fallbacks:
     - gemini-flash: ["glm-ocr-cloud"]
