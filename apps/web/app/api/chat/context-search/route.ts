@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient } from '@workspace/supabase/server';
 import { globalSearch, getRecentRecords, type SearchResultItem } from '@/lib/queries/search';
 
 interface FlatResult {
@@ -9,19 +10,32 @@ interface FlatResult {
 }
 
 export async function GET(request: NextRequest) {
+  // Auth check
+  const supabase = await createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+
   const { searchParams } = request.nextUrl;
   const q = searchParams.get('q') ?? '';
   const profileId = searchParams.get('profileId');
 
+  // Note: globalSearch and getRecentRecords use the user's supabase client
+  // which has RLS — they can only access profiles that belong to this user.
+  // No manual ownership check needed.
+
+  if (!profileId) {
+    return NextResponse.json([]);
+  }
+
   try {
     const results = q.length > 0
       ? await globalSearch(q, {
-          profileId: profileId ?? undefined,
+          profileId,
           limit: 5,
         })
-      : profileId
-        ? await getRecentRecords(profileId, 5)
-        : { documents: [], imaging: [], medications: [], caseStudies: [], voiceNotes: [] };
+      : await getRecentRecords(profileId, 5);
 
     // Flatten all result types into a single list
     const flat: FlatResult[] = [];

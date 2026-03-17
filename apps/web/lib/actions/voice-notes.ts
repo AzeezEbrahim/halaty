@@ -231,6 +231,14 @@ export async function createVoiceNote(
   }
 
   await updateStorageUsageForCurrentUser(supabase);
+
+  // Auto-transcribe voice note in background (fire-and-forget)
+  import('@/lib/ai/client').then(({ transcribeVoiceNote: transcribe }) => {
+    transcribe(voiceNote.id).catch((err) => {
+      console.error('Auto-transcription failed:', err);
+    });
+  });
+
   revalidatePath('/dashboard/voice-notes');
   return { success: true, data: { voiceNoteId: voiceNote.id } };
 }
@@ -336,4 +344,56 @@ export async function deleteVoiceNote(voiceNoteId: string): Promise<ActionResult
   await updateStorageUsageForCurrentUser(supabase);
   revalidatePath('/dashboard/voice-notes');
   return { success: true };
+}
+
+/**
+ * Trigger AI transcription for a voice note.
+ */
+export async function transcribeVoiceNote(
+  voiceNoteId: string
+): Promise<ActionResult<{ transcript: string }>> {
+  const authUser = await getSafeAuthUser();
+  if (!authUser) {
+    return { success: false, error: { _form: ['Authentication required.'] } };
+  }
+
+  const supabase = await createServerClient();
+
+  // Verify ownership — use authUser.id to check via RLS
+  const { data: note } = await supabase
+    .from('voice_notes')
+    .select('id, profile_id, transcription_status, profiles!inner(user_id)')
+    .eq('id', voiceNoteId)
+    .single();
+
+  if (!note) {
+    return { success: false, error: { _form: ['Voice note not found.'] } };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const noteAny = note as any;
+  const profileUserId = noteAny.profiles?.user_id;
+  if (profileUserId !== authUser.id) {
+    return { success: false, error: { _form: ['Access denied.'] } };
+  }
+
+  // Profile ownership already verified via join above
+  const profile = { id: noteAny.profile_id };
+
+  if (!profile) {
+    return { success: false, error: { _form: ['Access denied.'] } };
+  }
+
+  try {
+    const { transcribeVoiceNote: transcribe } = await import('@/lib/ai/client');
+    const result = await transcribe(voiceNoteId);
+
+    revalidatePath('/dashboard/voice-notes');
+    return { success: true, data: { transcript: result.transcript } };
+  } catch (err) {
+    return {
+      success: false,
+      error: { _form: [err instanceof Error ? err.message : 'Transcription failed.'] },
+    };
+  }
 }

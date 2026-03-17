@@ -6,82 +6,120 @@ import {
   useMessage,
 } from "@assistant-ui/react";
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
-import { IconMessageChatbot, IconFolder } from "@tabler/icons-react";
+import remarkGfm from "remark-gfm";
+import {
+  IconMessageChatbot,
+  IconFolder,
+  IconPill,
+  IconRadioactive,
+  IconTestPipe,
+  IconMicrophone,
+} from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { useLocale } from "@/components/providers/locale-provider";
-import type { ChatSource } from "./chat-provider";
+import { useChatContext, type ChatSource, type ContextReference } from "./chat-provider";
 
 // ── Markdown text renderer ─────────────────────────────────────────────
 
 const MarkdownText: FC = () => {
   return (
     <MarkdownTextPrimitive
+      remarkPlugins={[remarkGfm]}
       components={{
-        p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+        p: ({ children }) => <p className="mb-3 last:mb-0 leading-relaxed">{children}</p>,
         ul: ({ children }) => (
-          <ul className="mb-2 list-disc ps-4 last:mb-0">{children}</ul>
+          <ul className="mb-3 list-disc ps-5 last:mb-0 space-y-1">{children}</ul>
         ),
         ol: ({ children }) => (
-          <ol className="mb-2 list-decimal ps-4 last:mb-0">{children}</ol>
+          <ol className="mb-3 list-decimal ps-5 last:mb-0 space-y-1">{children}</ol>
         ),
-        li: ({ children }) => <li className="mb-1">{children}</li>,
+        li: ({ children }) => <li className="leading-relaxed">{children}</li>,
         strong: ({ children }) => (
-          <strong className="font-semibold">{children}</strong>
+          <strong className="font-semibold text-foreground">{children}</strong>
         ),
+        em: ({ children }) => <em className="italic">{children}</em>,
         code: ({ children }) => (
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
+          <code className="rounded bg-muted-foreground/10 px-1.5 py-0.5 font-mono text-xs">
             {children}
           </code>
         ),
         pre: ({ children }) => (
-          <pre className="my-2 overflow-x-auto rounded-md bg-muted p-3 text-sm">
+          <pre className="my-3 overflow-x-auto rounded-lg bg-muted-foreground/10 p-4 text-sm font-mono">
             {children}
           </pre>
         ),
         h1: ({ children }) => (
-          <h1 className="mb-2 mt-4 text-lg font-bold first:mt-0">
+          <h1 className="mb-3 mt-5 text-lg font-bold first:mt-0">
             {children}
           </h1>
         ),
         h2: ({ children }) => (
-          <h2 className="mb-2 mt-3 text-base font-bold first:mt-0">
+          <h2 className="mb-2 mt-4 text-base font-bold first:mt-0">
             {children}
           </h2>
         ),
         h3: ({ children }) => (
-          <h3 className="mb-1 mt-2 text-sm font-bold first:mt-0">
+          <h3 className="mb-2 mt-3 text-sm font-bold first:mt-0">
             {children}
           </h3>
         ),
         a: ({ href, children }) => (
           <a
             href={href}
-            className="text-primary underline underline-offset-2"
-            target="_blank"
-            rel="noopener noreferrer"
+            className="text-primary font-medium underline underline-offset-2 hover:text-primary/80"
+            target={href?.startsWith('/') ? undefined : '_blank'}
+            rel={href?.startsWith('/') ? undefined : 'noopener noreferrer'}
           >
             {children}
           </a>
         ),
+        blockquote: ({ children }) => (
+          <blockquote className="my-3 border-s-4 border-primary/30 ps-4 italic text-muted-foreground">
+            {children}
+          </blockquote>
+        ),
+        hr: () => <hr className="my-4 border-border" />,
         table: ({ children }) => (
-          <div className="my-2 overflow-x-auto">
-            <table className="min-w-full border-collapse text-sm">
+          <div className="my-3 overflow-x-auto rounded-lg border">
+            <table className="min-w-full text-sm">
               {children}
             </table>
           </div>
         ),
+        thead: ({ children }) => (
+          <thead className="bg-muted/50 text-muted-foreground">
+            {children}
+          </thead>
+        ),
+        tbody: ({ children }) => <tbody>{children}</tbody>,
+        tr: ({ children }) => (
+          <tr className="border-b last:border-0">{children}</tr>
+        ),
         th: ({ children }) => (
-          <th className="border-b px-3 py-1.5 text-start font-semibold">
+          <th className="px-3 py-2 text-start font-semibold text-xs uppercase tracking-wider">
             {children}
           </th>
         ),
         td: ({ children }) => (
-          <td className="border-b px-3 py-1.5">{children}</td>
+          <td className="px-3 py-2">{children}</td>
         ),
       }}
     />
   );
 };
+
+// ── Context Reference Icon ──────────────────────────────────────────────
+
+function getReferenceIcon(type: string) {
+  switch (type) {
+    case "document": return <IconFolder className="h-3 w-3" />;
+    case "medication": return <IconPill className="h-3 w-3" />;
+    case "imaging": return <IconRadioactive className="h-3 w-3" />;
+    case "lab_result": return <IconTestPipe className="h-3 w-3" />;
+    case "voice_note": return <IconMicrophone className="h-3 w-3" />;
+    default: return <IconFolder className="h-3 w-3" />;
+  }
+}
 
 // ── Source Citations ────────────────────────────────────────────────────
 
@@ -97,18 +135,24 @@ function SourceCitations({ sources }: { sources: ChatSource[] }) {
       </p>
       <div className="flex flex-wrap gap-1.5">
         {sources.map((source, i) => (
-          <Badge key={i} variant="secondary" className="text-xs font-normal">
-            <IconFolder className="me-1 h-3 w-3" />
-            {source.document_title}
-            {source.page != null && ` p.${source.page}`}
-          </Badge>
+          <a
+            key={i}
+            href={source.document_id ? `/dashboard/documents?id=${source.document_id}` : '#'}
+            className="inline-flex"
+          >
+            <Badge variant="secondary" className="text-xs font-normal hover:bg-accent cursor-pointer">
+              <IconFolder className="me-1 h-3 w-3" />
+              {source.document_title || 'Document'}
+              {source.page != null && ` p.${source.page}`}
+            </Badge>
+          </a>
         ))}
       </div>
     </div>
   );
 }
 
-// ── Sources component that reads from message metadata ──────────────
+// ── Sources from message metadata ──────────────────────────────────────
 
 const AssistantSources: FC = () => {
   const message = useMessage();
@@ -120,17 +164,79 @@ const AssistantSources: FC = () => {
   return <SourceCitations sources={sources} />;
 };
 
+// ── Tool Call Fallback ──────────────────────────────────────────────────
+
+const ToolCallFallback: FC = () => {
+  return null;
+};
+
+// ── User Avatar ─────────────────────────────────────────────────────────
+
+const UserAvatar: FC = () => {
+  const { activeProfile } = useChatContext();
+  const initials = (activeProfile.firstName?.[0] ?? 'U').toUpperCase();
+
+  if (activeProfile.avatarUrl) {
+    return (
+      <img
+        src={activeProfile.avatarUrl}
+        alt={activeProfile.firstName}
+        className="h-8 w-8 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <div
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white text-xs font-medium"
+      style={{ backgroundColor: activeProfile.avatarColor || '#6366f1' }}
+    >
+      {initials}
+    </div>
+  );
+};
+
+// ── RTL detection ───────────────────────────────────────────────────────
+
+function detectDir(text: string): 'rtl' | 'ltr' {
+  // Check first 100 chars for Arabic/Hebrew script
+  const sample = text.slice(0, 100);
+  const rtlChars = (sample.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0590-\u05FF]/g) || []).length;
+  const ltrChars = (sample.match(/[a-zA-Z]/g) || []).length;
+  return rtlChars > ltrChars ? 'rtl' : 'ltr';
+}
+
 // ── User Message ───────────────────────────────────────────────────────
 
 export const UserMessage: FC = () => {
+  const message = useMessage();
+
+  // Parse [Referencing: @name1, @name2] from message text
+  const textContent = message?.content?.find((p) => p.type === 'text')?.text ?? '';
+  const refMatch = textContent.match(/^\[Referencing:\s*(.+?)\]\n?/);
+  const refNames = refMatch
+    ? refMatch[1]!.split(',').map((s) => s.trim().replace(/^@/, ''))
+    : [];
+  const cleanText = refMatch ? textContent.slice(refMatch[0].length) : textContent;
+  const userDir = detectDir(cleanText);
+
   return (
     <MessagePrimitive.Root className="flex items-start gap-3 flex-row-reverse">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-        <span className="text-xs font-medium">U</span>
-      </div>
-      <div className="flex flex-col gap-2 max-w-[85%] items-end">
-        <div className="rounded-lg px-4 py-3 text-sm bg-foreground text-background whitespace-pre-wrap">
-          <MessagePrimitive.Content />
+      <UserAvatar />
+      <div className="flex flex-col gap-1.5 max-w-[85%] items-end">
+        {/* Context references badges */}
+        {refNames.length > 0 && (
+          <div className="flex flex-wrap gap-1 justify-end">
+            {refNames.map((name, i) => (
+              <Badge key={i} variant="outline" className="text-[10px] gap-1 px-1.5 py-0">
+                <IconFolder className="h-3 w-3" />
+                <span className="max-w-[100px] truncate">{name}</span>
+              </Badge>
+            ))}
+          </div>
+        )}
+        <div className="rounded-lg px-4 py-3 text-sm bg-foreground text-background whitespace-pre-wrap" dir={userDir}>
+          {cleanText || <MessagePrimitive.Content />}
         </div>
       </div>
     </MessagePrimitive.Root>
@@ -140,15 +246,31 @@ export const UserMessage: FC = () => {
 // ── Assistant Message ──────────────────────────────────────────────────
 
 export const AssistantMessage: FC = () => {
+  const message = useMessage();
+  const hasContent = message?.content?.some(
+    (p) => (p.type === 'text' && p.text?.trim()) || p.type === 'tool-call'
+  );
+
+  if (!hasContent) return null;
+
+  // Detect direction from text content
+  const textContent = message?.content?.find((p) => p.type === 'text')?.text ?? '';
+  const dir = detectDir(textContent);
+
   return (
-    <MessagePrimitive.Root className="flex items-start gap-3">
+    <MessagePrimitive.Root className={`flex items-start gap-3 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
         <IconMessageChatbot className="h-4 w-4 text-primary" />
       </div>
-      <div className="flex flex-col gap-2 max-w-[85%]">
-        <div className="rounded-lg px-4 py-3 text-sm bg-muted">
+      <div className={`flex flex-col gap-2 max-w-[85%] min-w-0 ${dir === 'rtl' ? 'items-end' : ''}`}>
+        <div className="rounded-lg px-4 py-3 text-sm bg-muted prose prose-sm dark:prose-invert max-w-none" dir={dir}>
           <MessagePrimitive.Content
-            components={{ Text: MarkdownText }}
+            components={{
+              Text: MarkdownText,
+              tools: {
+                Fallback: ToolCallFallback,
+              },
+            }}
           />
         </div>
         <AssistantSources />

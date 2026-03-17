@@ -2459,6 +2459,13 @@
       "voiceListening": "Listening...",
       "voiceNoMic": "No microphone detected. Please connect a microphone and try again.",
       "voiceNetworkError": "Voice recognition unavailable. Check your internet connection."
+    },
+    "voice": {
+      "title": "Voice Chat",
+      "startVoiceChat": "Start voice conversation",
+      "connecting": "Connecting...",
+      "listening": "Listening...",
+      "error": "Connection error"
     }
   },
   "contact": {

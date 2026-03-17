@@ -334,6 +334,13 @@ export async function updateProfile(
     };
   }
 
+  // Auto-embed updated health data in background (fire-and-forget)
+  import('@/lib/ai/client').then(({ embedStandaloneData }) => {
+    embedStandaloneData(profileId).catch((err) => {
+      console.error('Auto-embed profile failed:', err);
+    });
+  });
+
   revalidatePath('/dashboard');
   return { success: true, data: { profileId } };
 }

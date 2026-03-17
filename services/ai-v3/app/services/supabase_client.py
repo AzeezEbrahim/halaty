@@ -623,6 +623,67 @@ class SupabaseClient:
         except Exception as e:
             logger.debug("concept_metadata_update_failed", concept_id=concept_id, error=str(e))
 
+    # -- Voice Notes ---------------------------------------------------
+
+    async def get_voice_note(self, voice_note_id: str) -> dict | None:
+        resp = await self._client.get(
+            "/voice_notes",
+            params={"id": f"eq.{voice_note_id}", "select": "*"},
+        )
+        rows = resp.json()
+        return rows[0] if rows else None
+
+    async def update_voice_note(self, voice_note_id: str, data: dict) -> None:
+        resp = await self._client.patch(
+            "/voice_notes",
+            params={"id": f"eq.{voice_note_id}"},
+            json=data,
+        )
+        if resp.status_code not in (200, 204):
+            error_text = resp.text[:300]
+            logger.error("update_voice_note_failed", voice_note_id=voice_note_id, status=resp.status_code, error=error_text)
+            raise RuntimeError(f"Failed to update voice note {voice_note_id}: {resp.status_code} — {error_text}")
+
+    # -- Standalone Health Data (for embedding) --------------------------
+
+    async def get_standalone_medications(self, profile_id: str) -> list[dict]:
+        """Get medications that were NOT extracted from a document (user-added)."""
+        resp = await self._client.get(
+            "/medications",
+            params={
+                "profile_id": f"eq.{profile_id}",
+                "source_document_id": "is.null",
+                "select": "id,name,dosage_amount,dosage_unit,frequency_count,frequency_unit,start_date,is_active,prescribed_by,instructions",
+            },
+        )
+        return resp.json() if resp.status_code == 200 else []
+
+    async def get_profile_health_data(self, profile_id: str) -> dict | None:
+        """Get profile health metadata for embedding."""
+        resp = await self._client.get(
+            "/profiles",
+            params={
+                "id": f"eq.{profile_id}",
+                "select": "first_name,blood_type,allergies,chronic_conditions,family_chronic_diseases,is_smoker,is_nicotine_user,height_cm,weight_kg,important_notes",
+            },
+        )
+        rows = resp.json()
+        return rows[0] if rows else None
+
+    async def delete_embeddings_by_metadata(self, profile_id: str, chunk_type: str, source_id: str | None = None) -> None:
+        """Delete embeddings matching metadata criteria (for re-embedding)."""
+        # Use RPC or direct query to delete by jsonb metadata match
+        params: dict[str, str] = {"profile_id": f"eq.{profile_id}"}
+        if source_id:
+            params["metadata->>source_id"] = f"eq.{source_id}"
+        params["metadata->>chunk_type"] = f"eq.{chunk_type}"
+        resp = await self._client.delete(
+            "/document_embeddings",
+            params=params,
+        )
+        if resp.status_code not in (200, 204):
+            logger.warning("delete_embeddings_failed", status=resp.status_code, body=resp.text[:300])
+
 
 # Singleton
 _client: SupabaseClient | None = None

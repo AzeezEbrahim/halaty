@@ -6,18 +6,16 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import {
-  useExternalStoreRuntime,
-  useExternalMessageConverter,
-  AssistantRuntimeProvider,
-  type ThreadMessageLike,
-  type AppendMessage,
-} from "@assistant-ui/react";
+  useChatRuntime,
+  AssistantChatTransport,
+} from "@assistant-ui/react-ai-sdk";
 import {
-  sendMessage,
   getConversationList,
   getConversationMessages,
   renameConversation,
@@ -34,6 +32,8 @@ export interface ActiveProfile {
   id: string;
   firstName: string;
   lastName: string;
+  avatarUrl?: string | null;
+  avatarColor?: string | null;
 }
 
 export interface ChatSource {
@@ -53,14 +53,6 @@ export interface ContextReference {
 export interface ChatAttachment {
   file: File;
   preview?: string;
-}
-
-interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  sources?: ChatSource[];
-  created_at: string;
 }
 
 interface Conversation {
@@ -108,34 +100,6 @@ export function useChatContext() {
   return ctx;
 }
 
-// ── Message Converter ──────────────────────────────────────────────────
-
-function convertMessage(msg: Message): ThreadMessageLike {
-  const content: ThreadMessageLike["content"] = [
-    { type: "text" as const, text: msg.content },
-  ];
-
-  // Add sources as data parts for the custom renderer to pick up
-  if (msg.sources && msg.sources.length > 0) {
-    return {
-      role: msg.role,
-      id: msg.id,
-      content,
-      createdAt: new Date(msg.created_at),
-      metadata: {
-        custom: { sources: msg.sources },
-      },
-    };
-  }
-
-  return {
-    role: msg.role,
-    id: msg.id,
-    content,
-    createdAt: new Date(msg.created_at),
-  };
-}
-
 // ── Provider ───────────────────────────────────────────────────────────
 
 export function ChatProvider({
@@ -149,9 +113,6 @@ export function ChatProvider({
   const [activeConversationId, setActiveConversationId] = useState<
     string | null
   >(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isRunning, setIsRunning] = useState(false);
-  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contextReferences, setContextReferences] = useState<
@@ -159,7 +120,15 @@ export function ChatProvider({
   >([]);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
 
-  // Load conversations
+  // Refs for stable closure access in transport callbacks
+  const contextRefsRef = useRef(contextReferences);
+  contextRefsRef.current = contextReferences;
+  const conversationIdRef = useRef(activeConversationId);
+  conversationIdRef.current = activeConversationId;
+  const setActiveConvRef = useRef(setActiveConversationId);
+  setActiveConvRef.current = setActiveConversationId;
+
+  // ── Load conversations ─────────────────────────────────────────────
   const refreshConversations = useCallback(async () => {
     const result = await getConversationList(activeProfile.id);
     if (result.success && result.conversations) {
@@ -172,166 +141,13 @@ export function ChatProvider({
     refreshConversations();
   }, [refreshConversations]);
 
-  // Load messages when active conversation changes
-  useEffect(() => {
-    if (!activeConversationId) {
-      setMessages([]);
-      return;
-    }
-    let mounted = true;
-
-    async function load() {
-      setIsLoadingMessages(true);
-      const result = await getConversationMessages(activeConversationId!);
-      if (mounted && result.success && result.messages) {
-        setMessages(
-          result.messages.map((m) => ({
-            ...m,
-            role: m.role as "user" | "assistant",
-            sources: m.sources ?? [],
-          }))
-        );
-      }
-      if (mounted) setIsLoadingMessages(false);
-    }
-
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [activeConversationId]);
-
-  // Convert messages for assistant-ui
-  const threadMessages = useExternalMessageConverter({
-    callback: convertMessage,
-    messages,
-    isRunning,
-  });
-
-  // Handle sending a new message
-  const onNew = useCallback(
-    async (message: AppendMessage) => {
-      const textPart = message.content.find((p) => p.type === "text");
-      const text = textPart && "text" in textPart ? textPart.text : "";
-      if (!text.trim()) return;
-
-      // Optimistic user message
-      const tempId = `temp-${Date.now()}`;
-      const userMsg: Message = {
-        id: tempId,
-        role: "user",
-        content: text.trim(),
-        created_at: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, userMsg]);
-      setIsRunning(true);
-      setError(null);
-
-      const result = await sendMessage(
-        activeProfile.id,
-        text.trim(),
-        activeConversationId ?? undefined,
-        contextReferences.length > 0 ? contextReferences : undefined
-      );
-
-      if (result.success && result.response) {
-        const assistantMsg: Message = {
-          id: `resp-${Date.now()}`,
-          role: "assistant",
-          content: result.response,
-          sources: result.sources,
-          created_at: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, assistantMsg]);
-
-        if (!activeConversationId && result.conversationId) {
-          setActiveConversationId(result.conversationId);
-          await refreshConversations();
-        }
-      } else {
-        setError(result.error ?? "Failed to send message");
-        setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      }
-
-      setIsRunning(false);
-      setContextReferences([]);
-      setAttachments([]);
-    },
-    [
-      activeProfile.id,
-      activeConversationId,
-      contextReferences,
-      refreshConversations,
-    ]
-  );
-
-  // External store runtime
-  const runtime = useExternalStoreRuntime({
-    messages: threadMessages,
-    isRunning,
-    isLoading: isLoadingMessages,
-    onNew,
-    adapters: {
-      threadList: {
-        threadId: activeConversationId ?? undefined,
-        threads: conversations
-          .filter((c) => !c.is_archived)
-          .map((c) => ({
-            status: "regular" as const,
-            id: c.id,
-            title: c.title,
-          })),
-        archivedThreads: conversations
-          .filter((c) => c.is_archived)
-          .map((c) => ({
-            status: "archived" as const,
-            id: c.id,
-            title: c.title,
-          })),
-        onSwitchToNewThread: () => {
-          setActiveConversationId(null);
-          setMessages([]);
-          setError(null);
-        },
-        onSwitchToThread: (threadId: string) => {
-          setActiveConversationId(threadId);
-          setError(null);
-        },
-        onRename: async (threadId: string, newTitle: string) => {
-          await renameConversation(threadId, newTitle);
-          await refreshConversations();
-        },
-        onArchive: async (threadId: string) => {
-          await archiveConversation(threadId);
-          await refreshConversations();
-          if (activeConversationId === threadId) {
-            setActiveConversationId(null);
-            setMessages([]);
-          }
-        },
-        onUnarchive: async (threadId: string) => {
-          await unarchiveConversation(threadId);
-          await refreshConversations();
-        },
-        onDelete: async (threadId: string) => {
-          await deleteConversation(threadId);
-          await refreshConversations();
-          if (activeConversationId === threadId) {
-            setActiveConversationId(null);
-            setMessages([]);
-          }
-        },
-      },
-    },
-  });
-
-  // Conversation management handlers
+  // ── Conversation management handlers ───────────────────────────────
   const handleNewConversation = useCallback(() => {
     setActiveConversationId(null);
-    setMessages([]);
     setError(null);
     setContextReferences([]);
     setAttachments([]);
+    // The key={activeConversationId} on ChatRuntimeWrapper will remount the runtime
   }, []);
 
   const handleRename = useCallback(
@@ -348,7 +164,6 @@ export function ChatProvider({
       await refreshConversations();
       if (activeConversationId === id) {
         setActiveConversationId(null);
-        setMessages([]);
       }
     },
     [activeConversationId, refreshConversations]
@@ -368,7 +183,6 @@ export function ChatProvider({
       await refreshConversations();
       if (activeConversationId === id) {
         setActiveConversationId(null);
-        setMessages([]);
       }
     },
     [activeConversationId, refreshConversations]
@@ -395,7 +209,7 @@ export function ChatProvider({
     [refreshConversations]
   );
 
-  // Context references
+  // ── Context references ─────────────────────────────────────────────
   const addContextReference = useCallback((ref: ContextReference) => {
     setContextReferences((prev) => {
       if (prev.some((r) => r.id === ref.id)) return prev;
@@ -411,7 +225,7 @@ export function ChatProvider({
     setContextReferences([]);
   }, []);
 
-  // Attachments
+  // ── Attachments ────────────────────────────────────────────────────
   const addAttachment = useCallback((attachment: ChatAttachment) => {
     setAttachments((prev) => [...prev, attachment]);
   }, []);
@@ -424,6 +238,7 @@ export function ChatProvider({
     setAttachments([]);
   }, []);
 
+  // ── Context value ──────────────────────────────────────────────────
   const contextValue = useMemo(
     () => ({
       activeProfile,
@@ -474,11 +289,129 @@ export function ChatProvider({
     ]
   );
 
+  // Pre-load messages for the active conversation before mounting runtime
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [preloadedMessages, setPreloadedMessages] = useState<any[]>([]);
+  const [runtimeKey, setRuntimeKey] = useState(0);
+
+  useEffect(() => {
+    if (!activeConversationId) {
+      setPreloadedMessages([]);
+      setRuntimeKey((k) => k + 1);
+      return;
+    }
+
+    getConversationMessages(activeConversationId).then((result) => {
+      if (result.success && result.messages) {
+        setPreloadedMessages(
+          result.messages.map((m) => ({
+            id: m.id,
+            role: m.role as "user" | "assistant",
+            parts: [{ type: "text" as const, text: m.content }],
+          }))
+        );
+      } else {
+        setPreloadedMessages([]);
+      }
+      setRuntimeKey((k) => k + 1); // Force remount with loaded messages
+    });
+  }, [activeConversationId]);
+
   return (
     <ChatContext.Provider value={contextValue}>
-      <AssistantRuntimeProvider runtime={runtime}>
+      <ChatRuntimeWrapper
+        key={runtimeKey}
+        activeProfile={activeProfile}
+        activeConversationId={activeConversationId}
+        preloadedMessages={preloadedMessages}
+        contextRefsRef={contextRefsRef}
+        conversationIdRef={conversationIdRef}
+        setActiveConvRef={setActiveConvRef}
+        setContextReferences={setContextReferences}
+        setAttachments={setAttachments}
+        setError={setError}
+        refreshConversations={refreshConversations}
+      >
         {children}
-      </AssistantRuntimeProvider>
+      </ChatRuntimeWrapper>
     </ChatContext.Provider>
+  );
+}
+
+// ── Runtime Wrapper (keyed by conversationId for clean remount) ──────
+
+function ChatRuntimeWrapper({
+  activeProfile,
+  preloadedMessages,
+  contextRefsRef,
+  conversationIdRef,
+  setActiveConvRef,
+  setContextReferences,
+  setAttachments,
+  setError,
+  refreshConversations,
+  children,
+}: {
+  activeProfile: ActiveProfile;
+  activeConversationId: string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  preloadedMessages: any[];
+  contextRefsRef: React.MutableRefObject<ContextReference[]>;
+  conversationIdRef: React.MutableRefObject<string | null>;
+  setActiveConvRef: React.MutableRefObject<(id: string | null) => void>;
+  setContextReferences: (refs: ContextReference[]) => void;
+  setAttachments: (atts: ChatAttachment[]) => void;
+  setError: (err: string | null) => void;
+  refreshConversations: () => Promise<void>;
+  children: ReactNode;
+}) {
+  const transport = useMemo(
+    () =>
+      new AssistantChatTransport({
+        api: "/api/chat",
+        body: () => ({
+          profileId: activeProfile.id,
+          conversationId: conversationIdRef.current,
+          contextReferences:
+            contextRefsRef.current.length > 0
+              ? contextRefsRef.current
+              : undefined,
+        }),
+        fetch: async (input, init) => {
+          // Clear context refs immediately after body() was called (before waiting for response)
+          // Use setTimeout(0) so the body() closure captures the refs before they're cleared
+          setTimeout(() => {
+            setContextReferences([]);
+            setAttachments([]);
+          }, 0);
+
+          const res = await fetch(input, init);
+          const convId = res.headers.get("X-Conversation-Id");
+          if (convId && !conversationIdRef.current) {
+            setActiveConvRef.current(convId);
+          }
+          return res;
+        },
+      }),
+    [activeProfile.id, contextRefsRef, conversationIdRef, setActiveConvRef]
+  );
+
+  const runtime = useChatRuntime({
+    transport,
+    messages: preloadedMessages.length > 0 ? preloadedMessages : undefined,
+    onFinish: () => {
+      setContextReferences([]);
+      setAttachments([]);
+      refreshConversations();
+    },
+    onError: (err) => {
+      setError(err.message || "Failed to send message");
+    },
+  });
+
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      {children}
+    </AssistantRuntimeProvider>
   );
 }

@@ -18,9 +18,10 @@
 -- ==========================================================================
 
 -- document_embeddings: vector embeddings for RAG search
+-- document_id is nullable to support voice note, medication, and profile embeddings
 CREATE TABLE public.document_embeddings (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    document_id uuid NOT NULL,
+    document_id uuid,
     profile_id uuid NOT NULL,
     chunk_index integer NOT NULL,
     chunk_text text NOT NULL,

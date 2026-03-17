@@ -53,7 +53,7 @@ export const ChatSidebar: FC = () => {
   );
 
   return (
-    <div className="hidden md:flex w-72 shrink-0 flex-col border-e bg-muted/30">
+    <div className="hidden md:flex w-72 shrink-0 flex-col border-e bg-muted/30 h-full overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between p-3">
         <h2 className="text-sm font-semibold">
@@ -85,7 +85,7 @@ export const ChatSidebar: FC = () => {
       <Separator />
 
       {/* Conversation list */}
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 min-h-0">
         <div className="p-2 space-y-1">
           {regularConversations.length === 0 && !searchQuery ? (
             <p className="px-3 py-6 text-center text-xs text-muted-foreground">
@@ -96,59 +96,85 @@ export const ChatSidebar: FC = () => {
               {t("aiAssistant.chat.noSearchResults")}
             </p>
           ) : (
-            regularConversations.map((conv) => (
-              <ConversationItem
-                key={conv.id}
-                id={conv.id}
-                title={conv.title}
-                updatedAt={conv.updated_at}
-                messageCount={conv.message_count}
-                isActive={activeConversationId === conv.id}
-                isArchived={false}
-                shareToken={conv.share_token}
-                onClick={() => setActiveConversationId(conv.id)}
-              />
-            ))
+            <GroupedConversations
+              conversations={regularConversations}
+              activeConversationId={activeConversationId}
+              onSelect={setActiveConversationId}
+            />
           )}
 
-          {/* Archived section */}
-          {archivedConversations.length > 0 && (
-            <>
-              <button
-                onClick={() => setShowArchived(!showArchived)}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-              >
-                <IconArchive className="h-3.5 w-3.5" />
-                <span>
-                  {t("aiAssistant.chat.archived")} (
-                  {archivedConversations.length})
-                </span>
-                {showArchived ? (
-                  <IconChevronUp className="ms-auto h-3.5 w-3.5" />
-                ) : (
-                  <IconChevronDown className="ms-auto h-3.5 w-3.5" />
-                )}
-              </button>
-
-              {showArchived &&
-                archivedConversations.map((conv) => (
-                  <ConversationItem
-                    key={conv.id}
-                    id={conv.id}
-                    title={conv.title}
-                    updatedAt={conv.updated_at}
-                    messageCount={conv.message_count}
-                    isActive={activeConversationId === conv.id}
-                    isArchived
-                    shareToken={conv.share_token}
-                    onClick={() => setActiveConversationId(conv.id)}
-                  />
-                ))}
-            </>
-          )}
+          {/* Archived conversations removed per user request */}
         </div>
       </ScrollArea>
     </div>
+  );
+};
+
+// ── Date Grouping ───────────────────────────────────────────────────────
+
+function getDateGroup(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return 'This Week';
+  if (diffDays < 30) return 'This Month';
+  return 'Older';
+}
+
+interface GroupedConversationsProps {
+  conversations: Array<{
+    id: string;
+    title: string;
+    updated_at: string;
+    message_count: number;
+    share_token?: string | null;
+  }>;
+  activeConversationId: string | null;
+  onSelect: (id: string) => void;
+}
+
+const GroupedConversations: FC<GroupedConversationsProps> = ({
+  conversations,
+  activeConversationId,
+  onSelect,
+}) => {
+  const groups = useMemo(() => {
+    const map = new Map<string, typeof conversations>();
+    for (const conv of conversations) {
+      const group = getDateGroup(conv.updated_at);
+      if (!map.has(group)) map.set(group, []);
+      map.get(group)!.push(conv);
+    }
+    return map;
+  }, [conversations]);
+
+  return (
+    <>
+      {Array.from(groups.entries()).map(([group, convs]) => (
+        <div key={group}>
+          <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {group}
+          </p>
+          {convs.map((conv) => (
+            <ConversationItem
+              key={conv.id}
+              id={conv.id}
+              title={conv.title}
+              updatedAt={conv.updated_at}
+              messageCount={conv.message_count}
+              isActive={activeConversationId === conv.id}
+              isArchived={false}
+              shareToken={conv.share_token}
+              onClick={() => onSelect(conv.id)}
+            />
+          ))}
+        </div>
+      ))}
+    </>
   );
 };
 
@@ -186,16 +212,12 @@ const ConversationItem: FC<ConversationItemProps> = ({
           onClick();
         }
       }}
-      className={`group flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-sm transition-colors hover:bg-muted ${
+      className={`group flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-sm transition-colors cursor-pointer hover:bg-muted ${
         isActive ? "bg-muted font-medium" : ""
       }`}
     >
       <div className="min-w-0 flex-1">
         <span className="line-clamp-1 text-sm">{title}</span>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>{new Date(updatedAt).toLocaleDateString()}</span>
-          {messageCount > 0 && <span>&middot; {messageCount}</span>}
-        </div>
       </div>
       <ConversationMenu
         conversationId={id}

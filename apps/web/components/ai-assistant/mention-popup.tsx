@@ -71,26 +71,35 @@ export const MentionPopup: FC<MentionPopupProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  // Search when query changes (empty query fetches recent records)
+  // Search when query changes (debounced 300ms, empty query fetches recent records)
   useEffect(() => {
     const controller = new AbortController();
     setIsLoading(true);
 
-    fetch(
-      `/api/chat/context-search?q=${encodeURIComponent(query)}&profileId=${encodeURIComponent(profileId)}`,
-      { signal: controller.signal }
-    )
-      .then((res) => res.json())
-      .then((data: SearchResult[]) => {
-        setResults(data);
-        setSelectedIndex(0);
-      })
-      .catch(() => {
-        // Ignore abort errors
-      })
-      .finally(() => setIsLoading(false));
+    const timer = setTimeout(() => {
+      fetch(
+        `/api/chat/context-search?q=${encodeURIComponent(query)}&profileId=${encodeURIComponent(profileId)}`,
+        { signal: controller.signal }
+      )
+        .then((res) => {
+          if (!res.ok) throw new Error(`Search failed: ${res.status}`);
+          return res.json();
+        })
+        .then((data) => {
+          setResults(Array.isArray(data) ? data : []);
+          setSelectedIndex(0);
+        })
+        .catch(() => {
+          // Ignore abort/auth errors — just show empty results
+          setResults([]);
+        })
+        .finally(() => setIsLoading(false));
+    }, query.length > 0 ? 300 : 0); // No debounce for initial empty query (recent records)
 
-    return () => controller.abort();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query, profileId]);
 
   // Keyboard navigation

@@ -109,7 +109,7 @@ export const ConversationMenu: FC<ConversationMenuProps> = ({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-muted"
+            className="rounded p-1 opacity-60 hover:opacity-100 hover:bg-muted"
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           >
             <IconDots className="h-4 w-4" />
@@ -126,28 +126,6 @@ export const ConversationMenu: FC<ConversationMenuProps> = ({
             <IconPencil className="me-2 h-4 w-4" />
             {t("aiAssistant.chat.rename")}
           </DropdownMenuItem>
-
-          {isArchived ? (
-            <DropdownMenuItem
-              onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                handleUnarchive(conversationId);
-              }}
-            >
-              <IconArchiveOff className="me-2 h-4 w-4" />
-              {t("aiAssistant.chat.unarchive")}
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                handleArchive(conversationId);
-              }}
-            >
-              <IconArchive className="me-2 h-4 w-4" />
-              {t("aiAssistant.chat.archive")}
-            </DropdownMenuItem>
-          )}
 
           <DropdownMenuItem
             onClick={(e: React.MouseEvent) => {
@@ -235,21 +213,32 @@ export const ConversationMenu: FC<ConversationMenuProps> = ({
             </DialogDescription>
           </DialogHeader>
           {currentShareToken && (
-            <div className="flex items-center gap-2">
-              <Input value={shareUrl} readOnly className="text-xs" />
-              <Button variant="outline" size="icon" onClick={onCopyLink}>
-                {copied ? (
-                  <IconCheck className="h-4 w-4" />
-                ) : (
-                  <IconCopy className="h-4 w-4" />
-                )}
-              </Button>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Input value={shareUrl} readOnly className="text-xs" />
+                <Button variant="outline" size="icon" onClick={onCopyLink}>
+                  {copied ? (
+                    <IconCheck className="h-4 w-4" />
+                  ) : (
+                    <IconCopy className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              <a
+                href={shareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent transition-colors"
+              >
+                <IconShare className="h-4 w-4" />
+                View shared page
+              </a>
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="flex-row justify-between sm:justify-between">
             {currentShareToken && (
-              <Button variant="outline" onClick={onUnshare}>
-                <IconShareOff className="me-2 h-4 w-4" />
+              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={onUnshare}>
+                <IconShareOff className="me-1 h-3.5 w-3.5" />
                 {t("aiAssistant.chat.unshare")}
               </Button>
             )}

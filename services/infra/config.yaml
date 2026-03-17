@@ -19,11 +19,20 @@ model_list:
       model: gemini/gemini-3.1-flash-lite-preview
       api_key: os.environ/GEMINI_API_KEY
 
-  # Embeddings — canonical mapping, RAG, document chunks
+  # Embeddings — canonical mapping, RAG, document chunks, voice notes
   - model_name: gemini-embedding
     litellm_params:
       model: gemini/gemini-embedding-2-preview
       api_key: os.environ/GEMINI_API_KEY
+
+  # Realtime voice — speech-to-speech via Gemini Live API
+  # Use the bidi-compatible model name from Google's API
+  - model_name: gemini-realtime
+    litellm_params:
+      model: gemini/gemini-2.5-flash-native-audio-preview-12-2025
+      api_key: os.environ/GEMINI_API_KEY
+    model_info:
+      mode: realtime
 
   # GLM-OCR local via Ollama (vision model for document OCR)
   - model_name: glm-ocr-local

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback, type FC } from "react";
+import { useRef, useState, useCallback, useEffect, type FC } from "react";
 import { ComposerPrimitive, useComposerRuntime } from "@assistant-ui/react";
 import {
   IconSend2,
@@ -24,6 +24,7 @@ import { Badge } from "@workspace/ui/components/badge";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useChatContext, type ContextReference } from "./chat-provider";
 import { VoiceInputButton } from "./voice-input-button";
+import { VoiceChatOverlay } from "./voice-chat-overlay";
 import { MentionPopup } from "./mention-popup";
 
 // ── Context reference icon by type ─────────────────────────────────────
@@ -149,6 +150,25 @@ export const ChatComposer: FC = () => {
     [composerRuntime]
   );
 
+  // Revoke object URLs on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      for (const att of attachments) {
+        if (att.preview) URL.revokeObjectURL(att.preview);
+      }
+    };
+  }, [attachments]);
+
+  // Wrap removeAttachment to revoke URL before removing
+  const handleRemoveAttachment = useCallback(
+    (index: number) => {
+      const att = attachments[index];
+      if (att?.preview) URL.revokeObjectURL(att.preview);
+      removeAttachment(index);
+    },
+    [attachments, removeAttachment]
+  );
+
   const hasExtras = contextReferences.length > 0 || attachments.length > 0;
 
   return (
@@ -180,7 +200,7 @@ export const ChatComposer: FC = () => {
                   {att.file.name}
                 </span>
                 <button
-                  onClick={() => removeAttachment(i)}
+                  onClick={() => handleRemoveAttachment(i)}
                   className="ms-0.5 rounded-full p-0.5 hover:bg-muted-foreground/20"
                 >
                   <IconX className="h-3 w-3" />
@@ -258,6 +278,7 @@ export const ChatComposer: FC = () => {
                 </Tooltip>
 
                 <VoiceInputButton onTranscript={handleVoiceTranscript} />
+                <VoiceChatOverlay />
               </TooltipProvider>
             </div>
           </div>
@@ -275,7 +296,7 @@ export const ChatComposer: FC = () => {
           {/* Send button */}
           <ComposerPrimitive.Send asChild>
             <Button size="icon" className="shrink-0">
-              <IconSend2 className="h-4 w-4" />
+              <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
           </ComposerPrimitive.Send>
         </ComposerPrimitive.Root>

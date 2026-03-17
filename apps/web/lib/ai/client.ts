@@ -233,6 +233,51 @@ export async function renormalizeLabResultsBatch(labResultIds: string[]): Promis
   }
 }
 
+// ── Voice Notes (service-to-service auth) ─────────────────────────────
+
+export interface TranscribeResponse {
+  voice_note_id: string;
+  transcript: string;
+  duration_seconds: number | null;
+  embedding_count: number;
+}
+
+export async function transcribeVoiceNote(voiceNoteId: string): Promise<TranscribeResponse> {
+  const response = await fetch(`${AI_SERVICE_URL}/voice-notes/transcribe`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
+    },
+    body: JSON.stringify({ voice_note_id: voiceNoteId }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Transcription failed: ${response.status} - ${error}`);
+  }
+
+  return response.json();
+}
+
+export async function embedStandaloneData(profileId: string): Promise<{ embedding_count: number }> {
+  const response = await fetch(`${AI_SERVICE_URL}/voice-notes/embed-standalone`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AI_SERVICE_API_KEY}`,
+    },
+    body: JSON.stringify({ profile_id: profileId }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Standalone embedding failed: ${response.status} - ${error}`);
+  }
+
+  return response.json();
+}
+
 // ── Chat (user JWT auth) ───────────────────────────────────────────────
 
 interface ChatSource {

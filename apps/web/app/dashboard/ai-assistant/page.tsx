@@ -21,6 +21,8 @@ export default async function AIAssistantPage() {
         id: currentUser.activeProfile.id,
         firstName: currentUser.activeProfile.first_name,
         lastName: currentUser.activeProfile.last_name ?? "",
+        avatarUrl: currentUser.activeProfile.avatar_url ?? null,
+        avatarColor: currentUser.activeProfile.avatar_color ?? null,
       }
     : null;
 

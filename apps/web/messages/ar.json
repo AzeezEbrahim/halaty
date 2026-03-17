@@ -193,6 +193,7 @@
       "continueWithMicrosoft": "المتابعة مع مايكروسوفت",
       "continueWithApple": "المتابعة مع أبل",
       "emailPrompt": "اكتب بريدك الإلكتروني",
+      "enterEmailPrompt": "أدخل بريدك الإلكتروني للمتابعة",
       "emailPlaceholder": "بريدك@example.com",
       "checking": "جاري التحقق...",
       "continueWithEmail": "المتابعة بالإيميل",
@@ -2459,6 +2460,13 @@
       "voiceListening": "جاري الاستماع...",
       "voiceNoMic": "ما لقينا مايكروفون. وصّل مايكروفون وجرب مرة ثانية.",
       "voiceNetworkError": "التعرف الصوتي غير متاح. تأكد من اتصالك بالإنترنت."
+    },
+    "voice": {
+      "title": "المحادثة الصوتية",
+      "startVoiceChat": "ابدأ محادثة صوتية",
+      "connecting": "جاري الاتصال...",
+      "listening": "جاري الاستماع...",
+      "error": "خطأ في الاتصال"
     }
   },
   "contact": {

@@ -193,6 +193,38 @@ class MultiLLMClient:
         completion = await self._client.chat.completions.create(**kwargs)
         return completion.choices[0].message.content or ""
 
+    async def transcribe_audio(
+        self,
+        audio_bytes: bytes,
+        mime_type: str,
+        prompt: str = "Transcribe this audio recording accurately. Preserve the original language. Return only the transcript text, nothing else.",
+        max_tokens: int = 4096,
+        user: str | None = None,
+    ) -> str:
+        """Transcribe audio via Gemini's multimodal audio understanding."""
+        b64 = base64.b64encode(audio_bytes).decode("utf-8")
+        model = settings.model_gemini_flash
+
+        kwargs: dict = {
+            "model": model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "input_audio", "input_audio": {"data": b64, "format": mime_type.split("/")[-1]}},
+                        {"type": "text", "text": prompt},
+                    ],
+                }
+            ],
+            "max_tokens": max_tokens,
+            "temperature": 0.0,
+        }
+        if user:
+            kwargs["user"] = user
+
+        completion = await self._client.chat.completions.create(**kwargs)
+        return completion.choices[0].message.content or ""
+
     async def get_embedding(self, text: str, user: str | None = None) -> list[float]:
         """Generate embedding through LiteLLM proxy."""
         kwargs: dict = {

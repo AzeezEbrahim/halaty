@@ -587,7 +587,7 @@ export type Database = {
           chunk_index: number
           chunk_text: string
           created_at: string | null
-          document_id: string
+          document_id: string | null
           embedding: string
           id: string
           metadata: Json | null
@@ -597,7 +597,7 @@ export type Database = {
           chunk_index: number
           chunk_text: string
           created_at?: string | null
-          document_id: string
+          document_id?: string | null
           embedding: string
           id?: string
           metadata?: Json | null
@@ -607,7 +607,7 @@ export type Database = {
           chunk_index?: number
           chunk_text?: string
           created_at?: string | null
-          document_id?: string
+          document_id?: string | null
           embedding?: string
           id?: string
           metadata?: Json | null
@@ -1800,6 +1800,8 @@ export type Database = {
           mime_type: string | null
           profile_id: string
           title: string
+          transcript: string | null
+          transcription_status: string
           updated_at: string
         }
         Insert: {
@@ -1812,6 +1814,8 @@ export type Database = {
           mime_type?: string | null
           profile_id: string
           title: string
+          transcript?: string | null
+          transcription_status?: string
           updated_at?: string
         }
         Update: {
@@ -1824,6 +1828,8 @@ export type Database = {
           mime_type?: string | null
           profile_id?: string
           title?: string
+          transcript?: string | null
+          transcription_status?: string
           updated_at?: string
         }
         Relationships: [
