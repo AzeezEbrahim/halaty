@@ -59,6 +59,15 @@ export const ChatComposer: FC = () => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const composerRuntime = useComposerRuntime();
 
+  // Subscribe to composer text changes (covers both typing AND programmatic setText from suggestions)
+  useEffect(() => {
+    const unsub = composerRuntime.subscribe(() => {
+      const text = composerRuntime.getState().text;
+      setHasText(!!text.trim());
+    });
+    return unsub;
+  }, [composerRuntime]);
+
   // Handle @ detection
   const handleInputChange = useCallback(() => {
     const textarea = inputRef.current;
