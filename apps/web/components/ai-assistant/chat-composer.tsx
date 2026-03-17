@@ -270,7 +270,7 @@ export const ChatComposer: FC = () => {
             <ComposerPrimitive.Input
               ref={inputRef}
               placeholder={t("aiAssistant.chat.placeholder")}
-              className="flex min-h-[44px] max-h-[160px] w-full resize-none rounded-md border border-input bg-background px-3 py-2 pe-20 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-[44px] max-h-[160px] w-full resize-none rounded-md border border-input bg-background px-3 py-2 pe-28 sm:pe-32 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               rows={1}
               onInput={handleInputChange}
               onKeyDown={(e) => {
@@ -286,7 +286,7 @@ export const ChatComposer: FC = () => {
             />
 
             {/* Inline action buttons */}
-            <div className="absolute end-2 bottom-2 flex items-center gap-1">
+            <div className="absolute end-1.5 bottom-1.5 flex items-center gap-0.5 sm:gap-1">
               <TooltipProvider delayDuration={300}>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -322,7 +322,15 @@ export const ChatComposer: FC = () => {
                 </Tooltip>
 
                 <VoiceInputButton onTranscript={handleVoiceTranscript} />
-                <VoiceChatOverlay />
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span><VoiceChatOverlay /></span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {t("aiAssistant.voice.startVoiceChat")}
+                  </TooltipContent>
+                </Tooltip>
               </TooltipProvider>
             </div>
           </div>
