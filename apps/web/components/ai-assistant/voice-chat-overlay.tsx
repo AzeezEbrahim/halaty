@@ -66,15 +66,14 @@ export const VoiceChatOverlay: FC = () => {
 
   if (!isOpen) {
     return (
-      <Button
-        variant="ghost"
-        size="icon"
+      <button
+        type="button"
         onClick={handleOpen}
-        className="h-8 w-8 rounded-full bg-foreground text-background hover:opacity-80 transition-opacity me-1"
+        className="flex items-center justify-center h-8 w-8 rounded-full bg-foreground text-background hover:opacity-80 transition-opacity me-1"
         title={t("aiAssistant.voice.startVoiceChat")}
       >
         <IconActivity className="h-4 w-4" />
-      </Button>
+      </button>
     );
   }
 

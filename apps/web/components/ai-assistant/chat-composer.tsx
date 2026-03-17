@@ -218,7 +218,7 @@ export const ChatComposer: FC = () => {
             )}
 
             {/* Pill container */}
-            <div className="flex items-end rounded-2xl border border-input bg-background">
+            <div className="flex items-center rounded-2xl border border-input bg-background">
               {/* Left: Attach button */}
               <TooltipProvider delayDuration={300}>
                 <Tooltip>
