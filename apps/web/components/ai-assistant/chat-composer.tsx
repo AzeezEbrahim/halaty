@@ -200,25 +200,8 @@ export const ChatComposer: FC = () => {
             }
           }}
         >
-          {/* Pill container */}
-          <div className="relative flex-1 flex items-end rounded-2xl border border-input bg-background overflow-hidden">
-            {/* Left: Attach button */}
-            <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="shrink-0 rounded-full p-2.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <IconPaperclip className="h-5 w-5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>{t("aiAssistant.chat.attachFile")}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-
-            {/* Mention popup */}
+          {/* Mention popup — outside pill to avoid overflow clip */}
+          <div className="relative flex-1">
             {showMentions && (
               <div className="absolute bottom-full start-0 mb-1 z-50">
                 <MentionPopup
@@ -229,6 +212,24 @@ export const ChatComposer: FC = () => {
                 />
               </div>
             )}
+
+            {/* Pill container */}
+            <div className="flex items-end rounded-2xl border border-input bg-background">
+              {/* Left: Attach button */}
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="shrink-0 rounded-full p-2.5 text-muted-foreground hover:text-foreground"
+                    >
+                      <IconPaperclip className="h-5 w-5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("aiAssistant.chat.attachFile")}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
 
             {/* Input */}
             <ComposerPrimitive.Input
@@ -254,6 +255,7 @@ export const ChatComposer: FC = () => {
                 <TooltipContent>{t("aiAssistant.voice.startVoiceChat")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
+            </div>
           </div>
 
           {/* Hidden file input */}
