@@ -50,7 +50,6 @@ model_list:
 litellm_settings:
   num_retries: 2
   request_timeout: 120
-
   # Guardrails — prompt injection detection
   callbacks: ["detect_prompt_injection"]
 
@@ -84,6 +83,12 @@ litellm_settings:
     port: os.environ/REDIS_PORT
     supported_call_types:
       - embedding                      # Only cache embeddings, not completions
+
+# ── Prompts ────────────────────────────────────────────────────────────
+# NOTE: LiteLLM dotprompt config integration has bugs in v1.82.
+# The system prompt template is managed via services/infra/prompts/health-assistant.md
+# and loaded by the Next.js app at runtime. See apps/web/lib/ai/prompt-variables.ts.
+# The .prompt file is kept for future LiteLLM versions that fix dotprompt.
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
