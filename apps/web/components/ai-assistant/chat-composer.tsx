@@ -55,6 +55,7 @@ export const ChatComposer: FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showMentions, setShowMentions] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
+  const [hasText, setHasText] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const composerRuntime = useComposerRuntime();
 
@@ -78,6 +79,9 @@ export const ChatComposer: FC = () => {
       }
     }
     setShowMentions(false);
+    // Track if input has text for send/voice toggle
+    const el = inputRef.current;
+    if (el) setHasText(!!el.value.trim());
   }, []);
 
   // Handle mention selection
@@ -182,7 +186,7 @@ export const ChatComposer: FC = () => {
 
         {/* Pill-shaped input area */}
         <ComposerPrimitive.Root
-          className="relative flex items-end gap-2"
+          className="relative"
           onSubmit={() => {
             let current = composerRuntime.getState().text;
             if (attachments.length > 0) {
@@ -246,42 +250,40 @@ export const ChatComposer: FC = () => {
               }}
             />
 
-            {/* Right: Voice chat button */}
-            <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="shrink-0"><VoiceChatOverlay /></span>
-                </TooltipTrigger>
-                <TooltipContent>{t("aiAssistant.voice.startVoiceChat")}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            {/* Right: Voice (when empty) or Send (when has text/extras) */}
+            {hasText || hasExtras ? (
+              hasExtras && !hasText ? (
+                <button
+                  type="button"
+                  className="shrink-0 rounded-full p-2 me-1 bg-foreground text-background hover:bg-foreground/90 transition-colors"
+                  onClick={() => {
+                    if (contextReferences.length > 0) {
+                      const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
+                      composerRuntime.setText(`[Referencing: ${refLabels}]\nTell me about this`);
+                    } else if (attachments.length > 0) {
+                      const names = attachments.map((a) => a.file.name).join(', ');
+                      composerRuntime.setText(`[Attached: ${names}]\nWhat can you see in this?`);
+                    }
+                    setTimeout(() => composerRuntime.send(), 50);
+                  }}
+                >
+                  <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
+                </button>
+              ) : (
+                <ComposerPrimitive.Send asChild>
+                  <button className="shrink-0 rounded-full p-2 me-1 bg-foreground text-background hover:bg-foreground/90 transition-colors">
+                    <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
+                  </button>
+                </ComposerPrimitive.Send>
+              )
+            ) : (
+              <VoiceChatOverlay />
+            )}
             </div>
           </div>
 
           {/* Hidden file input */}
           <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf,.doc,.docx" className="hidden" onChange={handleFileSelect} />
-
-          {/* Send button */}
-          {hasExtras && !composerRuntime.getState().text.trim() ? (
-            <Button size="icon" className="shrink-0 rounded-full h-10 w-10" onClick={() => {
-              if (contextReferences.length > 0) {
-                const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
-                composerRuntime.setText(`[Referencing: ${refLabels}]\nTell me about this`);
-              } else if (attachments.length > 0) {
-                const names = attachments.map((a) => a.file.name).join(', ');
-                composerRuntime.setText(`[Attached: ${names}]\nWhat can you see in this?`);
-              }
-              setTimeout(() => composerRuntime.send(), 50);
-            }}>
-              <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
-            </Button>
-          ) : (
-            <ComposerPrimitive.Send asChild>
-              <Button size="icon" className="shrink-0 rounded-full h-10 w-10">
-                <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
-              </Button>
-            </ComposerPrimitive.Send>
-          )}
         </ComposerPrimitive.Root>
 
         {/* @ mention button below */}
