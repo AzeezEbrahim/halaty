@@ -1,11 +1,13 @@
 /**
- * Build dynamic variables for the LiteLLM prompt template.
+ * Build the system prompt from the template file + dynamic variables.
  *
- * The system prompt itself lives in LiteLLM's prompt management
- * (Experimental → Prompts in the dashboard at localhost:4000/ui).
- * This file only builds the dynamic variables that get substituted
- * into the template's {{variable}} placeholders.
+ * The template lives at services/infra/prompts/health-assistant.md
+ * and uses {{variable}} syntax. Edit the .md file to change the prompt
+ * without touching code — just restart the dev server.
  */
+
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 interface ProfileContext {
   first_name?: string | null;
@@ -23,8 +25,33 @@ interface ProfileContext {
   important_notes?: string | null;
 }
 
+// Cache the template in memory (loaded once at startup)
+let cachedTemplate: string | null = null;
+
+function loadTemplate(): string {
+  if (cachedTemplate) return cachedTemplate;
+
+  const templatePath = process.env.SYSTEM_PROMPT_PATH
+    || join(process.cwd(), '..', '..', 'services', 'infra', 'prompts', 'health-assistant.md');
+
+  try {
+    cachedTemplate = readFileSync(templatePath, 'utf-8');
+  } catch {
+    // Fallback: try relative to project root
+    try {
+      const altPath = join(process.cwd(), 'services', 'infra', 'prompts', 'health-assistant.md');
+      cachedTemplate = readFileSync(altPath, 'utf-8');
+    } catch {
+      console.error('[prompt] Could not load template from file, using inline fallback');
+      cachedTemplate = `You are a health records assistant for Halaty. Help {{patient_name}} understand their health data.\n\n{{profile_data}}\n\n## Retrieved Health Data\n{{health_data}}\n\n{{attachment_data}}`;
+    }
+  }
+
+  return cachedTemplate;
+}
+
 /**
- * Format profile health data into a readable string for the LLM.
+ * Format profile health data into a readable string.
  */
 export function buildProfileSection(name: string, profile?: ProfileContext): string {
   if (!profile) return '';
@@ -43,23 +70,27 @@ export function buildProfileSection(name: string, profile?: ProfileContext): str
   if (profile.important_notes) parts.push(`Important notes: ${profile.important_notes}`);
 
   if (parts.length === 0) return '';
-
   return `## Patient Profile (${name})\n${parts.join('\n')}`;
 }
 
 /**
- * Build all prompt variables for the LiteLLM prompt template.
+ * Build the complete system prompt from template + variables.
  */
-export function buildPromptVariables(
+export function buildSystemPrompt(
   patientName: string,
   profile: ProfileContext | undefined,
   healthData: string,
   attachmentData: string,
-): Record<string, string> {
-  return {
+): string {
+  const template = loadTemplate();
+
+  const variables: Record<string, string> = {
     patient_name: patientName || 'the user',
     profile_data: buildProfileSection(patientName, profile),
     health_data: healthData || 'No specific health data retrieved for this query.',
     attachment_data: attachmentData || '',
   };
+
+  // Replace all {{variable}} placeholders
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key) => variables[key] ?? '');
 }

@@ -10,29 +10,13 @@ import { generateText, createUIMessageStream, createUIMessageStreamResponse } fr
 import { createOpenAI } from '@ai-sdk/openai';
 import { createServerClient, createAdminClient } from '@workspace/supabase/server';
 import { getTools } from '@/lib/ai/tools';
-import { buildPromptVariables } from '@/lib/ai/prompt-variables';
+import { buildSystemPrompt } from '@/lib/ai/prompt-variables';
 import { deductAiCredits } from '@/lib/actions/ai-credits';
 
-const LITELLM_PROMPT_ID = process.env.LITELLM_PROMPT_ID || 'halaty-health-assistant';
-
-// Per-request prompt variables (set before each generateText call)
-let currentPromptVariables: Record<string, string> = {};
-
+// LiteLLM-compatible OpenAI provider
 const litellm = createOpenAI({
   apiKey: process.env.LITELLM_API_KEY || 'sk-halaty-local-dev',
   baseURL: (process.env.LITELLM_URL || 'http://localhost:4000') + '/v1',
-  fetch: async (url, init) => {
-    // Inject prompt_id and prompt_variables into the request body
-    if (init?.body && typeof init.body === 'string') {
-      try {
-        const body = JSON.parse(init.body);
-        body.prompt_id = LITELLM_PROMPT_ID;
-        body.prompt_variables = currentPromptVariables;
-        init = { ...init, body: JSON.stringify(body) };
-      } catch { /* ignore parse errors */ }
-    }
-    return fetch(url, init);
-  },
 });
 
 export const maxDuration = 60;
@@ -312,9 +296,9 @@ export async function POST(req: Request) {
     attachmentContext = descriptions.join('\n\n---\n\n');
   }
 
-  // Set prompt variables for LiteLLM prompt template (injected via custom fetch middleware)
+  // Build system prompt from template file (services/infra/prompts/health-assistant.md)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  currentPromptVariables = buildPromptVariables(
+  const systemPrompt = buildSystemPrompt(
     profileData.first_name as string,
     profileData as any,
     context,
@@ -327,12 +311,12 @@ export async function POST(req: Request) {
   }));
 
   // Use generateText (non-streaming) to avoid LiteLLM thought_signatures breaking the stream
-  // System prompt comes from LiteLLM's prompt management (prompt_id injected via fetch middleware)
   const stream = createUIMessageStream({
     execute: async ({ writer }) => {
       try {
         const result = await generateText({
           model: litellm('gemini-flash'),
+          system: systemPrompt,
           messages,
         });
 
