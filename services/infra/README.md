@@ -1,6 +1,6 @@
 # AI Infrastructure
 
-Shared Docker services for the AI pipeline: LiteLLM (LLM gateway), Ollama (local OCR), Redis (embedding cache), and Prefect (pipeline orchestration).
+Shared Docker services for the AI pipeline: LiteLLM (LLM gateway), Ollama (local OCR), Redis (embedding cache), Prefect (pipeline orchestration), and LiveKit (voice chat transport).
 
 ## LiteLLM
 
@@ -100,7 +100,7 @@ Login with master key from `.env` (`sk-halaty-local-dev` by default).
 | File | Purpose |
 |------|---------|
 | `config.yaml` | Model routing, fallback chains, cache settings. Bootstrap config; UI overrides take precedence when `store_model_in_db: true`. |
-| `docker-compose.yml` | Ollama + LiteLLM + Redis + Prefect containers with host networking. |
+| `docker-compose.yml` | Ollama + LiteLLM + Redis + Prefect + LiveKit containers with host networking. |
 | `.env` | LiteLLM-specific secrets (master key, database URL, Redis). Not committed. |
 | `.env.example` | Template for `.env`. |
 
@@ -272,10 +272,96 @@ Prefect 3.x runs as a self-hosted server in the same docker-compose. Each pipeli
 
 The ai-v3 worker connects to Prefect via `PREFECT_API_URL=http://localhost:4200/api`. Pipeline runs show up in the Prefect dashboard with per-layer task status, retries, and timing.
 
+## LiveKit (Voice Chat)
+
+LiveKit is the WebRTC transport layer for real-time voice chat. The Python voice agent connects to LiveKit and uses Gemini Realtime (speech-to-speech) with full health data tool access.
+
+**Note:** LiveKit handles audio transport only — it is NOT an LLM. The LLM (Gemini Realtime) connects directly to Google (bypasses LiteLLM because WebSocket tool calling is not supported via LiteLLM's realtime proxy).
+
+### Architecture
+
+```
+Browser ←WebRTC→ LiveKit Server (:7880) ←dispatch→ Python Voice Agent
+                                                        ↕
+                                                   Gemini Realtime (speech-to-speech)
+                                                        ↕
+                                                   Supabase (health data tools)
+```
+
+### Configuration
+
+| Env Var | Where | Purpose |
+|---------|-------|---------|
+| `LIVEKIT_URL` | `services/ai-v3/.env` + `apps/web/.env.local` | LiveKit server URL (`ws://localhost:7880` for local) |
+| `LIVEKIT_API_KEY` | `services/ai-v3/.env` + `apps/web/.env.local` | API key (`devkey` for local) |
+| `LIVEKIT_API_SECRET` | `services/ai-v3/.env` + `apps/web/.env.local` | API secret (`secret` for local) |
+| `GOOGLE_API_KEY` | `services/ai-v3/.env` | Google API key for Gemini Realtime (same value as `GEMINI_API_KEY`) |
+| `VOICE_AGENT_MODEL` | `services/ai-v3/.env` | Gemini model name (default: `gemini-2.5-flash-native-audio-preview-12-2025`) |
+| `VOICE_AGENT_VOICE` | `services/ai-v3/.env` | Voice name: `Puck`, `Charon`, `Kore`, `Fenrir`, `Aoede` (default: `Puck`) |
+| `VOICE_AGENT_NAME` | `services/ai-v3/.env` | Agent dispatch name (default: `health-assistant`) |
+
+### Changing the Voice AI Model
+
+To use a different Gemini model, update `VOICE_AGENT_MODEL` in `services/ai-v3/.env`:
+
+```bash
+# Example: switch to a newer model when available
+VOICE_AGENT_MODEL=gemini-2.5-flash-native-audio-preview-09-2025
+```
+
+To switch providers entirely (e.g., OpenAI Realtime), change the plugin import in `services/ai-v3/app/agent/voice_agent.py`:
+
+```python
+# Google (current):
+from livekit.plugins import google
+llm=google.realtime.RealtimeModel(model=settings.voice_agent_model, ...)
+
+# OpenAI (alternative):
+from livekit.plugins import openai
+llm=openai.realtime.RealtimeModel(model="gpt-4o-realtime-preview", base_url="http://localhost:4000/v1", ...)
+```
+
+### Voice Agent Tools
+
+The voice agent has 13 health data tools (mirrors the text chat):
+
+| Tool | Description |
+|------|-------------|
+| `search_health_records` | Semantic search across embedded documents |
+| `get_lab_results` | Lab tests with filtering by name/date/abnormal |
+| `get_medications` | Active/past medications |
+| `get_vital_signs` | Blood pressure, heart rate, temperature, etc. |
+| `get_diagnoses` | Conditions with ICD codes |
+| `get_documents` | List uploaded medical documents |
+| `get_document_summary` | Details of a specific document |
+| `get_profile_health` | Blood type, allergies, chronic conditions |
+| `get_voice_notes` | List voice recordings |
+| `get_voice_note_transcript` | Transcript of a specific voice note |
+| `get_imaging_studies` | CT, MRI, X-ray, ultrasound studies |
+| `get_case_studies` | Curated record collections for doctors |
+| `get_shares` | Shared links with healthcare providers |
+
+### Running the Voice Agent
+
+```bash
+cd services/ai-v3
+python3 run_agent.py dev     # development (hot-reload)
+python3 run_agent.py start   # production
+```
+
+### Production
+
+For production, replace the self-hosted LiveKit server with [LiveKit Cloud](https://cloud.livekit.io) (free tier: 1,000 agent min/month):
+
+1. Create a LiveKit Cloud account
+2. Get API Key, Secret, and URL from the dashboard
+3. Update `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in both `.env` files
+
 ## Startup Order
 
 1. `pnpm db:start` — Supabase (PostgreSQL for LiteLLM + Prefect tables)
-2. `cd services/infra && docker compose up -d` — Ollama + LiteLLM + Redis + Prefect
+2. `cd services/infra && docker compose up -d` — Ollama + LiteLLM + Redis + Prefect + LiveKit
 3. `cd services/ai-v3 && uvicorn app.main:app --port 8000` — ai-v3
 4. `cd services/ai-v3 && python -m app.worker` — Worker
-5. `pnpm dev` — Next.js
+5. `cd services/ai-v3 && python3 run_agent.py dev` — Voice agent
+6. `pnpm dev` — Next.js
