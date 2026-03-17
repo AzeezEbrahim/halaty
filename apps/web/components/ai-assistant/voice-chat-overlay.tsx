@@ -70,7 +70,7 @@ export const VoiceChatOverlay: FC = () => {
         variant="ghost"
         size="icon"
         onClick={handleOpen}
-        className="h-8 w-8 rounded-full bg-foreground text-background hover:bg-foreground/90 me-1"
+        className="h-8 w-8 rounded-full bg-foreground text-background hover:opacity-80 transition-opacity me-1"
         title={t("aiAssistant.voice.startVoiceChat")}
       >
         <IconActivity className="h-4 w-4" />
