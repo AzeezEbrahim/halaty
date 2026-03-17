@@ -211,7 +211,17 @@ export const ChatComposer: FC = () => {
         )}
 
         {/* Composer input area */}
-        <ComposerPrimitive.Root className="relative flex items-end gap-2">
+        <ComposerPrimitive.Root
+          className="relative flex items-end gap-2"
+          onSubmit={() => {
+            // Prepend [Referencing: @name] to text so it shows immediately in the user message
+            if (contextReferences.length > 0) {
+              const current = composerRuntime.getState().text;
+              const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
+              composerRuntime.setText(`[Referencing: ${refLabels}]\n${current}`);
+            }
+          }}
+        >
           <div className="relative flex-1">
             {/* Mention popup */}
             {showMentions && (

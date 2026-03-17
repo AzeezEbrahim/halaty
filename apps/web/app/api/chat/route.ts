@@ -72,7 +72,9 @@ async function gatherContext(
   const isVitalQuery = /vital|blood pressure|heart|pulse|temp|ضغط|نبض|حرار|وزن|weight|height/.test(lower);
   const isDiagQuery = /diagnos|تشخيص|condition|مرض|حالة/.test(lower);
   const isDocQuery = /doc|مستند|تقرير|report|upload|ملف/.test(lower);
-  const isSummaryQuery = /summary|ملخص|overview|health|صح|عام/.test(lower);
+  const isImagingQuery = /imaging|scan|ct|mri|xray|x-ray|ultrasound|أشعة|تصوير|صورة/.test(lower);
+  const isVoiceQuery = /voice|note|audio|record|صوت|تسجيل|listen/.test(lower);
+  const isSummaryQuery = /summary|ملخص|overview|health|صح|عام|what do i have|what.*record|ماذا|كل/.test(lower);
 
   if (isLabQuery || isSummaryQuery) {
     toolCalls.push((async () => {
@@ -110,6 +112,28 @@ async function gatherContext(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const dx = await callTool(tools.getDiagnoses as any, {}) as any;
         if (dx?.diagnoses?.length) parts.push('## Diagnoses\n' + JSON.stringify(dx.diagnoses, null, 2));
+      } catch { /* ignore */ }
+    })());
+  }
+
+  if (isImagingQuery || isSummaryQuery) {
+    toolCalls.push((async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const imaging = await callTool(tools.getImagingStudies as any, {}) as any;
+        if (imaging?.imaging_studies?.length) parts.push('## Imaging Studies\n' + JSON.stringify(imaging.imaging_studies, null, 2));
+        else parts.push('## Imaging Studies\nNo imaging studies found in records.');
+      } catch { /* ignore */ }
+    })());
+  }
+
+  if (isVoiceQuery || isSummaryQuery) {
+    toolCalls.push((async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const vn = await callTool(tools.getVoiceNotes as any, {}) as any;
+        if (vn?.voice_notes?.length) parts.push('## Voice Notes\n' + JSON.stringify(vn.voice_notes, null, 2));
+        else parts.push('## Voice Notes\nNo voice notes found in records.');
       } catch { /* ignore */ }
     })());
   }

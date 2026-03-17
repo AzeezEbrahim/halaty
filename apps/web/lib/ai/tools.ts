@@ -286,5 +286,53 @@ export function getTools(profileId: string, _userId: string) {
         }
       },
     }),
+
+    getImagingStudies: defineTool({
+      description:
+        'List the user\'s medical imaging studies (CT, MRI, X-ray, ultrasound, etc.). Returns study titles, modalities, body parts, dates, and AI summaries.',
+      parameters: z.object({
+        modality: z.string().optional().describe('Filter by modality: CT, MRI, XR, US, MG, NM, PT, etc.'),
+      }),
+      execute: async ({ modality }) => {
+        try {
+          const db = await createAdminClient();
+          let q = db
+            .from('imaging_studies')
+            .select('id, title, modality, body_part, study_date, series_count, image_count, ai_summary, processing_status')
+            .eq('profile_id', profileId)
+            .order('study_date', { ascending: false });
+
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          if (modality) q = q.eq('modality', modality as any);
+
+          const { data, error } = await q;
+          if (error) return { error: error.message };
+          return { imaging_studies: data ?? [], count: (data ?? []).length };
+        } catch (e) {
+          return { error: `Failed to query imaging studies: ${e instanceof Error ? e.message : 'unknown'}` };
+        }
+      },
+    }),
+
+    getVoiceNotes: defineTool({
+      description:
+        'List the user\'s voice notes. Returns titles, durations, transcript status, and transcript text if available.',
+      parameters: z.object({}),
+      execute: async () => {
+        try {
+          const db = await createAdminClient();
+          const { data, error } = await db
+            .from('voice_notes')
+            .select('id, title, duration_seconds, transcript, transcription_status, created_at')
+            .eq('profile_id', profileId)
+            .order('created_at', { ascending: false });
+
+          if (error) return { error: error.message };
+          return { voice_notes: data ?? [], count: (data ?? []).length };
+        } catch (e) {
+          return { error: `Failed to query voice notes: ${e instanceof Error ? e.message : 'unknown'}` };
+        }
+      },
+    }),
   };
 }
