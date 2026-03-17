@@ -2465,7 +2465,10 @@
       "startVoiceChat": "Start voice conversation",
       "connecting": "Connecting...",
       "listening": "Listening...",
-      "error": "Connection error"
+      "thinking": "Thinking...",
+      "speaking": "Speaking...",
+      "error": "Connection error",
+      "disconnected": "Voice chat disconnected"
     }
   },
   "contact": {

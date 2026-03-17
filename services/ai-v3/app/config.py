@@ -64,6 +64,15 @@ class Settings(BaseSettings):
     # Prefect
     prefect_api_url: str = "http://localhost:4200/api"
 
+    # LiveKit Agent
+    livekit_url: str = ""
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+    google_api_key: str = ""
+    voice_agent_model: str = "gemini-2.5-flash-native-audio-preview-12-2025"
+    voice_agent_voice: str = "Puck"
+    voice_agent_name: str = "health-assistant"
+
     # Direct PostgreSQL connection (optional — derived from supabase_url if unset)
     database_url: str = ""
 

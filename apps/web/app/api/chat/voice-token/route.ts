@@ -1,54 +1,98 @@
 /**
- * Returns voice chat connection config.
+ * LiveKit voice token endpoint.
  *
- * Voice chat routes through LiteLLM's WebSocket /v1/realtime endpoint,
- * which proxies to Gemini Live API. No ephemeral tokens needed —
- * LiteLLM handles auth via its master key.
+ * Authenticates the user, verifies profile ownership,
+ * and returns a LiveKit JWT with RoomAgentDispatch metadata
+ * so the Python voice agent knows who it's talking to.
  */
 
-import { createServerClient } from '@workspace/supabase/server';
+import { AccessToken } from 'livekit-server-sdk';
+import { RoomAgentDispatch, RoomConfiguration } from '@livekit/protocol';
+import { createServerClient, createAdminClient } from '@workspace/supabase/server';
 
-const LITELLM_URL = process.env.LITELLM_URL || 'http://localhost:4000';
-const LITELLM_API_KEY = process.env.LITELLM_API_KEY || 'sk-halaty-local-dev';
-const VOICE_MODEL = process.env.VOICE_MODEL || 'gemini-realtime';
-const VOICE_NAME = process.env.VOICE_NAME || 'Charon';
+const LIVEKIT_URL = process.env.LIVEKIT_URL!;
+const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY!;
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET!;
+const VOICE_AGENT_NAME = process.env.VOICE_AGENT_NAME || 'health-assistant';
 
 export async function POST(req: Request) {
   // Auth check
   const supabase = await createServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    return new Response(JSON.stringify({ error: 'Authentication required' }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return Response.json({ error: 'Authentication required' }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const profileId = body.profileId as string;
+  const locale = (body.locale as string) || 'en';
+
+  if (!profileId) {
+    return Response.json({ error: 'profileId is required' }, { status: 400 });
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
-    const profileId = body.profileId as string | undefined;
+    // Resolve internal user_id and verify profile ownership
+    const admin = await createAdminClient();
+    const { data: userData } = await admin
+      .from('users')
+      .select('id')
+      .eq('external_auth_id', user.id)
+      .single();
 
-    // Convert HTTP URL to WebSocket URL
-    const wsUrl = LITELLM_URL
-      .replace('https://', 'wss://')
-      .replace('http://', 'ws://');
+    if (!userData) {
+      return Response.json({ error: 'User not found' }, { status: 401 });
+    }
 
-    return new Response(JSON.stringify({
-      wsUrl: `${wsUrl}/v1/realtime?model=${encodeURIComponent(VOICE_MODEL)}`,
-      apiKey: LITELLM_API_KEY,
-      model: VOICE_MODEL,
-      voiceName: VOICE_NAME,
-      profileId,
-    }), {
-      headers: { 'Content-Type': 'application/json' },
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('id, first_name')
+      .eq('id', profileId)
+      .eq('user_id', userData.id)
+      .single();
+
+    if (!profile) {
+      return Response.json({ error: 'Profile not found or access denied' }, { status: 403 });
+    }
+
+    // Generate unique room name per session
+    const roomName = `voice-${profileId}-${Date.now()}`;
+    const participantName = profile.first_name || 'User';
+
+    // Create LiveKit access token
+    const at = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
+      identity: `user-${userData.id}`,
+      name: participantName,
+    });
+    at.addGrant({ room: roomName, roomJoin: true, canPublish: true, canSubscribe: true });
+
+    // Dispatch the voice agent with user metadata
+    at.roomConfig = new RoomConfiguration({
+      agents: [
+        new RoomAgentDispatch({
+          agentName: VOICE_AGENT_NAME,
+          metadata: JSON.stringify({
+            profile_id: profileId,
+            user_name: participantName,
+            user_id: String(userData.id),
+            locale,
+          }),
+        }),
+      ],
+    });
+
+    const token = await at.toJwt();
+
+    return Response.json({
+      token,
+      serverUrl: LIVEKIT_URL,
+      roomName,
     });
   } catch (e) {
-    console.error('Failed to create voice session config:', e);
-    return new Response(JSON.stringify({
-      error: 'Failed to create voice session config',
-    }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    console.error('Failed to create voice token:', e);
+    return Response.json(
+      { error: 'Failed to create voice session' },
+      { status: 500 },
+    );
   }
 }

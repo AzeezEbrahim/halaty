@@ -1,68 +1,53 @@
 "use client";
 
-import { useState, useCallback, type FC } from "react";
-import {
-  IconMicrophone,
-  IconMicrophoneOff,
-  IconX,
-  IconActivity,
-} from "@tabler/icons-react";
+import { useState, useCallback, useEffect, useRef, type FC } from "react";
+import { IconX, IconActivity } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useChatContext } from "./chat-provider";
-import { useVoiceChat, type VoiceChatStatus } from "@/lib/ai/use-voice-chat";
+import {
+  useSession,
+  SessionProvider,
+  useVoiceAssistant,
+  useLocalParticipant,
+  RoomAudioRenderer,
+} from "@livekit/components-react";
+import { TokenSource, type TokenSourceFetchOptions, type LocalAudioTrack } from "livekit-client";
+import type { AgentState } from "@livekit/components-react";
+import { AgentAudioVisualizerWave } from "@/components/agents-ui/agent-audio-visualizer-wave";
 
-// ── Voice Chat Overlay ──────────────────────────────────────────────────
+// ── Token source factory ─────────────────────────────────────────────────
+
+function createTokenSource(profileId: string, locale: string) {
+  return TokenSource.custom(async () => {
+    const res = await fetch("/api/chat/voice-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profileId, locale }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: "Unknown error" }));
+      throw new Error(err.error || "Failed to get voice token");
+    }
+    const data = await res.json();
+    return { serverUrl: data.serverUrl, participantToken: data.token };
+  });
+}
+
+// ── Main export (trigger button or overlay) ──────────────────────────────
 
 export const VoiceChatOverlay: FC = () => {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { activeProfile } = useChatContext();
   const [isOpen, setIsOpen] = useState(false);
-  const [transcript, setTranscript] = useState<
-    Array<{ text: string; role: "user" | "assistant" }>
-  >([]);
-  const [error, setError] = useState<string | null>(null);
 
-  const handleTranscript = useCallback(
-    (text: string, role: "user" | "assistant") => {
-      setTranscript((prev) => {
-        // Append to last entry if same role, otherwise new entry
-        const last = prev[prev.length - 1];
-        if (last && last.role === role) {
-          return [...prev.slice(0, -1), { ...last, text: last.text + text }];
-        }
-        return [...prev, { text, role }];
-      });
-    },
-    []
-  );
-
-  const handleError = useCallback((err: string) => {
-    setError(err);
+  const handleOpen = useCallback(() => {
+    setIsOpen(true);
   }, []);
 
-  const { status, start, stop, isActive, isConnecting } = useVoiceChat({
-    profileId: activeProfile.id,
-    profileFirstName: activeProfile.firstName,
-    onTranscript: handleTranscript,
-    onError: handleError,
-  });
-
-  const handleOpen = useCallback(async () => {
-    setIsOpen(true);
-    setTranscript([]);
-    setError(null);
-    await start();
-  }, [start]);
-
   const handleClose = useCallback(() => {
-    stop();
     setIsOpen(false);
-    setTranscript([]);
-    setError(null);
-  }, [stop]);
-
-  // ── Trigger Button (in composer area) ────────────────────────────
+  }, []);
 
   if (!isOpen) {
     return (
@@ -77,92 +62,132 @@ export const VoiceChatOverlay: FC = () => {
     );
   }
 
-  // ── Full-Screen Overlay ──────────────────────────────────────────
-
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background/95 backdrop-blur-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b p-4">
-        <div className="flex items-center gap-2">
-          <StatusIndicator status={status} />
-          <span className="text-sm font-medium">
-            {status === "connecting"
-              ? t("aiAssistant.voice.connecting")
-              : status === "active"
-                ? t("aiAssistant.voice.listening")
-                : status === "error"
-                  ? t("aiAssistant.voice.error")
-                  : t("aiAssistant.voice.title")}
-          </span>
-        </div>
-        <Button variant="ghost" size="icon" onClick={handleClose}>
-          <IconX className="h-5 w-5" />
-        </Button>
-      </div>
-
-      {/* Transcript Area */}
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="mx-auto max-w-xl space-y-3">
-          {transcript.map((entry, i) => (
-            <div
-              key={i}
-              className={`rounded-lg px-4 py-2 text-sm ${
-                entry.role === "user"
-                  ? "ms-auto max-w-[80%] bg-foreground text-background"
-                  : "me-auto max-w-[80%] bg-muted"
-              }`}
-            >
-              {entry.text}
-            </div>
-          ))}
-          {error && (
-            <div className="rounded-lg bg-destructive/10 px-4 py-2 text-sm text-destructive">
-              {error}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Mic Control */}
-      <div className="flex justify-center border-t p-6">
-        {isActive ? (
-          <button
-            onClick={stop}
-            className="flex h-20 w-20 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <IconMicrophoneOff className="h-8 w-8" />
-          </button>
-        ) : isConnecting ? (
-          <button
-            disabled
-            className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground shadow-lg"
-          >
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-current border-t-transparent" />
-          </button>
-        ) : (
-          <button
-            onClick={start}
-            className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <IconMicrophone className="h-8 w-8" />
-          </button>
-        )}
-      </div>
-    </div>
+    <VoiceSession
+      profileId={activeProfile.id}
+      locale={locale}
+      onClose={handleClose}
+    />
   );
 };
 
-// ── Status Indicator ────────────────────────────────────────────────
+// ── Session wrapper ──────────────────────────────────────────────────────
 
-function StatusIndicator({ status }: { status: VoiceChatStatus }) {
-  const color =
-    status === "active"
-      ? "bg-green-500"
-      : status === "connecting"
-        ? "bg-yellow-500 animate-pulse"
-        : status === "error"
-          ? "bg-destructive"
-          : "bg-muted-foreground";
+function VoiceSession({
+  profileId,
+  locale,
+  onClose,
+}: {
+  profileId: string;
+  locale: string;
+  onClose: () => void;
+}) {
+  const tokenSourceRef = useRef(createTokenSource(profileId, locale));
+  const agentName = process.env.NEXT_PUBLIC_VOICE_AGENT_NAME || "health-assistant";
 
-  return <div className={`h-2.5 w-2.5 rounded-full ${color}`} />;
+  const session = useSession(tokenSourceRef.current, {
+    agentName,
+  } as TokenSourceFetchOptions);
+
+  // Auto-start session on mount
+  useEffect(() => {
+    session.start();
+    return () => {
+      session.end();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <SessionProvider session={session}>
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm">
+        {/* Close button */}
+        <div className="absolute top-4 end-4 z-10">
+          <Button variant="ghost" size="icon" onClick={onClose}>
+            <IconX className="h-5 w-5" />
+          </Button>
+        </div>
+
+        {/* Agent visualizer + state */}
+        <AgentView />
+
+        {/* Required: renders agent audio output */}
+        <RoomAudioRenderer />
+      </div>
+    </SessionProvider>
+  );
+}
+
+// ── Agent view (visualizer + status) ─────────────────────────────────────
+
+function AgentView() {
+  const { t } = useLocale();
+  const { state, audioTrack } = useVoiceAssistant();
+  const { microphoneTrack } = useLocalParticipant();
+
+  // When listening (user speaking), show user's mic; when agent speaking, show agent's track
+  const userMicTrack = microphoneTrack?.track as LocalAudioTrack | undefined;
+  const activeTrack = state === "listening" ? userMicTrack : audioTrack;
+  // Force "speaking" state when user talks so the wave reacts to volume
+  const visualizerState = state === "listening" ? "speaking" as AgentState : state;
+
+  const stateLabel = getStateLabel(state, t);
+  const stateColor = getStateColor(state);
+
+  return (
+    <div className="flex flex-col items-center gap-8">
+      {/* Wave visualizer */}
+      <AgentAudioVisualizerWave
+        size="lg"
+        state={visualizerState}
+        audioTrack={activeTrack}
+      />
+
+      {/* Status indicator */}
+      <div className="flex items-center gap-2">
+        <div className={`h-2.5 w-2.5 rounded-full ${stateColor}`} />
+        <span className="text-sm font-medium text-muted-foreground">
+          {stateLabel}
+        </span>
+      </div>
+
+    </div>
+  );
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────
+
+function getStateLabel(
+  state: AgentState,
+  t: (key: string) => string,
+): string {
+  switch (state) {
+    case "connecting":
+    case "initializing":
+      return t("aiAssistant.voice.connecting");
+    case "listening":
+      return t("aiAssistant.voice.listening");
+    case "thinking":
+      return t("aiAssistant.voice.thinking");
+    case "speaking":
+      return t("aiAssistant.voice.speaking");
+    default:
+      return t("aiAssistant.voice.listening");
+  }
+}
+
+function getStateColor(state: AgentState): string {
+  switch (state) {
+    case "connecting":
+    case "initializing":
+      return "bg-yellow-500 animate-pulse";
+    case "listening":
+      return "bg-green-500";
+    case "thinking":
+      return "bg-blue-500 animate-pulse";
+    case "speaking":
+      return "bg-green-500 animate-pulse";
+    default:
+      return "bg-muted-foreground";
+  }
 }

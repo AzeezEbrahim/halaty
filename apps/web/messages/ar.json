@@ -2463,10 +2463,13 @@
     },
     "voice": {
       "title": "المحادثة الصوتية",
-      "startVoiceChat": "ابدأ محادثة صوتية",
-      "connecting": "جاري الاتصال...",
-      "listening": "جاري الاستماع...",
-      "error": "خطأ في الاتصال"
+      "startVoiceChat": "تكلّم مع المساعد",
+      "connecting": "يتصل...",
+      "listening": "يسمعك...",
+      "thinking": "يفكّر...",
+      "speaking": "يتكلّم...",
+      "error": "خطأ بالاتصال",
+      "disconnected": "انقطعت المحادثة"
     }
   },
   "contact": {

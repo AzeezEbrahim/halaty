@@ -1,11 +1,12 @@
 # =====================================================================
-# AI Infrastructure — LiteLLM + Redis + Ollama + Prefect
+# AI Infrastructure — LiteLLM + Redis + Ollama + Prefect + LiveKit
 #
 # Requires: Docker, Supabase running on localhost:54322
 # Start:    docker compose up -d
 # Logs:     docker compose logs -f litellm
 # UI:       LiteLLM: http://localhost:4000/ui
 #           Prefect: http://localhost:4200
+#           LiveKit: ws://localhost:7880 (API only, no dashboard in dev)
 # =====================================================================
 
 services:
@@ -74,6 +75,16 @@ services:
       PREFECT_API_DATABASE_MIGRATE_ON_START: "true"
       PREFECT_SERVER_ANALYTICS_ENABLED: "false"
     command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+    restart: unless-stopped
+
+  # -- LiveKit: real-time voice/video transport (WebRTC SFU) ---------------
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: halaty-livekit
+    network_mode: host         # Required for WebRTC UDP media transport
+    environment:
+      LIVEKIT_KEYS: "devkey: secret"     # dev credentials (key: secret)
+    command: ["--dev", "--bind", "0.0.0.0"]
     restart: unless-stopped
 
 volumes:
