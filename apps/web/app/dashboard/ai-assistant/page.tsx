@@ -23,6 +23,7 @@ export default async function AIAssistantPage() {
         lastName: currentUser.activeProfile.last_name ?? "",
         avatarUrl: currentUser.activeProfile.avatar_url ?? null,
         avatarColor: currentUser.activeProfile.avatar_color ?? null,
+        email: currentUser.user.email ?? null,
       }
     : null;
 

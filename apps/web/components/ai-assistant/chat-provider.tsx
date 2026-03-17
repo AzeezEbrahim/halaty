@@ -34,6 +34,7 @@ export interface ActiveProfile {
   lastName: string;
   avatarUrl?: string | null;
   avatarColor?: string | null;
+  email?: string | null;
 }
 
 export interface ChatSource {

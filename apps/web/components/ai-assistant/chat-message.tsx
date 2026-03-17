@@ -176,7 +176,9 @@ const ToolCallFallback: FC = () => {
 
 const UserAvatar: FC = () => {
   const { activeProfile } = useChatContext();
-  const avatarSrc = getAvatarUrl(activeProfile.avatarUrl, activeProfile.firstName);
+  // Use email as seed to match the sidebar avatar (nav-user.tsx)
+  const seed = activeProfile.email || `${activeProfile.firstName} ${activeProfile.lastName}`.trim();
+  const avatarSrc = getAvatarUrl(activeProfile.avatarUrl, seed);
 
   return (
     <img
