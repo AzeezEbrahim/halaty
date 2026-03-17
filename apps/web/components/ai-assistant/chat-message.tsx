@@ -69,8 +69,8 @@ const MarkdownText: FC = () => {
           <a
             href={href}
             className="text-primary font-medium underline underline-offset-2 hover:text-primary/80"
-            target={href?.startsWith('/') ? undefined : '_blank'}
-            rel={href?.startsWith('/') ? undefined : 'noopener noreferrer'}
+            target="_blank"
+            rel="noopener noreferrer"
           >
             {children}
           </a>

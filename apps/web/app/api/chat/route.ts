@@ -116,6 +116,17 @@ async function gatherContext(
     })());
   }
 
+  if (isDocQuery || isSummaryQuery) {
+    toolCalls.push((async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const docs = await callTool(tools.getDocuments as any, {}) as any;
+        if (docs?.documents?.length) parts.push('## Documents\n' + JSON.stringify(docs.documents, null, 2));
+        else parts.push('## Documents\nNo documents found in records.');
+      } catch { /* ignore */ }
+    })());
+  }
+
   if (isImagingQuery || isSummaryQuery) {
     toolCalls.push((async () => {
       try {
@@ -171,6 +182,10 @@ export async function POST(req: Request) {
   const contextReferences = body.contextReferences as Array<{ type: string; id: string; title: string }> | undefined;
   const attachments = body.attachments as Array<{ name: string; type: string; data: string }> | undefined;
 
+  if (attachments?.length) {
+    console.log('[chat] received attachments:', attachments.map((a) => `${a.name} (${a.type}, ${a.data?.length ?? 0} chars base64)`));
+  }
+
   if (!messageText.trim() || !profileId) {
     return new Response(JSON.stringify({ error: 'message and profileId are required' }), {
       status: 400, headers: { 'Content-Type': 'application/json' },
@@ -220,11 +235,15 @@ export async function POST(req: Request) {
     conversationId = newConv.id as string;
   }
 
-  // Build user message content — include @ references as visible text
+  // Build user message content — include @ references and attachments as visible text
   let userContent = messageText.trim();
   if (contextReferences?.length) {
     const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
     userContent = `[Referencing: ${refLabels}]\n${userContent}`;
+  }
+  if (attachments?.length) {
+    const attLabels = attachments.map((a) => a.name).join(', ');
+    userContent = `[Attached: ${attLabels}]\n${userContent}`;
   }
 
   await admin.from('chat_messages').insert({

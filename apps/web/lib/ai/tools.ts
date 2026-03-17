@@ -226,6 +226,27 @@ export function getTools(profileId: string, _userId: string) {
       },
     }),
 
+    getDocuments: defineTool({
+      description:
+        'List all of the user\'s uploaded documents (medical reports, lab reports, prescriptions). Returns titles, dates, hospitals, and file formats.',
+      parameters: z.object({}),
+      execute: async () => {
+        try {
+          const db = await createAdminClient();
+          const { data, error } = await db
+            .from('documents')
+            .select('id, title, document_date, hospital_name, doctor_name, file_format, processing_status, tags')
+            .eq('profile_id', profileId)
+            .order('document_date', { ascending: false });
+
+          if (error) return { error: error.message };
+          return { documents: data ?? [], count: (data ?? []).length };
+        } catch (e) {
+          return { error: `Failed to query documents: ${e instanceof Error ? e.message : 'unknown'}` };
+        }
+      },
+    }),
+
     getProfileHealth: defineTool({
       description:
         'Get the user\'s profile health metadata including blood type, allergies, chronic conditions, family medical history, smoking status, height, weight, and important notes.',

@@ -171,8 +171,36 @@ export const ChatComposer: FC = () => {
 
   const hasExtras = contextReferences.length > 0 || attachments.length > 0;
 
+  // Drag and drop handler
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const files = e.dataTransfer?.files;
+      if (!files) return;
+      Array.from(files).forEach((file) => {
+        if (file.type.startsWith("image/") || file.type === "application/pdf" || file.type.includes("word")) {
+          const preview = file.type.startsWith("image/")
+            ? URL.createObjectURL(file)
+            : undefined;
+          addAttachment({ file, preview });
+        }
+      });
+    },
+    [addAttachment]
+  );
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
   return (
-    <div className="border-t bg-background p-4">
+    <div
+      className="border-t bg-background p-4"
+      onDrop={handleDrop}
+      onDragOver={handleDragOver}
+    >
       <div className="mx-auto max-w-3xl">
         {/* Context references and attachment previews */}
         {hasExtras && (
