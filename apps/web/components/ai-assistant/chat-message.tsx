@@ -10,6 +10,7 @@ import remarkGfm from "remark-gfm";
 import {
   IconMessageChatbot,
   IconFolder,
+  IconPaperclip,
   IconPill,
   IconRadioactive,
   IconTestPipe,
@@ -18,6 +19,7 @@ import {
 import { Badge } from "@workspace/ui/components/badge";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useChatContext, type ChatSource, type ContextReference } from "./chat-provider";
+import { getAvatarUrl } from "@/lib/utils/avatar";
 
 // ── Markdown text renderer ─────────────────────────────────────────────
 
@@ -174,25 +176,14 @@ const ToolCallFallback: FC = () => {
 
 const UserAvatar: FC = () => {
   const { activeProfile } = useChatContext();
-  const initials = (activeProfile.firstName?.[0] ?? 'U').toUpperCase();
-
-  if (activeProfile.avatarUrl) {
-    return (
-      <img
-        src={activeProfile.avatarUrl}
-        alt={activeProfile.firstName}
-        className="h-8 w-8 shrink-0 rounded-full object-cover"
-      />
-    );
-  }
+  const avatarSrc = getAvatarUrl(activeProfile.avatarUrl, activeProfile.firstName);
 
   return (
-    <div
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white text-xs font-medium"
-      style={{ backgroundColor: activeProfile.avatarColor || '#6366f1' }}
-    >
-      {initials}
-    </div>
+    <img
+      src={avatarSrc}
+      alt={activeProfile.firstName}
+      className="h-8 w-8 shrink-0 rounded-full object-cover bg-muted"
+    />
   );
 };
 
@@ -211,32 +202,47 @@ function detectDir(text: string): 'rtl' | 'ltr' {
 export const UserMessage: FC = () => {
   const message = useMessage();
 
-  // Parse [Referencing: @name1, @name2] from message text
-  const textContent = message?.content?.find((p) => p.type === 'text')?.text ?? '';
-  const refMatch = textContent.match(/^\[Referencing:\s*(.+?)\]\n?/);
+  // Parse [Referencing: @name1, @name2] and [Attached: file1, file2] from message text
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rawText = (message as any)?.content?.find((p: any) => p.type === 'text')?.text ?? '';
+  const refMatch = rawText.match(/^\[Referencing:\s*(.+?)\]\n?/);
+  const attMatch = rawText.match(/^\[Attached:\s*(.+?)\]\n?/);
   const refNames = refMatch
-    ? refMatch[1]!.split(',').map((s) => s.trim().replace(/^@/, ''))
+    ? refMatch[1]!.split(',').map((s: string) => s.trim().replace(/^@/, ''))
     : [];
-  const cleanText = refMatch ? textContent.slice(refMatch[0].length) : textContent;
-  const userDir = detectDir(cleanText);
+  const attNames = attMatch
+    ? attMatch[1]!.split(',').map((s: string) => s.trim())
+    : [];
+  // Strip all prefix tags from display text
+  let displayText = rawText;
+  if (refMatch) displayText = displayText.slice(refMatch[0].length);
+  if (attMatch) displayText = displayText.slice(attMatch[0].length);
+  displayText = displayText.trim();
+  const userDir = detectDir(displayText || rawText);
 
   return (
     <MessagePrimitive.Root className="flex items-start gap-3 flex-row-reverse">
       <UserAvatar />
       <div className="flex flex-col gap-1.5 max-w-[85%] items-end">
         {/* Context references badges */}
-        {refNames.length > 0 && (
+        {(refNames.length > 0 || attNames.length > 0) && (
           <div className="flex flex-wrap gap-1 justify-end">
-            {refNames.map((name, i) => (
-              <Badge key={i} variant="outline" className="text-[10px] gap-1 px-1.5 py-0">
+            {refNames.map((name: string, i: number) => (
+              <Badge key={`ref-${i}`} variant="outline" className="text-[10px] gap-1 px-1.5 py-0">
                 <IconFolder className="h-3 w-3" />
+                <span className="max-w-[100px] truncate">{name}</span>
+              </Badge>
+            ))}
+            {attNames.map((name: string, i: number) => (
+              <Badge key={`att-${i}`} variant="secondary" className="text-[10px] gap-1 px-1.5 py-0">
+                <IconPaperclip className="h-3 w-3" />
                 <span className="max-w-[100px] truncate">{name}</span>
               </Badge>
             ))}
           </div>
         )}
         <div className="rounded-lg px-4 py-3 text-sm bg-foreground text-background whitespace-pre-wrap" dir={userDir}>
-          {cleanText || <MessagePrimitive.Content />}
+          {displayText || <MessagePrimitive.Content />}
         </div>
       </div>
     </MessagePrimitive.Root>

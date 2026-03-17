@@ -123,6 +123,8 @@ export function ChatProvider({
   // Refs for stable closure access in transport callbacks
   const contextRefsRef = useRef(contextReferences);
   contextRefsRef.current = contextReferences;
+  const attachmentsRef = useRef(attachments);
+  attachmentsRef.current = attachments;
   const conversationIdRef = useRef(activeConversationId);
   conversationIdRef.current = activeConversationId;
   const setActiveConvRef = useRef(setActiveConversationId);
@@ -325,6 +327,7 @@ export function ChatProvider({
         activeConversationId={activeConversationId}
         preloadedMessages={preloadedMessages}
         contextRefsRef={contextRefsRef}
+        attachmentsRef={attachmentsRef}
         conversationIdRef={conversationIdRef}
         setActiveConvRef={setActiveConvRef}
         setContextReferences={setContextReferences}
@@ -344,6 +347,7 @@ function ChatRuntimeWrapper({
   activeProfile,
   preloadedMessages,
   contextRefsRef,
+  attachmentsRef,
   conversationIdRef,
   setActiveConvRef,
   setContextReferences,
@@ -357,6 +361,7 @@ function ChatRuntimeWrapper({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   preloadedMessages: any[];
   contextRefsRef: React.MutableRefObject<ContextReference[]>;
+  attachmentsRef: React.MutableRefObject<ChatAttachment[]>;
   conversationIdRef: React.MutableRefObject<string | null>;
   setActiveConvRef: React.MutableRefObject<(id: string | null) => void>;
   setContextReferences: (refs: ContextReference[]) => void;
@@ -378,8 +383,28 @@ function ChatRuntimeWrapper({
               : undefined,
         }),
         fetch: async (input, init) => {
-          // Clear context refs immediately after body() was called (before waiting for response)
-          // Use setTimeout(0) so the body() closure captures the refs before they're cleared
+          // Inject base64 attachments into the request body
+          if (attachmentsRef.current.length > 0 && init?.body) {
+            try {
+              const bodyJson = JSON.parse(init.body as string);
+              const fileData: Array<{ name: string; type: string; data: string }> = [];
+              for (const att of attachmentsRef.current) {
+                const buffer = await att.file.arrayBuffer();
+                const base64 = btoa(
+                  new Uint8Array(buffer).reduce((s, b) => s + String.fromCharCode(b), '')
+                );
+                fileData.push({
+                  name: att.file.name,
+                  type: att.file.type,
+                  data: base64,
+                });
+              }
+              bodyJson.attachments = fileData;
+              init = { ...init, body: JSON.stringify(bodyJson) };
+            } catch { /* ignore parsing errors */ }
+          }
+
+          // Clear context refs and attachments after body is captured
           setTimeout(() => {
             setContextReferences([]);
             setAttachments([]);

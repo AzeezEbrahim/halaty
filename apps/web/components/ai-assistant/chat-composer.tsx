@@ -218,7 +218,13 @@ export const ChatComposer: FC = () => {
             if (contextReferences.length > 0) {
               const current = composerRuntime.getState().text;
               const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
-              composerRuntime.setText(`[Referencing: ${refLabels}]\n${current}`);
+              const text = current.trim() || 'Tell me about this';
+              composerRuntime.setText(`[Referencing: ${refLabels}]\n${text}`);
+            }
+            // If only attachments, add a default text
+            if (attachments.length > 0 && !composerRuntime.getState().text.trim() && contextReferences.length === 0) {
+              const names = attachments.map((a) => a.file.name).join(', ');
+              composerRuntime.setText(`[Attached: ${names}]\nWhat can you see in this?`);
             }
           }}
         >
@@ -303,12 +309,33 @@ export const ChatComposer: FC = () => {
             onChange={handleFileSelect}
           />
 
-          {/* Send button */}
-          <ComposerPrimitive.Send asChild>
-            <Button size="icon" className="shrink-0">
+          {/* Send button — use ComposerPrimitive.Send when text exists, custom button for refs/attachments only */}
+          {hasExtras && !composerRuntime.getState().text.trim() ? (
+            <Button
+              size="icon"
+              className="shrink-0"
+              onClick={() => {
+                // Fill default text then trigger submit
+                if (contextReferences.length > 0) {
+                  const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
+                  composerRuntime.setText(`[Referencing: ${refLabels}]\nTell me about this`);
+                } else if (attachments.length > 0) {
+                  const names = attachments.map((a) => a.file.name).join(', ');
+                  composerRuntime.setText(`[Attached: ${names}]\nWhat can you see in this?`);
+                }
+                // Submit after text is set
+                setTimeout(() => composerRuntime.send(), 50);
+              }}
+            >
               <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
-          </ComposerPrimitive.Send>
+          ) : (
+            <ComposerPrimitive.Send asChild>
+              <Button size="icon" className="shrink-0">
+                <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
+              </Button>
+            </ComposerPrimitive.Send>
+          )}
         </ComposerPrimitive.Root>
       </div>
     </div>

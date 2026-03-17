@@ -169,6 +169,7 @@ export async function POST(req: Request) {
   const profileId = body.profileId as string | undefined;
   const inputConversationId = body.conversationId as string | undefined;
   const contextReferences = body.contextReferences as Array<{ type: string; id: string; title: string }> | undefined;
+  const attachments = body.attachments as Array<{ name: string; type: string; data: string }> | undefined;
 
   if (!messageText.trim() || !profileId) {
     return new Response(JSON.stringify({ error: 'message and profileId are required' }), {
@@ -240,11 +241,42 @@ export async function POST(req: Request) {
   // Gather context from tools BEFORE calling LLM
   const context = await gatherContext(messageText, profileId, userId, contextReferences);
 
-  // Build system prompt with profile + gathered context
+  // Process file attachments via Gemini vision
+  let attachmentContext = '';
+  if (attachments?.length) {
+    const descriptions: string[] = [];
+    for (const att of attachments) {
+      try {
+        // Use Gemini vision to describe the attached file
+        const visionResult = await generateText({
+          model: litellm('gemini-flash'),
+          messages: [{
+            role: 'user' as const,
+            content: [
+              { type: 'image' as const, image: `data:${att.type};base64,${att.data}` },
+              { type: 'text' as const, text: `Describe this medical document/image. Extract any medical data, lab values, text, or relevant health information. File name: ${att.name}` },
+            ],
+          }],
+        });
+        if (visionResult.text) {
+          descriptions.push(`## Attached File: ${att.name}\n${visionResult.text}`);
+        }
+      } catch (e) {
+        console.error('[chat] vision processing failed for', att.name, e);
+        descriptions.push(`## Attached File: ${att.name}\n(Unable to process this file)`);
+      }
+    }
+    attachmentContext = descriptions.join('\n\n---\n\n');
+  }
+
+  // Build system prompt with profile + gathered context + attachment context
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let systemPrompt = buildSystemPrompt(profileData.first_name as string, profileData as any);
   if (context) {
     systemPrompt += `\n\n## Retrieved Health Data\n\n${context}`;
+  }
+  if (attachmentContext) {
+    systemPrompt += `\n\n## Attached Files (User uploaded these with their message)\n\n${attachmentContext}`;
   }
 
   const messages = (history ?? []).map((m: { role: string; content: string }) => ({
@@ -252,8 +284,7 @@ export async function POST(req: Request) {
     content: m.content,
   }));
 
-  // Use generateText (non-streaming) to avoid LiteLLM thought_signatures breaking the stream,
-  // then write the result as a proper UIMessageStream
+  // Use generateText (non-streaming) to avoid LiteLLM thought_signatures breaking the stream
   const stream = createUIMessageStream({
     execute: async ({ writer }) => {
       try {
