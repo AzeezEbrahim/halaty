@@ -355,5 +355,48 @@ export function getTools(profileId: string, _userId: string) {
         }
       },
     }),
+
+    getCaseStudies: defineTool({
+      description:
+        'List the user\'s case studies. A case study is a curated collection of records (documents, medications, imaging, voice notes) prepared for sharing with doctors.',
+      parameters: z.object({}),
+      execute: async () => {
+        try {
+          const db = await createAdminClient();
+          const { data, error } = await db
+            .from('case_studies')
+            .select('id, title, description, created_at, updated_at')
+            .eq('profile_id', profileId)
+            .order('updated_at', { ascending: false });
+
+          if (error) return { error: error.message };
+          return { case_studies: data ?? [], count: (data ?? []).length };
+        } catch (e) {
+          return { error: `Failed to query case studies: ${e instanceof Error ? e.message : 'unknown'}` };
+        }
+      },
+    }),
+
+    getShares: defineTool({
+      description:
+        'List the user\'s shared links. Shares are case studies shared via secure links with doctors or healthcare providers.',
+      parameters: z.object({}),
+      execute: async () => {
+        try {
+          const db = await createAdminClient();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const { data, error } = await (db as any)
+            .from('shares')
+            .select('id, share_token, short_code, status, shared_via, expires_at, created_at, case_studies!inner(id, title, profile_id)')
+            .eq('case_studies.profile_id', profileId)
+            .order('created_at', { ascending: false });
+
+          if (error) return { error: error.message };
+          return { shares: data ?? [], count: (data ?? []).length };
+        } catch (e) {
+          return { error: `Failed to query shares: ${e instanceof Error ? e.message : 'unknown'}` };
+        }
+      },
+    }),
   };
 }

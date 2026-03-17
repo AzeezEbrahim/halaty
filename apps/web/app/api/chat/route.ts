@@ -75,7 +75,9 @@ async function gatherContext(
   const isDocQuery = /doc|مستند|تقرير|report|upload|ملف/.test(lower);
   const isImagingQuery = /imaging|scan|ct|mri|xray|x-ray|ultrasound|أشعة|تصوير|صورة/.test(lower);
   const isVoiceQuery = /voice|note|audio|record|صوت|تسجيل|listen/.test(lower);
-  const isSummaryQuery = /summary|ملخص|overview|health|صح|عام|what do i have|what.*record|ماذا|كل/.test(lower);
+  const isCaseStudyQuery = /case stud|حالة دراس|case|ملف طبي|prepared|doctor/.test(lower);
+  const isShareQuery = /share|مشارك|shared|link|رابط|sent to doctor/.test(lower);
+  const isSummaryQuery = /summary|ملخص|overview|health|صح|عام|what do i have|what.*record|ماذا|كل|list.*all|everything/.test(lower);
 
   if (isLabQuery || isSummaryQuery) {
     toolCalls.push((async () => {
@@ -146,6 +148,28 @@ async function gatherContext(
         const vn = await callTool(tools.getVoiceNotes as any, {}) as any;
         if (vn?.voice_notes?.length) parts.push('## Voice Notes\n' + JSON.stringify(vn.voice_notes, null, 2));
         else parts.push('## Voice Notes\nNo voice notes found in records.');
+      } catch { /* ignore */ }
+    })());
+  }
+
+  if (isCaseStudyQuery || isSummaryQuery) {
+    toolCalls.push((async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const cs = await callTool(tools.getCaseStudies as any, {}) as any;
+        if (cs?.case_studies?.length) parts.push('## Case Studies\n' + JSON.stringify(cs.case_studies, null, 2));
+        else parts.push('## Case Studies\nNo case studies found.');
+      } catch { /* ignore */ }
+    })());
+  }
+
+  if (isShareQuery || isSummaryQuery) {
+    toolCalls.push((async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const sh = await callTool(tools.getShares as any, {}) as any;
+        if (sh?.shares?.length) parts.push('## Shares\n' + JSON.stringify(sh.shares, null, 2));
+        else parts.push('## Shares\nNo shared links found.');
       } catch { /* ignore */ }
     })());
   }
