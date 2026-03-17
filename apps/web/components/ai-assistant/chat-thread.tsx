@@ -14,7 +14,7 @@ import { Button } from "@workspace/ui/components/button";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useChatContext } from "./chat-provider";
 import { UserMessage, AssistantMessage } from "./chat-message";
-import { ChatComposer } from "./chat-composer";
+import { ChatComposer, DragDropOverlay } from "./chat-composer";
 import { WelcomeScreen } from "./welcome-screen";
 
 export const ChatThread: FC = () => {
@@ -22,7 +22,9 @@ export const ChatThread: FC = () => {
   const { activeProfile, handleNewConversation, error } = useChatContext();
 
   return (
-    <div className="flex flex-1 flex-col min-w-0">
+    <div className="relative flex flex-1 flex-col min-w-0">
+      {/* Drag-drop overlay for the entire chat area */}
+      <DragDropOverlay />
       {/* Header */}
       <ChatThreadHeader />
 

@@ -5,7 +5,7 @@ import {
   IconMicrophone,
   IconMicrophoneOff,
   IconX,
-  IconWaveSine,
+  IconHeadphones,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -73,7 +73,7 @@ export const VoiceChatOverlay: FC = () => {
         className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
         title={t("aiAssistant.voice.startVoiceChat")}
       >
-        <IconWaveSine className="h-4 w-4" />
+        <IconHeadphones className="h-4 w-4" />
       </Button>
     );
   }
