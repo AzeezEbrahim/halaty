@@ -9,9 +9,9 @@ import {
   IconFolder,
   IconPill,
   IconRadioactive,
-  IconTestPipe,
   IconMicrophone2,
   IconAt,
+  IconHeadphones,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -30,18 +30,11 @@ import { MentionPopup } from "./mention-popup";
 
 function getReferenceIcon(type: string) {
   switch (type) {
-    case "document":
-      return <IconFolder className="h-3 w-3" />;
-    case "medication":
-      return <IconPill className="h-3 w-3" />;
-    case "imaging":
-      return <IconRadioactive className="h-3 w-3" />;
-    case "lab_result":
-      return <IconFolder className="h-3 w-3" />;
-    case "voice_note":
-      return <IconMicrophone2 className="h-3 w-3" />;
-    default:
-      return <IconFolder className="h-3 w-3" />;
+    case "document": return <IconFolder className="h-3 w-3" />;
+    case "medication": return <IconPill className="h-3 w-3" />;
+    case "imaging": return <IconRadioactive className="h-3 w-3" />;
+    case "voice_note": return <IconMicrophone2 className="h-3 w-3" />;
+    default: return <IconFolder className="h-3 w-3" />;
   }
 }
 
@@ -65,19 +58,16 @@ export const ChatComposer: FC = () => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const composerRuntime = useComposerRuntime();
 
-  // Handle @ detection in input
+  // Handle @ detection
   const handleInputChange = useCallback(() => {
     const textarea = inputRef.current;
     if (!textarea) return;
-
     const value = textarea.value;
     const cursorPos = textarea.selectionStart;
     const textBeforeCursor = value.slice(0, cursorPos);
-
     const lastAtIndex = textBeforeCursor.lastIndexOf("@");
     if (lastAtIndex >= 0) {
-      const charBeforeAt =
-        lastAtIndex > 0 ? textBeforeCursor[lastAtIndex - 1] : " ";
+      const charBeforeAt = lastAtIndex > 0 ? textBeforeCursor[lastAtIndex - 1] : " ";
       if (lastAtIndex === 0 || /\s/.test(charBeforeAt!)) {
         const query = textBeforeCursor.slice(lastAtIndex + 1);
         if (!query.includes(" ") || query.length < 20) {
@@ -95,7 +85,6 @@ export const ChatComposer: FC = () => {
     (ref: ContextReference) => {
       addContextReference(ref);
       setShowMentions(false);
-
       const textarea = inputRef.current;
       if (textarea) {
         const value = textarea.value;
@@ -103,8 +92,7 @@ export const ChatComposer: FC = () => {
         const textBeforeCursor = value.slice(0, cursorPos);
         const lastAtIndex = textBeforeCursor.lastIndexOf("@");
         if (lastAtIndex >= 0) {
-          const newValue =
-            value.slice(0, lastAtIndex) + value.slice(cursorPos);
+          const newValue = value.slice(0, lastAtIndex) + value.slice(cursorPos);
           composerRuntime.setText(newValue);
         }
         textarea.focus();
@@ -118,22 +106,15 @@ export const ChatComposer: FC = () => {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files;
       if (!files) return;
-
       Array.from(files).forEach((file) => {
-        const preview = file.type.startsWith("image/")
-          ? URL.createObjectURL(file)
-          : undefined;
+        const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
         addAttachment({ file, preview });
       });
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     },
     [addAttachment]
   );
 
-  // Revoke object URLs on unmount
   useEffect(() => {
     return () => {
       for (const att of attachments) {
@@ -151,14 +132,12 @@ export const ChatComposer: FC = () => {
     [attachments, removeAttachment]
   );
 
-  // Drag and drop — handled by parent (ChatThread) via DragDropOverlay
+  // Expose drop handler for ChatThread drag-drop
   const handleFileDrop = useCallback(
     (files: FileList) => {
       Array.from(files).forEach((file) => {
         if (file.type.startsWith("image/") || file.type === "application/pdf" || file.type.includes("word")) {
-          const preview = file.type.startsWith("image/")
-            ? URL.createObjectURL(file)
-            : undefined;
+          const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
           addAttachment({ file, preview });
         }
       });
@@ -166,36 +145,25 @@ export const ChatComposer: FC = () => {
     [addAttachment]
   );
 
-  // Expose handleFileDrop for parent drag-drop
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).__chatComposerDropFiles = handleFileDrop;
-    return () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (window as any).__chatComposerDropFiles;
-    };
+    return () => { delete (window as any).__chatComposerDropFiles; }; // eslint-disable-line @typescript-eslint/no-explicit-any
   }, [handleFileDrop]);
 
   const hasExtras = contextReferences.length > 0 || attachments.length > 0;
 
   return (
-    <div className="border-t bg-background p-4">
-      <div className="mx-auto max-w-3xl">
-        {/* Context references and attachment previews */}
+    <div className="border-t bg-background px-4 py-3">
+      <div className="mx-auto max-w-3xl space-y-2">
+        {/* Context references and attachment badges */}
         {hasExtras && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {contextReferences.map((ref) => (
-              <Badge
-                key={ref.id}
-                variant="secondary"
-                className="gap-1 pe-1 text-xs"
-              >
+              <Badge key={ref.id} variant="secondary" className="gap-1 pe-1 text-xs">
                 {getReferenceIcon(ref.type)}
                 <span className="max-w-[120px] truncate">{ref.title}</span>
-                <button
-                  onClick={() => removeContextReference(ref.id)}
-                  className="ms-0.5 rounded-full p-0.5 hover:bg-muted-foreground/20"
-                >
+                <button onClick={() => removeContextReference(ref.id)} className="ms-0.5 rounded-full p-0.5 hover:bg-muted-foreground/20">
                   <IconX className="h-3 w-3" />
                 </button>
               </Badge>
@@ -203,13 +171,8 @@ export const ChatComposer: FC = () => {
             {attachments.map((att, i) => (
               <Badge key={i} variant="outline" className="gap-1 pe-1 text-xs">
                 <IconPaperclip className="h-3 w-3" />
-                <span className="max-w-[120px] truncate">
-                  {att.file.name}
-                </span>
-                <button
-                  onClick={() => handleRemoveAttachment(i)}
-                  className="ms-0.5 rounded-full p-0.5 hover:bg-muted-foreground/20"
-                >
+                <span className="max-w-[120px] truncate">{att.file.name}</span>
+                <button onClick={() => handleRemoveAttachment(i)} className="ms-0.5 rounded-full p-0.5 hover:bg-muted-foreground/20">
                   <IconX className="h-3 w-3" />
                 </button>
               </Badge>
@@ -217,18 +180,16 @@ export const ChatComposer: FC = () => {
           </div>
         )}
 
-        {/* Composer input area */}
+        {/* Pill-shaped input area */}
         <ComposerPrimitive.Root
-          className="relative flex flex-col gap-2"
+          className="relative flex items-end gap-2"
           onSubmit={() => {
             let current = composerRuntime.getState().text;
-            // Prepend attachment labels
             if (attachments.length > 0) {
               const names = attachments.map((a) => a.file.name).join(', ');
               current = current.trim() || 'What can you see in this?';
               current = `[Attached: ${names}]\n${current}`;
             }
-            // Prepend @ reference labels
             if (contextReferences.length > 0) {
               const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
               if (!current.trim()) current = 'Tell me about this';
@@ -239,124 +200,107 @@ export const ChatComposer: FC = () => {
             }
           }}
         >
-          {/* Action buttons — ABOVE textarea, aligned right */}
-          <div className="flex items-center gap-1 justify-end">
+          {/* Pill container */}
+          <div className="relative flex-1 flex items-end rounded-2xl border border-input bg-background overflow-hidden">
+            {/* Left: Attach button */}
             <TooltipProvider delayDuration={300}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowMentions(true);
-                      setMentionQuery("");
-                    }}
-                    className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <IconAt className="h-4 w-4" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {t("aiAssistant.chat.mentionRecords")}
-                </TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="shrink-0 rounded-full p-2.5 text-muted-foreground hover:text-foreground"
                   >
-                    <IconPaperclip className="h-4 w-4" />
+                    <IconPaperclip className="h-5 w-5" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>
-                  {t("aiAssistant.chat.attachFile")}
-                </TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span><VoiceChatOverlay /></span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {t("aiAssistant.voice.startVoiceChat")}
-                </TooltipContent>
+                <TooltipContent>{t("aiAssistant.chat.attachFile")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
-          </div>
 
-          {/* Input + Send row */}
-          <div className="flex items-end gap-2">
-            <div className="relative flex-1">
-              {/* Mention popup */}
-              {showMentions && (
+            {/* Mention popup */}
+            {showMentions && (
+              <div className="absolute bottom-full start-0 mb-1 z-50">
                 <MentionPopup
                   query={mentionQuery}
                   profileId={activeProfile.id}
                   onSelect={handleMentionSelect}
                   onClose={() => setShowMentions(false)}
                 />
-              )}
+              </div>
+            )}
 
-              <ComposerPrimitive.Input
-                ref={inputRef}
-                placeholder={t("aiAssistant.chat.placeholder")}
-                className="flex min-h-[44px] max-h-[160px] w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                rows={1}
-                onInput={handleInputChange}
-                onKeyDown={(e) => {
-                  if (showMentions) {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                    } else if (e.key === "Escape") {
-                      e.preventDefault();
-                      setShowMentions(false);
-                    }
-                  }
-                }}
-              />
-            </div>
-
-            {/* Hidden file input */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="image/*,.pdf,.doc,.docx"
-              className="hidden"
-              onChange={handleFileSelect}
+            {/* Input */}
+            <ComposerPrimitive.Input
+              ref={inputRef}
+              placeholder={t("aiAssistant.chat.placeholder")}
+              className="flex-1 min-h-[40px] max-h-[160px] resize-none bg-transparent py-2.5 px-1 text-sm placeholder:text-muted-foreground focus:outline-none"
+              rows={1}
+              onInput={handleInputChange}
+              onKeyDown={(e) => {
+                if (showMentions) {
+                  if (e.key === "Enter") e.preventDefault();
+                  else if (e.key === "Escape") { e.preventDefault(); setShowMentions(false); }
+                }
+              }}
             />
 
-            {/* Send button */}
-            {hasExtras && !composerRuntime.getState().text.trim() ? (
-              <Button
-                size="icon"
-                className="shrink-0"
-                onClick={() => {
-                  if (contextReferences.length > 0) {
-                    const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
-                    composerRuntime.setText(`[Referencing: ${refLabels}]\nTell me about this`);
-                  } else if (attachments.length > 0) {
-                    const names = attachments.map((a) => a.file.name).join(', ');
-                    composerRuntime.setText(`[Attached: ${names}]\nWhat can you see in this?`);
-                  }
-                  setTimeout(() => composerRuntime.send(), 50);
-                }}
-              >
+            {/* Right: Voice chat button */}
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="shrink-0"><VoiceChatOverlay /></span>
+                </TooltipTrigger>
+                <TooltipContent>{t("aiAssistant.voice.startVoiceChat")}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+
+          {/* Hidden file input */}
+          <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf,.doc,.docx" className="hidden" onChange={handleFileSelect} />
+
+          {/* Send button */}
+          {hasExtras && !composerRuntime.getState().text.trim() ? (
+            <Button size="icon" className="shrink-0 rounded-full h-10 w-10" onClick={() => {
+              if (contextReferences.length > 0) {
+                const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
+                composerRuntime.setText(`[Referencing: ${refLabels}]\nTell me about this`);
+              } else if (attachments.length > 0) {
+                const names = attachments.map((a) => a.file.name).join(', ');
+                composerRuntime.setText(`[Attached: ${names}]\nWhat can you see in this?`);
+              }
+              setTimeout(() => composerRuntime.send(), 50);
+            }}>
+              <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
+            </Button>
+          ) : (
+            <ComposerPrimitive.Send asChild>
+              <Button size="icon" className="shrink-0 rounded-full h-10 w-10">
                 <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
               </Button>
-            ) : (
-              <ComposerPrimitive.Send asChild>
-                <Button size="icon" className="shrink-0">
-                  <IconSend2 className="h-4 w-4 rtl:-scale-x-100" />
-                </Button>
-              </ComposerPrimitive.Send>
-            )}
-          </div>
+            </ComposerPrimitive.Send>
+          )}
         </ComposerPrimitive.Root>
+
+        {/* @ mention button below */}
+        <div className="flex items-center gap-1 px-1">
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => { setShowMentions(true); setMentionQuery(""); inputRef.current?.focus(); }}
+                  className="rounded-full p-1 text-muted-foreground hover:text-foreground hover:bg-muted text-xs flex items-center gap-1"
+                >
+                  <IconAt className="h-3.5 w-3.5" />
+                  <span className="text-[10px]">{t("aiAssistant.chat.mentionRecords")}</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{t("aiAssistant.chat.mentionRecords")}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
       </div>
     </div>
   );
 };
-

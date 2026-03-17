@@ -266,11 +266,11 @@ export const AssistantMessage: FC = () => {
   const dir = detectDir(textContent);
 
   return (
-    <MessagePrimitive.Root className={`flex items-start gap-3 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+    <MessagePrimitive.Root className="flex items-start gap-3">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
         <IconMessageChatbot className="h-4 w-4 text-primary" />
       </div>
-      <div className={`flex flex-col gap-2 max-w-[85%] min-w-0 ${dir === 'rtl' ? 'items-end' : ''}`}>
+      <div className="flex flex-col gap-2 max-w-[85%] min-w-0">
         <div className="rounded-lg px-4 py-3 text-sm bg-muted prose prose-sm dark:prose-invert max-w-none" dir={dir}>
           <MessagePrimitive.Content
             components={{
