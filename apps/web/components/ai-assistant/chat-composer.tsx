@@ -221,15 +221,21 @@ export const ChatComposer: FC = () => {
         <ComposerPrimitive.Root
           className="relative flex flex-col gap-2"
           onSubmit={() => {
-            if (contextReferences.length > 0) {
-              const current = composerRuntime.getState().text;
-              const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
-              const text = current.trim() || 'Tell me about this';
-              composerRuntime.setText(`[Referencing: ${refLabels}]\n${text}`);
-            }
-            if (attachments.length > 0 && !composerRuntime.getState().text.trim() && contextReferences.length === 0) {
+            let current = composerRuntime.getState().text;
+            // Prepend attachment labels
+            if (attachments.length > 0) {
               const names = attachments.map((a) => a.file.name).join(', ');
-              composerRuntime.setText(`[Attached: ${names}]\nWhat can you see in this?`);
+              current = current.trim() || 'What can you see in this?';
+              current = `[Attached: ${names}]\n${current}`;
+            }
+            // Prepend @ reference labels
+            if (contextReferences.length > 0) {
+              const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
+              if (!current.trim()) current = 'Tell me about this';
+              current = `[Referencing: ${refLabels}]\n${current}`;
+            }
+            if (current !== composerRuntime.getState().text) {
+              composerRuntime.setText(current);
             }
           }}
         >

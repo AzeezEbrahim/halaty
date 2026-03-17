@@ -386,13 +386,34 @@ function ChatRuntimeWrapper({
           // Inject base64 attachments into the request body
           if (attachmentsRef.current.length > 0 && init?.body) {
             try {
-              const bodyJson = JSON.parse(init.body as string);
+              // Read body — could be string or ReadableStream
+              let bodyStr: string;
+              if (typeof init.body === 'string') {
+                bodyStr = init.body;
+              } else if (init.body instanceof ReadableStream) {
+                const reader = init.body.getReader();
+                const chunks: Uint8Array[] = [];
+                let done = false;
+                while (!done) {
+                  const result = await reader.read();
+                  done = result.done;
+                  if (result.value) chunks.push(result.value);
+                }
+                bodyStr = new TextDecoder().decode(new Uint8Array(chunks.reduce((acc, c) => [...acc, ...c], [] as number[])));
+              } else {
+                bodyStr = String(init.body);
+              }
+
+              const bodyJson = JSON.parse(bodyStr);
               const fileData: Array<{ name: string; type: string; data: string }> = [];
               for (const att of attachmentsRef.current) {
                 const buffer = await att.file.arrayBuffer();
-                const base64 = btoa(
-                  new Uint8Array(buffer).reduce((s, b) => s + String.fromCharCode(b), '')
-                );
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i++) {
+                  binary += String.fromCharCode(bytes[i]!);
+                }
+                const base64 = btoa(binary);
                 fileData.push({
                   name: att.file.name,
                   type: att.file.type,
@@ -401,7 +422,9 @@ function ChatRuntimeWrapper({
               }
               bodyJson.attachments = fileData;
               init = { ...init, body: JSON.stringify(bodyJson) };
-            } catch { /* ignore parsing errors */ }
+            } catch (e) {
+              console.error('[chat] attachment injection failed:', e);
+            }
           }
 
           // Clear context refs and attachments after body is captured

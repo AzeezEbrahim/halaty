@@ -266,14 +266,21 @@ export async function POST(req: Request) {
     const descriptions: string[] = [];
     for (const att of attachments) {
       try {
-        // Use Gemini vision to describe the attached file
+        // Use Gemini vision via LiteLLM to describe the attached file
         const visionResult = await generateText({
           model: litellm('gemini-flash'),
           messages: [{
             role: 'user' as const,
             content: [
-              { type: 'image' as const, image: `data:${att.type};base64,${att.data}` },
-              { type: 'text' as const, text: `Describe this medical document/image. Extract any medical data, lab values, text, or relevant health information. File name: ${att.name}` },
+              {
+                type: 'file' as const,
+                data: att.data,
+                mediaType: att.type as `image/${string}`,
+              },
+              {
+                type: 'text' as const,
+                text: `Describe this medical document/image in detail. Extract any medical data, lab values, text, or relevant health information. File name: ${att.name}`,
+              },
             ],
           }],
         });
