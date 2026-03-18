@@ -50,7 +50,10 @@ export const ChatComposer: FC = () => {
     addAttachment,
     removeAttachment,
     activeProfile,
+    subscriptionTier,
   } = useChatContext();
+
+  const isFreeTier = subscriptionTier === 'free';
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showMentions, setShowMentions] = useState(false);
@@ -165,6 +168,28 @@ export const ChatComposer: FC = () => {
   }, [handleFileDrop]);
 
   const hasExtras = contextReferences.length > 0 || attachments.length > 0;
+
+  // Free tier: show upgrade prompt instead of composer
+  if (isFreeTier) {
+    return (
+      <div className="border-t bg-background px-4 py-3">
+        <div className="mx-auto max-w-3xl">
+          <div className="flex items-center justify-center gap-3 rounded-xl border border-dashed border-muted-foreground/30 bg-muted/30 px-4 py-4">
+            <IconHeadphones className="h-5 w-5 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              {t("aiAssistant.chat.upgradeRequired")}
+            </p>
+            <a
+              href="/dashboard/settings/billing"
+              className="shrink-0 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background hover:opacity-90 transition-opacity"
+            >
+              {t("aiAssistant.chat.upgradePlan")}
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="border-t bg-background px-4 py-3">

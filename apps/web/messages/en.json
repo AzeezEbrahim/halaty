@@ -2109,7 +2109,9 @@
         "selfOnly": "you only",
         "min": "min",
         "pagesMonth": "pages/mo",
-        "qMonth": "q/mo"
+        "qMonth": "q/mo",
+        "aiCredits": "AI credits/mo",
+        "aiVoiceChat": "AI Voice Chat"
       }
     },
     "labels": {
@@ -2415,6 +2417,8 @@
       "errorLoading": "Failed to load conversations.",
       "sources": "Sources",
       "relevance": "Relevance",
+      "upgradeRequired": "AI Chat requires a paid plan",
+      "upgradePlan": "Upgrade",
       "noProfile": "No active profile",
       "noProfileDesc": "Please select a profile to start chatting.",
       "welcomeTitle": "Health Assistant",

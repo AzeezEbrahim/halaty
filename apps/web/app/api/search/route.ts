@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { globalSearch } from "@/lib/queries/search";
+import { createServerClient } from "@workspace/supabase/server";
 
 /**
  * Global search API endpoint.
  * Requires authentication.
  */
 export async function GET(request: NextRequest) {
+  // Auth check
+  const supabase = await createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const query = searchParams.get("q") ?? "";

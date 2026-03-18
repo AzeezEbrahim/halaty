@@ -8,8 +8,10 @@ import { ChatThread } from "@/components/ai-assistant/chat-thread";
 
 export function AIAssistantPageClient({
   activeProfile,
+  subscriptionTier = 'free',
 }: {
   activeProfile: ActiveProfile | null;
+  subscriptionTier?: string;
 }) {
   const { t, direction } = useLocale();
 
@@ -28,7 +30,7 @@ export function AIAssistantPageClient({
   }
 
   return (
-    <ChatProvider activeProfile={activeProfile}>
+    <ChatProvider activeProfile={activeProfile} subscriptionTier={subscriptionTier}>
       <div className="flex h-full overflow-hidden" dir={direction}>
         <ChatSidebar />
         <ChatThread />

@@ -240,6 +240,12 @@ export async function POST(req: Request) {
     return new Response(JSON.stringify({ error: 'Profile not found or access denied' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
   }
 
+  // Block free tier from AI chat
+  const { data: subscription } = await admin.from('subscriptions').select('tier').eq('user_id', userId).single();
+  if (!subscription || subscription.tier === 'free') {
+    return new Response(JSON.stringify({ error: 'AI chat requires a paid plan', code: 'UPGRADE_REQUIRED' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+  }
+
   const creditResult = await deductAiCredits({ userId, credits: 1, operation: 'chat', referenceType: 'conversation', referenceId: inputConversationId ?? null });
   if (!creditResult.success) {
     return new Response(JSON.stringify({ error: 'Insufficient AI credits' }), { status: 402, headers: { 'Content-Type': 'application/json' } });

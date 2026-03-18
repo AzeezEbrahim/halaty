@@ -27,5 +27,7 @@ export default async function AIAssistantPage() {
       }
     : null;
 
-  return <AIAssistantPageClient activeProfile={activeProfile} />;
+  const subscriptionTier = currentUser.subscription?.tier ?? 'free';
+
+  return <AIAssistantPageClient activeProfile={activeProfile} subscriptionTier={subscriptionTier} />;
 }

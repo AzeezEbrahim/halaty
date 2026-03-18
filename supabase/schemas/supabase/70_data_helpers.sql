@@ -182,3 +182,48 @@ BEGIN
 END;
 $$;
 COMMENT ON FUNCTION public.deduct_ai_credits(uuid, integer, text, text, uuid) IS 'Deduct AI credits and log the transaction';
+
+-- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.refund_ai_credits(
+    user_uuid uuid,
+    credits_amount integer,
+    operation_type text,
+    ref_type text DEFAULT NULL,
+    ref_id uuid DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+BEGIN
+    -- Refund credits to current period
+    UPDATE ai_credits
+    SET credits_remaining = LEAST(credits_remaining + credits_amount, credits_monthly_allocation),
+        updated_at = now()
+    WHERE user_id = user_uuid
+    AND now() BETWEEN period_start AND period_end;
+
+    IF NOT FOUND THEN
+        RETURN FALSE;
+    END IF;
+
+    -- Log refund transaction (negative credits_used indicates refund)
+    INSERT INTO ai_credit_transactions (
+        user_id,
+        credits_used,
+        operation,
+        reference_type,
+        reference_id
+    ) VALUES (
+        user_uuid,
+        credits_amount,
+        'refund_' || operation_type,
+        ref_type,
+        ref_id
+    );
+
+    RETURN TRUE;
+END;
+$$;
+COMMENT ON FUNCTION public.refund_ai_credits(uuid, integer, text, text, uuid) IS 'Refund AI credits (capped at monthly allocation) and log the transaction';

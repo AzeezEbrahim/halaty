@@ -68,10 +68,21 @@ class Settings(BaseSettings):
     livekit_url: str = ""
     livekit_api_key: str = ""
     livekit_api_secret: str = ""
-    google_api_key: str = ""
-    voice_agent_model: str = "gemini-2.5-flash-native-audio-preview-12-2025"
-    voice_agent_voice: str = "Puck"
     voice_agent_name: str = "health-assistant"
+
+    # Voice mode: "realtime" (Gemini speech-to-speech) or "pipeline" (Qwen3-ASR → LiteLLM → GeminiTTS)
+    # Realtime: lower latency, smarter, costs ~$0.35/min (direct to Google, bypasses LiteLLM)
+    # Pipeline: cheaper ~$0.04/min, self-hosted STT, but slower and less natural
+    voice_mode: str = "realtime"
+    # Realtime mode settings
+    voice_realtime_model: str = "gemini-2.5-flash-native-audio-preview-12-2025"
+    voice_realtime_voice: str = "Kore"  # Gemini Live voices: Puck, Charon, Kore, Fenrir, Aoede
+    google_api_key: str = ""  # Required for realtime mode (same as GEMINI_API_KEY)
+    # Pipeline mode settings
+    qwen_asr_url: str = "http://localhost:8001"
+    qwen_asr_model: str = "Qwen/Qwen3-ASR-0.6B"
+    voice_tts_model: str = "gemini-2.5-flash-preview-tts"
+    voice_tts_voice: str = "Kore"  # GeminiTTS voices: Kore, Puck, Charon, Fenrir, Aoede, Leda, Orus, Zephyr
 
     # Direct PostgreSQL connection (optional — derived from supabase_url if unset)
     database_url: str = ""

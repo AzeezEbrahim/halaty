@@ -2110,7 +2110,9 @@
         "selfOnly": "أنت بس",
         "min": "د",
         "pagesMonth": "صفحة/شهر",
-        "qMonth": "سؤال/شهر"
+        "qMonth": "سؤال/شهر",
+        "aiCredits": "رصيد ذكاء/شهر",
+        "aiVoiceChat": "محادثة صوتية ذكية"
       }
     },
     "labels": {
@@ -2416,6 +2418,8 @@
       "errorLoading": "فشل تحميل المحادثات.",
       "sources": "المصادر",
       "relevance": "الصلة",
+      "upgradeRequired": "المحادثة الذكية تحتاج اشتراك مدفوع",
+      "upgradePlan": "ترقية",
       "noProfile": "ما في ملف شخصي نشط",
       "noProfileDesc": "اختر ملف شخصي عشان تبدأ المحادثة.",
       "welcomeTitle": "مساعد الصحة",

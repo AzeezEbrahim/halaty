@@ -1,5 +1,5 @@
 # =====================================================================
-# AI Infrastructure — LiteLLM + Redis + Ollama + Prefect + LiveKit
+# AI Infrastructure — LiteLLM + Redis + Ollama + Prefect + LiveKit + Qwen3-ASR
 #
 # Requires: Docker, Supabase running on localhost:54322
 # Start:    docker compose up -d
@@ -7,12 +7,16 @@
 # UI:       LiteLLM: http://localhost:4000/ui
 #           Prefect: http://localhost:4200
 #           LiveKit: ws://localhost:7880 (API only, no dashboard in dev)
+#           Qwen3-ASR: http://localhost:8001 (OpenAI-compatible STT API)
+#
+# Images are pinned by sha256 digest to prevent silent breaking changes.
+# To upgrade: pull new image, get digest with `docker inspect --format='{{index .RepoDigests 0}}'`, update here.
 # =====================================================================
 
 services:
   # -- Ollama: local inference for GLM-OCR vision model ----------------
   ollama:
-    image: ollama/ollama
+    image: ollama/ollama@sha256:8318e7716a2d43ce66a3cfb8670153a4ca850fb757be45021370756938c15140
     container_name: halaty-ollama
     network_mode: host         # Exposes :11434 on localhost
     volumes:
@@ -29,7 +33,7 @@ services:
 
   # One-shot container: pulls glm-ocr model on first startup, then exits
   ollama-pull:
-    image: ollama/ollama
+    image: ollama/ollama@sha256:8318e7716a2d43ce66a3cfb8670153a4ca850fb757be45021370756938c15140
     container_name: halaty-ollama-pull
     network_mode: host
     depends_on:
@@ -39,7 +43,7 @@ services:
 
   # -- LiteLLM: unified LLM gateway -----------------------------------
   litellm:
-    image: docker.litellm.ai/berriai/litellm-database:main-latest
+    image: docker.litellm.ai/berriai/litellm-database@sha256:6362986e52c62dc1bd9d8e7bfe2574f5ebf1f3ce1502d57eb5ff19b2c1055b4a
     container_name: halaty-litellm
     volumes:
       - ./config.yaml:/app/config.yaml
@@ -54,7 +58,7 @@ services:
 
   # -- Redis: embedding cache ------------------------------------------
   redis:
-    image: redis:7-alpine
+    image: redis@sha256:8b81dd37ff027bec4e516d41acfbe9fe2460070dc6d4a4570a2ac5b9d59df065
     container_name: halaty-redis
     network_mode: host
     volumes:
@@ -63,7 +67,7 @@ services:
 
   # -- Prefect: pipeline orchestration server -------------------------
   prefect:
-    image: prefecthq/prefect:3-latest
+    image: prefecthq/prefect@sha256:7d8f991655701d1b494296270086c6862d4aaf8259726cfc5a5ed15f5c7cdbf5
     container_name: halaty-prefect
     network_mode: host
     environment:
@@ -79,7 +83,7 @@ services:
 
   # -- LiveKit: real-time voice/video transport (WebRTC SFU) ---------------
   livekit:
-    image: livekit/livekit-server:latest
+    image: livekit/livekit-server@sha256:2c13cbf2edcbf13ea7b20d05c10b394d04d8fb3fe358269cff845a90b4de9576
     container_name: halaty-livekit
     network_mode: host         # Required for WebRTC UDP media transport
     environment:
@@ -87,6 +91,32 @@ services:
     command: ["--dev", "--bind", "0.0.0.0"]
     restart: unless-stopped
 
+  # -- Qwen3-ASR: self-hosted speech-to-text (Arabic+English+28 langs) ------
+  # qwen-asr-serve is a thin wrapper around `vllm serve` — all vLLM flags work
+  qwen-asr:
+    image: qwenllm/qwen3-asr@sha256:fb75b775f089e06e5a1aaebffd421e37505cc630d50c86d889d95ffa45a7e16a
+    container_name: halaty-qwen-asr
+    network_mode: host
+    command: >-
+      qwen-asr-serve Qwen/Qwen3-ASR-0.6B
+      --host 0.0.0.0
+      --port 8001
+      --gpu-memory-utilization 0.6
+      --max-num-seqs 4
+      --max-model-len 4096
+      --enforce-eager
+    volumes:
+      - qwen-asr-data:/root/.cache    # Cache model weights
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
 volumes:
   redis-data:
   ollama-data:
+  qwen-asr-data:

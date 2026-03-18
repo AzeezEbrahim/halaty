@@ -1,16 +1,22 @@
-"""LiveKit voice agent — speech-to-speech health assistant via Gemini Realtime.
+"""LiveKit voice agent — pipeline STT→LLM→TTS health assistant.
 
-The agent connects to LiveKit, receives audio from users, and uses
-Gemini Realtime (speech-to-speech) with tool access to health data.
-Tools query Supabase directly via the existing SupabaseClient.
+Pipeline:
+  STT: Qwen3-ASR (self-hosted, OpenAI-compatible) — $0
+  LLM: Gemini Flash via LiteLLM — ~$0.003/turn
+  TTS: Google Cloud TTS Chirp3-HD — ~$0.003/turn
+
+Each user-agent turn deducts 1 AI credit (same as text chat).
+Session auto-ends when credits run out or max duration reached.
 
 Run: cd services/ai-v3 && python run_agent.py dev
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
+import time
 from pathlib import Path
 
 import structlog
@@ -18,11 +24,13 @@ from livekit.agents import (
     Agent,
     AgentServer,
     AgentSession,
+    ChatContext,
+    ChatMessage,
     JobContext,
     RunContext,
     function_tool,
 )
-from livekit.plugins import google
+from livekit.plugins import google, openai as openai_plugin, silero
 
 from app.config import settings
 from app.services.supabase_client import get_supabase_client
@@ -109,15 +117,14 @@ def _build_instructions(patient_name: str, profile: dict, locale: str) -> str:
     prompt = re.sub(r"\{\{(\w+)\}\}", lambda m: variables.get(m.group(1), ""), template)
 
     # Voice-specific addendum
-    prompt += f"""
+    prompt += """
 
 ## Voice Mode Instructions
 - You are in a voice conversation. Keep responses concise and conversational.
 - Do NOT use markdown formatting (no **, ##, tables, bullet lists). Speak naturally.
 - Do NOT include links or URLs in your speech.
 - When citing sources, say the document title and date verbally.
-- If the user speaks Arabic, respond entirely in Arabic. If English, respond in English.
-- The user's preferred locale is: {locale}
+- CRITICAL: Always respond in the SAME language the user is speaking. If they speak English, respond in English. If they speak Arabic, respond in Arabic. Match their language exactly.
 - Use your tools to look up health data before answering questions about labs, medications, vitals, etc.
 """
     return prompt
@@ -126,30 +133,96 @@ def _build_instructions(patient_name: str, profile: dict, locale: str) -> str:
 # ── Health Assistant Agent ─────────────────────────────────────────────────
 
 class HealthAssistant(Agent):
-    """LiveKit voice agent with health data tools."""
+    """LiveKit voice agent with health data tools and per-turn credit deduction."""
 
-    def __init__(self, profile_id: str, user_name: str, locale: str, instructions: str):
+    def __init__(
+        self,
+        profile_id: str,
+        user_id: str,
+        user_name: str,
+        locale: str,
+        instructions: str,
+        max_duration_seconds: int = 900,
+    ):
         super().__init__(instructions=instructions)
         self._profile_id = profile_id
+        self._user_id = user_id
         self._user_name = user_name
         self._locale = locale
+        self._max_duration = max_duration_seconds
+        self._session_start = 0.0
+        self._turn_count = 0
 
     def _db(self):
         return get_supabase_client()
 
     async def on_enter(self):
         """Greet the user when the session starts."""
-        if self._locale == "ar":
-            greeting = (
-                f"رحب بـ {self._user_name} باللغة العربية بطريقة ودية وقصيرة. "
-                "اسأله كيف يمكنك مساعدته في سجلاته الصحية."
-            )
-        else:
-            greeting = (
-                f"Greet {self._user_name} warmly and briefly. "
-                "Ask how you can help with their health records today."
-            )
+        self._session_start = time.monotonic()
+
+        greeting = (
+            f"Greet {self._user_name} warmly and briefly in English. "
+            "Ask how you can help with their health records today. "
+            "Keep it to one short sentence."
+        )
         self.session.generate_reply(instructions=greeting)
+
+    async def on_user_turn_completed(
+        self, turn_ctx: ChatContext, new_message: ChatMessage
+    ) -> None:
+        """Clean STT output, deduct credit, enforce limits."""
+        self._turn_count += 1
+
+        # Qwen3-ASR wraps output in "language XX<asr_text>actual text" — strip the tags
+        raw_text = new_message.text_content if new_message else ""
+        if "<asr_text>" in raw_text:
+            clean = raw_text.split("<asr_text>", 1)[-1]
+            # Also strip closing tag if present
+            clean = clean.replace("</asr_text>", "").strip()
+            if clean and clean != raw_text:
+                # Replace the message content in the chat context
+                new_message.content = clean
+                logger.debug("voice_stt_cleaned", raw=raw_text[:80], clean=clean[:80])
+
+        # Check session duration
+        elapsed = time.monotonic() - self._session_start
+        if elapsed >= self._max_duration:
+            logger.info("voice_session_time_limit", user_id=self._user_id, elapsed=elapsed)
+            if self._locale == "ar":
+                self.session.generate_reply(instructions="أخبر المستخدم أن الجلسة انتهت بسبب الوقت. ودّعه بلطف.")
+            else:
+                self.session.generate_reply(instructions="Tell the user the session has ended due to time. Say goodbye warmly.")
+            # Schedule disconnect after reply
+            asyncio.get_event_loop().call_later(10, lambda: asyncio.ensure_future(self._disconnect()))
+            return
+
+        # Deduct 1 credit for this turn
+        try:
+            db = self._db()
+            success = await db.deduct_credits(
+                user_id=self._user_id,
+                credits=1,
+                operation="voice_chat",
+                reference_type="voice_session",
+            )
+            if not success:
+                logger.info("voice_session_credits_exhausted", user_id=self._user_id)
+                if self._locale == "ar":
+                    self.session.generate_reply(instructions="أخبر المستخدم أن رصيد الذكاء الاصطناعي نفد. انصحه بالترقية.")
+                else:
+                    self.session.generate_reply(instructions="Tell the user they've run out of AI credits. Suggest upgrading their plan.")
+                asyncio.get_event_loop().call_later(10, lambda: asyncio.ensure_future(self._disconnect()))
+                return
+        except Exception as e:
+            logger.warning("voice_credit_deduction_error", error=str(e))
+
+    async def _disconnect(self):
+        """Gracefully disconnect from the room."""
+        try:
+            if self.session and self.session.room:
+                await self.session.room.disconnect()
+        except Exception as e:
+            logger.warning("voice_disconnect_error", error=str(e))
 
     # ── Tools ──────────────────────────────────────────────────────────────
 
@@ -464,17 +537,21 @@ server = AgentServer()
 
 @server.rtc_session(agent_name=settings.voice_agent_name)
 async def health_agent_session(ctx: JobContext):
-    """LiveKit RTC session handler — called when a user connects."""
+    """LiveKit RTC session handler — pipeline: STT→LLM→TTS."""
     metadata = json.loads(ctx.job.metadata or "{}")
     profile_id = metadata.get("profile_id", "")
+    user_id = metadata.get("user_id", "")
     user_name = metadata.get("user_name", "User")
     locale = metadata.get("locale", "en")
+    max_duration = int(metadata.get("max_duration_seconds", 900))
 
     logger.info(
         "voice_session_start",
         profile_id=profile_id,
+        user_id=user_id,
         user_name=user_name,
         locale=locale,
+        max_duration=max_duration,
     )
 
     # Load profile data from Supabase
@@ -487,19 +564,48 @@ async def health_agent_session(ctx: JobContext):
 
     instructions = _build_instructions(user_name, profile, locale)
 
-    session = AgentSession(
-        llm=google.realtime.RealtimeModel(
-            model=settings.voice_agent_model,
-            voice=settings.voice_agent_voice,
-            api_key=settings.google_api_key,
-        ),
-    )
+    if settings.voice_mode == "realtime":
+        # Realtime: Gemini speech-to-speech (single model, low latency, smarter)
+        # Connects directly to Google (bypasses LiteLLM — no WebSocket tool calling support)
+        logger.info("voice_mode_realtime", model=settings.voice_realtime_model)
+        session = AgentSession(
+            llm=google.realtime.RealtimeModel(
+                model=settings.voice_realtime_model,
+                voice=settings.voice_realtime_voice,
+                api_key=settings.google_api_key,
+            ),
+        )
+    else:
+        # Pipeline: Qwen3-ASR (STT) → Gemini Flash via LiteLLM (LLM) → GeminiTTS
+        # Cheaper (~$0.04/min vs $0.35/min), self-hosted STT, but slower
+        logger.info("voice_mode_pipeline", stt=settings.qwen_asr_model, llm=settings.model_gemini_flash)
+        session = AgentSession(
+            stt=openai_plugin.STT(
+                base_url=settings.qwen_asr_url + "/v1",
+                api_key="not-needed",
+                model=settings.qwen_asr_model,
+                language=locale,
+            ),
+            llm=openai_plugin.LLM(
+                base_url=settings.litellm_url + "/v1",
+                api_key=settings.litellm_api_key,
+                model=settings.model_gemini_flash,
+            ),
+            tts=google.beta.GeminiTTS(
+                model=settings.voice_tts_model,
+                voice_name=settings.voice_tts_voice,
+            ),
+            vad=silero.VAD.load(),
+            allow_interruptions=True,
+        )
 
     agent = HealthAssistant(
         profile_id=profile_id,
+        user_id=user_id,
         user_name=user_name,
         locale=locale,
         instructions=instructions,
+        max_duration_seconds=max_duration,
     )
 
     await session.start(room=ctx.room, agent=agent)

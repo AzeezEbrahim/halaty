@@ -34,6 +34,15 @@ model_list:
     model_info:
       mode: realtime
 
+  # Qwen3-ASR local via vLLM (self-hosted speech-to-text, Arabic+English)
+  - model_name: qwen-asr-local
+    litellm_params:
+      model: openai/Qwen/Qwen3-ASR-0.6B
+      api_base: http://localhost:8001/v1
+      api_key: EMPTY
+    model_info:
+      mode: audio_transcription
+
   # GLM-OCR local via Ollama (vision model for document OCR)
   - model_name: glm-ocr-local
     litellm_params:
@@ -50,8 +59,8 @@ model_list:
 litellm_settings:
   num_retries: 2
   request_timeout: 120
-  # Guardrails — prompt injection detection
-  callbacks: ["detect_prompt_injection"]
+  # Guardrails — prompt injection detection disabled (false positives on system prompts)
+  # callbacks: ["detect_prompt_injection"]
 
   # Fallbacks: primary fails (429, 500, timeout) -> try next
   fallbacks:

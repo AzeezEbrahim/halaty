@@ -70,6 +70,7 @@ interface Conversation {
 
 interface ChatContextValue {
   activeProfile: ActiveProfile;
+  subscriptionTier: string;
   conversations: Conversation[];
   activeConversationId: string | null;
   isLoadingConversations: boolean;
@@ -105,9 +106,11 @@ export function useChatContext() {
 
 export function ChatProvider({
   activeProfile,
+  subscriptionTier = 'free',
   children,
 }: {
   activeProfile: ActiveProfile;
+  subscriptionTier?: string;
   children: ReactNode;
 }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -245,6 +248,7 @@ export function ChatProvider({
   const contextValue = useMemo(
     () => ({
       activeProfile,
+      subscriptionTier,
       conversations,
       activeConversationId,
       isLoadingConversations,
