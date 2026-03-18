@@ -94,7 +94,7 @@ BEGIN
         END,
         -- max_storage_bytes
         CASE tier_name
-            WHEN 'free' THEN 2147483648::BIGINT       -- 2 GB
+            WHEN 'free' THEN 536870912::BIGINT         -- 500 MB
             WHEN 'basic' THEN 53687091200::BIGINT      -- 50 GB
             WHEN 'family' THEN 214748364800::BIGINT    -- 200 GB
         END,
@@ -111,34 +111,34 @@ BEGIN
             WHEN 'family' THEN 200
         END,
         -- ai_credits_monthly
-        -- Extraction = 3 credits, Chat = 1 credit
-        -- Free: ~6 docs + some chats, Basic: ~80 docs + 60 chats, Family: ~250 docs + 250 chats
+        -- Extraction = 3 credits, Chat = 1 credit, Voice = 1 credit/turn
+        -- Free: extraction only (no chat/voice), Basic: ~80 docs + 60 chats, Family: ~250 docs + 250 chats
         CASE tier_name
-            WHEN 'free' THEN 20
+            WHEN 'free' THEN 5
             WHEN 'basic' THEN 300
             WHEN 'family' THEN 1000
         END,
         -- max_documents
         CASE tier_name
-            WHEN 'free' THEN 50
+            WHEN 'free' THEN 10
             WHEN 'basic' THEN 500
             WHEN 'family' THEN 5000
         END,
         -- max_dicom_studies
         CASE tier_name
-            WHEN 'free' THEN 5
+            WHEN 'free' THEN 1
             WHEN 'basic' THEN 50
             WHEN 'family' THEN 200
         END,
         -- max_ocr_pages_monthly
         CASE tier_name
-            WHEN 'free' THEN 20
+            WHEN 'free' THEN 5
             WHEN 'basic' THEN 500
             WHEN 'family' THEN 2000
         END,
         -- max_voice_note_duration_seconds (per-recording limit)
         CASE tier_name
-            WHEN 'free' THEN 300      -- 5 min
+            WHEN 'free' THEN 120      -- 2 min
             WHEN 'basic' THEN 1800    -- 30 min
             WHEN 'family' THEN 3600   -- 60 min
         END,
@@ -150,13 +150,13 @@ BEGIN
         END,
         -- max_voice_notes
         CASE tier_name
-            WHEN 'free' THEN 10
+            WHEN 'free' THEN 3
             WHEN 'basic' THEN 100
             WHEN 'family' THEN 500
         END,
         -- max_medications
         CASE tier_name
-            WHEN 'free' THEN 50
+            WHEN 'free' THEN 10
             WHEN 'basic' THEN 500
             WHEN 'family' THEN 2000
         END;
