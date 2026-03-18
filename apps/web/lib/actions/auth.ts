@@ -160,6 +160,15 @@ export async function signUp(
     };
   }
 
+  // Block reserved admin emails from public signup
+  const reservedEmails = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+  if (reservedEmails.includes(parsed.data.email.toLowerCase())) {
+    return {
+      success: false,
+      error: { _form: [locale === 'ar' ? 'هذا الإيميل محجوز' : 'This email is reserved.'] },
+    };
+  }
+
   // Rate limit: 5 sign-up attempts per email per 15 minutes
   const { allowed } = checkRateLimit(`signup:${parsed.data.email}`, { max: 5, windowSec: 900 });
   if (!allowed) {
@@ -861,6 +870,15 @@ export async function signUpWithName(
     return {
       success: false,
       error: translateErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>, locale),
+    };
+  }
+
+  // Block reserved admin emails from public signup
+  const reservedEmails2 = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+  if (reservedEmails2.includes(parsed.data.email.toLowerCase())) {
+    return {
+      success: false,
+      error: { _form: [locale === 'ar' ? 'هذا الإيميل محجوز' : 'This email is reserved.'] },
     };
   }
 

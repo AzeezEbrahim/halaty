@@ -16,6 +16,7 @@ import {
   IconPresentation,
   IconShare,
   IconUsers,
+  IconShieldLock,
 } from '@tabler/icons-react';
 import { BrandLogo } from '@/components/brand-logo';
 
@@ -50,9 +51,10 @@ export interface AppSidebarUser {
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   user: AppSidebarUser;
   subscription?: Subscription | null;
+  isAdmin?: boolean;
 }
 
-export function AppSidebar({ user, subscription, ...props }: AppSidebarProps) {
+export function AppSidebar({ user, subscription, isAdmin, ...props }: AppSidebarProps) {
   const { t } = useLocale();
   const { overLimitStatus } = useOverLimit();
   const { setOpen, isMobile } = useSidebar();
@@ -91,6 +93,7 @@ export function AppSidebar({ user, subscription, ...props }: AppSidebarProps) {
   const navAI = [
     { title: t('nav.healthInsights'), url: '/dashboard/health-data', icon: IconActivity, id: 'tour-nav-health-insights' },
     { title: t('nav.aiAssistant'), url: '/dashboard/ai-assistant', icon: IconMessageChatbot },
+    ...(isAdmin ? [{ title: 'Admin', url: '/dashboard/admin', icon: IconShieldLock }] : []),
   ];
 
   const navSecondary = [

@@ -20,6 +20,7 @@ import { getUserUsageSummary } from "@/lib/queries/limits";
 import { checkStorageLimit } from "@/lib/queries/limits";
 import { deactivateExcessShares } from "@/lib/actions/shares";
 import { getAvatarUrl } from "@/lib/utils/avatar";
+import { isAdmin as checkIsAdmin } from "@/lib/queries/admin";
 import { getProfileCompletion } from "@/lib/utils/profile-completion";
 import { getOverLimitStatus, isProfileRestricted } from "@/lib/utils/over-limit";
 
@@ -45,7 +46,7 @@ export default async function DashboardLayout({
   const { user, activeProfile } = currentUser;
 
   // Fetch all profiles, check if user can add more, subscription, notifications, and usage data
-  const [profiles, canAddProfile, subscription, notifications, unreadNotificationCount, usageSummary, storageCheck] = await Promise.all([
+  const [profiles, canAddProfile, subscription, notifications, unreadNotificationCount, usageSummary, storageCheck, userIsAdmin] = await Promise.all([
     getProfiles(),
     checkProfileLimit(user.id),
     getUserSubscription(user.id),
@@ -53,6 +54,7 @@ export default async function DashboardLayout({
     getUnreadNotificationCount(),
     getUserUsageSummary(user.external_auth_id),
     checkStorageLimit(user.external_auth_id),
+    checkIsAdmin(),
   ]);
 
   // Compute over-limit status
@@ -129,7 +131,7 @@ export default async function DashboardLayout({
             }
             className="!h-screen !min-h-0 overflow-hidden"
           >
-            <AppSidebar variant="inset" user={sidebarUser} subscription={subscription} />
+            <AppSidebar variant="inset" user={sidebarUser} subscription={subscription} isAdmin={userIsAdmin} />
             <SidebarInset className="overflow-hidden flex flex-col">
               <DashboardHeader
                 profiles={profiles}
