@@ -1945,6 +1945,16 @@ export type Database = {
       pipeline_job_stats: { Args: never; Returns: Json }
       pipeline_lab_stats: { Args: never; Returns: Json }
       pipeline_mapping_stats: { Args: never; Returns: Json }
+      refund_ai_credits: {
+        Args: {
+          credits_amount: number
+          operation_type: string
+          ref_id?: string
+          ref_type?: string
+          user_uuid: string
+        }
+        Returns: boolean
+      }
       save_extraction_results: {
         Args: {
           p_document_id: string
