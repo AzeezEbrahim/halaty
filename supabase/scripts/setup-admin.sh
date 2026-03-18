@@ -8,7 +8,12 @@
 
 set -e
 
-ADMIN_EMAIL="${ADMIN_EMAIL:-admin@halaty.com}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-}"
+
+if [ -z "$ADMIN_EMAIL" ]; then
+  echo "Usage: ADMIN_EMAIL=you@email.com bash supabase/scripts/setup-admin.sh"
+  exit 1
+fi
 DB_CONTAINER="${DB_CONTAINER:-supabase_db_halaty}"
 
 echo "Setting up admin account: $ADMIN_EMAIL"
