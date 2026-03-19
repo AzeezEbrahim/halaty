@@ -4,7 +4,9 @@
   "private": true,
   "pnpm": {
     "overrides": {
-      "csstype": "3.2.3"
+      "csstype": "3.2.3",
+      "@types/react": "19.2.7",
+      "@types/react-dom": "19.2.3"
     },
     "onlyBuiltDependencies": []
   },
@@ -29,14 +31,19 @@
     "db:status": "pnpm dlx supabase@2 status",
     "db:migration:up": "pnpm dlx supabase@2 migration up --local",
     "db:migration:list": "pnpm dlx supabase@2 migration list --local",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "tunnel": "cloudflared tunnel --url http://localhost:3000"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.0",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "prettier": "^3.7.4",
     "turbo": "^2.6.3",
-    "typescript": "5.7.3"
+    "typescript": "5.7.3",
+    "vitest": "^4.1.0"
   },
   "packageManager": "pnpm@10.4.1",
   "engines": {

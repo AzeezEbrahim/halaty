@@ -1,15 +1,15 @@
 "use client";
 
-import { Logo } from "@workspace/components/logo";
-import { Button } from "@workspace/components/ui/button";
+import { Logo } from "@workspace/ui/components/logo";
+import { Button } from "@workspace/ui/components/button";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@workspace/components/ui/input-group";
+} from "@workspace/ui/components/input-group";
 import { AtSignIcon, ChevronLeftIcon } from "lucide-react";
 import type React from "react";
-import { FloatingPaths } from "@workspace/components/floating-paths";
+import { FloatingPaths } from "@workspace/ui/components/floating-paths";
 
 export function AuthPage() {
 	return (
