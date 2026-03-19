@@ -21,8 +21,6 @@ os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
 import structlog
 
-from app.config import settings
-
 logging.basicConfig(level=logging.INFO)
 structlog.configure(
     processors=[

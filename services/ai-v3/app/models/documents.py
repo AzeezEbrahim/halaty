@@ -1,8 +1,18 @@
 """Request/Response models for document endpoints."""
 
-from pydantic import BaseModel, Field
+import re
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
 
 from app.models.pipeline import LayerStatus
+
+# Valid storage path pattern: {uuid}/{uuid}/documents/{uuid}.{ext}
+_STORAGE_PATH_RE = re.compile(
+    r"^[0-9a-f-]{36}/[0-9a-f-]{36}/[a-z_-]+/[0-9a-f-]{36}\.\w{1,10}$"
+)
+
+VALID_LAYERS = {"ingestion", "ocr", "extraction", "canonical", "targeted_vision", "normalization", "embedding"}
 
 
 class PrefillRequest(BaseModel):
@@ -11,6 +21,13 @@ class PrefillRequest(BaseModel):
     document_id: str | None = None
     storage_path: str
     file_format: str = "pdf"
+
+    @field_validator("storage_path")
+    @classmethod
+    def validate_storage_path(cls, v: str) -> str:
+        if not _STORAGE_PATH_RE.match(v):
+            raise ValueError("Invalid storage path format")
+        return v
 
 
 class PrefillResponse(BaseModel):
@@ -30,7 +47,10 @@ class ProcessRequest(BaseModel):
     """Request to start full extraction pipeline."""
 
     document_id: str
-    start_from_layer: str | None = None  # e.g. "ocr", "extraction", "normalization", "canonical", "embedding"
+    start_from_layer: Literal[
+        "ingestion", "ocr", "extraction", "canonical",
+        "targeted_vision", "normalization", "embedding",
+    ] | None = None
 
 
 class ProcessResponse(BaseModel):

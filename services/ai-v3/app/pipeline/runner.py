@@ -29,26 +29,9 @@ from app.pipeline.layers.targeted_vision import run_targeted_vision
 from app.pipeline.prefill import clean_text, preprocess_full
 from app.services.llm_client import get_llm_client
 from app.services.supabase_client import SupabaseClient
+from app.utils.mime import FORMAT_TO_MIME as _FORMAT_TO_MIME
 
 logger = structlog.get_logger()
-
-# MIME type detection from file extension
-_FORMAT_TO_MIME = {
-    "pdf": "application/pdf",
-    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "doc": "application/msword",
-    "txt": "text/plain",
-    "csv": "text/csv",
-    "html": "text/html",
-    "jpg": "image/jpeg",
-    "jpeg": "image/jpeg",
-    "png": "image/png",
-    "webp": "image/webp",
-    "heic": "image/heic",
-    "tiff": "image/tiff",
-    "gif": "image/gif",
-    "bmp": "image/bmp",
-}
 
 
 _LAYER_ORDER = ["ingestion", "ocr", "extraction", "canonical", "targeted_vision", "normalization", "embedding"]
@@ -287,8 +270,8 @@ async def run_single_layer(
                     "error": str(e)[:500],
                     "result": {"rerun_layer": layer_name, "layer_statuses": [ls.model_dump() for ls in ordered_statuses], "layer_outputs": layer_outputs},
                 })
-            except Exception:
-                pass
+            except Exception as e2:
+                logger.warning("rerun_job_status_update_failed", job_id=job_id, error=str(e2))
         raise
 
 
@@ -367,15 +350,15 @@ async def run_extraction_pipeline(
                 if result_payload:
                     data["result"] = result_payload
                 await db.update_processing_job(job_id, data)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning("progress_update_failed", error=str(e))
 
     try:
         # Mark document as processing
         try:
             await db.update_document(document_id, {"processing_status": "processing"})
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning("mark_processing_failed", document_id=document_id, error=str(e))
 
         # ============================================================
         # Download document
@@ -801,8 +784,8 @@ async def run_extraction_pipeline(
         # Mark document as completed
         try:
             await db.update_document(document_id, {"processing_status": "completed"})
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning("mark_completed_failed", document_id=document_id, error=str(e))
 
         # Notify user
         try:
@@ -862,8 +845,8 @@ async def run_extraction_pipeline(
         # Update document status
         try:
             await db.update_document(document_id, {"processing_status": "failed"})
-        except Exception:
-            pass
+        except Exception as e2:
+            logger.warning("mark_failed_failed", document_id=document_id, error=str(e2))
 
         # Update job status
         if job_id:
@@ -884,8 +867,8 @@ async def run_extraction_pipeline(
                         "layer_outputs": layer_outputs,
                     },
                 })
-            except Exception:
-                pass
+            except Exception as e2:
+                logger.warning("job_status_update_failed", job_id=job_id, error=str(e2))
 
         # Notify user of failure
         try:
@@ -901,8 +884,8 @@ async def run_extraction_pipeline(
                     reference_id=document_id,
                     priority="high",
                 )
-        except Exception:
-            pass
+        except Exception as e2:
+            logger.warning("failure_notification_failed", document_id=document_id, error=str(e2))
 
         raise
 

@@ -29,25 +29,9 @@ from app.pipeline.layers.ocr import run_gemini_ocr, run_glm_ocr
 from app.pipeline.prefill import preprocess_quick
 from app.services.llm_client import MultiLLMClient, get_llm_client
 from app.services.supabase_client import SupabaseClient, get_supabase_client
+from app.utils.mime import FORMAT_TO_MIME as _FORMAT_TO_MIME
 
 logger = structlog.get_logger()
-
-_FORMAT_TO_MIME = {
-    "pdf": "application/pdf",
-    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "doc": "application/msword",
-    "txt": "text/plain",
-    "csv": "text/csv",
-    "html": "text/html",
-    "jpg": "image/jpeg",
-    "jpeg": "image/jpeg",
-    "png": "image/png",
-    "webp": "image/webp",
-    "heic": "image/heic",
-    "tiff": "image/tiff",
-    "gif": "image/gif",
-    "bmp": "image/bmp",
-}
 
 router = APIRouter()
 

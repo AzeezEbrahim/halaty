@@ -4,8 +4,6 @@ Uses LLM to extract raw entities with char offsets, then maps offsets
 to PaddleOCR bounding boxes for source grounding.
 """
 
-import json
-
 import structlog
 
 from app.config import settings

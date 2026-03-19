@@ -7,8 +7,6 @@ The worker still uses PG NOTIFY to trigger jobs; this module adds Prefect
 observability (dashboard at :4200), per-layer retries, and zombie detection.
 """
 
-import asyncio
-import os
 import time
 from datetime import datetime, timezone
 
@@ -23,7 +21,6 @@ from app.models.pipeline import LayerStatus, PipelineResult
 from app.pipeline.layers.canonical import run_canonical_mapping
 from app.pipeline.layers.embedding import run_embedding
 from app.pipeline.layers.extraction import run_extraction
-from app.pipeline.layers.ingestion import is_image, needs_ocr, read_file
 from app.pipeline.layers.normalization import run_normalization
 from app.pipeline.layers.validation import run_validation
 from app.pipeline.layers.ocr import run_dual_ocr
@@ -347,15 +344,15 @@ async def extraction_pipeline_flow(
                 if result_payload:
                     data["result"] = result_payload
                 await db.update_processing_job(job_id, data)
-            except Exception:
-                pass
+            except Exception as e:
+                slogger.warning("progress_update_failed", error=str(e))
 
     try:
         # Mark document as processing
         try:
             await db.update_document(document_id, {"processing_status": "processing"})
-        except Exception:
-            pass
+        except Exception as e:
+            slogger.warning("mark_processing_failed", document_id=document_id, error=str(e))
 
         # ── Download document ──────────────────────────────────
         await _update_progress(5, "Downloading document")
@@ -665,8 +662,8 @@ async def extraction_pipeline_flow(
         # Mark document as completed
         try:
             await db.update_document(document_id, {"processing_status": "completed"})
-        except Exception:
-            pass
+        except Exception as e:
+            slogger.warning("mark_completed_failed", document_id=document_id, error=str(e))
 
         # Notify user
         try:
@@ -722,8 +719,8 @@ async def extraction_pipeline_flow(
 
         try:
             await db.update_document(document_id, {"processing_status": "failed"})
-        except Exception:
-            pass
+        except Exception as e2:
+            slogger.warning("mark_failed_failed", document_id=document_id, error=str(e2))
 
         if job_id:
             try:
@@ -739,8 +736,8 @@ async def extraction_pipeline_flow(
                         "layer_outputs": layer_outputs,
                     },
                 })
-            except Exception:
-                pass
+            except Exception as e2:
+                slogger.warning("job_status_update_failed", job_id=job_id, error=str(e2))
 
         # Notify user of failure
         try:
@@ -756,7 +753,7 @@ async def extraction_pipeline_flow(
                     reference_id=document_id,
                     priority="high",
                 )
-        except Exception:
-            pass
+        except Exception as e2:
+            slogger.warning("failure_notification_failed", document_id=document_id, error=str(e2))
 
         raise
