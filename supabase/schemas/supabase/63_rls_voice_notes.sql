@@ -11,7 +11,7 @@ ALTER TABLE public.voice_notes ENABLE ROW LEVEL SECURITY;
 
 -- Service role
 CREATE POLICY "Service role has full access to voice notes" ON public.voice_notes
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- Users
 CREATE POLICY "Users can view own voice notes" ON public.voice_notes

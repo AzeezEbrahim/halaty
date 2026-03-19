@@ -23,3 +23,4 @@ CREATE TABLE public.email_2fa_codes (
 );
 
 CREATE INDEX idx_email_2fa_codes_user_id ON public.email_2fa_codes USING btree (user_id);
+CREATE INDEX idx_email_2fa_codes_expires_at ON public.email_2fa_codes USING btree (expires_at);

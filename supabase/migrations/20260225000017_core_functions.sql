@@ -33,16 +33,22 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     chars TEXT := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    chars_len INTEGER := 64;
     result TEXT := '';
+    rand_bytes BYTEA;
     i INTEGER;
 BEGIN
-    FOR i IN 1..length LOOP
-        result := result || substr(chars, floor(random() * length(chars))::integer + 1, 1);
+    IF length < 16 OR length > 256 THEN
+        RAISE EXCEPTION 'Token length must be between 16 and 256';
+    END IF;
+    rand_bytes := gen_random_bytes(length);
+    FOR i IN 0..(length - 1) LOOP
+        result := result || substr(chars, (get_byte(rand_bytes, i) % chars_len) + 1, 1);
     END LOOP;
     RETURN result;
 END;
 $$;
-COMMENT ON FUNCTION public.generate_share_token(integer) IS 'Generate URL-safe random token for sharing';
+COMMENT ON FUNCTION public.generate_share_token(integer) IS 'Generate cryptographically secure URL-safe random token for sharing';
 
 -- ---------------------------------------------------------------------------
 
@@ -53,16 +59,22 @@ AS $$
 DECLARE
     -- Exclude confusing characters: 0/O, 1/I/l
     chars TEXT := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    chars_len INTEGER := 31;
     result TEXT := '';
+    rand_bytes BYTEA;
     i INTEGER;
 BEGIN
-    FOR i IN 1..length LOOP
-        result := result || substr(chars, floor(random() * length(chars))::integer + 1, 1);
+    IF length < 4 OR length > 32 THEN
+        RAISE EXCEPTION 'Short code length must be between 4 and 32';
+    END IF;
+    rand_bytes := gen_random_bytes(length);
+    FOR i IN 0..(length - 1) LOOP
+        result := result || substr(chars, (get_byte(rand_bytes, i) % chars_len) + 1, 1);
     END LOOP;
     RETURN result;
 END;
 $$;
-COMMENT ON FUNCTION public.generate_short_code(integer) IS 'Generate short code for manual share entry (excludes confusing chars)';
+COMMENT ON FUNCTION public.generate_short_code(integer) IS 'Generate cryptographically secure short code for manual share entry (excludes confusing chars)';
 
 -- ---------------------------------------------------------------------------
 
@@ -229,6 +241,7 @@ COMMENT ON FUNCTION public.admin_upgrade_subscription_tier(uuid, public.subscrip
 CREATE OR REPLACE FUNCTION public.cleanup_expired_2fa_codes()
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public'
 AS $$
 BEGIN
   DELETE FROM public.email_2fa_codes

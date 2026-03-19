@@ -20,20 +20,20 @@ ALTER TABLE public.email_2fa_codes ENABLE ROW LEVEL SECURITY;
 
 -- Service role
 CREATE POLICY "Service role has full access to storage_usage" ON public.storage_usage
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to notifications" ON public.notifications
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to processing_jobs" ON public.processing_jobs
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to audit_logs" ON public.audit_logs
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- BUG FIX: email_2fa_codes had RLS enabled but no service-role bypass policy
 CREATE POLICY "Service role has full access to email_2fa_codes" ON public.email_2fa_codes
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- Storage usage
 CREATE POLICY "Users can view own storage usage" ON public.storage_usage

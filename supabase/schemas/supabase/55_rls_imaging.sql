@@ -13,13 +13,13 @@ ALTER TABLE public.imaging_instances ENABLE ROW LEVEL SECURITY;
 
 -- Service role
 CREATE POLICY "Service role has full access to imaging_studies" ON public.imaging_studies
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to imaging_series" ON public.imaging_series
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to imaging_instances" ON public.imaging_instances
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- Imaging studies
 CREATE POLICY "Users can view own imaging studies" ON public.imaging_studies
@@ -43,7 +43,8 @@ CREATE POLICY "Users can create imaging series for own studies" ON public.imagin
     FOR INSERT WITH CHECK (study_id IN (SELECT id FROM imaging_studies WHERE auth_owns_profile(profile_id)));
 
 CREATE POLICY "Users can update own imaging series" ON public.imaging_series
-    FOR UPDATE USING (study_id IN (SELECT id FROM imaging_studies WHERE auth_owns_profile(profile_id)));
+    FOR UPDATE USING (study_id IN (SELECT id FROM imaging_studies WHERE auth_owns_profile(profile_id)))
+    WITH CHECK (study_id IN (SELECT id FROM imaging_studies WHERE auth_owns_profile(profile_id)));
 
 CREATE POLICY "Users can delete own imaging series" ON public.imaging_series
     FOR DELETE USING (study_id IN (SELECT id FROM imaging_studies WHERE auth_owns_profile(profile_id)));

@@ -27,7 +27,7 @@ CREATE TABLE public.document_embeddings (
     chunk_text text NOT NULL,
     embedding extensions.vector(768) NOT NULL,
     metadata jsonb DEFAULT '{}',
-    created_at timestamptz DEFAULT now(),
+    created_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT document_embeddings_pkey PRIMARY KEY (id)
 );
 
@@ -52,7 +52,7 @@ CREATE TABLE public.extraction_sources (
     confidence numeric(3,2),
     bounding_box jsonb,
     char_interval jsonb,
-    created_at timestamptz DEFAULT now(),
+    created_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT extraction_sources_pkey PRIMARY KEY (id)
 );
 
@@ -71,8 +71,8 @@ CREATE TABLE public.conversations (
     is_archived boolean DEFAULT false NOT NULL,
     share_token text,
     shared_at timestamptz,
-    created_at timestamptz DEFAULT now(),
-    updated_at timestamptz DEFAULT now(),
+    created_at timestamptz DEFAULT now() NOT NULL,
+    updated_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT conversations_pkey PRIMARY KEY (id),
     CONSTRAINT conversations_share_token_key UNIQUE (share_token)
 );
@@ -94,7 +94,7 @@ CREATE TABLE public.chat_messages (
     llm_provider text,
     context_references jsonb DEFAULT '[]' NOT NULL,
     attachments jsonb DEFAULT '[]' NOT NULL,
-    created_at timestamptz DEFAULT now(),
+    created_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT chat_messages_pkey PRIMARY KEY (id)
 );
 
@@ -129,7 +129,7 @@ CREATE TABLE public.terminology_cache (
     canonical_name text,
     canonical_code text,
     confidence numeric(3,2),
-    created_at timestamptz DEFAULT now(),
+    created_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT terminology_cache_pkey PRIMARY KEY (id),
     CONSTRAINT uq_terminology_cache_term_category UNIQUE (original_term, category)
 );

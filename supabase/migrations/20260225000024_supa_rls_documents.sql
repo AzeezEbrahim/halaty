@@ -11,7 +11,7 @@ ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
 
 -- Service role
 CREATE POLICY "Service role has full access to documents" ON public.documents
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- Users
 CREATE POLICY "Users can view own documents" ON public.documents

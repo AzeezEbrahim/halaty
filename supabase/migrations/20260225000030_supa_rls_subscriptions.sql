@@ -14,16 +14,16 @@ ALTER TABLE public.billing_webhook_events ENABLE ROW LEVEL SECURITY;
 
 -- Service role
 CREATE POLICY "Service role has full access to subscriptions" ON public.subscriptions
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to ai_credits" ON public.ai_credits
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to ai_credit_transactions" ON public.ai_credit_transactions
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to billing_webhook_events" ON public.billing_webhook_events
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- Users (read-only for subscriptions and credits)
 CREATE POLICY "Users can view own subscription" ON public.subscriptions

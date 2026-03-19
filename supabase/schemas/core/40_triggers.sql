@@ -58,14 +58,14 @@ CREATE TRIGGER update_vital_signs_updated_at
     BEFORE UPDATE ON public.vital_signs
     FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
-CREATE TRIGGER set_voice_notes_updated_at
+CREATE TRIGGER update_voice_notes_updated_at
     BEFORE UPDATE ON public.voice_notes
     FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
-CREATE TRIGGER set_updated_at_conversations
+CREATE TRIGGER update_conversations_updated_at
     BEFORE UPDATE ON public.conversations
     FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
-CREATE TRIGGER set_updated_at_canonical_concepts
+CREATE TRIGGER update_canonical_concepts_updated_at
     BEFORE UPDATE ON public.canonical_concepts
     FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
