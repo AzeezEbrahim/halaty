@@ -20,8 +20,11 @@ function defineTool<P extends z.ZodObject<any>>(def: {
   return tool(def as any);
 }
 
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
-const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY || '';
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL;
+if (!AI_SERVICE_URL) throw new Error('AI_SERVICE_URL env var is required');
+
+const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY;
+if (!AI_SERVICE_API_KEY) throw new Error('AI_SERVICE_API_KEY env var is required');
 
 // ── Tool factory ────────────────────────────────────────────────────────
 

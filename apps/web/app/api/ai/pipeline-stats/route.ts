@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
+import { requireAdmin } from "@/lib/queries/admin";
 
 /**
  * GET /api/ai/pipeline-stats
@@ -7,10 +8,15 @@ import { createAdminClient } from "@workspace/supabase/server";
  * Admin-only (sandbox page).
  */
 export async function GET() {
+  const guard = await requireAdmin();
+  if (guard) return guard;
+
   const admin = await createAdminClient();
 
-  const LITELLM_URL = process.env.LITELLM_URL ?? "http://localhost:4000";
-  const LITELLM_KEY = process.env.LITELLM_API_KEY ?? process.env.LITELLM_MASTER_KEY ?? "";
+  const LITELLM_URL = process.env.LITELLM_URL;
+  if (!LITELLM_URL) return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
+  const LITELLM_KEY = process.env.LITELLM_API_KEY ?? process.env.LITELLM_MASTER_KEY;
+  if (!LITELLM_KEY) return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
 
   const [
     jobStats,

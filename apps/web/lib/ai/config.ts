@@ -18,9 +18,11 @@ export function getAIConfig(): AIConfig {
     throw new Error("AI service not configured. Set GLM_API_KEY or OPENAI_API_KEY in .env.local");
   }
 
-  // Use custom base URL if provided, otherwise default to GLM
-  const baseUrl = process.env.OPENAI_BASE_URL || "https://open.bigmodel.cn/api/paas/v4";
-  const model = process.env.GLM_MODEL || process.env.OPENAI_MODEL || "glm-4-plus";
+  const baseUrl = process.env.OPENAI_BASE_URL;
+  if (!baseUrl) throw new Error("OPENAI_BASE_URL env var is required");
+
+  const model = process.env.GLM_MODEL || process.env.OPENAI_MODEL;
+  if (!model) throw new Error("GLM_MODEL or OPENAI_MODEL env var is required");
 
   return {
     provider: "glm",

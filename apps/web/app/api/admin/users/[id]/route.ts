@@ -43,22 +43,36 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const results: Record<string, unknown> = {};
 
-  // Update subscription fields
+  // Update subscription fields (allowlisted only)
   if (body.subscription) {
-    const { error } = await admin
-      .from('subscriptions')
-      .update(body.subscription)
-      .eq('user_id', id);
-    results.subscription = error ? { error: error.message } : { ok: true };
+    const allowedSubFields = ['tier', 'status'] as const;
+    const safeSub: Record<string, unknown> = {};
+    for (const key of allowedSubFields) {
+      if (key in body.subscription) safeSub[key] = body.subscription[key];
+    }
+    if (Object.keys(safeSub).length > 0) {
+      const { error } = await admin
+        .from('subscriptions')
+        .update(safeSub)
+        .eq('user_id', id);
+      results.subscription = error ? { error: 'Update failed' } : { ok: true };
+    }
   }
 
-  // Update credits
+  // Update credits (allowlisted only)
   if (body.credits) {
-    const { error } = await admin
-      .from('ai_credits')
-      .update(body.credits)
-      .eq('user_id', id);
-    results.credits = error ? { error: error.message } : { ok: true };
+    const allowedCreditFields = ['credits_remaining', 'credits_monthly_allocation'] as const;
+    const safeCreds: Record<string, unknown> = {};
+    for (const key of allowedCreditFields) {
+      if (key in body.credits) safeCreds[key] = body.credits[key];
+    }
+    if (Object.keys(safeCreds).length > 0) {
+      const { error } = await admin
+        .from('ai_credits')
+        .update(safeCreds)
+        .eq('user_id', id);
+      results.credits = error ? { error: 'Update failed' } : { ok: true };
+    }
   }
 
   // If tier changed, also update limits from get_tier_limits()

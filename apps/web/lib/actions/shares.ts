@@ -621,10 +621,23 @@ await (supabase as any)
  * Proactively deactivate excess shares after the grace period expires.
  * Called from the dashboard layout for affected users. Idempotent.
  */
-export async function deactivateExcessShares(
-  internalUserId: string
-): Promise<{ deactivated: number }> {
+export async function deactivateExcessShares(): Promise<{ deactivated: number }> {
+  // Resolve internal user ID from auth session (never trust client-supplied IDs with admin client)
+  const authClient = await createServerClient();
+  const { data: { user: authUser } } = await authClient.auth.getUser();
+  if (!authUser) return { deactivated: 0 };
+
   const supabase = await createAdminClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: userRow } = await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+  if (!userRow) return { deactivated: 0 };
+
+  const internalUserId = userRow.id;
 
   // Get subscription limits and downgrade info
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

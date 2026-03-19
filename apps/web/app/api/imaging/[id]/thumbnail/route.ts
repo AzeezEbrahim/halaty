@@ -365,6 +365,11 @@ export async function GET(
   try {
     const supabase = await createServerClient();
 
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
     // Get imaging study with first series and first instance
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: study, error: studyError } = await (supabase as any)

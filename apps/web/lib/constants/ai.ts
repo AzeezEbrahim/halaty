@@ -10,6 +10,3 @@ export const AI_CREDITS_PER_EXTRACTION = Number(
 export const AI_CREDITS_PER_CHAT = Number(
   process.env.AI_CREDITS_PER_CHAT ?? "1"
 );
-
-/** @deprecated Use AI_CREDITS_PER_EXTRACTION instead */
-export const AI_CREDITS_PER_OCR = AI_CREDITS_PER_EXTRACTION;

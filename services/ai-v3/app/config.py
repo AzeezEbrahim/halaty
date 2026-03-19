@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     # LiteLLM Proxy
     litellm_url: str = "http://localhost:4000"
-    litellm_api_key: str = "sk-halaty-local-dev"
+    litellm_api_key: str = ""
 
     # Model aliases (must match model_name values in services/infra/config.yaml)
     model_gemini_flash: str = "gemini-flash"
@@ -91,6 +91,12 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
 
+    # Local Supabase DB credentials (used only when DATABASE_URL is not set)
+    local_db_user: str = "postgres"
+    local_db_password: str = "postgres"
+    local_db_port: int = 54322
+    local_db_name: str = "postgres"
+
     @property
     def pg_dsn(self) -> str:
         """PostgreSQL DSN — uses DATABASE_URL if set, otherwise derives from supabase_url."""
@@ -98,9 +104,9 @@ class Settings(BaseSettings):
             return self.database_url
         url = self.supabase_url
         if "127.0.0.1" in url or "localhost" in url:
-            return "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+            return f"postgresql://{self.local_db_user}:{self.local_db_password}@127.0.0.1:{self.local_db_port}/{self.local_db_name}"
         if "host.docker.internal" in url:
-            return "postgresql://postgres:postgres@host.docker.internal:54322/postgres"
+            return f"postgresql://{self.local_db_user}:{self.local_db_password}@host.docker.internal:{self.local_db_port}/{self.local_db_name}"
         host = url.replace("https://", "").replace("http://", "").split(":")[0]
         db_host = host.replace(".supabase.co", "").replace(".", "")
         return f"postgresql://postgres.{db_host}:postgres@db.{db_host}.supabase.co:5432/postgres"

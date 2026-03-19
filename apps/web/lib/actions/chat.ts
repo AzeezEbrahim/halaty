@@ -52,6 +52,15 @@ interface MessageItem {
 async function getAuthenticatedClient() {
   const supabase = await createServerClient();
   const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { supabase: null, token: null, error: 'Authentication required' };
+  }
+
+  // Get session for the access token (needed for ai-v3 service calls)
+  const {
     data: { session },
   } = await supabase.auth.getSession();
 

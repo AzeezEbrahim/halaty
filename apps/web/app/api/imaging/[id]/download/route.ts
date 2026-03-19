@@ -14,6 +14,11 @@ export async function GET(
   try {
     const supabase = await createServerClient();
 
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
     // Get the study with all series and instances
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: study, error: studyError } = await (supabase as any)
@@ -91,7 +96,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${study.title || "imaging-study"}.zip"`,
+        "Content-Disposition": `attachment; filename="${(study.title || "imaging-study").replace(/[^a-zA-Z0-9._-]/g, "_")}.zip"`,
         "Content-Length": zipBuffer.byteLength.toString(),
       },
     });

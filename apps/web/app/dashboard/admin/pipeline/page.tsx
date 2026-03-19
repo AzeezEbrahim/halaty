@@ -24,10 +24,12 @@ export default function AdminPipeline() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Pipeline Monitor</h1>
-        <a href="http://localhost:4200" target="_blank" rel="noopener noreferrer"
-          className="rounded-md border px-3 py-1.5 text-xs hover:bg-muted transition-colors">
-          Open Prefect Dashboard
-        </a>
+        {process.env.NEXT_PUBLIC_PREFECT_DASHBOARD_URL && (
+          <a href={process.env.NEXT_PUBLIC_PREFECT_DASHBOARD_URL} target="_blank" rel="noopener noreferrer"
+            className="rounded-md border px-3 py-1.5 text-xs hover:bg-muted transition-colors">
+            Open Prefect Dashboard
+          </a>
+        )}
       </div>
 
       {/* Job stats */}

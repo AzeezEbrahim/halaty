@@ -5,7 +5,7 @@ const OCR_TIMEOUT_MS = 180000; // 180 seconds for OCR (handles large PDFs up to 
 const LLM_TIMEOUT_MS = 120000; // 120 seconds for LLM analysis
 
 // GLM-OCR API endpoint
-const GLM_OCR_API_URL = "https://api.z.ai/api/paas/v4/layout_parsing";
+const GLM_OCR_API_URL = process.env.GLM_OCR_API_URL ?? "https://api.z.ai/api/paas/v4/layout_parsing";
 
 export interface Biomarker {
   name: string;
@@ -113,7 +113,7 @@ async function extractTextWithGLMOCR(
         Authorization: `Bearer ${config.apiKey}`,
       },
       body: JSON.stringify({
-        model: "glm-ocr",
+        model: process.env.GLM_OCR_MODEL ?? "glm-ocr",
         file: fileInput,
       }),
     },
@@ -237,9 +237,8 @@ function parseUnifiedResponse(response: string): AnalysisResult {
  * Stage 2: Analyze extracted text using LLM (GLM-4.7)
  */
 async function analyzeWithLLM(config: AIConfig, extractedText: string): Promise<AnalysisResult> {
-  const apiUrl = config.baseUrl
-    ? `${config.baseUrl}/chat/completions`
-    : "https://open.bigmodel.cn/api/paas/v4/chat/completions";
+  if (!config.baseUrl) throw new Error("OPENAI_BASE_URL env var is required for LLM analysis");
+  const apiUrl = `${config.baseUrl}/chat/completions`;
 
   const analysisPrompt = `Extract all numeric health measurements from this medical document as JSON.
 

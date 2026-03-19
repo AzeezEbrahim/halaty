@@ -1,3 +1,5 @@
+import secrets
+
 import jwt
 import structlog
 from fastapi import Depends, HTTPException, Security
@@ -27,7 +29,10 @@ async def verify_service_api_key(
     credentials: HTTPAuthorizationCredentials = Security(bearer_scheme),
 ) -> str:
     """Validate Bearer API key for service-to-service calls (Next.js -> Python)."""
-    if credentials.credentials != settings.ai_service_api_key:
+    if not secrets.compare_digest(
+        credentials.credentials.encode(),
+        settings.ai_service_api_key.encode(),
+    ):
         raise HTTPException(status_code=401, detail="Invalid API key")
     return credentials.credentials
 
@@ -49,10 +54,15 @@ async def verify_user_jwt(
     Supports both HS256 (shared secret) and ES256 (JWKS public key).
     """
     token = credentials.credentials
+    # Only allow known safe algorithms — prevents algorithm confusion attacks
+    _ALLOWED_ALGORITHMS = ["HS256", "ES256"]
     try:
         # Peek at the algorithm to decide verification strategy
         header = jwt.get_unverified_header(token)
         alg = header.get("alg", "HS256")
+
+        if alg not in _ALLOWED_ALGORITHMS:
+            raise HTTPException(status_code=401, detail="Unsupported token algorithm")
 
         if alg == "HS256":
             payload = jwt.decode(
@@ -68,7 +78,7 @@ async def verify_user_jwt(
             payload = jwt.decode(
                 token,
                 signing_key.key,
-                algorithms=[alg],
+                algorithms=["ES256"],
                 audience="authenticated",
             )
     except jwt.ExpiredSignatureError:

@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { sendEmail } from "@/lib/email/send";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { headers } from "next/headers";
 
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -16,6 +18,14 @@ interface ContactResult {
 }
 
 export async function contactAction(formData: FormData): Promise<ContactResult> {
+  // Rate limit by IP — 5 submissions per 15 minutes
+  const headersList = await headers();
+  const ip = headersList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed } = checkRateLimit(`contact:${ip}`, { max: 5, windowSec: 900 });
+  if (!allowed) {
+    return { success: false, error: "Too many submissions. Please try again later." };
+  }
+
   // Validate input
   const parsed = contactSchema.safeParse({
     name: formData.get("name"),
@@ -81,8 +91,13 @@ export async function contactAction(formData: FormData): Promise<ContactResult> 
   `;
 
   // Send email
+  const contactEmail = process.env.CONTACT_EMAIL;
+  if (!contactEmail) {
+    return { success: false, error: "Contact email not configured" };
+  }
+
   const result = await sendEmail({
-    to: process.env.CONTACT_EMAIL || "support@halaty.com",
+    to: contactEmail,
     subject: `[Contact] ${subject}`,
     html,
   });

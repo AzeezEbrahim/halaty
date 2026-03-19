@@ -84,7 +84,7 @@ export default async function DashboardLayout({
     const grace = new Date((subscription as Record<string, unknown>).downgraded_at as string);
     grace.setDate(grace.getDate() + 30);
     if (new Date() >= grace) {
-      await deactivateExcessShares(user.id);
+      await deactivateExcessShares();
     }
   }
 

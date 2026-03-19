@@ -6,8 +6,10 @@ export async function GET() {
   if (guard) return guard;
 
   const admin = await createAdminClient();
-  const litellmUrl = process.env.LITELLM_URL || 'http://localhost:4000';
-  const litellmKey = process.env.LITELLM_API_KEY || 'sk-halaty-local-dev';
+  const litellmUrl = process.env.LITELLM_URL;
+  if (!litellmUrl) return Response.json({ error: 'Server configuration error' }, { status: 500 });
+  const litellmKey = process.env.LITELLM_API_KEY;
+  if (!litellmKey) return Response.json({ error: 'Server configuration error' }, { status: 500 });
 
   // Fetch LiteLLM spend logs
   let spendLogs: unknown[] = [];
