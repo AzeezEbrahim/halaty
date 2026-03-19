@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 /**
  * Public API route to verify share password.
@@ -11,6 +12,12 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
+
+  // Rate limit: 10 attempts per 15 minutes per token
+  const { allowed } = checkRateLimit(`share-pw:${token}`, { max: 10, windowSec: 900 });
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+  }
 
   try {
     const body = await request.json();

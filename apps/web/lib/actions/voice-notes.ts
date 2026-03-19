@@ -268,6 +268,21 @@ export async function updateVoiceNoteTitle(
     };
   }
 
+  // Verify ownership via RLS (SELECT before UPDATE)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existing, error: fetchError } = await (supabase as any)
+    .from('voice_notes')
+    .select('id')
+    .eq('id', voiceNoteId)
+    .single();
+
+  if (fetchError || !existing) {
+    return {
+      success: false,
+      error: { _form: ['Voice note not found'] },
+    };
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: updateError } = await (supabase as any)
     .from('voice_notes')

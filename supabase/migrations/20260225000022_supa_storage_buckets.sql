@@ -242,3 +242,24 @@ CREATE POLICY "Users can delete own voice notes files"
         AND auth.role() = 'authenticated'
         AND (storage.foldername(name))[1] = auth.uid()::text
     );
+
+-- =========================================================================
+-- STORAGE POLICIES — Share Exports (private bucket)
+-- NOTE: Only service_role uploads ZIP exports. Users can view/delete their own.
+-- =========================================================================
+
+CREATE POLICY "Users can view own share exports"
+    ON storage.objects FOR SELECT
+    USING (
+        bucket_id = 'share-exports'
+        AND auth.role() = 'authenticated'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+    );
+
+CREATE POLICY "Users can delete own share exports"
+    ON storage.objects FOR DELETE
+    USING (
+        bucket_id = 'share-exports'
+        AND auth.role() = 'authenticated'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+    );

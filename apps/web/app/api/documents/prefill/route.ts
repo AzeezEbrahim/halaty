@@ -33,6 +33,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(null, { status: 400 });
   }
 
+  // Security: verify storagePath belongs to the authenticated user
+  // Storage paths follow the pattern: {authId}/{profileId}/{type}/{recordId}.{ext}
+  if (!storagePath.startsWith(`${user.id}/`)) {
+    return NextResponse.json(null, { status: 403 });
+  }
+
+  // Validate fileFormat against allowed types
+  const ALLOWED_FORMATS = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tiff', 'tif', 'gif', 'bmp'];
+  if (!ALLOWED_FORMATS.includes(fileFormat.toLowerCase())) {
+    return NextResponse.json(null, { status: 400 });
+  }
+
   try {
     const result = await prefillDocument(storagePath, fileFormat);
     if (!result.ai_assisted) {

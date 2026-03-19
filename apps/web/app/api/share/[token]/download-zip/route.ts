@@ -3,6 +3,7 @@ import { createAdminClient } from "@workspace/supabase/server";
 import archiver from "archiver";
 import { PassThrough } from "stream";
 import bcrypt from "bcryptjs";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 /**
  * ZIP Download endpoint for shared case studies.
@@ -53,6 +54,12 @@ export async function GET(
 
     // Password check
     if (share.requires_password) {
+      // Rate limit: 10 attempts per 15 minutes per token
+      const { allowed } = checkRateLimit(`share-pw:${token}`, { max: 10, windowSec: 900 });
+      if (!allowed) {
+        return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+      }
+
       const password =
         request.headers.get("X-Share-Password") ||
         request.nextUrl.searchParams.get("password");
@@ -207,7 +214,11 @@ export async function GET(
           const arrayBuffer = await vnFileData.arrayBuffer();
           const buffer = Buffer.from(arrayBuffer);
           const mimeType = caseStudyRow.voice_note.mime_type || "audio/webm";
-          const ext = mimeType.split("/")[1]?.split(";")[0] || "webm";
+          const VOICE_EXT_MAP: Record<string, string> = {
+            "audio/webm": "webm", "audio/mp4": "mp4", "audio/mpeg": "mp3",
+            "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-m4a": "m4a", "audio/aac": "aac",
+          };
+          const ext = VOICE_EXT_MAP[mimeType.split(";")[0]?.trim()] || "webm";
           archive.append(buffer, { name: `voice-note.${ext}` });
         }
       } catch (err) {

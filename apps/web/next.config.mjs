@@ -50,12 +50,43 @@ const nextConfig = {
     ];
   },
   async headers() {
+    // Build CSP directives
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:54321";
+    const posthogUrl = "https://us.i.posthog.com";
+    const sentryUrl = "https://*.ingest.us.sentry.io";
+    const cspDirectives = [
+      "default-src 'self'",
+      // scripts: self + inline (Next.js requires it) + PostHog + Sentry
+      `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogUrl} ${sentryUrl}`,
+      // styles: self + inline (Tailwind/shadcn requires it)
+      "style-src 'self' 'unsafe-inline'",
+      // images: self + data URIs + blob + Supabase storage
+      `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co`,
+      // fonts
+      "font-src 'self' data:",
+      // connections: self + Supabase + PostHog + Sentry + LiteLLM (dev)
+      `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl} ws://localhost:* http://localhost:*`,
+      // media: self + blob (voice notes, DICOM)
+      `media-src 'self' blob: ${supabaseUrl}`,
+      // frames: self (OHIF viewer) + LiveKit
+      "frame-src 'self'",
+      // objects: none
+      "object-src 'none'",
+      // base URI
+      "base-uri 'self'",
+      // form actions
+      "form-action 'self'",
+      // frame ancestors (matches X-Frame-Options SAMEORIGIN)
+      "frame-ancestors 'self'",
+    ];
+
     const securityHeaders = [
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
       { key: "X-DNS-Prefetch-Control", value: "on" },
+      { key: "Content-Security-Policy", value: cspDirectives.join("; ") },
     ];
 
     // Add HSTS only in production

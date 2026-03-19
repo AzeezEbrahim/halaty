@@ -47,7 +47,9 @@ export async function GET(
     }
 
     const arrayBuffer = await fileData.arrayBuffer();
-    const filename = job.filename || `medical-report-${share.id.slice(0, 8)}.zip`;
+    const rawFilename = job.filename || `medical-report-${share.id.slice(0, 8)}.zip`;
+    // Sanitize filename: only allow safe chars to prevent header injection
+    const filename = rawFilename.replace(/[^a-zA-Z0-9._-]/g, '_');
 
     return new NextResponse(arrayBuffer, {
       headers: {

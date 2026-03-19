@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 type AdminSupabaseClient = Awaited<ReturnType<typeof createAdminClient>>;
 
@@ -58,6 +59,12 @@ export async function authenticateShareDicomweb(
 
   // Check password if required
   if (share.requires_password) {
+    // Rate limit: 10 attempts per 15 minutes per token
+    const { allowed } = checkRateLimit(`share-pw:${token}`, { max: 10, windowSec: 900 });
+    if (!allowed) {
+      return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+    }
+
     const url = new URL(request.url);
     const password =
       request.headers.get("X-Share-Password") ||

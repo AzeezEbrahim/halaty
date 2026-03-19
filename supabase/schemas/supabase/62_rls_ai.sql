@@ -70,8 +70,17 @@ CREATE POLICY "users_select_own_conversations" ON public.conversations
 
 CREATE POLICY "users_insert_own_conversations" ON public.conversations
     FOR INSERT TO authenticated
-    WITH CHECK ((select auth_is_user(user_id)));
+    WITH CHECK (
+        (select auth_is_user(user_id))
+        AND (select auth_owns_profile(profile_id))
+        -- Users cannot set share_token directly (must go through service_role)
+        AND share_token IS NULL
+        AND shared_at IS NULL
+    );
 
+-- UPDATE: share_token/shared_at are protected by trigger in 70_data_helpers.sql
+-- (RLS cannot compare OLD vs NEW, so a trigger silently preserves these columns
+--  for non-service-role callers)
 CREATE POLICY "Users can update own conversations" ON public.conversations
     FOR UPDATE TO authenticated
     USING ((select auth_is_user(user_id)))

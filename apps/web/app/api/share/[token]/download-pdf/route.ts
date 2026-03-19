@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import bcrypt from "bcryptjs";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   Document,
   Page,
@@ -562,7 +563,15 @@ export async function GET(
 
     // Verify password if share is password-protected
     if (share.requires_password && share.password_hash) {
-      const password = request.nextUrl.searchParams.get("password");
+      // Rate limit: 10 attempts per 15 minutes per token
+      const { allowed } = checkRateLimit(`share-pw:${token}`, { max: 10, windowSec: 900 });
+      if (!allowed) {
+        return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+      }
+
+      const password =
+        request.headers.get("X-Share-Password") ||
+        request.nextUrl.searchParams.get("password");
       if (!password) {
         return NextResponse.json(
           { error: "Password required to download this report" },
@@ -629,8 +638,9 @@ export async function GET(
     // Convert Buffer to Uint8Array for NextResponse
     const uint8Array = new Uint8Array(pdfBuffer);
 
-    // Return PDF
-    const filename = `medical-report-${share.short_code}.pdf`;
+    // Return PDF — sanitize short_code to prevent header injection
+    const safeCode = (share.short_code as string).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filename = `medical-report-${safeCode}.pdf`;
 
     return new NextResponse(uint8Array, {
       headers: {

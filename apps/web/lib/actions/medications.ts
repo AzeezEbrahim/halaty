@@ -262,6 +262,21 @@ export async function updateMedication(
   if (rawData.prescriptionDocumentId !== undefined) updateData.prescription_document_id = rawData.prescriptionDocumentId;
   if (rawData.relatedImagingId !== undefined) updateData.related_imaging_id = rawData.relatedImagingId;
 
+  // Verify ownership via RLS (SELECT before UPDATE)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existing, error: fetchError } = await (supabase as any)
+    .from('medications')
+    .select('id')
+    .eq('id', medicationId)
+    .single();
+
+  if (fetchError || !existing) {
+    return {
+      success: false,
+      error: { _form: ['Medication not found'] },
+    };
+  }
+
   // Update medication
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: updateError } = await (supabase as any)
@@ -308,6 +323,21 @@ export async function toggleMedicationActive(
     return {
       success: false,
       error: { _form: ['Invalid active status'] },
+    };
+  }
+
+  // Verify ownership via RLS (SELECT before UPDATE)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existing, error: fetchError } = await (supabase as any)
+    .from('medications')
+    .select('id')
+    .eq('id', medicationId)
+    .single();
+
+  if (fetchError || !existing) {
+    return {
+      success: false,
+      error: { _form: ['Medication not found'] },
     };
   }
 

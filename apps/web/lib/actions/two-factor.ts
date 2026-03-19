@@ -15,6 +15,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
 import { generate2FACode, verify2FACode } from '@/lib/helpers/two-factor';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * Server action: Verify 2FA code during sign-in flow.
@@ -56,6 +57,15 @@ export async function verify2FASignIn(
     return {
       success: false,
       error: { _form: ['User not found'] },
+    };
+  }
+
+  // Rate limit: 5 verification attempts per 10 minutes per user
+  const { allowed } = checkRateLimit(`2fa-verify:${userData.id}`, { max: 5, windowSec: 600 });
+  if (!allowed) {
+    return {
+      success: false,
+      error: { _form: ['Too many attempts. Please request a new code and try again.'] },
     };
   }
 
@@ -105,6 +115,15 @@ export async function resend2FACode(
     return {
       success: false,
       error: { _form: ['User not found'] },
+    };
+  }
+
+  // Rate limit: 3 resend attempts per 5 minutes per user
+  const { allowed } = checkRateLimit(`2fa-resend:${userData.id}`, { max: 3, windowSec: 300 });
+  if (!allowed) {
+    return {
+      success: false,
+      error: { _form: ['Too many requests. Please wait before requesting a new code.'] },
     };
   }
 
@@ -178,6 +197,15 @@ export async function enable2FA(
       return {
         success: false,
         error: { _form: ['Please enter a 6-digit code'] },
+      };
+    }
+
+    // Rate limit: 5 verification attempts per 10 minutes per user
+    const { allowed: verifyAllowed } = checkRateLimit(`2fa-enable-verify:${userData.id}`, { max: 5, windowSec: 600 });
+    if (!verifyAllowed) {
+      return {
+        success: false,
+        error: { _form: ['Too many attempts. Please request a new code and try again.'] },
       };
     }
 

@@ -296,6 +296,11 @@ export async function uploadImagingInstance(
   const sopInstanceUid = String(formData.get('sopInstanceUid') ?? `1.2.3.${Date.now()}.${instanceNumber}`);
   const filePath = String(formData.get('filePath'));
 
+  // Security: verify filePath belongs to the authenticated user
+  if (!filePath.startsWith(`${authUser.id}/`)) {
+    return { success: false, error: { _form: ['Invalid file path'] } };
+  }
+
   // Check storage limit
   const fileSizeBytes = Number(formData.get('fileSizeBytes')) || 0;
   const storageCheck = await checkStorageLimit(authUser.id, fileSizeBytes);

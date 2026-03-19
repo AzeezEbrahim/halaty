@@ -18,31 +18,11 @@ import structlog
 os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
 from app.config import settings
+from app.utils.logging import _NAME_TO_LEVEL, redact_phi
 
 # Configure Prefect to point at the self-hosted server
 # Must be set before importing prefect
 os.environ.setdefault("PREFECT_API_URL", settings.prefect_api_url)
-
-_NAME_TO_LEVEL = {
-    "DEBUG": logging.DEBUG,
-    "INFO": logging.INFO,
-    "WARNING": logging.WARNING,
-    "ERROR": logging.ERROR,
-    "CRITICAL": logging.CRITICAL,
-}
-
-_PHI_KEYS = frozenset({
-    "fact", "chunk_text", "extracted_text", "message", "content",
-    "source_text", "raw_value_text", "summary",
-})
-
-
-def redact_phi(logger, method_name, event_dict):
-    """Structlog processor that redacts PHI-sensitive fields."""
-    for key in _PHI_KEYS:
-        if key in event_dict:
-            event_dict[key] = "[REDACTED]"
-    return event_dict
 
 
 # Set stdlib logging level so third-party loggers (PaddleOCR, httpx, etc.) respect it
@@ -106,6 +86,12 @@ async def process_job(job_id: str) -> None:
     job_result = job.get("result")
     if isinstance(job_result, dict):
         start_from_layer = job_result.get("start_from_layer")
+
+    # Validate layer name against whitelist (prevents job poisoning via DB manipulation)
+    VALID_LAYERS = {"ingestion", "ocr", "extraction", "canonical", "targeted_vision", "normalization", "embedding"}
+    if start_from_layer and start_from_layer not in VALID_LAYERS:
+        logger.error("invalid_layer_name", job_id=job_id, layer=start_from_layer)
+        start_from_layer = None  # Fall back to full pipeline
 
     logger.info("job_processing_start", job_id=job_id, document_id=document_id,
                 **({"start_from": start_from_layer} if start_from_layer else {}))
@@ -194,8 +180,8 @@ async def run_worker() -> None:
                 try:
                     await conn.remove_listener("new_extraction_job", _on_notification)
                     await conn.close()
-                except Exception:
-                    pass  # Connection already closed
+                except Exception as e:
+                    logger.warning("listener_cleanup_failed", error=str(e))
         except (asyncpg.ConnectionDoesNotExistError, OSError, Exception) as e:
             if _shutdown:
                 break

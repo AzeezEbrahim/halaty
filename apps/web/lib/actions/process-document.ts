@@ -93,6 +93,17 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
     return { success: false, error: 'Authentication required' };
   }
 
+  // Verify caller owns the document via RLS (server client carries user's JWT)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: ownedDoc } = await (authClient as any)
+    .from('documents')
+    .select('id')
+    .eq('id', documentId)
+    .single();
+  if (!ownedDoc) {
+    return { success: false, error: 'Document not found' };
+  }
+
   const supabase = await createAdminClient();
   let jobId: string | null = null;
   let context: DocumentContext | null = null;
@@ -326,6 +337,16 @@ export async function processDocumentWithOCR(documentId: string): Promise<Proces
   } catch (error) {
     console.error('Process document error:', error);
 
+    // Refund credits if they were deducted before the failure
+    if (context?.userId) {
+      await refundAiCredits({
+        userId: context.userId,
+        credits: AI_CREDITS_PER_EXTRACTION,
+        operation: AI_OPERATION_OCR,
+        referenceId: documentId,
+      });
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any)
       .from('documents')
@@ -423,6 +444,9 @@ export async function getPrefillSuggestions(
   const { data: { user: caller } } = await authClient.auth.getUser();
   if (!caller) return null;
 
+  // Verify the storage path belongs to the caller (path format: {authId}/{profileId}/...)
+  if (!storagePath.startsWith(`${caller.id}/`)) return null;
+
   try {
     const result = await prefillDocument(storagePath, fileFormat);
     if (!result.ai_assisted) return null;
@@ -449,10 +473,26 @@ export async function rerunFromLayer(
   documentId: string,
   layerName: string,
 ): Promise<ProcessResult> {
+  const ALLOWED_LAYERS = ['ingestion', 'ocr', 'extraction', 'canonical', 'targeted_vision', 'normalization', 'embedding'] as const;
+  if (!ALLOWED_LAYERS.includes(layerName as typeof ALLOWED_LAYERS[number])) {
+    return { success: false, error: 'Invalid layer name' };
+  }
+
   const authClient = await createServerClient();
   const { data: { user: caller } } = await authClient.auth.getUser();
   if (!caller) {
     return { success: false, error: 'Authentication required' };
+  }
+
+  // Verify caller owns the document via RLS
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: ownedDoc } = await (authClient as any)
+    .from('documents')
+    .select('id')
+    .eq('id', documentId)
+    .single();
+  if (!ownedDoc) {
+    return { success: false, error: 'Document not found' };
   }
 
   if (!isAIServiceConfigured()) {
@@ -485,6 +525,17 @@ export async function processDocumentViaPythonService(
   const { data: { user: caller } } = await authClient.auth.getUser();
   if (!caller) {
     return { success: false, error: 'Authentication required' };
+  }
+
+  // Verify caller owns the document via RLS
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: ownedDoc } = await (authClient as any)
+    .from('documents')
+    .select('id')
+    .eq('id', documentId)
+    .single();
+  if (!ownedDoc) {
+    return { success: false, error: 'Document not found' };
   }
 
   try {

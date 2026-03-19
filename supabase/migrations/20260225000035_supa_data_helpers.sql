@@ -109,10 +109,13 @@ RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-    SELECT (su.total_bytes + additional_bytes) <= s.max_storage_bytes
-    FROM storage_usage su
-    JOIN subscriptions s ON su.user_id = s.user_id
-    WHERE su.user_id = user_uuid
+    SELECT COALESCE(
+        (SELECT (su.total_bytes + additional_bytes) <= s.max_storage_bytes
+         FROM storage_usage su
+         JOIN subscriptions s ON su.user_id = s.user_id
+         WHERE su.user_id = user_uuid),
+        FALSE
+    )
 $$;
 COMMENT ON FUNCTION public.check_storage_limit(uuid, bigint) IS 'Check if user would exceed storage limit with additional bytes';
 
@@ -123,9 +126,12 @@ RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-    SELECT (SELECT COUNT(*) FROM profiles WHERE user_id = user_uuid) < s.max_profiles
-    FROM subscriptions s
-    WHERE s.user_id = user_uuid
+    SELECT COALESCE(
+        (SELECT (SELECT COUNT(*) FROM profiles WHERE user_id = user_uuid) < s.max_profiles
+         FROM subscriptions s
+         WHERE s.user_id = user_uuid),
+        FALSE
+    )
 $$;
 COMMENT ON FUNCTION public.check_profile_limit(uuid) IS 'Check if user can add another profile';
 
@@ -143,25 +149,30 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
 DECLARE
+    v_credit_id UUID;
     v_remaining INTEGER;
 BEGIN
-    -- Check if user has enough credits
-    SELECT credits_remaining INTO v_remaining
+    -- Validate input
+    IF credits_amount <= 0 THEN
+        RAISE EXCEPTION 'credits_amount must be positive, got: %', credits_amount;
+    END IF;
+
+    -- Lock the exact row and capture its PK
+    SELECT id, credits_remaining INTO v_credit_id, v_remaining
     FROM ai_credits
     WHERE user_id = user_uuid
     AND now() BETWEEN period_start AND period_end
     FOR UPDATE;
 
-    IF v_remaining IS NULL OR v_remaining < credits_amount THEN
+    IF v_credit_id IS NULL OR v_remaining IS NULL OR v_remaining < credits_amount THEN
         RETURN FALSE;
     END IF;
 
-    -- Deduct credits
+    -- Deduct credits using PK (avoids re-evaluating the period boundary)
     UPDATE ai_credits
     SET credits_remaining = credits_remaining - credits_amount,
         updated_at = now()
-    WHERE user_id = user_uuid
-    AND now() BETWEEN period_start AND period_end;
+    WHERE id = v_credit_id;
 
     -- Log transaction
     INSERT INTO ai_credit_transactions (
@@ -196,19 +207,32 @@ RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
+DECLARE
+    v_credit_id UUID;
 BEGIN
-    -- Refund credits to current period
-    UPDATE ai_credits
-    SET credits_remaining = LEAST(credits_remaining + credits_amount, credits_monthly_allocation),
-        updated_at = now()
-    WHERE user_id = user_uuid
-    AND now() BETWEEN period_start AND period_end;
+    -- Validate input
+    IF credits_amount <= 0 THEN
+        RAISE EXCEPTION 'credits_amount must be positive, got: %', credits_amount;
+    END IF;
 
-    IF NOT FOUND THEN
+    -- Lock the exact row and capture its PK
+    SELECT id INTO v_credit_id
+    FROM ai_credits
+    WHERE user_id = user_uuid
+    AND now() BETWEEN period_start AND period_end
+    FOR UPDATE;
+
+    IF v_credit_id IS NULL THEN
         RETURN FALSE;
     END IF;
 
-    -- Log refund transaction (negative credits_used indicates refund)
+    -- Refund credits using PK (avoids re-evaluating the period boundary)
+    UPDATE ai_credits
+    SET credits_remaining = LEAST(credits_remaining + credits_amount, credits_monthly_allocation),
+        updated_at = now()
+    WHERE id = v_credit_id;
+
+    -- Log refund transaction
     INSERT INTO ai_credit_transactions (
         user_id,
         credits_used,
@@ -227,3 +251,51 @@ BEGIN
 END;
 $$;
 COMMENT ON FUNCTION public.refund_ai_credits(uuid, integer, text, text, uuid) IS 'Refund AI credits (capped at monthly allocation) and log the transaction';
+
+-- ---------------------------------------------------------------------------
+-- SECURITY TRIGGERS — Protect sensitive columns from non-service-role callers
+-- ---------------------------------------------------------------------------
+
+-- Conversations: protect share_token and shared_at
+-- Users can update title, is_archived etc. but share_token/shared_at
+-- can only be set by service_role (via share management actions)
+CREATE OR REPLACE FUNCTION public.protect_conversation_share_columns()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF (SELECT auth.role()) <> 'service_role' THEN
+        NEW.share_token := OLD.share_token;
+        NEW.shared_at := OLD.shared_at;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+COMMENT ON FUNCTION public.protect_conversation_share_columns() IS 'Prevent non-service-role callers from modifying share_token/shared_at on conversations';
+
+CREATE TRIGGER protect_conversation_share_columns
+    BEFORE UPDATE ON public.conversations
+    FOR EACH ROW EXECUTE FUNCTION public.protect_conversation_share_columns();
+
+-- Users: protect status column
+-- Users can update active_profile_id (constrained by RLS) but status
+-- can only be changed by service_role (admin actions)
+CREATE OR REPLACE FUNCTION public.protect_user_status_column()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF (SELECT auth.role()) <> 'service_role' THEN
+        NEW.status := OLD.status;
+        NEW.email := OLD.email;
+        NEW.external_auth_id := OLD.external_auth_id;
+        NEW.email_2fa_enabled := OLD.email_2fa_enabled;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+COMMENT ON FUNCTION public.protect_user_status_column() IS 'Prevent non-service-role callers from modifying status, email, external_auth_id, email_2fa_enabled on users';
+
+CREATE TRIGGER protect_user_status_column
+    BEFORE UPDATE ON public.users
+    FOR EACH ROW EXECUTE FUNCTION public.protect_user_status_column();

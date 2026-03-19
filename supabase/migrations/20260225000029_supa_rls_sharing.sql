@@ -13,13 +13,13 @@ ALTER TABLE public.share_export_jobs ENABLE ROW LEVEL SECURITY;
 
 -- Service role
 CREATE POLICY "Service role has full access to shares" ON public.shares
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to share_access_logs" ON public.share_access_logs
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 CREATE POLICY "Service role has full access to share_export_jobs" ON public.share_export_jobs
-    USING ((auth.jwt() ->> 'role') = 'service_role');
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- Shares
 CREATE POLICY "Users can view own shares" ON public.shares
@@ -42,5 +42,5 @@ CREATE POLICY "Users can view own share access logs" ON public.share_access_logs
         WHERE auth_is_user(cs.created_by_user_id)
     ));
 
-CREATE POLICY "Anyone can create share access logs" ON public.share_access_logs
-    FOR INSERT WITH CHECK (true);
+-- Access logging is handled by service_role via the log-access API route.
+-- No public/anon INSERT policy — prevents audit trail poisoning.

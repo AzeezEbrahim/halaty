@@ -548,18 +548,24 @@ export async function POST(request: Request) {
     return new Response('Invalid signature', { status: 401 });
   }
 
-  // Idempotency check
+  // Atomic idempotency gate: INSERT first, skip if duplicate (prevents TOCTOU race)
   const supabase = await createAdminClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: existing } = await (supabase as any)
+  const { error: idempotencyError } = await (supabase as any)
     .from('billing_webhook_events')
-    .select('event_id')
-    .eq('event_id', event.id)
-    .single();
+    .insert({
+      event_id: event.id,
+      event_type: event.type,
+      payload: JSON.parse(body),
+    });
 
-  if (existing) {
-    console.log(`[Whop Webhook] Skipping duplicate event: ${event.id}`);
-    return new Response('Already processed', { status: 200 });
+  if (idempotencyError) {
+    // PK conflict = already processed; any other error = log and skip
+    if (idempotencyError.code === '23505') {
+      console.log(`[Whop Webhook] Skipping duplicate event: ${event.id}`);
+      return new Response('Already processed', { status: 200 });
+    }
+    console.error('[Whop Webhook] Idempotency insert error:', idempotencyError);
   }
 
   console.log(`[Whop Webhook] Processing event: ${event.type} (${event.id})`);
@@ -597,15 +603,6 @@ export async function POST(request: Request) {
     // Still record the event to prevent infinite retries
   }
 
-  // Record event for idempotency + audit
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (supabase as any)
-    .from('billing_webhook_events')
-    .insert({
-      event_id: event.id,
-      event_type: event.type,
-      payload: JSON.parse(body),
-    });
-
+  // Event already recorded in idempotency gate above
   return new Response('OK', { status: 200 });
 }

@@ -34,7 +34,7 @@ BEGIN
     VALUES (
         NEW.id,
         NEW.email,
-        NEW.raw_user_meta_data->>'phone',
+        LEFT(NEW.raw_user_meta_data->>'phone', 30),
         'active'
     )
     RETURNING id INTO new_user_id;
@@ -53,11 +53,11 @@ BEGIN
         new_user_id,
         'owner',
         'self',
-        COALESCE(
+        LEFT(COALESCE(
             NEW.raw_user_meta_data->>'first_name',
             SPLIT_PART(NEW.email, '@', 1) -- Fallback to email prefix
-        ),
-        COALESCE(NEW.raw_user_meta_data->>'last_name', ''),
+        ), 100),
+        LEFT(COALESCE(NEW.raw_user_meta_data->>'last_name', ''), 100),
         1
     )
     RETURNING id INTO new_profile_id;

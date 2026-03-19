@@ -12,11 +12,18 @@ import { createServerClient, createAdminClient } from '@workspace/supabase/serve
 import { getTools } from '@/lib/ai/tools';
 import { buildSystemPrompt } from '@/lib/ai/prompt-variables';
 import { deductAiCredits } from '@/lib/actions/ai-credits';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 // LiteLLM-compatible OpenAI provider
+const LITELLM_API_KEY = process.env.LITELLM_API_KEY;
+if (!LITELLM_API_KEY) throw new Error('LITELLM_API_KEY env var is required');
+const LITELLM_URL = process.env.LITELLM_URL;
+if (!LITELLM_URL) throw new Error('LITELLM_URL env var is required');
+const CHAT_MODEL = process.env.CHAT_MODEL ?? 'gemini-flash';
+
 const litellm = createOpenAI({
-  apiKey: process.env.LITELLM_API_KEY || 'sk-halaty-local-dev',
-  baseURL: (process.env.LITELLM_URL || 'http://localhost:4000') + '/v1',
+  apiKey: LITELLM_API_KEY,
+  baseURL: LITELLM_URL + '/v1',
 });
 
 export const maxDuration = 60;
@@ -208,7 +215,7 @@ export async function POST(req: Request) {
   const attachments = body.attachments as Array<{ name: string; type: string; data: string }> | undefined;
 
   if (attachments?.length) {
-    console.log('[chat] received attachments:', attachments.map((a) => `${a.name} (${a.type}, ${a.data?.length ?? 0} chars base64)`));
+    console.log('[chat] received attachments:', attachments.map((a) => `${a.name} (${a.type})`));
   }
 
   if (!messageText.trim() || !profileId) {
@@ -222,6 +229,14 @@ export async function POST(req: Request) {
   if (!user) {
     return new Response(JSON.stringify({ error: 'Authentication required' }), {
       status: 401, headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  // Rate limit: 15 messages per minute per user
+  const { allowed } = checkRateLimit(`chat:${user.id}`, { max: 15, windowSec: 60 });
+  if (!allowed) {
+    return new Response(JSON.stringify({ error: 'Too many messages. Please wait a moment.' }), {
+      status: 429, headers: { 'Content-Type': 'application/json' },
     });
   }
 
@@ -269,7 +284,9 @@ export async function POST(req: Request) {
   // Build user message content — include @ references and attachments as visible text
   let userContent = messageText.trim();
   if (contextReferences?.length) {
-    const refLabels = contextReferences.map((r) => `@${r.title}`).join(', ');
+    // Sanitize titles: limit length, strip control chars (prevents prompt injection via ref.title)
+    const sanitizeTitle = (t: string) => t.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 200);
+    const refLabels = contextReferences.map((r) => `@${sanitizeTitle(r.title)}`).join(', ');
     userContent = `[Referencing: ${refLabels}]\n${userContent}`;
   }
   if (attachments?.length) {
@@ -299,7 +316,7 @@ export async function POST(req: Request) {
       try {
         // Use Gemini vision via LiteLLM to describe the attached file
         const visionResult = await generateText({
-          model: litellm('gemini-flash'),
+          model: litellm(CHAT_MODEL),
           messages: [{
             role: 'user' as const,
             content: [
@@ -345,7 +362,7 @@ export async function POST(req: Request) {
     execute: async ({ writer }) => {
       try {
         const result = await generateText({
-          model: litellm('gemini-flash'),
+          model: litellm(CHAT_MODEL),
           system: systemPrompt,
           messages,
         });
@@ -362,15 +379,14 @@ export async function POST(req: Request) {
         writer.write({ type: 'text-end', id: partId });
 
         await admin.from('chat_messages').insert({
-          conversation_id: conversationId, role: 'assistant', content: text, llm_provider: 'litellm/gemini-flash',
+          conversation_id: conversationId, role: 'assistant', content: text, llm_provider: `litellm/${CHAT_MODEL}`,
         });
         await admin.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversationId!);
       } catch (e) {
         console.error('[chat] error:', e);
-        const errMsg = e instanceof Error ? e.message : 'Unknown error';
         const partId = crypto.randomUUID();
         writer.write({ type: 'text-start', id: partId });
-        writer.write({ type: 'text-delta', delta: `Error: ${errMsg}`, id: partId });
+        writer.write({ type: 'text-delta', delta: 'Sorry, something went wrong. Please try again.', id: partId });
         writer.write({ type: 'text-end', id: partId });
       }
     },

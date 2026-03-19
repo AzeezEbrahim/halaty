@@ -418,7 +418,11 @@ export async function runShareZipExportJob({
           const arrayBuffer = await voiceData.arrayBuffer();
           const buffer = Buffer.from(arrayBuffer);
           const mimeType = caseStudyRow.voice_note.mime_type || "audio/webm";
-          const ext = mimeType.split("/")[1]?.split(";")[0] || "webm";
+          const VOICE_EXT_MAP: Record<string, string> = {
+            "audio/webm": "webm", "audio/mp4": "mp4", "audio/mpeg": "mp3",
+            "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-m4a": "m4a", "audio/aac": "aac",
+          };
+          const ext = VOICE_EXT_MAP[mimeType.split(";")[0]?.trim()] || "webm";
           archive.append(buffer, { name: `voice-note.${ext}` });
         }
       } catch (error) {

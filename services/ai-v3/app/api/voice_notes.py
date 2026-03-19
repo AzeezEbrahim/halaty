@@ -130,7 +130,7 @@ async def transcribe_voice_note(
         await db.update_voice_note(request.voice_note_id, {
             "transcription_status": "failed",
         })
-        raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Transcription failed")
 
 
 @router.post("/embed-standalone", response_model=EmbedStandaloneResponse)
@@ -151,4 +151,4 @@ async def embed_standalone_data(
         )
     except Exception as e:
         logger.error("standalone_embedding_failed", profile_id=request.profile_id, error=str(e))
-        raise HTTPException(status_code=500, detail=f"Embedding failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Embedding failed")

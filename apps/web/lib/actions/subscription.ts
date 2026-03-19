@@ -18,7 +18,7 @@ import type { SubscriptionTier } from '@workspace/types/subscription';
 export async function updateSubscriptionTier(
   tier: SubscriptionTier
 ): Promise<ActionResult<void>> {
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.ALLOW_DEV_SUBSCRIPTION_OVERRIDE !== 'true') {
     return {
       success: false,
       error: { _form: ['Subscription changes are managed through Whop. Use the billing page to change your plan.'] },

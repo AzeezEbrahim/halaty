@@ -15,16 +15,13 @@ export async function sendEmail({ to, subject, html }: SendEmailOptions): Promis
   const apiKey = process.env.RESEND_API_KEY;
 
   if (!apiKey) {
-    // Local dev: log to console
-    console.log('\n========== EMAIL (dev mode) ==========');
-    console.log(`To: ${to}`);
-    console.log(`Subject: ${subject}`);
-    // Extract the code from HTML for easy reading
-    const codeMatch = html.match(/class="otp-code">(\d{6})</);
-    if (codeMatch) {
-      console.log(`2FA Code: ${codeMatch[1]}`);
+    // Production: fail hard — missing RESEND_API_KEY means emails won't send
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[sendEmail] RESEND_API_KEY is required in production');
+      return { success: false, error: 'Email service not configured' };
     }
-    console.log('=======================================\n');
+    // Local dev: log subject only (never log OTP codes, even in dev)
+    console.log(`\n[dev email] To: ${to} | Subject: ${subject}\n`);
     return { success: true };
   }
 

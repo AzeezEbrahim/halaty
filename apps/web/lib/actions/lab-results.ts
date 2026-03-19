@@ -222,8 +222,22 @@ export async function requestAIFixBatch(
     return { success: false, error: { _form: ['Document not found or access denied'] } };
   }
 
+  // Verify all lab result IDs belong to this document
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: ownedResults } = await (supabase as any)
+    .from('lab_results')
+    .select('id')
+    .in('id', labResultIds)
+    .eq('document_id', documentId);
+
+  const ownedIds = new Set((ownedResults ?? []).map((r: { id: string }) => r.id));
+  const validatedIds = labResultIds.filter((id) => ownedIds.has(id));
+  if (validatedIds.length === 0) {
+    return { success: false, error: { _form: ['No valid lab results found for this document'] } };
+  }
+
   try {
-    const result = await fixLabResultsBatch(documentId, labResultIds);
+    const result = await fixLabResultsBatch(documentId, validatedIds);
     return { success: true, data: { suggestions: result.suggestions } };
   } catch (error) {
     console.error('Batch AI fix failed:', error);
