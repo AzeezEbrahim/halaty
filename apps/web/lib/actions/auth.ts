@@ -23,7 +23,7 @@ import {
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
-import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
+import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
 import { generate2FACode } from '@/lib/helpers/two-factor';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -307,9 +307,9 @@ export async function signIn(
       // Generate and send 2FA code
       await generate2FACode(userData.id, parsed.data.email);
 
-      // Set 2FA pending cookie
+      // Set 2FA pending cookie (signed with user ID to prevent fixation)
       const cookieStore = await cookies();
-      cookieStore.set(TWO_FACTOR_PENDING_COOKIE, 'true', {
+      cookieStore.set(TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue(signedInUser.id), {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',

@@ -712,17 +712,8 @@ async def run_extraction_pipeline(
                     duplicates=duplicates,
                 )
 
-        # Deduct credits
-        try:
-            await db.deduct_credits(
-                user_id=user_id,
-                credits=settings.ai_credits_per_extraction,
-                operation="extraction",
-                reference_type="document",
-                reference_id=document_id,
-            )
-        except Exception as e:
-            logger.warning("pipeline_credit_deduction_failed", error=str(e))
+        # NOTE: Credits are deducted by the Next.js caller (process-document.ts)
+        # BEFORE invoking the pipeline. Do NOT deduct again here.
 
         await _update_progress(90, "Generating embeddings")
 

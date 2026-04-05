@@ -6,6 +6,8 @@
  */
 
 import { z } from 'zod';
+// 3,000+ disposable/temporary email domains (auto-updated via npm)
+import disposableDomains from 'disposable-email-domains';
 
 // =============================================================================
 // Sign Up Schema
@@ -14,9 +16,29 @@ import { z } from 'zod';
 // Password validation regex: at least one letter, one number, and one special character
 const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?])/;
 
+// Set for O(1) lookup instead of Array.includes O(n)
+const disposableDomainSet = new Set(disposableDomains);
+
+// Additional domains not in the package (RFC 2606 reserved + common test domains)
+const EXTRA_BLOCKED_DOMAINS = ['example.com', 'example.org', 'example.net', 'test.com', 'localhost', 'invalid'];
+for (const d of EXTRA_BLOCKED_DOMAINS) disposableDomainSet.add(d);
+
+/** Validates email domain is not disposable/temporary/reserved */
+function isRealEmail(email: string): boolean {
+  const domain = email.split('@')[1]?.toLowerCase();
+  if (!domain) return false;
+  if (disposableDomainSet.has(domain)) return false;
+  // Must have a real TLD (at least 2 chars, has a dot)
+  const tld = domain.split('.').pop();
+  if (!tld || tld.length < 2) return false;
+  if (!domain.includes('.')) return false;
+  return true;
+}
+
 export const signUpSchema = z
   .object({
-    email: z.string().email('Valid email required'),
+    email: z.string().email('Valid email required')
+      .refine(isRealEmail, 'Please use a real email address'),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')

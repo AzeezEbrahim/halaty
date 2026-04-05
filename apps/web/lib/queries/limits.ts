@@ -210,7 +210,9 @@ export async function checkStorageLimit(
   authUserId: string,
   additionalBytes: number = 0
 ): Promise<StorageLimitCheckResult> {
-  const supabase = await createServerClient();
+  // Uses admin client because check_storage_limit is service_role-only (90_ai_grants.sql)
+  const { createAdminClient } = await import('@workspace/supabase/server');
+  const supabase = await createAdminClient();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: user, error: userError } = await (supabase as any)

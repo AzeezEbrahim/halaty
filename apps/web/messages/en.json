@@ -198,6 +198,7 @@
       "continueWithEmail": "Continue with Email",
       "enterEmailError": "Please enter your email address",
       "invalidEmailError": "Please enter a valid email address",
+      "disposableEmailError": "Please use a real email address. Temporary and test emails are not allowed.",
       "checkEmailFailed": "Failed to check email. Please try again."
     },
     "signupStep": {

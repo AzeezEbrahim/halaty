@@ -114,51 +114,72 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
   const [passwordVerified, setPasswordVerified] = React.useState(false);
   const [sharePassword, setSharePassword] = React.useState<string | null>(null);
 
-  // Fetch share data
-  React.useEffect(() => {
-    async function fetchShare() {
-      try {
-        const response = await fetch(`/api/share/${token}`);
-        const data = await response.json();
+  // SessionStorage key for persisting password across page refreshes
+  const pwStorageKey = `share-pw:${token}`;
 
-        if (!response.ok) {
-          if (response.status === 404) {
-            setStatus("not_found");
-            return;
-          }
-          if (response.status === 410) {
-            if (data.status === "revoked") {
-              setStatus("revoked");
-            } else if (data.status === "expired") {
-              setStatus("expired");
-            }
-            return;
-          }
-          setStatus("not_found");
-          return;
-        }
-
-        setShareData(data);
-        if (!data.requiresPassword) {
-          setSharePassword(null);
-        }
-
-        if (data.requiresPassword && !passwordVerified) {
-          setStatus("password_required");
-        } else {
-          setStatus("ready");
-          logAccess();
-          trackEvent("share_viewed", { has_password: data.requiresPassword });
-        }
-      } catch (error) {
-        console.error("Error fetching share:", error);
-        setStatus("not_found");
+  // Fetch share data (with optional password for password-protected shares)
+  const fetchShareData = React.useCallback(async (password?: string) => {
+    try {
+      const headers: Record<string, string> = {};
+      if (password) {
+        headers["X-Share-Password"] = password;
       }
-    }
 
-    fetchShare();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      const response = await fetch(`/api/share/${token}`, { headers });
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          setStatus("not_found");
+          return false;
+        }
+        if (response.status === 410) {
+          setStatus(data.status === "revoked" ? "revoked" : "expired");
+          return false;
+        }
+        // Password was wrong or missing for protected share
+        if (response.status === 401) {
+          sessionStorage.removeItem(pwStorageKey);
+          return false;
+        }
+        setStatus("not_found");
+        return false;
+      }
+
+      setShareData(data);
+
+      if (data.requiresPassword && !password) {
+        // Needs password but none provided — check sessionStorage
+        const savedPw = sessionStorage.getItem(pwStorageKey);
+        if (savedPw) {
+          // Re-verify with saved password
+          return fetchShareData(savedPw);
+        }
+        setStatus("password_required");
+        return false;
+      }
+
+      // Got full data
+      setStatus("ready");
+      if (password) {
+        setPasswordVerified(true);
+        setSharePassword(password);
+      }
+      logAccess();
+      trackEvent("share_viewed", { has_password: data.requiresPassword });
+      return true;
+    } catch (error) {
+      console.error("Error fetching share:", error);
+      setStatus("not_found");
+      return false;
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  // Initial fetch
+  React.useEffect(() => {
+    fetchShareData();
+  }, [fetchShareData]);
 
   // Log access (fire and forget)
   async function logAccess() {
@@ -188,22 +209,12 @@ export function PublicSharePageClient({ token }: PublicSharePageClientProps) {
         return false;
       }
 
-      setPasswordVerified(true);
-      setSharePassword(password);
+      // Persist password in sessionStorage so page refresh doesn't require re-entry
+      sessionStorage.setItem(pwStorageKey, password);
 
-      const fullResponse = await fetch(
-        `/api/share/${token}?password=${encodeURIComponent(password)}`
-      );
-
-      if (fullResponse.ok) {
-        const fullData = await fullResponse.json();
-        setShareData(fullData);
-        setStatus("ready");
-        logAccess();
-        trackEvent("share_viewed", { has_password: true });
-      }
-
-      return true;
+      // Fetch full share data with the verified password
+      const success = await fetchShareData(password);
+      return success;
     } catch (error) {
       console.error("Error verifying password:", error);
       return false;

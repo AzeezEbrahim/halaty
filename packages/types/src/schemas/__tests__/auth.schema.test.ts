@@ -15,7 +15,7 @@ import {
 describe('signUpSchema', () => {
   it('accepts valid signup data', () => {
     const result = signUpSchema.safeParse({
-      email: 'user@example.com',
+      email: 'user@gmail.com',
       password: 'Test123!@#',
       confirmPassword: 'Test123!@#',
     });
@@ -24,7 +24,7 @@ describe('signUpSchema', () => {
 
   it('rejects mismatched passwords', () => {
     const result = signUpSchema.safeParse({
-      email: 'user@example.com',
+      email: 'user@gmail.com',
       password: 'Test123!@#',
       confirmPassword: 'Different456!@#',
     });
@@ -33,7 +33,7 @@ describe('signUpSchema', () => {
 
   it('rejects password without special character', () => {
     const result = signUpSchema.safeParse({
-      email: 'user@example.com',
+      email: 'user@gmail.com',
       password: 'Test12345',
       confirmPassword: 'Test12345',
     });
@@ -42,7 +42,7 @@ describe('signUpSchema', () => {
 
   it('rejects password without number', () => {
     const result = signUpSchema.safeParse({
-      email: 'user@example.com',
+      email: 'user@gmail.com',
       password: 'TestTest!@#',
       confirmPassword: 'TestTest!@#',
     });
@@ -51,7 +51,7 @@ describe('signUpSchema', () => {
 
   it('rejects password shorter than 8 characters', () => {
     const result = signUpSchema.safeParse({
-      email: 'user@example.com',
+      email: 'user@gmail.com',
       password: 'Te1!',
       confirmPassword: 'Te1!',
     });
@@ -66,12 +66,34 @@ describe('signUpSchema', () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it('rejects test/disposable email domains', () => {
+    for (const domain of ['test.com', 'example.com', 'mailinator.com', 'yopmail.com']) {
+      const result = signUpSchema.safeParse({
+        email: `user@${domain}`,
+        password: 'Test123!@#',
+        confirmPassword: 'Test123!@#',
+      });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('accepts real email domains', () => {
+    for (const domain of ['gmail.com', 'outlook.com', 'icloud.com', 'company.sa']) {
+      const result = signUpSchema.safeParse({
+        email: `user@${domain}`,
+        password: 'Test123!@#',
+        confirmPassword: 'Test123!@#',
+      });
+      expect(result.success).toBe(true);
+    }
+  });
 });
 
 describe('signInSchema', () => {
   it('accepts valid login data', () => {
     const result = signInSchema.safeParse({
-      email: 'user@example.com',
+      email: 'user@gmail.com',
       password: 'anypassword',
     });
     expect(result.success).toBe(true);
@@ -79,7 +101,7 @@ describe('signInSchema', () => {
 
   it('rejects empty password', () => {
     const result = signInSchema.safeParse({
-      email: 'user@example.com',
+      email: 'user@gmail.com',
       password: '',
     });
     expect(result.success).toBe(false);

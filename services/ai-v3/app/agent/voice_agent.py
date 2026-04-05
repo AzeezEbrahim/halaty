@@ -556,6 +556,19 @@ async def health_agent_session(ctx: JobContext):
 
     # Load profile data from Supabase
     db = get_supabase_client()
+
+    # Verify the user owns this profile (defense-in-depth)
+    if user_id and profile_id:
+        owns_profile = await db.verify_profile_ownership(user_id, profile_id)
+        if not owns_profile:
+            logger.error(
+                "voice_session_profile_ownership_failed",
+                user_id=user_id,
+                profile_id=profile_id,
+            )
+            await ctx.disconnect()
+            return
+
     profile_rows = await db.query("profiles", {
         "id": f"eq.{profile_id}",
         "select": "first_name,last_name,date_of_birth,gender,blood_type,allergies,chronic_conditions,family_chronic_diseases,is_smoker,is_nicotine_user,height_cm,weight_kg,important_notes",

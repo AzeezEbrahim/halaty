@@ -87,10 +87,18 @@ export function AuthForm({ className, initialError }: { className?: string; init
       return;
     }
 
-    // Basic email validation
+    // Basic email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(trimmedEmail)) {
       setEmailError(t('auth.emailStep.invalidEmailError'));
+      return;
+    }
+
+    // Block obvious test/reserved domains client-side (full check happens server-side)
+    const domain = trimmedEmail.split('@')[1];
+    const blockedDomains = ['test.com', 'example.com', 'example.org', 'example.net', 'localhost', 'mailinator.com', 'yopmail.com', 'tempmail.com'];
+    if (domain && blockedDomains.includes(domain)) {
+      setEmailError(t('auth.emailStep.disposableEmailError'));
       return;
     }
 
@@ -400,6 +408,12 @@ function SignupStep({
         {state?.success === false && state.error?._form && (
           <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
             {state.error._form[0]}
+          </div>
+        )}
+
+        {state?.success === false && (state.error as Record<string, string[]> | undefined)?.email && (
+          <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            {(state.error as Record<string, string[]>).email![0]}
           </div>
         )}
 

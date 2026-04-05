@@ -268,6 +268,26 @@ class SupabaseClient:
         )
         return resp.json() is True
 
+    async def refund_credits(
+        self,
+        user_id: str,
+        credits: int,
+        operation: str,
+        reference_type: str | None = None,
+        reference_id: str | None = None,
+    ) -> bool:
+        resp = await self._client.post(
+            "/rpc/refund_ai_credits",
+            json={
+                "user_uuid": user_id,
+                "credits_amount": credits,
+                "operation_type": operation,
+                "ref_type": reference_type,
+                "ref_id": reference_id,
+            },
+        )
+        return resp.json() is True
+
     # -- Notifications -----------------------------------------------------
 
     async def create_notification(

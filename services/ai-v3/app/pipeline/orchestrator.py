@@ -593,20 +593,8 @@ async def extraction_pipeline_flow(
             if duplicates.get("total", 0) > 0:
                 slogger.info("pipeline_duplicates_skipped", document_id=document_id, duplicates=duplicates)
 
-        # Deduct credits — blocking: fail the pipeline if credits can't be deducted
-        try:
-            success = await db.deduct_credits(
-                user_id=user_id,
-                credits=settings.ai_credits_per_extraction,
-                operation="extraction",
-                reference_type="document",
-                reference_id=document_id,
-            )
-            if not success:
-                raise ValueError("Insufficient AI credits")
-        except Exception as e:
-            slogger.error("pipeline_credit_deduction_failed", error=str(e))
-            raise
+        # NOTE: Credits are deducted by the Next.js caller (process-document.ts)
+        # BEFORE invoking the pipeline. Do NOT deduct again here.
 
         await _update_progress(90, "Generating embeddings")
 

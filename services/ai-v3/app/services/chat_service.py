@@ -88,22 +88,46 @@ async def chat_with_records(
     # 5. Get conversation history
     history = await db.get_messages(conversation_id, limit=20)
 
-    # 6. Build prompt and call LLM
+    # 6. Deduct credits BEFORE calling LLM (prevents free usage on transient failures)
+    credits_remaining = None
+    await db.deduct_credits(
+        user_id=user_id,
+        credits=settings.ai_credits_per_chat,
+        operation="chat",
+        reference_type="conversation",
+        reference_id=conversation_id,
+    )
+
+    # 7. Build prompt and call LLM
     messages = build_chat_messages(
         user_message=message,
         context_chunks=context_chunks,
         conversation_history=history,
     )
 
-    response_text = await llm.chat_completion(
-        messages=messages,
-        provider=llm_provider,
-        max_tokens=2000,
-        temperature=0.3,
-        user=user_id,
-    )
+    try:
+        response_text = await llm.chat_completion(
+            messages=messages,
+            provider=llm_provider,
+            max_tokens=2000,
+            temperature=0.3,
+            user=user_id,
+        )
+    except Exception:
+        # Refund credits on LLM failure
+        try:
+            await db.refund_credits(
+                user_id=user_id,
+                credits=settings.ai_credits_per_chat,
+                operation="chat",
+                reference_type="conversation",
+                reference_id=conversation_id,
+            )
+        except Exception as refund_err:
+            logger.error("chat_credit_refund_failed", user_id=user_id, error=str(refund_err))
+        raise
 
-    # 7. Save assistant message
+    # 8. Save assistant message
     await db.insert_message({
         "conversation_id": conversation_id,
         "role": "assistant",
@@ -112,23 +136,10 @@ async def chat_with_records(
         "llm_provider": llm_provider or "default",
     })
 
-    # 8. Update conversation
+    # 9. Update conversation
     await db.update_conversation(conversation_id, {
         "updated_at": "now()",
     })
-
-    # 9. Deduct credits
-    credits_remaining = None
-    try:
-        await db.deduct_credits(
-            user_id=user_id,
-            credits=settings.ai_credits_per_chat,
-            operation="chat",
-            reference_type="conversation",
-            reference_id=conversation_id,
-        )
-    except Exception as e:
-        logger.warning("chat_credit_deduction_failed", user_id=user_id, error=str(e))
 
     return ChatResponse(
         conversation_id=conversation_id,

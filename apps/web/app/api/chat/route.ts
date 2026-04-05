@@ -12,7 +12,7 @@ import { createServerClient, createAdminClient } from '@workspace/supabase/serve
 import { getTools } from '@/lib/ai/tools';
 import { buildSystemPrompt } from '@/lib/ai/prompt-variables';
 import { deductAiCredits } from '@/lib/actions/ai-credits';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimitAsync } from '@/lib/rate-limit';
 
 // LiteLLM-compatible OpenAI provider
 const LITELLM_API_KEY = process.env.LITELLM_API_KEY;
@@ -232,8 +232,8 @@ export async function POST(req: Request) {
     });
   }
 
-  // Rate limit: 15 messages per minute per user
-  const { allowed } = checkRateLimit(`chat:${user.id}`, { max: 15, windowSec: 60 });
+  // Rate limit: 15 messages per minute per user (Redis-backed for multi-instance safety)
+  const { allowed } = await checkRateLimitAsync(`chat:${user.id}`, { max: 15, windowSec: 60 });
   if (!allowed) {
     return new Response(JSON.stringify({ error: 'Too many messages. Please wait a moment.' }), {
       status: 429, headers: { 'Content-Type': 'application/json' },

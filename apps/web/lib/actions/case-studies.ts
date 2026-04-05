@@ -1010,6 +1010,22 @@ await (supabase as any)
     };
   }
 
+  if (caseStudyIds.length > 100) {
+    return {
+      success: false,
+      error: { _form: ['Cannot delete more than 100 case studies at once'] },
+    };
+  }
+
+  // Validate all IDs are UUIDs
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!caseStudyIds.every(id => UUID_RE.test(id))) {
+    return {
+      success: false,
+      error: { _form: ['Invalid case study ID format'] },
+    };
+  }
+
   // Delete case studies (only if user owns them)
   const { error: deleteError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)

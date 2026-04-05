@@ -210,7 +210,8 @@ export async function GET(
 
     // If password protected, verify password before returning data
     if (share.requires_password) {
-      const password = request.nextUrl.searchParams.get("password");
+      // Accept password from header (preferred) or query string (legacy fallback)
+      const password = request.headers.get("X-Share-Password") || request.nextUrl.searchParams.get("password");
       if (!password) {
         return NextResponse.json({
           id: share.id,

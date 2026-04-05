@@ -68,8 +68,8 @@ const nextConfig = {
       `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl} ws://localhost:* http://localhost:*`,
       // media: self + blob (voice notes, DICOM)
       `media-src 'self' blob: ${supabaseUrl}`,
-      // frames: self (OHIF viewer) + LiveKit
-      "frame-src 'self'",
+      // frames: self (OHIF viewer) + Whop checkout embed
+      "frame-src 'self' https://*.whop.com https://whop.com https://*.sandbox.whop.com",
       // objects: none
       "object-src 'none'",
       // base URI

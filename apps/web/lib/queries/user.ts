@@ -110,7 +110,9 @@ export async function getInternalUserId(externalAuthId: string): Promise<string 
  * Check if the user can add more profiles based on their subscription limit.
  */
 export async function checkProfileLimit(userId: string): Promise<boolean> {
-  const supabase = await createServerClient();
+  // Uses admin client because check_profile_limit is service_role-only (90_ai_grants.sql)
+  const { createAdminClient } = await import('@workspace/supabase/server');
+  const supabase = await createAdminClient();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase.rpc as any)('check_profile_limit', {

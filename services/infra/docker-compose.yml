@@ -63,6 +63,7 @@ services:
     network_mode: host
     volumes:
       - redis-data:/data
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-halaty-redis-dev}"]
     restart: unless-stopped
 
   # -- Prefect: pipeline orchestration server -------------------------
@@ -87,7 +88,7 @@ services:
     container_name: halaty-livekit
     network_mode: host         # Required for WebRTC UDP media transport
     environment:
-      LIVEKIT_KEYS: "devkey: secret"     # dev credentials (key: secret)
+      LIVEKIT_KEYS: "${LIVEKIT_KEYS:-devkey: secret}"
     command: ["--dev", "--bind", "0.0.0.0"]
     restart: unless-stopped
 

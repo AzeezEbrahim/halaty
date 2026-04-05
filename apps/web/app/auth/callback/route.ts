@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createServerClient } from '@workspace/supabase/server';
-import { TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
+import { TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
 
 /**
  * Auth callback route handler (GET /auth/callback).
@@ -130,7 +130,7 @@ export async function GET(request: NextRequest) {
         });
 
         const response = redirectTo('/2fa');
-        response.cookies.set(TWO_FACTOR_PENDING_COOKIE, 'true', {
+        response.cookies.set(TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue(authUserId), {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
           sameSite: 'lax',

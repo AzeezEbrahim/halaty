@@ -199,6 +199,7 @@
       "continueWithEmail": "المتابعة بالإيميل",
       "enterEmailError": "اكتب بريدك الإلكتروني",
       "invalidEmailError": "البريد مو صحيح",
+      "disposableEmailError": "استخدم بريد إلكتروني حقيقي. البريد المؤقت والتجريبي غير مسموح.",
       "checkEmailFailed": "فشل التحقق، جرب مرة ثانية"
     },
     "signupStep": {

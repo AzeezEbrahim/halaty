@@ -241,10 +241,17 @@ export function ShareDetailPageClient({
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
+    // Sanitize user content to prevent XSS via document.write
+    const escapeHtml = (str: string) =>
+      str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+
+    const safeTitle = escapeHtml(share.case_study?.title || "");
+    const safeUrl = escapeHtml(getShareUrl());
+
     printWindow.document.write(`
       <html>
         <head>
-          <title>QR Code - ${share.case_study?.title}</title>
+          <title>QR Code - ${safeTitle}</title>
           <style>
             body {
               display: flex;
@@ -261,7 +268,7 @@ export function ShareDetailPageClient({
         </head>
         <body>
           <img src="${qrDataUrl}" alt="QR Code" />
-          <p>${getShareUrl()}</p>
+          <p>${safeUrl}</p>
         </body>
       </html>
     `);

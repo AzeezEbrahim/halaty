@@ -90,6 +90,7 @@ litellm_settings:
     type: redis
     host: os.environ/REDIS_HOST
     port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
     supported_call_types:
       - embedding                      # Only cache embeddings, not completions
 
