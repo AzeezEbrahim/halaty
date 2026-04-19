@@ -162,3 +162,20 @@ See `services/infra/README.md` for full LiteLLM + Prefect docs.
 - Zod schemas for all user input validation
 - RTL language support (Arabic) — the app is bilingual
 - Solo project — keep things simple, no over-engineering
+
+## Production Deployment
+
+Production runs on **Hetzner CX33 + Coolify + GHCR + Modal + Supabase Cloud**. Local dev workflow is unchanged — keep using host processes (`pnpm dev`, `uvicorn`, `python -m app.worker`, `python run_agent.py dev`) plus `services/infra/docker-compose.yml`.
+
+**Files that drive prod:**
+- `compose.prod.yml` (root) — full prod stack referenced by Coolify
+- `apps/web/Dockerfile` — Next.js 16 standalone build (multi-stage, OHIF prebuild)
+- `services/ai-v3/Dockerfile` — Python 3.11 + paddleocr + paddlepaddle CPU (one image, three commands: api / worker / voice-agent)
+- `services/ai-v3/app/pipeline/gpu/ocr_modal.py` — PaddleOCR on Modal T4 GPU (activated by `OCR_BACKEND=modal`)
+- `.github/workflows/build-and-deploy.yml` — builds + pushes images on push to `main`, triggers Coolify webhook
+- `.env.production.example` — full prod env template
+- LiteLLM and Prefect both connect to **Supabase Cloud Postgres** for their own databases (`litellm` and `prefect`) — same pattern as dev which uses local Supabase Postgres. Create these databases once via Supabase SQL Editor (`CREATE DATABASE litellm; CREATE DATABASE prefect;`).
+
+**Deploy flow:** `git push origin main` → GitHub Actions builds + pushes to `ghcr.io/${IMAGE_OWNER}/halaty-{web,ai-v3}` → Coolify webhook fires → pulls + restarts (~5 min total).
+
+**Full runbook:** `docs/DEPLOY.md`. Includes first-time setup, rollback, env updates, troubleshooting, cost monitoring.

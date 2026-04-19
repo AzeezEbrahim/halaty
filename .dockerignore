@@ -1,0 +1,43 @@
+# Build artifacts and dependencies (regenerated inside the image)
+**/node_modules
+**/.next
+**/dist
+**/build
+**/.turbo
+**/coverage
+
+# OHIF viewer — cloned fresh inside the Docker build (apps/viewer/build.sh)
+apps/viewer/.ohif-source
+apps/web/public/ohif
+
+# Python (ai-v3 has its own .dockerignore)
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.venv
+**/.ruff_cache
+
+# Local dev / IDE / OS
+.env
+.env.*
+!.env.example
+!.env.production.example
+.git
+.github
+.vscode
+.idea
+.DS_Store
+
+# Test outputs
+**/test-results
+**/playwright-report
+**/.nyc_output
+
+# Supabase local data and large assets
+supabase/.branches
+supabase/.temp
+
+# Worktrees and agent skill packs (local-only)
+.claude
+.agents
+.specify

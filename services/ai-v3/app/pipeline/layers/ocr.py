@@ -219,6 +219,70 @@ def run_paddle_ocr(file_bytes: bytes, mime_type: str) -> list[PaddleOCRPage]:
         return [run_paddle_ocr_on_bytes(file_bytes, page_index=0)]
 
 
+# -- PaddleOCR backend dispatcher ─────────────────────────────────────
+# Routes PaddleOCR work to either the in-process implementation (dev / CPU
+# container) or a remote T4 GPU via Modal (prod). Selected by OCR_BACKEND env.
+
+def _modal_result_to_page(result: dict, page_index: int) -> PaddleOCRPage:
+    """Convert the flat dict returned by ocr_modal.ocr_page → PaddleOCRPage."""
+    width = float(result["width"])
+    height = float(result["height"])
+    boxes: list[PaddleOCRBox] = []
+    for b in result["boxes"]:
+        bbox = BoundingBox(
+            page=page_index,
+            x1=float(b["x1"]),
+            y1=float(b["y1"]),
+            x2=float(b["x2"]),
+            y2=float(b["y2"]),
+            page_width=width,
+            page_height=height,
+        )
+        boxes.append(PaddleOCRBox(
+            text=b["text"],
+            confidence=float(b["confidence"]),
+            bbox=bbox,
+            polygon=b["polygon"],
+        ))
+    return PaddleOCRPage(
+        page_index=page_index,
+        boxes=boxes,
+        page_width=width,
+        page_height=height,
+    )
+
+
+async def _run_paddle_ocr_modal(file_bytes: bytes, mime_type: str) -> list[PaddleOCRPage]:
+    """Run PaddleOCR remotely on Modal T4 GPU. Pages processed sequentially."""
+    import asyncio
+
+    from app.pipeline.gpu.ocr_modal import ocr_page
+
+    pages: list[PaddleOCRPage] = []
+    if mime_type == "application/pdf":
+        num_pages = _pdf_page_count(file_bytes)
+        logger.info("paddle_ocr_modal_pdf", num_pages=num_pages)
+        for i in range(num_pages):
+            png_bytes, _w, _h = _pdf_page_to_png(file_bytes, i)
+            # Modal's .remote() is sync — run in threadpool so we don't block the loop
+            result = await asyncio.to_thread(ocr_page.remote, png_bytes, settings.paddleocr_lang)
+            pages.append(_modal_result_to_page(result, page_index=i))
+            del png_bytes
+    else:
+        result = await asyncio.to_thread(ocr_page.remote, file_bytes, settings.paddleocr_lang)
+        pages.append(_modal_result_to_page(result, page_index=0))
+    return pages
+
+
+async def run_paddle_ocr_dispatched(file_bytes: bytes, mime_type: str) -> list[PaddleOCRPage]:
+    """Run PaddleOCR via the configured backend (settings.ocr_backend)."""
+    import asyncio
+
+    if settings.ocr_backend == "modal":
+        return await _run_paddle_ocr_modal(file_bytes, mime_type)
+    return await asyncio.to_thread(run_paddle_ocr, file_bytes, mime_type)
+
+
 # -- GLM-OCR -----------------------------------------------------------
 
 def _normalize_image_to_png(image_bytes: bytes) -> bytes:
@@ -344,7 +408,7 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str, user_id: str | None = 
     # -- Paddle-only --
     if engine == "paddle_only":
         try:
-            paddle_pages = await asyncio.to_thread(run_paddle_ocr, file_bytes, mime_type)
+            paddle_pages = await run_paddle_ocr_dispatched(file_bytes, mime_type)
             logger.info("paddle_ocr_complete", num_pages=len(paddle_pages), total_boxes=sum(len(p.boxes) for p in paddle_pages))
         except Exception as e:
             logger.error("paddle_ocr_failed", error=str(e))
@@ -365,9 +429,9 @@ async def run_dual_ocr(file_bytes: bytes, mime_type: str, user_id: str | None = 
     paddle_pages: list[PaddleOCRPage] = []
     glm_result: GLMOCRResult | None = None
 
-    # Run PaddleOCR (sync, CPU/GPU) in thread pool to avoid blocking event loop
+    # Run PaddleOCR via dispatcher (local in-process CPU or remote Modal GPU)
     try:
-        paddle_pages = await asyncio.to_thread(run_paddle_ocr, file_bytes, mime_type)
+        paddle_pages = await run_paddle_ocr_dispatched(file_bytes, mime_type)
         logger.info("paddle_ocr_complete", num_pages=len(paddle_pages), total_boxes=sum(len(p.boxes) for p in paddle_pages))
     except Exception as e:
         logger.warning("paddle_ocr_failed", error=str(e))

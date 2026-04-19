@@ -2,6 +2,8 @@ import { withSentryConfig } from "@sentry/nextjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: "standalone",
+  outputFileTracingRoot: process.env.NEXT_OUTPUT_FILE_TRACING_ROOT || undefined,
   transpilePackages: ["@workspace/ui"],
   experimental: {
     serverActions: {
@@ -51,21 +53,29 @@ const nextConfig = {
   },
   async headers() {
     // Build CSP directives
+    const isProd = process.env.NODE_ENV === "production";
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:54321";
     const posthogUrl = "https://us.i.posthog.com";
     const sentryUrl = "https://*.ingest.us.sentry.io";
+    // Google Analytics — only loaded when NEXT_PUBLIC_GA_MEASUREMENT_ID is set
+    const gaEnabled = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+    const gaScript = gaEnabled ? " https://www.googletagmanager.com" : "";
+    const gaImg = gaEnabled ? " https://www.google-analytics.com https://www.googletagmanager.com" : "";
+    const gaConnect = gaEnabled ? " https://www.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net" : "";
+    // Dev-only: allow localhost websockets/HTTP for HMR + local Supabase + LiteLLM dashboards
+    const devConnect = isProd ? "" : " ws://localhost:* http://localhost:* http://127.0.0.1:*";
     const cspDirectives = [
       "default-src 'self'",
-      // scripts: self + inline (Next.js requires it) + PostHog + Sentry
-      `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogUrl} ${sentryUrl}`,
+      // scripts: self + inline (Next.js requires it) + PostHog + Sentry + GA (if enabled)
+      `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogUrl} ${sentryUrl}${gaScript}`,
       // styles: self + inline (Tailwind/shadcn requires it)
       "style-src 'self' 'unsafe-inline'",
-      // images: self + data URIs + blob + Supabase storage
-      `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co`,
+      // images: self + data URIs + blob + Supabase storage + GA tracking pixel (if enabled)
+      `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co${gaImg}`,
       // fonts
       "font-src 'self' data:",
-      // connections: self + Supabase + PostHog + Sentry + LiteLLM (dev)
-      `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl} ws://localhost:* http://localhost:*`,
+      // connections: self + Supabase + PostHog + Sentry + GA (if enabled, + localhost only in dev)
+      `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl}${gaConnect}${devConnect}`,
       // media: self + blob (voice notes, DICOM)
       `media-src 'self' blob: ${supabaseUrl}`,
       // frames: self (OHIF viewer) + Whop checkout embed

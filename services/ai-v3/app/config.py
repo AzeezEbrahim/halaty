@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # OCR engine: "dual" (PP-OCRv5 + GLM-OCR), "glm_only", or "paddle_only"
     ocr_engine: str = "dual"
 
+    # OCR backend: where PaddleOCR runs.
+    # "local"  — in-process on the host (dev default; also works in prod CPU container)
+    # "modal"  — remote T4 GPU via Modal (prod default; needs MODAL_TOKEN_ID / MODAL_TOKEN_SECRET)
+    ocr_backend: str = "local"
+
     # PaddleOCR v5
     paddleocr_lang: str = "en"
     paddleocr_use_gpu: bool = False

@@ -27,6 +27,7 @@ dependencies = [
     "instructor>=1.7.0",
     "prefect>=3.6.0",
     "livekit-agents[google]>=1.4.0",
+    "modal>=0.64.0",
 ]
 
 [project.optional-dependencies]
