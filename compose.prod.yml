@@ -170,6 +170,10 @@ services:
       - .env
     environment:
       AI_SERVICE_URL: http://ai-v3-api:${AI_V3_PORT:-8000}
+      # Next.js standalone server reads PORT from env (Dockerfile default = 3000).
+      # Override here so changing WEB_PORT in .env actually binds the container to it.
+      PORT: "${WEB_PORT:-3000}"
+      HOSTNAME: "0.0.0.0"
     expose:
       - "${WEB_PORT:-3000}"
     depends_on:

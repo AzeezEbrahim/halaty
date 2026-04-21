@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
   graphql_public: {
     Tables: {
       [_ in never]: never
@@ -433,7 +438,7 @@ export type Database = {
           content: string
           context_references: Json
           conversation_id: string
-          created_at: string | null
+          created_at: string
           id: string
           llm_provider: string | null
           role: string
@@ -444,7 +449,7 @@ export type Database = {
           content: string
           context_references?: Json
           conversation_id: string
-          created_at?: string | null
+          created_at?: string
           id?: string
           llm_provider?: string | null
           role: string
@@ -455,7 +460,7 @@ export type Database = {
           content?: string
           context_references?: Json
           conversation_id?: string
-          created_at?: string | null
+          created_at?: string
           id?: string
           llm_provider?: string | null
           role?: string
@@ -473,36 +478,36 @@ export type Database = {
       }
       conversations: {
         Row: {
-          created_at: string | null
+          created_at: string
           id: string
           is_archived: boolean
           profile_id: string
           share_token: string | null
           shared_at: string | null
           title: string
-          updated_at: string | null
+          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           is_archived?: boolean
           profile_id: string
           share_token?: string | null
           shared_at?: string | null
           title: string
-          updated_at?: string | null
+          updated_at?: string
           user_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           is_archived?: boolean
           profile_id?: string
           share_token?: string | null
           shared_at?: string | null
           title?: string
-          updated_at?: string | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -586,7 +591,7 @@ export type Database = {
         Row: {
           chunk_index: number
           chunk_text: string
-          created_at: string | null
+          created_at: string
           document_id: string | null
           embedding: string
           id: string
@@ -596,7 +601,7 @@ export type Database = {
         Insert: {
           chunk_index: number
           chunk_text: string
-          created_at?: string | null
+          created_at?: string
           document_id?: string | null
           embedding: string
           id?: string
@@ -606,7 +611,7 @@ export type Database = {
         Update: {
           chunk_index?: number
           chunk_text?: string
-          created_at?: string | null
+          created_at?: string
           document_id?: string | null
           embedding?: string
           id?: string
@@ -750,7 +755,7 @@ export type Database = {
           bounding_box: Json | null
           char_interval: Json | null
           confidence: number | null
-          created_at: string | null
+          created_at: string
           document_id: string
           entity_id: string | null
           entity_table: string | null
@@ -765,7 +770,7 @@ export type Database = {
           bounding_box?: Json | null
           char_interval?: Json | null
           confidence?: number | null
-          created_at?: string | null
+          created_at?: string
           document_id: string
           entity_id?: string | null
           entity_table?: string | null
@@ -780,7 +785,7 @@ export type Database = {
           bounding_box?: Json | null
           char_interval?: Json | null
           confidence?: number | null
-          created_at?: string | null
+          created_at?: string
           document_id?: string
           entity_id?: string | null
           entity_table?: string | null
@@ -1658,7 +1663,7 @@ export type Database = {
           canonical_name: string | null
           category: string
           confidence: number | null
-          created_at: string | null
+          created_at: string
           id: string
           original_term: string
         }
@@ -1667,7 +1672,7 @@ export type Database = {
           canonical_name?: string | null
           category: string
           confidence?: number | null
-          created_at?: string | null
+          created_at?: string
           id?: string
           original_term: string
         }
@@ -1676,7 +1681,7 @@ export type Database = {
           canonical_name?: string | null
           category?: string
           confidence?: number | null
-          created_at?: string | null
+          created_at?: string
           id?: string
           original_term?: string
         }
@@ -1801,7 +1806,7 @@ export type Database = {
           profile_id: string
           title: string
           transcript: string | null
-          transcription_status: string
+          transcription_status: Database["public"]["Enums"]["processing_status"]
           updated_at: string
         }
         Insert: {
@@ -1815,7 +1820,7 @@ export type Database = {
           profile_id: string
           title: string
           transcript?: string | null
-          transcription_status?: string
+          transcription_status?: Database["public"]["Enums"]["processing_status"]
           updated_at?: string
         }
         Update: {
@@ -1829,7 +1834,7 @@ export type Database = {
           profile_id?: string
           title?: string
           transcript?: string | null
-          transcription_status?: string
+          transcription_status?: Database["public"]["Enums"]["processing_status"]
           updated_at?: string
         }
         Relationships: [
@@ -2152,4 +2157,3 @@ export const Constants = {
     },
   },
 } as const
-

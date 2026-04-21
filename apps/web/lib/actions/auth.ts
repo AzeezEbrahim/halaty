@@ -26,6 +26,7 @@ import { cookies, headers } from 'next/headers';
 import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
 import { generate2FACode } from '@/lib/helpers/two-factor';
 import { checkRateLimit } from '@/lib/rate-limit';
+import * as Sentry from '@sentry/nextjs';
 
 const OTP_PENDING_COOKIE_MAX_AGE_SECONDS = 60 * 60;
 
@@ -244,9 +245,33 @@ export async function signIn(
     };
   }
 
-  // Rate limit: 10 attempts per email per 15 minutes
+  // Per-IP rate limit FIRST — defends against credential stuffing
+  // (per-email limit alone doesn't stop attackers rotating emails from one source).
+  const headersList = await headers();
+  const clientIp = headersList.get('x-forwarded-for')?.split(',')[0]?.trim()
+                ?? headersList.get('x-real-ip')
+                ?? 'unknown';
+
+  const ipLimit = checkRateLimit(`signin-ip:${clientIp}`, { max: 30, windowSec: 600 });
+  if (!ipLimit.allowed) {
+    Sentry.captureMessage('signin_blocked_ip_rate_limit', {
+      level: 'warning',
+      tags: { auth_event: 'signin_blocked', reason: 'ip_rate_limit' },
+      extra: { ip: clientIp },
+    });
+    return {
+      success: false,
+      error: { _form: [locale === 'ar' ? 'محاولات كثيرة من شبكتك، حاول لاحقا' : 'Too many attempts from your network. Try again later.'] },
+    };
+  }
+
+  // Per-email rate limit: 10 attempts per email per 15 minutes
   const { allowed, retryAfterSec } = checkRateLimit(`signin:${parsed.data.email}`, { max: 10, windowSec: 900 });
   if (!allowed) {
+    Sentry.captureMessage('signin_blocked_email_rate_limit', {
+      level: 'warning',
+      tags: { auth_event: 'signin_blocked', reason: 'email_rate_limit' },
+    });
     return {
       success: false,
       error: { _form: [locale === 'ar' ? `محاولات كثيرة، جرب بعد ${Math.ceil(retryAfterSec / 60)} دقائق` : `Too many sign-in attempts. Try again in ${Math.ceil(retryAfterSec / 60)} minutes.`] },
@@ -261,6 +286,12 @@ export async function signIn(
   });
 
   if (error) {
+    // Capture every failed signin so Sentry alert can detect credential-stuffing waves
+    Sentry.captureMessage('signin_failure', {
+      level: 'warning',
+      tags: { auth_event: 'signin_failure', error_code: (error as { code?: string }).code ?? 'unknown' },
+    });
+
     // Check if the error is because email is not confirmed
     if (isEmailNotConfirmedError(error.message)) {
       // Resend OTP for email verification
