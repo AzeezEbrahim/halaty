@@ -1,0 +1,121 @@
+"use client";
+
+import * as React from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { IconUsers, IconPlus } from "@tabler/icons-react";
+import { Button } from "@workspace/ui/components/button";
+import { ProfileTable } from "@/components/family/profile-table";
+import { ProfileDialog } from "@/components/family/profile-dialog";
+import { EmptyState } from "@/components/empty-state";
+import type { Profile, ProfileWithStats } from "@/lib/queries/profile";
+import { useLocale } from "@/components/providers/locale-provider";
+
+interface FamilyPageClientProps {
+  profiles: ProfileWithStats[];
+  activeProfileId: string | null;
+  userId: string;
+}
+
+export function FamilyPageClient({
+  profiles,
+  activeProfileId,
+  userId,
+}: FamilyPageClientProps) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { t } = useLocale();
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [editingProfile, setEditingProfile] = React.useState<ProfileWithStats | null>(null);
+
+  // Handle ?add=true query param from navbar redirect
+  React.useEffect(() => {
+    if (searchParams.get("add") === "true") {
+      setEditingProfile(null);
+      setDialogOpen(true);
+      // Clean up the URL
+      router.replace("/dashboard/family", { scroll: false });
+    }
+  }, [searchParams, router]);
+
+  const handleEdit = (profile: Profile | ProfileWithStats) => {
+    // We know we're passing ProfileWithStats from the page
+    setEditingProfile(profile as ProfileWithStats);
+    setDialogOpen(true);
+  };
+
+  const handleDialogClose = (open: boolean) => {
+    setDialogOpen(open);
+    if (!open) {
+      setEditingProfile(null);
+    }
+  };
+
+  const handleAddNew = () => {
+    setEditingProfile(null);
+    setDialogOpen(true);
+  };
+
+  if (profiles.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+        <EmptyState
+          icon={<IconUsers className="h-12 w-12" />}
+          title={t("family.noProfiles")}
+          description={t("family.noProfilesDescription")}
+          action={{
+            label: t("family.createProfile"),
+            onClick: handleAddNew,
+          }}
+        />
+        <ProfileDialog
+          userId={userId}
+          profile={null}
+          open={dialogOpen}
+          onOpenChange={handleDialogClose}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("family.title")}</h1>
+          <p className="text-muted-foreground">
+            {t("family.subtitle")}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button onClick={handleAddNew} className="gap-2">
+            <IconPlus className="h-4 w-4" />
+            {t("family.addMember")}
+          </Button>
+        </div>
+      </div>
+
+      {/* Count */}
+      <p className="text-sm text-muted-foreground">
+        {profiles.length === 1
+          ? t("family.profileCount").replace("{count}", "1")
+          : t("family.profileCountPlural").replace("{count}", String(profiles.length))}
+      </p>
+
+      {/* Profiles Table */}
+      <ProfileTable
+        profiles={profiles}
+        activeProfileId={activeProfileId}
+        onEdit={handleEdit}
+      />
+
+      {/* Add/Edit Dialog */}
+      <ProfileDialog
+        userId={userId}
+        profile={editingProfile}
+        open={dialogOpen}
+        onOpenChange={handleDialogClose}
+      />
+    </div>
+  );
+}

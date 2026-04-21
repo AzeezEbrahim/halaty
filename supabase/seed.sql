@@ -1,0 +1,32 @@
+-- =============================================================================
+-- Seed Data for Development
+-- =============================================================================
+-- This file is run after migrations. Since users are created via signup,
+-- this file only contains upgrade scripts you can run manually after creating
+-- your admin account.
+--
+-- Run with: pnpm db:reset (automatically executes after migrations)
+--
+-- After creating your admin account via signup, run these SQL commands
+-- in Supabase Studio (http://127.0.0.1:54323) to upgrade to family plan:
+--
+-- =============================================================================
+-- MANUAL UPGRADE SCRIPT (run after creating admin@halaty.com via signup)
+-- =============================================================================
+--
+-- -- Upgrade to family plan
+-- UPDATE public.subscriptions s
+-- SET tier = 'family', status = 'active'
+-- FROM public.users u
+-- WHERE s.user_id = u.id AND u.email = 'admin@halaty.com';
+--
+-- -- Verify upgrade
+-- SELECT u.email, s.tier, s.status
+-- FROM public.users u
+-- JOIN public.subscriptions s ON s.user_id = u.id
+-- WHERE u.email = 'admin@halaty.com';
+--
+-- =============================================================================
+
+-- No automatic seed data - users are created via normal signup flow
+

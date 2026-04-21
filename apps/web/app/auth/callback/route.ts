@@ -1,0 +1,148 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createAdminClient, createServerClient } from '@workspace/supabase/server';
+import { TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
+
+/**
+ * Auth callback route handler (GET /auth/callback).
+ *
+ * Handles:
+ * 1. PKCE code exchange (OAuth + recovery links)
+ * 2. token_hash verification (recovery/email change fallback)
+ * 3. Supabase error redirects
+ *
+ * Next.js 16 note:
+ * Use the shared server client that writes cookies through next/headers cookies().
+ * Avoid manual redirect-response cookie aggregation patterns.
+ */
+export async function GET(request: NextRequest) {
+  const requestUrl = new URL(request.url);
+  const code = requestUrl.searchParams.get('code');
+  const tokenHash = requestUrl.searchParams.get('token_hash');
+  const type = requestUrl.searchParams.get('type');
+
+  // Validate `next` to prevent open redirect — only allow relative paths.
+  const rawNext = requestUrl.searchParams.get('next') ?? '/dashboard';
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || requestUrl.origin;
+  const supabase = await createServerClient();
+
+  function redirectTo(path: string): NextResponse {
+    return NextResponse.redirect(new URL(path, appUrl));
+  }
+
+  const isRecovery = type === 'recovery' || next === '/reset-password';
+
+  // 1) PKCE code exchange
+  if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (error) {
+      console.error('[auth/callback] Code exchange failed:', error.message);
+      return redirectTo(`/signup?error=${isRecovery ? 'reset_link_expired' : 'confirmation_failed'}`);
+    }
+
+    if (isRecovery) {
+      return redirectTo('/reset-password');
+    }
+
+    return handle2FACheck(data.user?.id, next);
+  }
+
+  // 2) token_hash verification fallback
+  if (tokenHash && type) {
+    const otpType = type as 'signup' | 'recovery' | 'email_change';
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: otpType,
+    });
+
+    if (error) {
+      console.error(`[auth/callback] Token hash verification failed (${otpType}):`, error.message);
+      return redirectTo(`/signup?error=${otpType === 'recovery' ? 'reset_link_expired' : 'confirmation_failed'}`);
+    }
+
+    if (otpType === 'recovery') {
+      return redirectTo('/reset-password');
+    }
+    if (otpType === 'email_change') {
+      return redirectTo('/dashboard/settings/security?email_updated=true');
+    }
+
+    return handle2FACheck(data.user?.id, '/dashboard');
+  }
+
+  // 3) Error params from Supabase
+  const errorParam = requestUrl.searchParams.get('error');
+  const errorDescription = requestUrl.searchParams.get('error_description');
+  if (errorParam) {
+    const message = errorDescription || errorParam;
+    console.error('[auth/callback] Supabase error:', errorParam, message);
+    if (next !== '/dashboard') {
+      const separator = next.includes('?') ? '&' : '?';
+      return redirectTo(`${next}${separator}error=${encodeURIComponent(message)}`);
+    }
+    return redirectTo(`/signup?error=${encodeURIComponent(message)}`);
+  }
+
+  return redirectTo('/signup?error=invalid_callback');
+
+  async function handle2FACheck(authUserId: string | undefined, destination: string): Promise<NextResponse> {
+    if (!authUserId) {
+      return redirectTo(destination);
+    }
+
+    try {
+      const admin = await createAdminClient();
+
+      const { data: userData } = await admin
+        .from('users')
+        .select('id, email, email_2fa_enabled')
+        .eq('external_auth_id', authUserId)
+        .single();
+
+      if (userData?.email_2fa_enabled && userData.email) {
+        const array = new Uint32Array(1);
+        globalThis.crypto.getRandomValues(array);
+        const code2fa = String(array[0]! % 1000000).padStart(6, '0');
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+        await admin
+          .from('email_2fa_codes')
+          .update({ used: true })
+          .eq('user_id', userData.id)
+          .eq('used', false);
+
+        await admin
+          .from('email_2fa_codes')
+          .insert({
+            user_id: userData.id,
+            code: code2fa,
+            expires_at: expiresAt.toISOString(),
+          });
+
+        const { sendEmail } = await import('@/lib/email/send');
+        const { render2FAEmail } = await import('@/lib/email/templates/two-factor');
+        await sendEmail({
+          to: userData.email,
+          subject: 'Your Halaty Verification Code',
+          html: render2FAEmail(code2fa),
+        });
+
+        const response = redirectTo('/2fa');
+        response.cookies.set(TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue(authUserId), {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: 10 * 60,
+          path: '/',
+        });
+        return response;
+      }
+    } catch (error) {
+      console.error('[auth/callback] 2FA check error:', error);
+    }
+
+    return redirectTo(destination);
+  }
+}

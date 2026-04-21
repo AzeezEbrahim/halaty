@@ -1,0 +1,565 @@
+[
+  {
+    "concept_type": "medication",
+    "canonical_name": "Metformin",
+    "canonical_code": "A10BA02",
+    "code_system": "ATC",
+    "aliases": [
+      "metformin",
+      "glucophage",
+      "metformin hcl",
+      "ميتفورمين"
+    ],
+    "category": "antidiabetic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Atorvastatin",
+    "canonical_code": "C10AA05",
+    "code_system": "ATC",
+    "aliases": [
+      "atorvastatin",
+      "lipitor",
+      "atorvastatin calcium",
+      "أتورفاستاتين"
+    ],
+    "category": "statin"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Lisinopril",
+    "canonical_code": "C09AA03",
+    "code_system": "ATC",
+    "aliases": [
+      "lisinopril",
+      "zestril",
+      "prinivil"
+    ],
+    "category": "ace_inhibitor"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Amlodipine",
+    "canonical_code": "C08CA01",
+    "code_system": "ATC",
+    "aliases": [
+      "amlodipine",
+      "norvasc",
+      "amlodipine besylate",
+      "أملوديبين"
+    ],
+    "category": "calcium_channel_blocker"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Omeprazole",
+    "canonical_code": "A02BC01",
+    "code_system": "ATC",
+    "aliases": [
+      "omeprazole",
+      "prilosec",
+      "losec",
+      "أوميبرازول"
+    ],
+    "category": "ppi"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Aspirin",
+    "canonical_code": "B01AC06",
+    "code_system": "ATC",
+    "aliases": [
+      "aspirin",
+      "acetylsalicylic acid",
+      "asa",
+      "أسبرين"
+    ],
+    "category": "antiplatelet"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Ibuprofen",
+    "canonical_code": "M01AE01",
+    "code_system": "ATC",
+    "aliases": [
+      "ibuprofen",
+      "advil",
+      "motrin",
+      "brufen",
+      "إيبوبروفين"
+    ],
+    "category": "nsaid"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Acetaminophen",
+    "canonical_code": "N02BE01",
+    "code_system": "ATC",
+    "aliases": [
+      "acetaminophen",
+      "paracetamol",
+      "tylenol",
+      "panadol",
+      "باراسيتامول"
+    ],
+    "category": "analgesic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Amoxicillin",
+    "canonical_code": "J01CA04",
+    "code_system": "ATC",
+    "aliases": [
+      "amoxicillin",
+      "amoxil",
+      "amoxycillin",
+      "أموكسيسيلين"
+    ],
+    "category": "antibiotic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Ciprofloxacin",
+    "canonical_code": "J01MA02",
+    "code_system": "ATC",
+    "aliases": [
+      "ciprofloxacin",
+      "cipro",
+      "ciproxin"
+    ],
+    "category": "antibiotic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Levothyroxine",
+    "canonical_code": "H03AA01",
+    "code_system": "ATC",
+    "aliases": [
+      "levothyroxine",
+      "synthroid",
+      "l-thyroxine",
+      "euthyrox",
+      "ليفوثيروكسين"
+    ],
+    "category": "thyroid"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Insulin Glargine",
+    "canonical_code": "A10AE04",
+    "code_system": "ATC",
+    "aliases": [
+      "insulin glargine",
+      "lantus",
+      "basaglar",
+      "toujeo"
+    ],
+    "category": "insulin"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Losartan",
+    "canonical_code": "C09CA01",
+    "code_system": "ATC",
+    "aliases": [
+      "losartan",
+      "cozaar",
+      "losartan potassium",
+      "لوسارتان"
+    ],
+    "category": "arb"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Hydrochlorothiazide",
+    "canonical_code": "C03AA03",
+    "code_system": "ATC",
+    "aliases": [
+      "hydrochlorothiazide",
+      "hctz",
+      "microzide"
+    ],
+    "category": "diuretic"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Metoprolol",
+    "canonical_code": "C07AB02",
+    "code_system": "ATC",
+    "aliases": [
+      "metoprolol",
+      "lopressor",
+      "metoprolol tartrate",
+      "metoprolol succinate"
+    ],
+    "category": "beta_blocker"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Warfarin",
+    "canonical_code": "B01AA03",
+    "code_system": "ATC",
+    "aliases": [
+      "warfarin",
+      "coumadin",
+      "jantoven",
+      "وارفارين"
+    ],
+    "category": "anticoagulant"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Clopidogrel",
+    "canonical_code": "B01AC04",
+    "code_system": "ATC",
+    "aliases": [
+      "clopidogrel",
+      "plavix"
+    ],
+    "category": "antiplatelet"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Rosuvastatin",
+    "canonical_code": "C10AA07",
+    "code_system": "ATC",
+    "aliases": [
+      "rosuvastatin",
+      "crestor",
+      "rosuvastatin calcium"
+    ],
+    "category": "statin"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Gabapentin",
+    "canonical_code": "N03AX12",
+    "code_system": "ATC",
+    "aliases": [
+      "gabapentin",
+      "neurontin",
+      "جابابنتين"
+    ],
+    "category": "anticonvulsant"
+  },
+  {
+    "concept_type": "medication",
+    "canonical_name": "Prednisone",
+    "canonical_code": "H02AB07",
+    "code_system": "ATC",
+    "aliases": [
+      "prednisone",
+      "deltasone",
+      "بريدنيزون"
+    ],
+    "category": "corticosteroid"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Type 2 Diabetes Mellitus",
+    "canonical_code": "E11",
+    "code_system": "ICD-10",
+    "aliases": [
+      "type 2 diabetes",
+      "t2dm",
+      "diabetes mellitus type 2",
+      "dm type 2",
+      "niddm",
+      "السكري النوع الثاني",
+      "داء السكري"
+    ],
+    "category": "endocrine"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Essential Hypertension",
+    "canonical_code": "I10",
+    "code_system": "ICD-10",
+    "aliases": [
+      "hypertension",
+      "high blood pressure",
+      "htn",
+      "essential hypertension",
+      "ارتفاع ضغط الدم"
+    ],
+    "category": "cardiovascular"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Dyslipidemia",
+    "canonical_code": "E78.5",
+    "code_system": "ICD-10",
+    "aliases": [
+      "dyslipidemia",
+      "hyperlipidemia",
+      "high cholesterol",
+      "hypercholesterolemia",
+      "ارتفاع الدهون"
+    ],
+    "category": "metabolic"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Hypothyroidism",
+    "canonical_code": "E03.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "hypothyroidism",
+      "underactive thyroid",
+      "low thyroid",
+      "قصور الغدة الدرقية"
+    ],
+    "category": "endocrine"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Iron Deficiency Anemia",
+    "canonical_code": "D50.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "iron deficiency anemia",
+      "ida",
+      "iron deficiency",
+      "anemia",
+      "فقر الدم"
+    ],
+    "category": "hematology"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Vitamin D Deficiency",
+    "canonical_code": "E55.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "vitamin d deficiency",
+      "vit d deficiency",
+      "low vitamin d",
+      "نقص فيتامين د"
+    ],
+    "category": "metabolic"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Coronary Artery Disease",
+    "canonical_code": "I25.1",
+    "code_system": "ICD-10",
+    "aliases": [
+      "coronary artery disease",
+      "cad",
+      "ischemic heart disease",
+      "ihd",
+      "مرض الشريان التاجي"
+    ],
+    "category": "cardiovascular"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Chronic Kidney Disease",
+    "canonical_code": "N18.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "chronic kidney disease",
+      "ckd",
+      "renal insufficiency",
+      "مرض الكلى المزمن"
+    ],
+    "category": "kidney"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Asthma",
+    "canonical_code": "J45.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "asthma",
+      "bronchial asthma",
+      "الربو"
+    ],
+    "category": "respiratory"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "GERD",
+    "canonical_code": "K21.0",
+    "code_system": "ICD-10",
+    "aliases": [
+      "gerd",
+      "gastroesophageal reflux disease",
+      "acid reflux",
+      "reflux",
+      "ارتجاع المريء"
+    ],
+    "category": "gastrointestinal"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Obesity",
+    "canonical_code": "E66.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "obesity",
+      "obese",
+      "morbid obesity",
+      "السمنة"
+    ],
+    "category": "metabolic"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Depression",
+    "canonical_code": "F32.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "depression",
+      "major depressive disorder",
+      "mdd",
+      "depressive disorder",
+      "الاكتئاب"
+    ],
+    "category": "mental_health"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Anxiety Disorder",
+    "canonical_code": "F41.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "anxiety",
+      "anxiety disorder",
+      "generalized anxiety",
+      "gad",
+      "القلق"
+    ],
+    "category": "mental_health"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Osteoarthritis",
+    "canonical_code": "M19.9",
+    "code_system": "ICD-10",
+    "aliases": [
+      "osteoarthritis",
+      "oa",
+      "degenerative joint disease",
+      "djd",
+      "التهاب المفاصل"
+    ],
+    "category": "musculoskeletal"
+  },
+  {
+    "concept_type": "diagnosis",
+    "canonical_name": "Urinary Tract Infection",
+    "canonical_code": "N39.0",
+    "code_system": "ICD-10",
+    "aliases": [
+      "urinary tract infection",
+      "uti",
+      "bladder infection",
+      "cystitis",
+      "التهاب المسالك البولية"
+    ],
+    "category": "infectious"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Blood Pressure",
+    "aliases": [
+      "blood pressure",
+      "bp",
+      "systolic/diastolic",
+      "sys/dia",
+      "ضغط الدم"
+    ],
+    "category": "vital",
+    "canonical_unit": "mmHg"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Heart Rate",
+    "aliases": [
+      "heart rate",
+      "hr",
+      "pulse",
+      "pulse rate",
+      "نبض القلب",
+      "معدل ضربات القلب"
+    ],
+    "category": "vital",
+    "canonical_unit": "bpm"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Temperature",
+    "aliases": [
+      "temperature",
+      "temp",
+      "body temperature",
+      "الحرارة",
+      "درجة الحرارة"
+    ],
+    "category": "vital",
+    "canonical_unit": "C"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Respiratory Rate",
+    "aliases": [
+      "respiratory rate",
+      "rr",
+      "breathing rate",
+      "resp rate",
+      "معدل التنفس"
+    ],
+    "category": "vital",
+    "canonical_unit": "breaths/min"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Oxygen Saturation",
+    "aliases": [
+      "oxygen saturation",
+      "spo2",
+      "o2 sat",
+      "o2 saturation",
+      "pulse ox",
+      "تشبع الأكسجين"
+    ],
+    "category": "vital",
+    "canonical_unit": "%"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Weight",
+    "aliases": [
+      "weight",
+      "body weight",
+      "wt",
+      "الوزن"
+    ],
+    "category": "vital",
+    "canonical_unit": "kg"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "Height",
+    "aliases": [
+      "height",
+      "stature",
+      "ht",
+      "الطول"
+    ],
+    "category": "vital",
+    "canonical_unit": "cm"
+  },
+  {
+    "concept_type": "vital_sign",
+    "canonical_name": "BMI",
+    "aliases": [
+      "bmi",
+      "body mass index",
+      "مؤشر كتلة الجسم"
+    ],
+    "category": "vital",
+    "canonical_unit": "kg/m2"
+  }
+]

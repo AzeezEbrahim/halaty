@@ -1,0 +1,296 @@
+/**
+ * Halaty OHIF Theme Override
+ *
+ * Replaces OHIF's blue/teal/navy color scheme with a minimal
+ * black-and-white style matching the Halaty shadcn/ui design.
+ *
+ * OHIF uses compiled Tailwind classes with hardcoded RGBA values.
+ * We override them here with !important to enforce our palette.
+ */
+
+/* ================================================================
+   CSS Custom Properties (used by newer ui-next components)
+   ================================================================ */
+:root {
+  --background: 0 0% 3.9% !important;
+  --foreground: 0 0% 98% !important;
+  --card: 0 0% 6% !important;
+  --card-foreground: 0 0% 98% !important;
+  --popover: 0 0% 8% !important;
+  --popover-foreground: 0 0% 98% !important;
+  --primary: 0 0% 98% !important;
+  --primary-foreground: 0 0% 3.9% !important;
+  --secondary: 0 0% 14.9% !important;
+  --secondary-foreground: 0 0% 98% !important;
+  --muted: 0 0% 10% !important;
+  --muted-foreground: 0 0% 63.9% !important;
+  --accent: 0 0% 14.9% !important;
+  --accent-foreground: 0 0% 98% !important;
+  --border: 0 0% 14.9% !important;
+  --input: 0 0% 14.9% !important;
+  --ring: 0 0% 83.1% !important;
+  --highlight: 0 0% 85% !important;
+}
+
+/* ================================================================
+   Background colors (compiled Tailwind overrides)
+   ================================================================ */
+
+/* primary-dark: #090c29 → pure black */
+.bg-primary-dark,
+.\!bg-primary-dark {
+  background-color: #0a0a0a !important;
+}
+.hover\:\!bg-primary-dark:hover,
+.hover\:bg-primary-dark:hover,
+.group\/button:hover .group-hover\/button\:border-primary-dark {
+  background-color: #1a1a1a !important;
+}
+
+/* secondary-dark: #041c4a → very dark gray */
+.bg-secondary-dark {
+  background-color: #111111 !important;
+}
+
+/* primary-light / active highlights: teal/blue → white */
+.bg-primary-light {
+  background-color: #e4e4e7 !important;
+}
+
+/* primary-active: #348cfd → neutral white */
+.bg-primary-active {
+  background-color: #d4d4d8 !important;
+}
+
+/* primary-main: deep blue → dark gray */
+.bg-primary-main {
+  background-color: #27272a !important;
+}
+
+/* secondary-light: purple → darker gray */
+.bg-secondary-light {
+  background-color: #1c1c1e !important;
+}
+
+/* secondary-main: deep purple → dark gray */
+.bg-secondary-main {
+  background-color: #18181b !important;
+}
+
+/* indigo-dark (dropdown items): → transparent */
+.bg-indigo-dark {
+  background-color: transparent !important;
+}
+
+/* common-bright → light gray */
+.bg-common-bright {
+  background-color: #e4e4e7 !important;
+}
+
+/* bkg-low: darkest background → pure black */
+.bg-bkg-low {
+  background-color: #050505 !important;
+}
+
+/* bkg-med: medium background → dark gray */
+.bg-bkg-med {
+  background-color: #0a0a0a !important;
+}
+
+/* ================================================================
+   Text colors
+   ================================================================ */
+
+/* primary-active (blue accent text) → white */
+.text-primary-active,
+.\!text-primary-active {
+  color: #fafafa !important;
+}
+
+/* primary-light (teal text) → light gray */
+.text-primary-light,
+.\!text-primary-light {
+  color: #e4e4e7 !important;
+}
+.hover\:\!text-primary-light:hover,
+.hover\:text-primary-light:hover,
+.group-hover\/button\:text-primary-light,
+.group-hover\/secondary\:text-primary-light {
+  color: #ffffff !important;
+}
+
+/* common-bright → off-white */
+.text-common-bright,
+.\!text-common-bright {
+  color: #e4e4e7 !important;
+}
+
+/* common-light → medium gray */
+.text-common-light {
+  color: #a1a1aa !important;
+}
+
+/* common-dark → darker gray */
+.text-common-dark {
+  color: #71717a !important;
+}
+
+/* primary-dark (text) → near black */
+.text-primary-dark {
+  color: #0a0a0a !important;
+}
+
+/* primary-main (text) → medium gray */
+.text-primary-main {
+  color: #52525b !important;
+}
+
+/* secondary-light text → medium gray */
+.text-secondary-light {
+  color: #71717a !important;
+}
+
+/* aqua-pale → muted gray */
+.text-aqua-pale {
+  color: #a1a1aa !important;
+}
+
+/* Active tool button: !text-black on bg-primary-light */
+.\!text-black {
+  color: #0a0a0a !important;
+}
+
+/* ================================================================
+   Border colors
+   ================================================================ */
+
+.border-primary-dark,
+.group-hover\/button\:border-primary-dark {
+  border-color: #27272a !important;
+}
+
+.border-secondary-dark {
+  border-color: #1c1c1e !important;
+}
+
+.border-primary-active {
+  border-color: #52525b !important;
+}
+
+.border-primary-light {
+  border-color: #e4e4e7 !important;
+}
+
+.border-primary-main {
+  border-color: #27272a !important;
+}
+
+.border-secondary-light {
+  border-color: #27272a !important;
+}
+
+.border-secondary-main {
+  border-color: #1c1c1e !important;
+}
+
+.border-common-bright {
+  border-color: #e4e4e7 !important;
+}
+
+.border-common-dark {
+  border-color: #3f3f46 !important;
+}
+
+/* ================================================================
+   Special overrides
+   ================================================================ */
+
+/* Hide OHIF logo */
+[data-cy="return-to-work-list"] {
+  display: none !important;
+}
+
+/* Viewport backgrounds: pure black */
+.viewport-container,
+.cornerstone-canvas-wrapper,
+.viewport-element {
+  background-color: #000 !important;
+}
+
+/* Side panel headers */
+.bg-bkg-med {
+  background-color: #0a0a0a !important;
+  border-color: #1c1c1e !important;
+}
+
+/* Dropdown menus */
+.bg-secondary-dark.rounded-md {
+  background-color: #111111 !important;
+  border: 1px solid #27272a !important;
+}
+
+/* Active toggle text (blue → white) */
+.\!text-primary-active {
+  color: #fafafa !important;
+}
+
+/* Hover states for menu items */
+.hover\:bg-primary-dark:hover {
+  background-color: #1a1a1a !important;
+}
+.hover\:\!bg-primary-dark:hover {
+  background-color: #1a1a1a !important;
+}
+
+/* Cine player bar */
+.border-secondary-light\/60 {
+  border-color: rgba(63, 63, 70, 0.6) !important;
+}
+.bg-primary-dark.inline-flex {
+  background-color: #0a0a0a !important;
+}
+
+/* customblue hover states → neutral gray */
+.hover\:bg-customblue-300:hover {
+  background-color: #27272a !important;
+}
+
+/* ohif-disabled → muted */
+.ohif-disabled {
+  opacity: 0.3 !important;
+}
+
+/* Hide settings gear icon button */
+button:has(g#icon-settings),
+.flex-shrink-0:has(g#icon-settings) {
+  display: none !important;
+}
+
+/* Investigational use popup — override blue SVG strokes to neutral */
+svg circle[stroke="#3A3F99"] {
+  stroke: #71717a !important;
+}
+svg path[stroke="#3A3F99"] {
+  stroke: #71717a !important;
+}
+svg path[stroke="#348CFD"] {
+  stroke: #e4e4e7 !important;
+}
+svg rect[fill="#090C29"] {
+  fill: #0a0a0a !important;
+}
+
+/* Scrollbar styling for side panels */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}

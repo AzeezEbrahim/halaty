@@ -1,0 +1,63 @@
+{
+  "$schema": "https://turborepo.org/schema.json",
+  "ui": "stream",
+  "globalEnv": [
+    "NODE_ENV",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "GLM_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENAI_BASE_URL",
+    "GLM_MODEL",
+    "OPENAI_MODEL",
+    "WHOP_API_KEY",
+    "WHOP_WEBHOOK_SECRET",
+    "WHOP_BASE_URL",
+    "WHOP_COMPANY_ID",
+    "WHOP_PLAN_BASIC_MONTHLY",
+    "WHOP_PLAN_BASIC_YEARLY",
+    "WHOP_PLAN_FAMILY_MONTHLY",
+    "WHOP_PLAN_FAMILY_YEARLY",
+    "NEXT_PUBLIC_WHOP_COMPANY_ID",
+    "NEXT_PUBLIC_WHOP_PLAN_BASIC_MONTHLY",
+    "NEXT_PUBLIC_WHOP_PLAN_BASIC_YEARLY",
+    "NEXT_PUBLIC_WHOP_PLAN_FAMILY_MONTHLY",
+    "NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY",
+    "NEXT_PUBLIC_WHOP_SANDBOX"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+    },
+    "@workspace/viewer#build": {
+      "inputs": ["config/**", "build.sh"],
+      "outputs": ["../web/public/ohif/**"]
+    },
+    "lint": {
+      "dependsOn": ["^lint"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "outputs": []
+    },
+    "check-types": {
+      "dependsOn": ["^check-types"],
+      "outputs": []
+    },
+    "dev": {
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true
+    },
+    "db:generate": {
+      "cache": false,
+      "outputs": ["packages/supabase/src/types/database.ts"]
+    }
+  }
+}

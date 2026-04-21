@@ -1,0 +1,553 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@workspace/supabase/server";
+import bcrypt from "bcryptjs";
+
+/**
+ * Public API route to get share data by token.
+ * No authentication required.
+ *
+ * Security considerations:
+ * - Rate limiting (100 req/min per IP) should be implemented via:
+ *   - Vercel Edge Rate Limiting (if deployed on Vercel)
+ *   - @upstash/ratelimit with Redis (requires infrastructure)
+ *   - Cloudflare Rate Limiting (if using Cloudflare)
+ */
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ token: string }> }
+) {
+  const { token } = await params;
+
+  try {
+    const supabase = await createAdminClient();
+
+    // Try to find share by token first
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any, prefer-const
+    let { data: share, error: shareError } = await (supabase as any)
+      .from("shares")
+      .select(`
+        id,
+        status,
+        requires_password,
+        expires_at,
+        short_code,
+        share_token,
+        case_study:case_studies(
+          id,
+          title,
+          description,
+          created_at,
+          voice_note_id,
+          profile_visibility,
+          voice_note:voice_notes(
+            id,
+            title,
+            file_path,
+            duration_seconds,
+            mime_type
+          ),
+          profile:profiles(
+            first_name,
+            last_name,
+            date_of_birth,
+            gender,
+            blood_type,
+            allergies,
+            chronic_conditions,
+            height_cm,
+            weight_kg,
+            important_notes,
+            is_smoker,
+            is_nicotine_user,
+            family_chronic_diseases,
+            avatar_url,
+            user:users!profiles_user_id_fkey(email, phone)
+          )
+        )
+      `)
+      .eq("share_token", token)
+      .single();
+
+    if (shareError || !share) {
+      // Try short code (case-insensitive)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: shareByCode, error: codeError } = await (supabase as any)
+        .from("shares")
+        .select(`
+          id,
+          status,
+          requires_password,
+          expires_at,
+          short_code,
+          share_token,
+          case_study:case_studies(
+            id,
+            title,
+            description,
+            created_at,
+            voice_note_id,
+            profile_visibility,
+            voice_note:voice_notes(
+              id,
+              title,
+              file_path,
+              duration_seconds,
+              mime_type
+            ),
+            profile:profiles(
+              first_name,
+              last_name,
+              date_of_birth,
+              gender,
+              blood_type,
+              allergies,
+              chronic_conditions,
+              height_cm,
+              weight_kg,
+              important_notes,
+              is_smoker,
+              is_nicotine_user,
+              family_chronic_diseases,
+              avatar_url,
+              user:users!profiles_user_id_fkey(email, phone)
+            )
+          )
+        `)
+        .eq("short_code", token.toLowerCase())
+        .single();
+
+      if (codeError || !shareByCode) {
+        return NextResponse.json({ error: "Share not found" }, { status: 404 });
+      }
+      share = shareByCode;
+    }
+
+    // Check share status
+    const now = new Date();
+    const isExpired =
+      share.status === "active" &&
+      share.expires_at &&
+      new Date(share.expires_at) < now;
+
+    if (share.status === "revoked") {
+      return NextResponse.json(
+        { error: "This share has been revoked", status: "revoked" },
+        { status: 410 }
+      );
+    }
+
+    if (isExpired) {
+      return NextResponse.json(
+        { error: "This share has expired", status: "expired" },
+        { status: 410 }
+      );
+    }
+
+    // Lazy share deactivation: check if owner is over share limit and grace period expired
+    if (share.status === "active") {
+      // Get the case study owner's user ID
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: caseStudyOwner } = await (supabase as any)
+        .from("case_studies")
+        .select("created_by_user_id")
+        .eq("id", share.case_study.id)
+        .single();
+
+      if (caseStudyOwner?.created_by_user_id) {
+        const ownerId = caseStudyOwner.created_by_user_id;
+
+        // Fetch subscription limits and downgraded_at in parallel
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const [subResult, caseStudyIdsResult] = await Promise.all([
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (supabase as any)
+            .from("subscriptions")
+            .select("max_shares, downgraded_at")
+            .eq("user_id", ownerId)
+            .single(),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (supabase as any)
+            .from("case_studies")
+            .select("id")
+            .eq("created_by_user_id", ownerId),
+        ]);
+
+        const subscription = subResult.data;
+        const ownerCaseStudyIds = (caseStudyIdsResult.data ?? []).map((cs: { id: string }) => cs.id);
+
+        if (subscription && ownerCaseStudyIds.length > 0) {
+          // Count active shares for this owner
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const { count: activeShareCount } = await (supabase as any)
+            .from("shares")
+            .select("*", { count: "exact", head: true })
+            .in("case_study_id", ownerCaseStudyIds)
+            .eq("status", "active");
+
+          const isOverShareLimit = (activeShareCount ?? 0) > subscription.max_shares;
+
+          if (isOverShareLimit && subscription.downgraded_at) {
+            const gracePeriodEnd = new Date(subscription.downgraded_at);
+            gracePeriodEnd.setDate(gracePeriodEnd.getDate() + 30);
+
+            if (now >= gracePeriodEnd) {
+              // Grace period expired — lazily deactivate this share
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              await (supabase as any)
+                .from("shares")
+                .update({ status: "revoked", updated_at: now.toISOString() })
+                .eq("id", share.id);
+
+              return NextResponse.json(
+                { error: "This share has expired", status: "expired" },
+                { status: 410 }
+              );
+            }
+          }
+        }
+      }
+    }
+
+    // If password protected, verify password before returning data
+    if (share.requires_password) {
+      // Accept password from header (preferred) or query string (legacy fallback)
+      const password = request.headers.get("X-Share-Password") || request.nextUrl.searchParams.get("password");
+      if (!password) {
+        return NextResponse.json({
+          id: share.id,
+          requiresPassword: true,
+          shortCode: share.short_code,
+        });
+      }
+
+      // Fetch password hash to verify
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: shareWithHash } = await (supabase as any)
+        .from("shares")
+        .select("password_hash")
+        .eq("id", share.id)
+        .single();
+
+      if (!shareWithHash?.password_hash) {
+        return NextResponse.json({ error: "Share configuration error" }, { status: 500 });
+      }
+
+      const isValid = await bcrypt.compare(password, shareWithHash.password_hash);
+      if (!isValid) {
+        return NextResponse.json({ error: "Invalid password", valid: false }, { status: 401 });
+      }
+    }
+
+    // Get case study items
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: items, error: itemsError } = await (supabase as any)
+      .from("case_study_items")
+      .select(`
+        id,
+        display_order,
+        context_notes,
+        include_ai_summary,
+        include_extracted_data,
+        linked_imaging_item_id,
+        document:documents(
+          id,
+          title,
+          file_path,
+          file_format,
+          document_date,
+          hospital_name,
+          doctor_name,
+          ai_summary,
+          thumbnail_path
+        ),
+        imaging_study:imaging_studies(
+          id,
+          title,
+          modality,
+          study_date,
+          body_part,
+          folder_path,
+          study_instance_uid,
+          ai_summary
+        ),
+        medication:medications(
+          id,
+          name,
+          dosage_amount,
+          dosage_unit,
+          frequency_count,
+          frequency_unit,
+          is_active,
+          instructions,
+          prescribed_by,
+          photo_path,
+          start_date,
+          end_date
+        )
+      `)
+      .eq("case_study_id", share.case_study.id)
+      .order("display_order", { ascending: true });
+
+    if (itemsError) {
+      console.error("Error fetching case study items:", itemsError);
+    }
+
+    // Generate signed URLs for documents and thumbnails
+    const processedItems = await Promise.all(
+      (items || []).map(
+        async (item: {
+          id: string;
+          display_order: number;
+          context_notes: string;
+          include_ai_summary: boolean;
+          include_extracted_data: boolean;
+          linked_imaging_item_id: string | null;
+          document: {
+            id: string;
+            title: string;
+            file_path: string;
+            file_format: string;
+            document_date: string | null;
+            hospital_name: string | null;
+            doctor_name: string | null;
+            ai_summary: string | null;
+            thumbnail_path: string | null;
+          } | null;
+          imaging_study: {
+            id: string;
+            title: string;
+            modality: string;
+            study_date: string | null;
+            body_part: string | null;
+            folder_path: string;
+            study_instance_uid: string;
+            ai_summary: string | null;
+          } | null;
+          medication: {
+            id: string;
+            name: string;
+            dosage_amount: number | null;
+            dosage_unit: string | null;
+            frequency_count: number | null;
+            frequency_unit: string | null;
+            is_active: boolean;
+            instructions: string | null;
+            prescribed_by: string | null;
+            photo_path: string | null;
+            start_date: string | null;
+            end_date: string | null;
+          } | null;
+        }) => {
+          let documentSignedUrl: string | null = null;
+          let thumbnailSignedUrl: string | null = null;
+          let medicationPhotoUrl: string | null = null;
+
+          if (item.document) {
+            // Generate signed URL for document (valid for 1 hour)
+            const { data: docUrlData } = await supabase.storage
+              .from("documents")
+              .createSignedUrl(item.document.file_path, 3600);
+            documentSignedUrl = docUrlData?.signedUrl || null;
+
+            // Generate signed URL for thumbnail if exists
+            if (item.document.thumbnail_path) {
+              const { data: thumbUrlData } = await supabase.storage
+                .from("documents")
+                .createSignedUrl(item.document.thumbnail_path, 3600);
+              thumbnailSignedUrl = thumbUrlData?.signedUrl || null;
+            }
+          }
+
+          if (item.medication?.photo_path) {
+            const { data: medPhotoData } = await supabase.storage
+              .from("medications")
+              .createSignedUrl(item.medication.photo_path, 3600);
+            medicationPhotoUrl = medPhotoData?.signedUrl || null;
+          }
+
+          return {
+            id: item.id,
+            displayOrder: item.display_order,
+            contextNotes: item.context_notes,
+            includeAiSummary: item.include_ai_summary,
+            includeExtractedData: item.include_extracted_data,
+            linkedImagingItemId: item.linked_imaging_item_id,
+            document: item.document
+              ? {
+                  id: item.document.id,
+                  title: item.document.title,
+                  filePath: documentSignedUrl,
+                  fileFormat: item.document.file_format,
+                  documentDate: item.document.document_date,
+                  hospitalName: item.document.hospital_name,
+                  doctorName: item.document.doctor_name,
+                  aiSummary: item.include_ai_summary ? item.document.ai_summary : null,
+                  thumbnailPath: thumbnailSignedUrl,
+                }
+              : null,
+            imagingStudy: item.imaging_study
+              ? {
+                  id: item.imaging_study.id,
+                  title: item.imaging_study.title,
+                  modality: item.imaging_study.modality,
+                  studyDate: item.imaging_study.study_date,
+                  bodyPart: item.imaging_study.body_part,
+                  folderPath: item.imaging_study.folder_path,
+                  studyInstanceUid: item.imaging_study.study_instance_uid,
+                  aiSummary: item.include_ai_summary ? item.imaging_study.ai_summary : null,
+                }
+              : null,
+            medication: item.medication
+              ? {
+                  id: item.medication.id,
+                  name: item.medication.name,
+                  dosageAmount: item.medication.dosage_amount,
+                  dosageUnit: item.medication.dosage_unit,
+                  frequencyCount: item.medication.frequency_count,
+                  frequencyUnit: item.medication.frequency_unit,
+                  isActive: item.medication.is_active,
+                  instructions: item.medication.instructions,
+                  prescribedBy: item.medication.prescribed_by,
+                  photoUrl: medicationPhotoUrl,
+                  startDate: item.medication.start_date,
+                  endDate: item.medication.end_date,
+                }
+              : null,
+          };
+        }
+      )
+    );
+
+    // Fetch AI-extracted data for documents that have include_extracted_data enabled
+    const extractedDocIds = (items || [])
+      .filter((item: { include_extracted_data: boolean; document: { id: string } | null }) => item.include_extracted_data && item.document?.id)
+      .map((item: { document: { id: string } }) => item.document.id);
+
+    let extractedData: {
+      labResults: Array<Record<string, unknown>>;
+      vitalSigns: Array<Record<string, unknown>>;
+      diagnoses: Array<Record<string, unknown>>;
+      medications: Array<Record<string, unknown>>;
+    } = { labResults: [], vitalSigns: [], diagnoses: [], medications: [] };
+
+    if (extractedDocIds.length > 0) {
+      const [labsRes, vitalsRes, dxRes, medsRes] = await Promise.all([
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("lab_results")
+          .select("id, test_name, value, unit, reference_min, reference_max, is_abnormal, test_date, document_id, documents(title, document_date)")
+          .in("document_id", extractedDocIds)
+          .order("test_date", { ascending: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("vital_signs")
+          .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, document_id, documents(title, document_date)")
+          .in("document_id", extractedDocIds)
+          .order("measurement_date", { ascending: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("diagnoses")
+          .select("id, name, diagnosis_code, code_system, diagnosis_date, document_id, documents(title, document_date)")
+          .in("document_id", extractedDocIds)
+          .order("diagnosis_date", { ascending: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("medications")
+          .select("id, name, dosage_amount, dosage_unit, frequency_count, frequency_unit, source_document_id, documents!medications_source_document_id_fkey(title, document_date)")
+          .in("source_document_id", extractedDocIds)
+          .order("name", { ascending: true }),
+      ]);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      extractedData = {
+        labResults: (labsRes.data ?? []).map((r: any) => ({
+          id: r.id, testName: r.test_name, value: r.value, unit: r.unit,
+          refMin: r.reference_min, refMax: r.reference_max, isAbnormal: r.is_abnormal,
+          date: r.test_date ?? r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+        vitalSigns: (vitalsRes.data ?? []).map((r: any) => ({
+          id: r.id, vitalType: r.vital_type, valuePrimary: r.value_primary,
+          valueSecondary: r.value_secondary, unit: r.unit,
+          date: r.measurement_date ?? r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+        diagnoses: (dxRes.data ?? []).map((r: any) => ({
+          id: r.id, name: r.name, code: r.diagnosis_code, codeSystem: r.code_system,
+          date: r.diagnosis_date ?? r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+        medications: (medsRes.data ?? []).map((r: any) => ({
+          id: r.id, name: r.name, dosageAmount: r.dosage_amount, dosageUnit: r.dosage_unit,
+          frequencyCount: r.frequency_count, frequencyUnit: r.frequency_unit,
+          date: r.documents?.document_date ?? null,
+          documentTitle: r.documents?.title ?? null,
+        })),
+      };
+    }
+
+    // Generate signed URL for voice note if present
+    let voiceNoteUrl: string | null = null;
+    let voiceNoteTitle: string | null = null;
+    if (share.case_study.voice_note?.file_path) {
+      const { data: vnUrlData } = await supabase.storage
+        .from("voice-notes")
+        .createSignedUrl(share.case_study.voice_note.file_path, 3600);
+      voiceNoteUrl = vnUrlData?.signedUrl || null;
+      voiceNoteTitle = share.case_study.voice_note.title || null;
+    }
+
+    // Generate signed URL for avatar if present
+    let avatarSignedUrl: string | null = null;
+    if (share.case_study.profile?.avatar_url) {
+      const { data: avatarUrlData } = await supabase.storage
+        .from("avatars")
+        .createSignedUrl(share.case_study.profile.avatar_url, 3600);
+      avatarSignedUrl = avatarUrlData?.signedUrl || null;
+    }
+
+    // Apply profile visibility filtering
+    const vis = share.case_study.profile_visibility || {};
+    const rawProfile = share.case_study.profile;
+    const filteredProfile = rawProfile
+      ? {
+          firstName: vis.showName !== false ? rawProfile.first_name : null,
+          lastName: vis.showName !== false ? rawProfile.last_name : null,
+          dateOfBirth: vis.showDateOfBirth !== false ? rawProfile.date_of_birth : null,
+          gender: vis.showGender !== false ? rawProfile.gender : null,
+          bloodType: vis.showBloodType !== false ? rawProfile.blood_type : null,
+          allergies: vis.showAllergies !== false ? rawProfile.allergies : null,
+          chronicConditions: vis.showChronicConditions !== false ? rawProfile.chronic_conditions : null,
+          heightCm: vis.showMeasurements !== false ? rawProfile.height_cm : null,
+          weightKg: vis.showMeasurements !== false ? rawProfile.weight_kg : null,
+          importantNotes: vis.showImportantNotes !== false ? rawProfile.important_notes : null,
+          isSmoker: rawProfile.is_smoker,
+          isNicotineUser: rawProfile.is_nicotine_user,
+          familyChronicDiseases: vis.showFamilyChronicDiseases !== false ? rawProfile.family_chronic_diseases : null,
+          avatarUrl: vis.showProfileImage !== false ? avatarSignedUrl : null,
+          email: vis.showContactInfo !== false ? (rawProfile.user?.email ?? null) : null,
+          phone: vis.showContactInfo !== false ? (rawProfile.user?.phone ?? null) : null,
+        }
+      : null;
+
+    return NextResponse.json({
+      id: share.id,
+      requiresPassword: false,
+      shortCode: share.short_code,
+      caseStudy: {
+        id: share.case_study.id,
+        title: share.case_study.title,
+        description: share.case_study.description,
+        createdAt: share.case_study.created_at,
+        voiceNoteUrl,
+        voiceNoteTitle,
+        profile: filteredProfile,
+      },
+      items: processedItems,
+      extractedData,
+    });
+  } catch (error) {
+    console.error("Error fetching share:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}

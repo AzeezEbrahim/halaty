@@ -1,0 +1,108 @@
+# =====================================================================
+# LiteLLM Proxy — Model routing, fallbacks, and features
+# Sits between ai-v3 and all LLM providers as a unified gateway.
+#
+# Start: docker compose up -d
+# UI:    http://localhost:4000/ui
+# =====================================================================
+
+model_list:
+  # Main model — extraction, canonical, normalization, chat, vision
+  - model_name: gemini-flash
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Fast/cheap — prefill, simple tasks
+  - model_name: gemini-flash-lite
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Embeddings — canonical mapping, RAG, document chunks, voice notes
+  - model_name: gemini-embedding
+    litellm_params:
+      model: gemini/gemini-embedding-2-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Realtime voice — speech-to-speech via Gemini Live API
+  # Use the bidi-compatible model name from Google's API
+  - model_name: gemini-realtime
+    litellm_params:
+      model: gemini/gemini-2.5-flash-native-audio-preview-12-2025
+      api_key: os.environ/GEMINI_API_KEY
+    model_info:
+      mode: realtime
+
+  # Qwen3-ASR local via vLLM (self-hosted speech-to-text, Arabic+English)
+  - model_name: qwen-asr-local
+    litellm_params:
+      model: openai/Qwen/Qwen3-ASR-0.6B
+      api_base: http://localhost:8001/v1
+      api_key: EMPTY
+    model_info:
+      mode: audio_transcription
+
+  # GLM-OCR local via Ollama (vision model for document OCR)
+  - model_name: glm-ocr-local
+    litellm_params:
+      model: ollama_chat/glm-ocr
+      api_base: os.environ/OLLAMA_BASE_URL
+
+  # GLM-OCR cloud via Zhipu (fallback when Ollama is down)
+  - model_name: glm-ocr-cloud
+    litellm_params:
+      model: openai/glm-ocr
+      api_base: os.environ/GLM_BASE_URL
+      api_key: os.environ/GLM_API_KEY
+
+litellm_settings:
+  num_retries: 2
+  request_timeout: 120
+  # Guardrails — prompt injection detection disabled (false positives on system prompts)
+  # callbacks: ["detect_prompt_injection"]
+
+  # Fallbacks: primary fails (429, 500, timeout) -> try next
+  fallbacks:
+    - gemini-flash: ["glm-ocr-cloud"]
+    - gemini-flash-lite: ["gemini-flash"]
+    - glm-ocr-local: ["glm-ocr-cloud", "gemini-flash"]
+
+  # Context window exceeded -> try model with larger window
+  context_window_fallbacks:
+    - gemini-flash-lite: ["gemini-flash"]
+
+  # Content policy violation -> try different provider
+  content_policy_fallbacks:
+    - gemini-flash: ["glm-ocr-cloud"]
+
+  default_fallbacks: ["gemini-flash"]
+
+  allowed_fails: 3
+  cooldown_time: 60
+
+  drop_params: true                    # Silently drop unsupported params on fallback
+  turn_off_message_logging: true       # HIPAA: don't log message content to DB
+
+  # Embedding cache — Redis-backed, saves API costs for repeated terms
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    supported_call_types:
+      - embedding                      # Only cache embeddings, not completions
+
+# ── Prompts ────────────────────────────────────────────────────────────
+# NOTE: LiteLLM dotprompt config integration has bugs in v1.82.
+# The system prompt template is managed via services/infra/prompts/health-assistant.md
+# and loaded by the Next.js app at runtime. See apps/web/lib/ai/prompt-variables.ts.
+# The .prompt file is kept for future LiteLLM versions that fix dotprompt.
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  store_model_in_db: true              # Enable UI dashboard model management
+  database_url: os.environ/DATABASE_URL
+  disable_spend_logs: false            # Enable spend logging to DB
+  max_request_size_mb: 50              # Allow large vision requests
