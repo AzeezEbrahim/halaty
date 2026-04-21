@@ -26,9 +26,12 @@ else
 fi
 
 # Install dependencies
+# --production=false forces installing devDependencies (including lerna, which OHIF's
+# build script needs). Required because our Docker build sets NODE_ENV=production at
+# the builder env level for the downstream Next.js build.
 echo "==> Installing OHIF dependencies..."
 cd "$OHIF_DIR"
-yarn install --frozen-lockfile
+yarn install --frozen-lockfile --production=false
 
 # Copy our custom config
 echo "==> Applying Halaty config..."
