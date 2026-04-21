@@ -73,7 +73,8 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN \
     NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
-    NEXT_OUTPUT_FILE_TRACING_ROOT=/app
+    NEXT_OUTPUT_FILE_TRACING_ROOT=/app \
+    NODE_OPTIONS="--max-old-space-size=8192"
 
 # Builds: prebuild (apps/viewer → public/ohif/) → next build (standalone)
 RUN pnpm dlx turbo@2.6.3 run build --filter=web
