@@ -84,6 +84,13 @@ jobs:
             NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY=${{ secrets.NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY }}
             NEXT_PUBLIC_WHOP_SANDBOX=${{ secrets.NEXT_PUBLIC_WHOP_SANDBOX }}
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+            AI_SERVICE_URL=http://ai-v3-api:8000
+            AI_SERVICE_API_KEY=build-time-placeholder
+            LITELLM_URL=http://litellm:4000
+            LITELLM_API_KEY=build-time-placeholder
+            OPENAI_BASE_URL=https://api.openai.com/v1
+            OPENAI_MODEL=gpt-4o-mini
+            GLM_MODEL=glm-4-flash
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=web
