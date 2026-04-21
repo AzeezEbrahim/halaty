@@ -1,0 +1,22 @@
+# Local-test overlay for compose.prod.yml.
+# Points each service's env_file at .env.production (instead of .env which is
+# the Supabase-CLI dev file). Use only for laptop verification before pushing.
+#
+#   docker compose -f compose.prod.yml -f compose.prod.local.yml --env-file .env.production up -d
+#
+# DO NOT commit any container changes from this file to compose.prod.yml — Coolify
+# generates its own .env on the prod box from its UI panel.
+
+services:
+  ai-v3-api:
+    env_file:
+      - .env.production
+  ai-v3-worker:
+    env_file:
+      - .env.production
+  ai-v3-voice-agent:
+    env_file:
+      - .env.production
+  web:
+    env_file:
+      - .env.production
