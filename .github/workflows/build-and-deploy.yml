@@ -41,6 +41,19 @@ jobs:
     name: Build halaty-web
     runs-on: ubuntu-latest
     steps:
+      - name: Free disk space (~30 GB)
+        # Ubuntu runners ship with Android SDK, .NET, Haskell, etc. — none needed for our build.
+        # OHIF clone + pnpm install + Next.js build + GHA cache export pushes default ~14GB free over the limit.
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false              # keep the action cache (used by setup-* actions)
+          android: true                  # ~12 GB
+          dotnet: true                   # ~2 GB
+          haskell: true                  # ~5 GB
+          large-packages: true           # ~3 GB
+          docker-images: false           # keep — buildx may use them
+          swap-storage: true             # ~4 GB
+
       - name: Checkout
         uses: actions/checkout@v4
 
