@@ -26,7 +26,7 @@ dependencies = [
     "langextract>=0.1.0",
     "instructor>=1.7.0",
     "prefect>=3.6.0",
-    "livekit-agents[google]>=1.4.0",
+    "livekit-agents[google,openai,silero]>=1.4.0",
     "modal>=0.64.0",
 ]
 
