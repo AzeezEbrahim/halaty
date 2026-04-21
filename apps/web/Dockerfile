@@ -57,6 +57,19 @@ ARG NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY
 ARG NEXT_PUBLIC_WHOP_SANDBOX
 ARG SENTRY_AUTH_TOKEN
 
+# Build-time placeholders for env vars that throw at module load if missing.
+# Next.js's "Collecting page data" step LOADS each route to detect its config
+# — module-level `if (!process.env.X) throw` checks fire here. Real values
+# come from compose.prod.yml `environment:` block + Coolify env panel at runtime.
+# Defaults match the docker-compose internal hostnames so they're at least correct.
+ARG AI_SERVICE_URL=http://ai-v3-api:8000
+ARG AI_SERVICE_API_KEY=build-time-placeholder
+ARG LITELLM_URL=http://litellm:4000
+ARG LITELLM_API_KEY=build-time-placeholder
+ARG OPENAI_BASE_URL=https://api.openai.com/v1
+ARG OPENAI_MODEL=gpt-4o-mini
+ARG GLM_MODEL=glm-4-flash
+
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
     NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
@@ -74,7 +87,14 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
     NEXT_OUTPUT_FILE_TRACING_ROOT=/app \
-    NODE_OPTIONS="--max-old-space-size=8192"
+    NODE_OPTIONS="--max-old-space-size=8192" \
+    AI_SERVICE_URL=$AI_SERVICE_URL \
+    AI_SERVICE_API_KEY=$AI_SERVICE_API_KEY \
+    LITELLM_URL=$LITELLM_URL \
+    LITELLM_API_KEY=$LITELLM_API_KEY \
+    OPENAI_BASE_URL=$OPENAI_BASE_URL \
+    OPENAI_MODEL=$OPENAI_MODEL \
+    GLM_MODEL=$GLM_MODEL
 
 # Builds: prebuild (apps/viewer → public/ohif/) → next build (standalone)
 RUN pnpm dlx turbo@2.6.3 run build --filter=web
