@@ -107,7 +107,11 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=web
-          cache-to: type=gha,scope=web,mode=max
+          # mode=min exports only the final-stage layers (~500 MB) instead of all
+          # multi-stage layers (~3 GB). Huge cache export was contributing to runner
+          # OOM crashes on cold builds. Source-code changes invalidate the builder
+          # stage anyway, so mode=max provided little day-to-day benefit.
+          cache-to: type=gha,scope=web,mode=min
 
   build-ai-v3:
     name: Build halaty-ai-v3
@@ -144,7 +148,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=ai-v3
-          cache-to: type=gha,scope=ai-v3,mode=max
+          cache-to: type=gha,scope=ai-v3,mode=min
 
   deploy:
     name: Trigger Coolify deploy

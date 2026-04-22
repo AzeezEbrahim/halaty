@@ -30,12 +30,12 @@
 name: halaty
 
 # Shared definition for the three ai-v3 runtimes — all use the same image.
-# In prod Coolify pulls from GHCR. `build:` is kept as a local-test fallback.
+# In prod Coolify pulls from GHCR. NO `build:` block here — its presence makes
+# Coolify rebuild on the box (slow, eats RAM) instead of pulling the prebuilt
+# GHCR image from CI. For local-from-source builds, use compose.prod.local.yml
+# overlay which adds `build:` back.
 x-ai-v3-base: &ai-v3-base
   image: ghcr.io/${IMAGE_OWNER}/halaty-ai-v3:${IMAGE_TAG:-latest}
-  build:
-    context: ./services/ai-v3
-    dockerfile: Dockerfile
   restart: unless-stopped
   env_file:
     - .env
@@ -147,24 +147,8 @@ services:
 
   web:
     image: ghcr.io/${IMAGE_OWNER}/halaty-web:${IMAGE_TAG:-latest}
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
-        NEXT_PUBLIC_LIVEKIT_URL: ${NEXT_PUBLIC_LIVEKIT_URL}
-        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
-        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
-        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
-        NEXT_PUBLIC_WHOP_COMPANY_ID: ${NEXT_PUBLIC_WHOP_COMPANY_ID}
-        NEXT_PUBLIC_WHOP_PLAN_BASIC_MONTHLY: ${NEXT_PUBLIC_WHOP_PLAN_BASIC_MONTHLY}
-        NEXT_PUBLIC_WHOP_PLAN_BASIC_YEARLY: ${NEXT_PUBLIC_WHOP_PLAN_BASIC_YEARLY}
-        NEXT_PUBLIC_WHOP_PLAN_FAMILY_MONTHLY: ${NEXT_PUBLIC_WHOP_PLAN_FAMILY_MONTHLY}
-        NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY: ${NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY}
-        NEXT_PUBLIC_WHOP_SANDBOX: ${NEXT_PUBLIC_WHOP_SANDBOX}
-        SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
+    # No `build:` here — Coolify pulls the prebuilt image from GHCR. For
+    # local-from-source builds, see compose.prod.local.yml overlay.
     restart: unless-stopped
     env_file:
       - .env
