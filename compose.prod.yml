@@ -36,6 +36,10 @@ name: halaty
 # overlay which adds `build:` back.
 x-ai-v3-base: &ai-v3-base
   image: ghcr.io/${IMAGE_OWNER}/halaty-ai-v3:${IMAGE_TAG:-latest}
+  # Always pull on `up` so deploys can never silently restart with stale
+  # local images (which is what happened when the box's GHCR creds broke
+  # and Coolify fell back to whatever was cached on disk).
+  pull_policy: always
   restart: unless-stopped
   env_file:
     - .env
@@ -149,6 +153,7 @@ services:
     image: ghcr.io/${IMAGE_OWNER}/halaty-web:${IMAGE_TAG:-latest}
     # No `build:` here — Coolify pulls the prebuilt image from GHCR. For
     # local-from-source builds, see compose.prod.local.yml overlay.
+    pull_policy: always
     restart: unless-stopped
     env_file:
       - .env
