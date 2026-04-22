@@ -97,9 +97,11 @@ COPY --chown=ai:ai run_agent.py ./run_agent.py
 USER ai
 EXPOSE 8000
 
-# Healthcheck used by the API container; harmless for worker/voice-agent
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD curl -fsS http://localhost:8000/health || exit 1
+# No image-level HEALTHCHECK: the worker (PG LISTEN/NOTIFY) and voice-agent
+# (LiveKit subscriber) don't bind any HTTP port, so a curl-based check would
+# permanently mark them unhealthy. The API service defines its own healthcheck
+# in compose.prod.yml (curl /health). Add a per-service healthcheck in compose
+# for worker/voice-agent if you need one (e.g., pgrep-based).
 
 # tini reaps zombies and forwards SIGTERM cleanly to children
 ENTRYPOINT ["/usr/bin/tini", "--"]
