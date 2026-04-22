@@ -30,7 +30,7 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-export const SUPPORT_EMAIL = "support@halaty.com";
+export const SUPPORT_EMAIL = "support@halaty.org";
 
 export const TERMS_DOCUMENT: LegalDocument = {
   slug: "terms",
@@ -101,8 +101,8 @@ export const TERMS_DOCUMENT: LegalDocument = {
     ar: "هل لديك أسئلة حول هذه الشروط؟",
   },
   contactText: {
-    en: "support@halaty.com",
-    ar: "support@halaty.com",
+    en: "support@halaty.org",
+    ar: "support@halaty.org",
   },
   sections: [
     {
@@ -407,8 +407,8 @@ export const TERMS_DOCUMENT: LegalDocument = {
       },
       paragraphs: [
         {
-          en: "If you have a complaint, claim, or legal concern relating to the Services, contact Halaty first at support@halaty.com and include enough detail for us to investigate and respond.",
-          ar: "إذا كان لديك شكوى أو مطالبة أو ملاحظة نظامية تتعلق بالخدمات، فتواصل أولاً مع حالتي عبر support@halaty.com مع تزويدنا بتفاصيل كافية للتحقيق والرد.",
+          en: "If you have a complaint, claim, or legal concern relating to the Services, contact Halaty first at support@halaty.org and include enough detail for us to investigate and respond.",
+          ar: "إذا كان لديك شكوى أو مطالبة أو ملاحظة نظامية تتعلق بالخدمات، فتواصل أولاً مع حالتي عبر support@halaty.org مع تزويدنا بتفاصيل كافية للتحقيق والرد.",
         },
         {
           en: "We may ask for information reasonably necessary to verify your identity, authority, or ownership of the relevant account, records, or share link before taking action.",
@@ -490,8 +490,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     ar: "استفسارات أو طلبات الخصوصية",
   },
   contactText: {
-    en: "support@halaty.com",
-    ar: "support@halaty.com",
+    en: "support@halaty.org",
+    ar: "support@halaty.org",
   },
   sections: [
     {
@@ -737,8 +737,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       },
       paragraphs: [
         {
-          en: "To submit a privacy question, request, or complaint, contact Halaty at support@halaty.com and include enough detail for us to identify the relevant account or records and respond appropriately.",
-          ar: "لتقديم سؤال أو طلب أو شكوى تتعلق بالخصوصية، تواصل مع حالتي عبر support@halaty.com وقدم تفاصيل كافية لتمكيننا من تحديد الحساب أو السجلات المعنية والرد بشكل مناسب.",
+          en: "To submit a privacy question, request, or complaint, contact Halaty at support@halaty.org and include enough detail for us to identify the relevant account or records and respond appropriately.",
+          ar: "لتقديم سؤال أو طلب أو شكوى تتعلق بالخصوصية، تواصل مع حالتي عبر support@halaty.org وقدم تفاصيل كافية لتمكيننا من تحديد الحساب أو السجلات المعنية والرد بشكل مناسب.",
         },
       ],
     },

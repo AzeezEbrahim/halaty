@@ -424,7 +424,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     <div className="space-y-1.5 mb-3">
                       <div className="flex items-center gap-2">
                         <IconMail className="size-3 text-muted-foreground shrink-0" />
-                        <span className="text-[10px] text-muted-foreground">abdulaziz.h@halaty.com</span>
+                        <span className="text-[10px] text-muted-foreground">abdulaziz.h@halaty.org</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <IconPhone className="size-3 text-muted-foreground shrink-0" />

@@ -30,7 +30,7 @@ export async function sendEmail({ to, subject, html }: SendEmailOptions): Promis
     const resend = new Resend(apiKey);
 
     const { error } = await resend.emails.send({
-      from: 'Halaty <noreply@halaty.com>',
+      from: 'Halaty <noreply@halaty.org>',
       to,
       subject,
       html,

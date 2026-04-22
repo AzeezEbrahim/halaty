@@ -30,7 +30,7 @@ export function ReportFooter({ shortCode }: ReportFooterProps) {
       {/* Branding + Theme */}
       <div className="flex items-center gap-3">
         <a
-          href="https://halaty.com"
+          href="https://halaty.org"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"

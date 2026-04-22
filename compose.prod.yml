@@ -6,8 +6,8 @@
 #
 # Bare docker:    cp .env.production.example .env  → fill secrets → `docker compose -f compose.prod.yml up -d`.
 #                 You MUST front this with a reverse proxy (Caddy/Traefik/Nginx)
-#                 that terminates SSL and routes halaty.com → web:3000,
-#                 api.halaty.com → ai-v3-api:8000.
+#                 that terminates SSL and routes halaty.org → web:3000,
+#                 api.halaty.org → ai-v3-api:8000.
 #
 # Three runtimes from one ai-v3 image (matches your local workflow):
 #   ai-v3-api          ↔ uvicorn app.main:app         ↔ port 8000
