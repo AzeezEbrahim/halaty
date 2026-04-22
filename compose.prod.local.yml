@@ -1,22 +1,56 @@
-# Local-test overlay for compose.prod.yml.
-# Points each service's env_file at .env.production (instead of .env which is
-# the Supabase-CLI dev file). Use only for laptop verification before pushing.
+# Local-test overlay for compose.prod.yml. Use ONLY for laptop verification
+# before pushing — Coolify never reads this file.
 #
 #   docker compose -f compose.prod.yml -f compose.prod.local.yml --env-file .env.production up -d
 #
-# DO NOT commit any container changes from this file to compose.prod.yml — Coolify
-# generates its own .env on the prod box from its UI panel.
+# This overlay does two things:
+#   1. Points each service's env_file at .env.production (instead of .env which
+#      is the Supabase-CLI dev file).
+#   2. Adds back the `build:` blocks that compose.prod.yml deliberately omits.
+#      In prod, Coolify pulls images from GHCR — NO building on the box. The
+#      `build:` blocks live here so you can still build from source locally
+#      (e.g. when GHCR is rate-limited or you want to test an unpushed change).
+#
+# DO NOT copy `build:` blocks back into compose.prod.yml — that would make
+# Coolify rebuild on the production box (slow, eats RAM, ignores GHCR).
 
 services:
   ai-v3-api:
+    build:
+      context: ./services/ai-v3
+      dockerfile: Dockerfile
     env_file:
       - .env.production
   ai-v3-worker:
+    build:
+      context: ./services/ai-v3
+      dockerfile: Dockerfile
     env_file:
       - .env.production
   ai-v3-voice-agent:
+    build:
+      context: ./services/ai-v3
+      dockerfile: Dockerfile
     env_file:
       - .env.production
   web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+        NEXT_PUBLIC_LIVEKIT_URL: ${NEXT_PUBLIC_LIVEKIT_URL}
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+        NEXT_PUBLIC_WHOP_COMPANY_ID: ${NEXT_PUBLIC_WHOP_COMPANY_ID}
+        NEXT_PUBLIC_WHOP_PLAN_BASIC_MONTHLY: ${NEXT_PUBLIC_WHOP_PLAN_BASIC_MONTHLY}
+        NEXT_PUBLIC_WHOP_PLAN_BASIC_YEARLY: ${NEXT_PUBLIC_WHOP_PLAN_BASIC_YEARLY}
+        NEXT_PUBLIC_WHOP_PLAN_FAMILY_MONTHLY: ${NEXT_PUBLIC_WHOP_PLAN_FAMILY_MONTHLY}
+        NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY: ${NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY}
+        NEXT_PUBLIC_WHOP_SANDBOX: ${NEXT_PUBLIC_WHOP_SANDBOX}
+        SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
     env_file:
       - .env.production
