@@ -25,12 +25,18 @@ export async function sendEmail({ to, subject, html }: SendEmailOptions): Promis
     return { success: true };
   }
 
+  const fromEmail = process.env.RESEND_FROM_EMAIL;
+  if (!fromEmail) {
+    console.error('[sendEmail] RESEND_FROM_EMAIL is required when RESEND_API_KEY is set');
+    return { success: false, error: 'Email FROM address not configured' };
+  }
+
   try {
     const { Resend } = await import('resend');
     const resend = new Resend(apiKey);
 
     const { error } = await resend.emails.send({
-      from: 'Halaty <noreply@halaty.org>',
+      from: `Halaty <${fromEmail}>`,
       to,
       subject,
       html,
