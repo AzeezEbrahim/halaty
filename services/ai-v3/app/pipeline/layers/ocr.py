@@ -253,10 +253,22 @@ def _modal_result_to_page(result: dict, page_index: int) -> PaddleOCRPage:
 
 
 async def _run_paddle_ocr_modal(file_bytes: bytes, mime_type: str) -> list[PaddleOCRPage]:
-    """Run PaddleOCR remotely on Modal T4 GPU. Pages processed sequentially."""
-    import asyncio
+    """Run PaddleOCR remotely on Modal T4 GPU. Pages processed sequentially.
 
-    from app.pipeline.gpu.ocr_modal import ocr_page
+    IMPORTANT: we look up the function by deployed name rather than importing
+    it from app.pipeline.gpu.ocr_modal. The latter gives back a Function stub
+    bound to the LOCAL App instance (which is never deployed from inside the
+    worker container) — Modal then errors with "Function has not been
+    hydrated... App is not running." `Function.from_name(...)` resolves to the
+    deployed app on Modal's side.
+    """
+    import asyncio
+    import os
+
+    import modal
+
+    app_name = os.environ.get("MODAL_OCR_APP_NAME", "halaty-ocr")
+    ocr_page = modal.Function.from_name(app_name, "ocr_page")
 
     pages: list[PaddleOCRPage] = []
     if mime_type == "application/pdf":
