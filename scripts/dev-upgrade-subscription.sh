@@ -6,12 +6,12 @@
 # Usage: ./scripts/dev-upgrade-subscription.sh [email] [tier]
 #
 # Examples:
-#   ./scripts/dev-upgrade-subscription.sh                   # Default: admin@halaty.com -> family
+#   ./scripts/dev-upgrade-subscription.sh                   # Default: admin@halaty.org -> family
 #   ./scripts/dev-upgrade-subscription.sh user@example.com  # Upgrade to family
 #   ./scripts/dev-upgrade-subscription.sh user@example.com basic
 #   ./scripts/dev-upgrade-subscription.sh user@example.com free  # Downgrade to free
 
-EMAIL="${1:-admin@halaty.com}"
+EMAIL="${1:-admin@halaty.org}"
 TIER="${2:-family}"
 
 # Validate tier

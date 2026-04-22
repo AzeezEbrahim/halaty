@@ -40,6 +40,12 @@ const nextConfig = {
         hostname: "*.supabase.co",
         pathname: "/storage/v1/object/**",
       },
+      {
+        // DiceBear fallback avatars
+        protocol: "https",
+        hostname: "api.dicebear.com",
+        pathname: "/**",
+      },
     ],
   },
   // Serve OHIF Viewer as a SPA under /ohif/
@@ -70,8 +76,8 @@ const nextConfig = {
       `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogUrl} ${sentryUrl}${gaScript}`,
       // styles: self + inline (Tailwind/shadcn requires it)
       "style-src 'self' 'unsafe-inline'",
-      // images: self + data URIs + blob + Supabase storage + GA tracking pixel (if enabled)
-      `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co${gaImg}`,
+      // images: self + data URIs + blob + Supabase storage + DiceBear avatars + GA tracking pixel (if enabled)
+      `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co https://api.dicebear.com${gaImg}`,
       // fonts
       "font-src 'self' data:",
       // connections: self + Supabase + PostHog + Sentry + GA (if enabled, + localhost only in dev)

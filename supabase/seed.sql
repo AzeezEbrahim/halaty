@@ -11,20 +11,20 @@
 -- in Supabase Studio (http://127.0.0.1:54323) to upgrade to family plan:
 --
 -- =============================================================================
--- MANUAL UPGRADE SCRIPT (run after creating admin@halaty.com via signup)
+-- MANUAL UPGRADE SCRIPT (run after creating admin@halaty.org via signup)
 -- =============================================================================
 --
 -- -- Upgrade to family plan
 -- UPDATE public.subscriptions s
 -- SET tier = 'family', status = 'active'
 -- FROM public.users u
--- WHERE s.user_id = u.id AND u.email = 'admin@halaty.com';
+-- WHERE s.user_id = u.id AND u.email = 'admin@halaty.org';
 --
 -- -- Verify upgrade
 -- SELECT u.email, s.tier, s.status
 -- FROM public.users u
 -- JOIN public.subscriptions s ON s.user_id = u.id
--- WHERE u.email = 'admin@halaty.com';
+-- WHERE u.email = 'admin@halaty.org';
 --
 -- =============================================================================
 

@@ -2,7 +2,7 @@
 # =====================================================================
 # Setup admin account with unlimited limits
 #
-# Prerequisites: admin@halaty.com must already exist (sign up first)
+# Prerequisites: admin@halaty.org must already exist (sign up first)
 # Usage: bash supabase/scripts/setup-admin.sh
 # =====================================================================
 
