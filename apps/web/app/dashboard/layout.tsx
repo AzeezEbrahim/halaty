@@ -122,7 +122,7 @@ export default async function DashboardLayout({
             tier={subscription?.tier ?? "free"}
           />
           <SidebarProvider
-            defaultOpen={(await cookies()).get("sidebar_state")?.value !== "false"}
+            defaultOpen={(await cookies()).get("sidebar_state")?.value === "true"}
             style={
               {
                 "--sidebar-width": "calc(var(--spacing) * 72)",

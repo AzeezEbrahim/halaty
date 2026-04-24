@@ -329,12 +329,19 @@ export function DocumentUploadDialog({
           }),
           signal: AbortSignal.timeout(30_000),
         })
-          .then((res) => res.json())
+          .then(async (res) => {
+            if (!res.ok) {
+              const body = await res.text().catch(() => "");
+              throw new Error(`Prefill HTTP ${res.status}: ${body.slice(0, 200)}`);
+            }
+            return res.json();
+          })
           .then((suggestions) => {
             setFiles((prev) =>
               prev.map((f) => {
                 if (f.id !== entry.id) return f;
-                if (!suggestions)
+                // null = AI service intentionally returned no suggestions
+                if (!suggestions || (suggestions as { error?: string }).error)
                   return { ...f, prefillStatus: "done" as const };
                 return {
                   ...f,
@@ -357,7 +364,8 @@ export function DocumentUploadDialog({
               }),
             );
           })
-          .catch(() => {
+          .catch((err) => {
+            console.warn("[Prefill] failed for", entry.id, err);
             setFiles((prev) =>
               prev.map((f) =>
                 f.id === entry.id
