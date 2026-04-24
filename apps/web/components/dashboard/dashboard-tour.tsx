@@ -6,22 +6,41 @@ import type { TourStep } from "@workspace/ui/components/tour"
 import { useSidebar } from "@workspace/ui/components/sidebar"
 import { useLocale } from "@/components/providers/locale-provider"
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys"
+import { markOnboardingCompleted } from "@/lib/actions/onboarding"
 
-export function DashboardTour() {
+interface DashboardTourProps {
+  /**
+   * Server-side onboarding state. NULL means new user (or has never finished
+   * the tour on any device) — show it. Non-null = already completed; do not show.
+   */
+  onboardingCompletedAt: string | null
+}
+
+export function DashboardTour({ onboardingCompletedAt }: DashboardTourProps) {
   const { setSteps, isTourCompleted, setIsTourCompleted, currentStep, steps } = useTour()
   const { setOpen: setSidebarOpen, isMobile } = useSidebar()
   const { t, isRtl } = useLocale()
   const [showDialog, setShowDialog] = useState(false)
 
-  // Check localStorage on mount
+  // Decide whether to show the dialog. Server-side state is the source of
+  // truth (cross-device); localStorage is an instant cache so the dialog
+  // doesn't pop up on every refresh on the same device.
   useEffect(() => {
+    // If server says completed, mark localStorage in case it was missing
+    // (e.g., user finished the tour on a different device/browser).
+    if (onboardingCompletedAt) {
+      localStorage.setItem(STORAGE_KEYS.TOUR_COMPLETED, "true")
+      return
+    }
+    // Server says not completed → respect localStorage if present (the user
+    // may have started but not finished and we don't want to nag every refresh).
     const completed = localStorage.getItem(STORAGE_KEYS.TOUR_COMPLETED)
     if (!completed) {
       // Small delay to let the page render fully
       const timer = setTimeout(() => setShowDialog(true), 800)
       return () => clearTimeout(timer)
     }
-  }, [])
+  }, [onboardingCompletedAt])
 
   // Define steps with i18n and RTL-aware positioning
   // Profile completion step is only included if the element exists in the DOM
@@ -172,11 +191,17 @@ export function DashboardTour() {
     setSteps(buildSteps())
   }, [setSteps, buildSteps])
 
-  // Dismiss tour entirely — persist and hide dialog
+  // Dismiss tour entirely — persist (locally + server) and hide dialog.
+  // Local write is instant; server write is fire-and-forget (a failure to
+  // save server-side just means the user might see the tour once more on
+  // another device — not a blocking error worth surfacing).
   const dismissTour = useCallback(() => {
     localStorage.setItem(STORAGE_KEYS.TOUR_COMPLETED, "true")
     setIsTourCompleted(true)
     setShowDialog(false)
+    void markOnboardingCompleted().catch((err) => {
+      console.warn("[dashboard-tour] server-side mark failed:", err)
+    })
   }, [setIsTourCompleted])
 
   // Handle skip from dialog

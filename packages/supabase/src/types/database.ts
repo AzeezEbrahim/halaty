@@ -1695,6 +1695,7 @@ export type Database = {
           email_2fa_enabled: boolean
           external_auth_id: string
           id: string
+          onboarding_completed_at: string | null
           phone: string | null
           status: Database["public"]["Enums"]["user_status"]
           updated_at: string
@@ -1706,6 +1707,7 @@ export type Database = {
           email_2fa_enabled?: boolean
           external_auth_id: string
           id?: string
+          onboarding_completed_at?: string | null
           phone?: string | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
@@ -1717,6 +1719,7 @@ export type Database = {
           email_2fa_enabled?: boolean
           external_auth_id?: string
           id?: string
+          onboarding_completed_at?: string | null
           phone?: string | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string

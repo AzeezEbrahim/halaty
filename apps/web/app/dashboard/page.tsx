@@ -176,7 +176,7 @@ export default async function DashboardPage() {
         </Card>
       </div>
 
-      <DashboardTour />
+      <DashboardTour onboardingCompletedAt={currentUser.user.onboarding_completed_at} />
     </div>
   );
 }
