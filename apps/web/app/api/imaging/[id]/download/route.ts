@@ -1,110 +1,122 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Readable } from "node:stream";
 import { createServerClient } from "@workspace/supabase/server";
-import JSZip from "jszip";
+import archiver from "archiver";
+
+// Node runtime required for archiver + Readable.toWeb
+export const runtime = "nodejs";
+// Don't try to cache the response — every download is per-user, fresh
+export const dynamic = "force-dynamic";
+// Allow long-running stream (Coolify default is fine; this just avoids Vercel-style hard cap)
+export const maxDuration = 300;
+
+const DOWNLOAD_CONCURRENCY = 10;
 
 /**
- * Download all DICOM files for an imaging study as a ZIP
+ * Stream a study's DICOM files as a ZIP. Designed for studies with many
+ * instances (e.g., MRI series with 1000+ files):
+ * - Streams the response body so the browser starts the download immediately
+ *   instead of waiting for the whole ZIP to build (avoids Cloudflare 524 / 504
+ *   on big studies).
+ * - Downloads files in parallel batches (concurrency = DOWNLOAD_CONCURRENCY)
+ *   so total time is dominated by the slowest batch, not the sum of all files.
+ * - Uses zlib level 0 (no compression) since DICOM bytes are already compressed.
  */
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: studyId } = await params;
 
-  try {
-    const supabase = await createServerClient();
+  const supabase = await createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-    }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: study, error: studyError } = await (supabase as any)
+    .from("imaging_studies")
+    .select(`
+      id, title, modality,
+      series:imaging_series(
+        id, series_number, series_description,
+        instances:imaging_instances(id, instance_number, file_path)
+      )
+    `)
+    .eq("id", studyId)
+    .single();
 
-    // Get the study with all series and instances
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: study, error: studyError } = await (supabase as any)
-      .from("imaging_studies")
-      .select(`
-        id,
-        title,
-        modality,
-        series:imaging_series(
-          id,
-          series_number,
-          series_description,
-          instances:imaging_instances(
-            id,
-            instance_number,
-            file_path
-          )
-        )
-      `)
-      .eq("id", studyId)
-      .single();
+  if (studyError || !study) {
+    return NextResponse.json({ error: "Study not found" }, { status: 404 });
+  }
 
-    if (studyError || !study) {
-      return NextResponse.json({ error: "Study not found" }, { status: 404 });
-    }
+  type Instance = { id: string; instance_number: number | null; file_path: string };
+  type Series = { id: string; series_number: number | null; series_description: string | null; instances: Instance[] };
 
-    // Create ZIP file
-    const zip = new JSZip();
-    const studyFolder = zip.folder(
-      `${study.title || "imaging-study"}-${study.modality}`
-    );
+  const seriesList: Series[] = study.series ?? [];
+  const studyName = (study.title || "imaging-study").replace(/[^a-zA-Z0-9._-]/g, "_");
+  const archive = archiver("zip", { zlib: { level: 0 }, store: true });
 
-    if (!studyFolder) {
-      return NextResponse.json(
-        { error: "Failed to create ZIP" },
-        { status: 500 }
-      );
-    }
+  archive.on("warning", (err) => {
+    if (err.code !== "ENOENT") console.error("[imaging-zip] archive warning:", err);
+  });
+  archive.on("error", (err) => {
+    console.error("[imaging-zip] archive error:", err);
+  });
 
-    // Download each instance and add to ZIP
-    for (const series of study.series) {
-      const seriesFolder = studyFolder.folder(
-        `series-${series.series_number || "1"}-${series.series_description || "unknown"}`
-      );
+  // Kick off the streaming work in the background. Don't await — we want to
+  // return the response (which carries the archive's read end) immediately.
+  void (async () => {
+    try {
+      for (const series of seriesList) {
+        const seriesPath = `series-${series.series_number ?? "1"}-${(series.series_description ?? "unknown").replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const instances = series.instances ?? [];
 
-      if (!seriesFolder) continue;
-
-      for (const instance of series.instances) {
-        try {
-          const { data: fileData, error: downloadError } =
-            await supabase.storage.from("imaging").download(instance.file_path);
-
-          if (downloadError || !fileData) {
-            console.error(
-              `Failed to download instance ${instance.id}:`,
-              downloadError
-            );
-            continue;
+        for (let i = 0; i < instances.length; i += DOWNLOAD_CONCURRENCY) {
+          const batch = instances.slice(i, i + DOWNLOAD_CONCURRENCY);
+          const downloads = await Promise.all(
+            batch.map(async (inst) => {
+              try {
+                const { data, error } = await supabase.storage
+                  .from("imaging")
+                  .download(inst.file_path);
+                if (error || !data) {
+                  console.warn(`[imaging-zip] miss ${inst.file_path}:`, error?.message);
+                  return null;
+                }
+                return { inst, data };
+              } catch (err) {
+                console.warn(`[imaging-zip] download error ${inst.file_path}:`, err);
+                return null;
+              }
+            })
+          );
+          for (const dl of downloads) {
+            if (!dl) continue;
+            const buf = Buffer.from(await dl.data.arrayBuffer());
+            const filename = `${dl.inst.instance_number ?? dl.inst.id}.dcm`;
+            archive.append(buf, { name: `${seriesPath}/${filename}` });
           }
-
-          // Add file to ZIP
-          const filename = `${instance.instance_number || instance.id}.dcm`;
-          seriesFolder.file(filename, await fileData.arrayBuffer());
-        } catch (err) {
-          console.error(`Error processing instance ${instance.id}:`, err);
         }
       }
+      await archive.finalize();
+    } catch (err) {
+      console.error("[imaging-zip] fatal:", err);
+      archive.abort();
     }
+  })();
 
-    // Generate ZIP
-    const zipBuffer = await zip.generateAsync({ type: "arraybuffer" });
+  // Wrap the Node Readable as a web ReadableStream and return it as the body.
+  const webStream = Readable.toWeb(archive) as unknown as ReadableStream<Uint8Array>;
 
-    // Return ZIP file
-    return new NextResponse(zipBuffer, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${(study.title || "imaging-study").replace(/[^a-zA-Z0-9._-]/g, "_")}.zip"`,
-        "Content-Length": zipBuffer.byteLength.toString(),
-      },
-    });
-  } catch (error) {
-    console.error("Error creating download:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
-  }
+  return new NextResponse(webStream, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="${studyName}.zip"`,
+      // No Content-Length — we don't know it until the stream finishes.
+      "Cache-Control": "no-store",
+    },
+  });
 }

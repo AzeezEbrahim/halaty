@@ -7,9 +7,16 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.models.pipeline import LayerStatus
 
-# Valid storage path pattern: {uuid}/{uuid}/documents/{uuid}.{ext}
+# Valid storage path pattern. Required prefix is {authId-uuid}/{profileId-uuid}/
+# (RLS depends on first segment matching auth.uid()), then one or more
+# alphanumeric segments ending with a file extension.
+#
+# Accepted shapes:
+#   {uuid}/{uuid}/{anything}.{ext}                            ← current documents path (timestamp-name)
+#   {uuid}/{uuid}/{type}/{anything}.{ext}                     ← legacy "type" prefix shape
+#   {uuid}/{uuid}/{type}/{deeper}/.../{anything}.{ext}        ← imaging studies (study/series/instance)
 _STORAGE_PATH_RE = re.compile(
-    r"^[0-9a-f-]{36}/[0-9a-f-]{36}/[a-z_-]+/[0-9a-f-]{36}\.\w{1,10}$"
+    r"^[0-9a-f-]{36}/[0-9a-f-]{36}(/[a-zA-Z0-9_.-]+)+\.\w{1,10}$"
 )
 
 VALID_LAYERS = {"ingestion", "ocr", "extraction", "canonical", "targeted_vision", "normalization", "embedding"}

@@ -60,7 +60,11 @@ export async function POST(request: NextRequest) {
       notes: result.notes ?? null,
     });
   } catch (e) {
-    console.warn('[Prefill] Failed:', e);
-    return NextResponse.json(null);
+    // Surface the real error so future drift between Next.js path generation
+    // and ai-v3 path validation doesn't silently degrade UX. Frontend treats
+    // any non-200 as "failed" rather than "no_data" so the UI can inform user.
+    const message = e instanceof Error ? e.message : String(e);
+    console.error('[Prefill] Failed for', storagePath, '->', message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

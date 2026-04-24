@@ -58,6 +58,13 @@ export function AppSidebar({ user, subscription, isAdmin, ...props }: AppSidebar
   const { t } = useLocale();
   const { overLimitStatus } = useOverLimit();
   const { setOpen, isMobile } = useSidebar();
+
+  React.useEffect(() => {
+    if (isMobile && typeof document !== 'undefined' && document.cookie.indexOf('sidebar_state=') === -1) {
+      setOpen(false);
+    }
+  }, [isMobile, setOpen]);
+
   const handleReplayTour = () => {
     if (isMobile) setOpen(false);
     localStorage.removeItem(STORAGE_KEYS.TOUR_COMPLETED);
