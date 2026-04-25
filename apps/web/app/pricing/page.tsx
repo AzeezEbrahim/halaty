@@ -10,7 +10,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PublicSiteNav } from "@/components/public-site-nav";
 
 export default function PricingPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { getPrice } = usePlanPricing();
 
   // Get dynamic prices from Whop, fallback to static
@@ -149,17 +149,21 @@ export default function PricingPage() {
           heading=""
           plans={plans}
           labels={pricingLabels}
+          locale={locale === "ar" ? "ar" : "en"}
           className="py-8"
         />
       </motion.div>
 
-      {/* Currency Note */}
-      <div className="text-center pb-8">
-        <p className="text-sm text-muted-foreground inline-flex items-center justify-center gap-1 w-full">
-          {t("pricing.footer.currencyNote")}
-          <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
-        </p>
-      </div>
+      {/* Currency Note — riyal note only makes sense for Arabic UI; English
+          users see USD-converted prices and don't need the SAR caveat. */}
+      {locale === "ar" && (
+        <div className="text-center pb-8">
+          <p className="text-sm text-muted-foreground inline-flex items-center justify-center gap-1 w-full">
+            {t("pricing.footer.currencyNote")}
+            <SaudiRiyalIcon className="inline h-[0.85em] w-[0.85em]" strokeWidth={2.5} />
+          </p>
+        </div>
+      )}
 
       <SiteFooter />
     </div>
