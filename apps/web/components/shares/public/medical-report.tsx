@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   IconFolder,
+  IconList,
   IconMicrophone,
   IconNotes,
   IconPill,
@@ -13,6 +14,13 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@workspace/ui/components/sheet";
 import {
   Table,
   TableBody,
@@ -42,7 +50,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { ReportFooter } from "./report-footer";
 import { ShareZipDownloadButton } from "./share-zip-download-button";
 import { PrintQRHeader } from "./print-qr-header";
-import { ShareQrButton } from "./share-qr-button";
+import { QRCode } from "@workspace/ui/components/qr-code";
 import { ShareReportToc } from "./share-report-toc";
 
 interface CaseStudy {
@@ -631,7 +639,7 @@ export function MedicalReport({
                   count={imagingStudies.length}
                   countLabel={imagingStudies.length === 1 ? "study" : "studies"}
                 />
-                <div className="rounded-lg border bg-card mt-3">
+                <div className="rounded-lg border bg-card mt-3 overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -915,11 +923,15 @@ export function MedicalReport({
             <BrandLogo height={28} />
           </div>
 
-          <div className="flex items-center gap-2">
-            <ShareQrButton />
-            <Button variant="outline" size="sm" onClick={handlePrint}>
-              <IconPrinter className="h-4 w-4 me-2" />
-              Print
+          <div className="flex items-center gap-1 sm:gap-2">
+            <MobileTocButton
+              items={tocItems}
+              activeId={activeSectionId}
+              onSelect={scrollToSection}
+            />
+            <Button variant="outline" size="sm" onClick={handlePrint} aria-label="Print">
+              <IconPrinter className="h-4 w-4 sm:me-2" />
+              <span className="hidden sm:inline">Print</span>
             </Button>
             <ShareZipDownloadButton
               shareToken={shortCode}
@@ -940,18 +952,19 @@ export function MedicalReport({
         </div>
 
         {/* Report Title — screen only (print shows it inside QR header) */}
-        <div className="max-w-[98rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4 print:hidden">
-          <h1 className="text-2xl font-bold">{caseStudy.title}</h1>
+        <div className="max-w-[98rem] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-4 print:hidden">
+          <h1 className="text-xl sm:text-2xl font-bold">{caseStudy.title}</h1>
         </div>
 
         <div className="max-w-[98rem] mx-auto px-4 sm:px-6 lg:px-8 print:block lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
           <aside className="hidden lg:block print:hidden">
-            <div className="sticky top-24">
+            <div className="sticky top-24 space-y-4">
               <ShareReportToc
                 items={tocItems}
                 activeId={activeSectionId}
                 onSelect={scrollToSection}
               />
+              <SidebarShareQr />
             </div>
           </aside>
 
@@ -981,6 +994,87 @@ export function MedicalReport({
           </div>
         </div>
       </main>
+    </div>
+  );
+}
+
+/**
+ * Mobile-only "Sections" button that opens a Sheet drawer containing the
+ * same TOC the desktop sidebar shows. Hidden at `lg:` and up where the real
+ * sidebar takes over. Tapping a section closes the drawer automatically.
+ */
+function MobileTocButton({
+  items,
+  activeId,
+  onSelect,
+}: {
+  items: React.ComponentProps<typeof ShareReportToc>["items"];
+  activeId: string | null;
+  onSelect: (sectionId: string) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  // Slide from the side that matches text direction (left for LTR, right for
+  // RTL). Reads from the document on the client; defaults to "left" for SSR.
+  const isRtl =
+    typeof document !== "undefined" && document.documentElement.dir === "rtl";
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="lg:hidden"
+          aria-label="Sections"
+        >
+          <IconList className="h-4 w-4 sm:me-2" />
+          <span className="hidden sm:inline">Sections</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side={isRtl ? "right" : "left"}
+        className="w-72 sm:w-80 p-0 flex flex-col"
+      >
+        <SheetHeader className="px-4 py-4 border-b">
+          <SheetTitle className="text-base">Sections</SheetTitle>
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto p-3">
+          <ShareReportToc
+            items={items}
+            activeId={activeId ?? ""}
+            onSelect={(id) => {
+              onSelect(id);
+              setOpen(false);
+            }}
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/**
+ * Always-visible QR card that lives under the report TOC on the desktop
+ * sidebar. Mobile users get the same QR via <ShareQrButton /> in the header
+ * (the sidebar itself is `hidden lg:block`, so this would never render on
+ * small screens — that's why both paths exist).
+ *
+ * Uses the QRCode component's defaults (`var(--foreground)` /
+ * `var(--background)`) so the dots flip with the active theme.
+ */
+function SidebarShareQr() {
+  const [href, setHref] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setHref(window.location.href);
+  }, []);
+
+  if (!href) return null;
+
+  return (
+    <div className="rounded-lg border bg-card p-3 space-y-2">
+      <p className="text-xs text-muted-foreground">Scan to open this report</p>
+      <div className="flex justify-center">
+        <QRCode value={href} size={140} className="rounded-md border" />
+      </div>
     </div>
   );
 }

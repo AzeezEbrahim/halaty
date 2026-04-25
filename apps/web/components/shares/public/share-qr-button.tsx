@@ -32,16 +32,13 @@ export function ShareQrButton() {
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" aria-label="Show QR code">
-          <IconQrcode className="h-4 w-4 me-2" />
-          QR
+          <IconQrcode className="h-4 w-4 sm:me-2" />
+          <span className="hidden sm:inline">QR</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-auto p-4">
         <div className="space-y-3 w-fit">
-          <div>
-            <p className="text-xs text-muted-foreground">Scan to open</p>
-            <p className="text-sm font-medium tracking-tight">This report</p>
-          </div>
+          <p className="text-xs text-muted-foreground">Scan to open this report</p>
           <QRCode value={href} size={220} className="rounded-xl border" />
         </div>
       </PopoverContent>
