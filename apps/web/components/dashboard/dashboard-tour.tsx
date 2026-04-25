@@ -23,20 +23,28 @@ export function DashboardTour({ onboardingCompletedAt }: DashboardTourProps) {
   const [showDialog, setShowDialog] = useState(false)
 
   // Server-side onboarding state is the source of truth.
-  //   server set    → never show; cache to localStorage so refresh is instant
+  //   server set    → never show, UNLESS user manually requested replay via
+  //                   the sidebar "Take a Tour" button (sessionStorage flag)
   //   server null   → ALWAYS show; clear any stale localStorage from a
   //                   previous account on this browser
   useEffect(() => {
+    const replayRequested =
+      typeof window !== "undefined" &&
+      sessionStorage.getItem(STORAGE_KEYS.TOUR_REPLAY_REQUEST) === "1"
+    if (replayRequested) {
+      sessionStorage.removeItem(STORAGE_KEYS.TOUR_REPLAY_REQUEST)
+      setIsTourCompleted(false)
+      const timer = setTimeout(() => setShowDialog(true), 300)
+      return () => clearTimeout(timer)
+    }
     if (onboardingCompletedAt) {
       localStorage.setItem(STORAGE_KEYS.TOUR_COMPLETED, "true")
       return
     }
-    // New user (or one who hasn't completed yet) — show tour, regardless of
-    // any stale localStorage flag that might belong to a previous account.
     localStorage.removeItem(STORAGE_KEYS.TOUR_COMPLETED)
     const timer = setTimeout(() => setShowDialog(true), 800)
     return () => clearTimeout(timer)
-  }, [onboardingCompletedAt])
+  }, [onboardingCompletedAt, setIsTourCompleted])
 
   // Define steps with i18n and RTL-aware positioning
   // Profile completion step is only included if the element exists in the DOM

@@ -23,6 +23,7 @@ import { getAvatarUrl } from "@/lib/utils/avatar";
 import { isAdmin as checkIsAdmin } from "@/lib/queries/admin";
 import { getProfileCompletion } from "@/lib/utils/profile-completion";
 import { getOverLimitStatus, isProfileRestricted } from "@/lib/utils/over-limit";
+import { UploadToast } from "@/components/upload/upload-toast";
 
 export default async function DashboardLayout({
   children,
@@ -144,6 +145,7 @@ export default async function DashboardLayout({
               <BreadcrumbNav />
               <main className="flex-1 overflow-auto">{children}</main>
             </SidebarInset>
+            <UploadToast />
           </SidebarProvider>
         </OverLimitProvider>
       </DashboardProviders>

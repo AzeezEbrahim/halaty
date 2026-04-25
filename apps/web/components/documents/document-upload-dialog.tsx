@@ -152,6 +152,17 @@ export function DocumentUploadDialog({
   const uploadingIdsRef = React.useRef(new Set<string>());
   const duplicateCheckedRef = React.useRef(new Set<string>());
   const prefillStartedRef = React.useRef(new Set<string>());
+  // Stable group id for this dialog session — every file uploaded while this
+  // dialog is open shares the same id, so the global UploadToast renders
+  // them as ONE row ("Documents · 3 / 5 · 60%") instead of 5 separate rows.
+  // Reset on dialog clear (resetAll) and never within a session.
+  const dialogGroupIdRef = React.useRef<string | null>(null);
+  // Latest "expected" totals for the whole dialog session — kept up to date
+  // as the user adds more files. New uploadFile() enqueues capture this; old
+  // jobs in the queue keep their original (smaller) value, but the toast
+  // takes Math.max across the group so the denominator always reflects the
+  // current largest known plan.
+  const expectedTotalsRef = React.useRef<{ files: number; bytes: number }>({ files: 0, bytes: 0 });
   const [files, setFiles] = React.useState<FileEntry[]>([]);
   const [isSaving, setIsSaving] = React.useState(false);
   const [expandedFileId, setExpandedFileId] = React.useState<string | null>(
@@ -248,6 +259,18 @@ export function DocumentUploadDialog({
         return;
       }
 
+      // Initialize the dialog session group on first add, and update the
+      // expected totals so the toast denominator stays accurate even as the
+      // user keeps dropping more files.
+      if (!dialogGroupIdRef.current) {
+        dialogGroupIdRef.current = `docs-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+      const newTotalFiles = files.length + validated.length;
+      const newTotalBytes =
+        files.reduce((sum, f) => sum + f.file.size, 0) +
+        validated.reduce((sum, f) => sum + f.file.size, 0);
+      expectedTotalsRef.current = { files: newTotalFiles, bytes: newTotalBytes };
+
       // Limits OK - set status to uploading so the useEffect picks them up
       setFiles((prev) => [
         ...prev,
@@ -271,13 +294,30 @@ export function DocumentUploadDialog({
           entry.file.name,
         );
 
-        uploadFile(entry.file, "documents", filePath, (p) => {
-          setFiles((prev) =>
-            prev.map((f) =>
-              f.id === entry.id ? { ...f, progress: p.percent } : f,
-            ),
-          );
-        }).then((result) => {
+        uploadFile(
+          entry.file,
+          "documents",
+          filePath,
+          (p) => {
+            setFiles((prev) =>
+              prev.map((f) =>
+                f.id === entry.id ? { ...f, progress: p.percent } : f,
+              ),
+            );
+          },
+          undefined,
+          {
+            groupId: dialogGroupIdRef.current ?? undefined,
+            // Single file: show its name. Multiple: show generic "Documents".
+            // Uses the existing nav.documents key (populated in both en & ar).
+            groupLabel:
+              expectedTotalsRef.current.files === 1
+                ? entry.file.name
+                : t("nav.documents"),
+            groupExpectedFiles: expectedTotalsRef.current.files,
+            groupExpectedBytes: expectedTotalsRef.current.bytes,
+          },
+        ).then((result) => {
           uploadingIdsRef.current.delete(entry.id);
           setFiles((prev) =>
             prev.map((f) =>
@@ -528,6 +568,8 @@ export function DocumentUploadDialog({
     setExpandedFileId(null);
     cachedFilesRef.current = [];
     cachedExpandedRef.current = null;
+    dialogGroupIdRef.current = null;
+    expectedTotalsRef.current = { files: 0, bytes: 0 };
   };
 
   const allUploaded =

@@ -60,7 +60,7 @@ export async function generate2FACode(
   });
 
   if (!result.success) {
-    return { success: false, error: 'Failed to send verification email' };
+    return { success: false, error: result.error || 'Failed to send verification email' };
   }
 
   return { success: true };
