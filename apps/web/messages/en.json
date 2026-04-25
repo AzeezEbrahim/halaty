@@ -2142,6 +2142,25 @@
       "contact": "Contact"
     }
   },
+  "consultation": {
+    "title": "Consultation room",
+    "loading": "Loading consultation room…",
+    "openTip": "On — the room is open. Anyone with the share link can join.",
+    "closedTip": "Off — no one can join. Flip the switch when you're ready to start the consultation.",
+    "openRoom": "Open room",
+    "joinNow": "Join now",
+    "singleWaiting": "{name} is waiting",
+    "multipleWaiting": "{count} people are waiting",
+    "regenerated": "Room link regenerated",
+    "failedUpdate": "Couldn't update room",
+    "failedRegenerate": "Couldn't regenerate room",
+    "upgradeRequired": "Consultation rooms require a paid plan. Upgrade to enable.",
+    "regenerateAria": "Regenerate room link",
+    "enableAria": "Enable consultation room",
+    "copyLinkAria": "Copy meeting link",
+    "linkCopied": "Meeting link copied",
+    "copyFailed": "Couldn't copy link"
+  },
   "profileSwitcher": {
     "switchProfile": "Switch Profile",
     "addFamilyMember": "Add Family Member",

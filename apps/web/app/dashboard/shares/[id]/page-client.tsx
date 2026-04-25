@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { QRCode as QRCodeSvg } from "@workspace/ui/components/qr-code";
+import { ConsultationRoomCard } from "@/components/consultation/consultation-room-card";
 import {
   IconArrowLeft,
   IconShare,
@@ -574,6 +575,17 @@ export function ShareDetailPageClient({
               </div>
             </CardContent>
           </Card>
+
+          {/* Live Case Room — patient host controls */}
+          {share.short_code && (
+            <div className="mt-4">
+              <ConsultationRoomCard
+                role="patient"
+                shareToken={share.short_code}
+                caseTitle={share.case_study?.title}
+              />
+            </div>
+          )}
         </div>
       </div>
 

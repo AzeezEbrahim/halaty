@@ -40,8 +40,8 @@ export function ShareReportToc({
           Report sections
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-1.5">
-        <nav aria-label="Report sections" className="space-y-1.5">
+      <CardContent className="space-y-0.5">
+        <nav aria-label="Report sections" className="space-y-0.5">
           {items.map((item) => {
             const Icon = item.icon;
             const isActive = item.id === activeId;
@@ -55,7 +55,7 @@ export function ShareReportToc({
                   onSelect(item.id);
                 }}
                 className={cn(
-                  "group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+                  "group flex items-center gap-3 rounded-xl border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                   isActive
                     ? "border-primary/20 bg-primary/10 text-primary"
                     : "border-transparent text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground",

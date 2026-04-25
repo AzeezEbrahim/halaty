@@ -1474,6 +1474,9 @@ export type Database = {
           id: string
           password_hash: string | null
           requires_password: boolean
+          room_enabled: boolean
+          room_name: string | null
+          room_settings: Json
           share_token: string
           shared_via: string | null
           short_code: string
@@ -1487,6 +1490,9 @@ export type Database = {
           id?: string
           password_hash?: string | null
           requires_password?: boolean
+          room_enabled?: boolean
+          room_name?: string | null
+          room_settings?: Json
           share_token: string
           shared_via?: string | null
           short_code: string
@@ -1500,6 +1506,9 @@ export type Database = {
           id?: string
           password_hash?: string | null
           requires_password?: boolean
+          room_enabled?: boolean
+          room_name?: string | null
+          room_settings?: Json
           share_token?: string
           shared_via?: string | null
           short_code?: string

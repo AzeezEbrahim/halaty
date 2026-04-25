@@ -2143,6 +2143,25 @@
       "contact": "اتصل بنا"
     }
   },
+  "consultation": {
+    "title": "غرفة الاستشارة",
+    "loading": "جاري تحميل غرفة الاستشارة…",
+    "openTip": "مفتوحة — أي شخص يملك رابط المشاركة يقدر ينضم.",
+    "closedTip": "مغلقة — ما حد يقدر يدخل. شغّل المفتاح لما تكون جاهز لبدء الاستشارة.",
+    "openRoom": "افتح الغرفة",
+    "joinNow": "انضم الآن",
+    "singleWaiting": "{name} ينتظر",
+    "multipleWaiting": "{count} أشخاص ينتظرون",
+    "regenerated": "تم تجديد رابط الغرفة",
+    "failedUpdate": "تعذّر تحديث الغرفة",
+    "failedRegenerate": "تعذّر تجديد الغرفة",
+    "upgradeRequired": "غرف الاستشارة تتطلب اشتراك مدفوع. ارفع الخطة للتمكين.",
+    "regenerateAria": "تجديد رابط الغرفة",
+    "enableAria": "تفعيل غرفة الاستشارة",
+    "copyLinkAria": "نسخ رابط الاجتماع",
+    "linkCopied": "تم نسخ رابط الاجتماع",
+    "copyFailed": "تعذّر نسخ الرابط"
+  },
   "profileSwitcher": {
     "switchProfile": "تبديل الملف الشخصي",
     "addFamilyMember": "إضافة فرد من العائلة",

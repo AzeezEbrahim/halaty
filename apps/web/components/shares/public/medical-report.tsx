@@ -51,6 +51,7 @@ import { ReportFooter } from "./report-footer";
 import { ShareZipDownloadButton } from "./share-zip-download-button";
 import { PrintQRHeader } from "./print-qr-header";
 import { QRCode } from "@workspace/ui/components/qr-code";
+import { ConsultationRoomCard } from "@/components/consultation/consultation-room-card";
 import { ShareReportToc } from "./share-report-toc";
 
 interface CaseStudy {
@@ -963,6 +964,12 @@ export function MedicalReport({
                 items={tocItems}
                 activeId={activeSectionId}
                 onSelect={scrollToSection}
+              />
+              <ConsultationRoomCard
+                role="doctor"
+                shareToken={shortCode}
+                sharePassword={sharePassword ?? undefined}
+                caseTitle={caseStudy.title}
               />
               <SidebarShareQr />
             </div>
