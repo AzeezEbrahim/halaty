@@ -16,6 +16,7 @@ import {
   AVATAR_MAX_SIZE_BYTES,
 } from '@/lib/storage/constraints';
 import { updateStorageUsageForCurrentUser } from '@/lib/storage/usage';
+import { checkProfileLimit } from '@/lib/queries/user';
 
 type ProfileActionResult = ActionResult<{ profileId: string }>;
 
@@ -53,12 +54,13 @@ export async function createProfile(
     };
   }
 
-  // Check profile limit
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: canAddProfile } = await (supabase.rpc as any)('check_profile_limit', {
-    user_uuid: userId,
-  });
-
+  // Check profile limit. Must use the helper (admin client) — calling
+  // the RPC directly via the user-scoped client silently fails because
+  // public.check_profile_limit is granted to service_role only (see
+  // supabase/schemas/supabase/90_ai_grants.sql:102-104), so the response
+  // is `null` and `!null` would falsely report "limit reached" for every
+  // user even when they're well under their cap.
+  const canAddProfile = await checkProfileLimit(userId);
   if (!canAddProfile) {
     return {
       success: false,
