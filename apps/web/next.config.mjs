@@ -76,12 +76,12 @@ const nextConfig = {
       `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogUrl} ${sentryUrl}${gaScript}`,
       // styles: self + inline (Tailwind/shadcn requires it)
       "style-src 'self' 'unsafe-inline'",
-      // images: self + data URIs + blob + Supabase storage + DiceBear avatars + GA tracking pixel (if enabled)
-      `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co https://api.dicebear.com${gaImg}`,
+      // images: self + data URIs + blob + Supabase storage + DiceBear avatars + Carto basemap tiles (access map) + GA tracking pixel (if enabled)
+      `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co https://api.dicebear.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com${gaImg}`,
       // fonts
       "font-src 'self' data:",
-      // connections: self + Supabase + PostHog + Sentry + GA (if enabled, + localhost only in dev)
-      `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl}${gaConnect}${devConnect}`,
+      // connections: self + Supabase + PostHog + Sentry + Carto (basemap style.json + glyphs) + GA (if enabled, + localhost only in dev)
+      `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl} https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com${gaConnect}${devConnect}`,
       // media: self + blob (voice notes, DICOM)
       `media-src 'self' blob: ${supabaseUrl}`,
       // frames: self (OHIF viewer) + Whop checkout embed

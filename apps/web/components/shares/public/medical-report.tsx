@@ -42,6 +42,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { ReportFooter } from "./report-footer";
 import { ShareZipDownloadButton } from "./share-zip-download-button";
 import { PrintQRHeader } from "./print-qr-header";
+import { ShareQrButton } from "./share-qr-button";
 import { ShareReportToc } from "./share-report-toc";
 
 interface CaseStudy {
@@ -915,6 +916,7 @@ export function MedicalReport({
           </div>
 
           <div className="flex items-center gap-2">
+            <ShareQrButton />
             <Button variant="outline" size="sm" onClick={handlePrint}>
               <IconPrinter className="h-4 w-4 me-2" />
               Print

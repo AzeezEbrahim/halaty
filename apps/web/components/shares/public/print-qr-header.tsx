@@ -1,21 +1,17 @@
 "use client";
 
 import * as React from "react";
-import QRCode from "qrcode";
+import { QRCode } from "@workspace/ui/components/qr-code";
 
 interface PrintQRHeaderProps {
   title: string;
 }
 
 export function PrintQRHeader({ title }: PrintQRHeaderProps) {
-  const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
-
+  // window.location is browser-only; defer until mount.
+  const [href, setHref] = React.useState<string | null>(null);
   React.useEffect(() => {
-    QRCode.toDataURL(window.location.href, {
-      width: 150,
-      margin: 1,
-      color: { dark: "#000000", light: "#ffffff" },
-    }).then(setQrDataUrl);
+    setHref(window.location.href);
   }, []);
 
   return (
@@ -34,10 +30,16 @@ export function PrintQRHeader({ title }: PrintQRHeaderProps) {
           </div>
         </div>
 
-        {/* Right: QR code */}
-        {qrDataUrl && (
+        {/* Right: QR code — fixed black-on-white for printer scannability */}
+        {href && (
           <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <img src={qrDataUrl} alt="QR code" className="w-[120px] h-[120px]" />
+            <QRCode
+              value={href}
+              size={120}
+              fgColor="#000000"
+              bgColor="#ffffff"
+              className="border border-black/10"
+            />
             <p className="text-[10px] text-muted-foreground text-center max-w-[140px] leading-tight">
               Scan to open this report online
             </p>
