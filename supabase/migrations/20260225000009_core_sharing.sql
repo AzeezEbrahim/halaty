@@ -22,17 +22,27 @@ CREATE TABLE public.shares (
     password_hash text,
     expires_at timestamptz,
     shared_via text,
+    -- Live Case Room: opt-in video consultation attached to this share. Patient
+    -- toggles `room_enabled`. `room_name` is a random LiveKit slug created on
+    -- first enable; persists across enable/disable so reusing keeps the URL
+    -- stable. Regenerate to invalidate.
+    room_enabled boolean NOT NULL DEFAULT false,
+    room_name text,
+    room_settings jsonb NOT NULL DEFAULT '{}'::jsonb,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT shares_pkey PRIMARY KEY (id),
     CONSTRAINT shares_share_token_key UNIQUE (share_token),
     CONSTRAINT shares_short_code_key UNIQUE (short_code),
+    CONSTRAINT shares_room_name_key UNIQUE (room_name),
     CONSTRAINT shares_password_consistency CHECK (NOT requires_password OR password_hash IS NOT NULL)
 );
 COMMENT ON TABLE public.shares IS 'Access grant for a case study with optional password and expiration';
 COMMENT ON COLUMN public.shares.share_token IS 'Long URL-safe token for sharing links';
 COMMENT ON COLUMN public.shares.short_code IS 'Short code for manual entry (6-8 characters)';
 COMMENT ON COLUMN public.shares.expires_at IS 'NULL means the share never expires';
+COMMENT ON COLUMN public.shares.room_enabled IS 'Whether the consultation room attached to this share is currently open';
+COMMENT ON COLUMN public.shares.room_name IS 'LiveKit room name (random slug). Stable across enable/disable until regenerated.';
 
 CREATE INDEX idx_shares_case_study_id ON public.shares USING btree (case_study_id);
 CREATE INDEX idx_shares_token ON public.shares USING btree (share_token);
