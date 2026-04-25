@@ -128,20 +128,32 @@ export interface ExtractedData {
   labResults: Array<{
     id: string; testName: string; value: number | null; unit: string | null;
     refMin: number | null; refMax: number | null; isAbnormal: boolean;
-    date: string | null; documentTitle: string | null;
+    date: string | null; documentId: string | null; documentTitle: string | null;
   }>;
   vitalSigns: Array<{
     id: string; vitalType: string; valuePrimary: number; valueSecondary: number | null;
-    unit: string | null; date: string | null; documentTitle: string | null;
+    unit: string | null; date: string | null;
+    documentId: string | null; documentTitle: string | null;
   }>;
   diagnoses: Array<{
     id: string; name: string; code: string | null; codeSystem: string | null;
-    date: string | null; documentTitle: string | null;
+    date: string | null; documentId: string | null; documentTitle: string | null;
   }>;
   medications: Array<{
     id: string; name: string; dosageAmount: number | null; dosageUnit: string | null;
     frequencyCount: number | null; frequencyUnit: string | null;
-    date: string | null; documentTitle: string | null;
+    date: string | null; documentId: string | null; documentTitle: string | null;
+  }>;
+  /**
+   * Provenance for each extracted entity — entity_id maps to a bbox on a
+   * specific document/page so the share UI can scroll the doc viewer to
+   * the exact spot when a row is clicked.
+   */
+  sources: Array<{
+    entity_id: string;
+    document_id: string;
+    page_number: number | null;
+    bounding_box: Record<string, unknown> | null;
   }>;
 }
 
@@ -311,6 +323,77 @@ export function MedicalReport({
   >(null);
   const [activeSectionId, setActiveSectionId] = React.useState(
     "personal-information",
+  );
+
+  // Document viewer is controlled at this level so the AI Extracted Data
+  // section can ask DocumentsSection to switch to a particular doc and
+  // highlight a specific entity's bbox when the user clicks a row.
+  const [selectedDocId, setSelectedDocId] = React.useState<string>(
+    allDocuments[0]?.id ?? "",
+  );
+  const [highlightedEntityId, setHighlightedEntityId] = React.useState<
+    string | null
+  >(null);
+
+  // Build entity_id -> bbox[] map from extraction sources, mirroring the
+  // dashboard's BboxHighlightProvider so the same DocumentViewer overlay
+  // logic works without changing the viewer.
+  const entityBboxMap = React.useMemo(() => {
+    const map = new Map<
+      string,
+      Array<{
+        x1: number; y1: number; x2: number; y2: number;
+        page_width: number; page_height: number; page_number?: number;
+      }>
+    >();
+    const sources = extractedData?.sources ?? [];
+    for (const src of sources) {
+      if (!src.entity_id || !src.bounding_box) continue;
+      const raw = src.bounding_box as Record<string, unknown>;
+      const bbox = {
+        x1: Number(raw.x1),
+        y1: Number(raw.y1),
+        x2: Number(raw.x2),
+        y2: Number(raw.y2),
+        page_width: Number(raw.page_width),
+        page_height: Number(raw.page_height),
+        page_number:
+          (raw.page as number | undefined) ?? src.page_number ?? undefined,
+      };
+      if (
+        Number.isNaN(bbox.x1) || Number.isNaN(bbox.y1) ||
+        Number.isNaN(bbox.x2) || Number.isNaN(bbox.y2) ||
+        Number.isNaN(bbox.page_width) || Number.isNaN(bbox.page_height) ||
+        bbox.page_width === 0 || bbox.page_height === 0
+      ) {
+        continue;
+      }
+      const arr = map.get(src.entity_id) ?? [];
+      arr.push(bbox);
+      map.set(src.entity_id, arr);
+    }
+    return map;
+  }, [extractedData?.sources]);
+
+  const highlightedBboxes = React.useMemo(() => {
+    if (!highlightedEntityId) return [];
+    return entityBboxMap.get(highlightedEntityId) ?? [];
+  }, [highlightedEntityId, entityBboxMap]);
+
+  // Triggered when a user clicks a row in AI Extracted Data: jump to the
+  // document, highlight its bbox, scroll the docs section into view.
+  const locateOnDocument = React.useCallback(
+    (documentId: string | null, entityId: string) => {
+      if (documentId) setSelectedDocId(documentId);
+      setHighlightedEntityId(entityId);
+      // Defer scroll until after state commit so the doc viewer paints
+      // first; smooth scroll keeps the jump from feeling abrupt.
+      requestAnimationFrame(() => {
+        const el = window.document.getElementById("documents-section");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    },
+    [],
   );
 
   function handlePrint() {
@@ -696,7 +779,12 @@ export function MedicalReport({
               />
               {/* Interactive viewer — screen only */}
               <div className="print:hidden">
-                <DocumentsSection documents={allDocuments} />
+                <DocumentsSection
+                  documents={allDocuments}
+                  selectedDocId={selectedDocId}
+                  onSelectDoc={setSelectedDocId}
+                  bboxOverlays={highlightedBboxes}
+                />
               </div>
               {/* Print: render each document inline with its content */}
               <div className="hidden print:block space-y-6">
@@ -796,7 +884,10 @@ export function MedicalReport({
       tinted: false,
       content: (
         <div className="print:hidden">
-          <AiExtractedDataSection data={extractedData} />
+          <AiExtractedDataSection
+            data={extractedData}
+            onLocateOnDocument={locateOnDocument}
+          />
         </div>
       ),
     });

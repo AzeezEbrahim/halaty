@@ -428,10 +428,17 @@ export async function GET(
       vitalSigns: Array<Record<string, unknown>>;
       diagnoses: Array<Record<string, unknown>>;
       medications: Array<Record<string, unknown>>;
-    } = { labResults: [], vitalSigns: [], diagnoses: [], medications: [] };
+      // entity_id → bbox map (for click-to-locate-on-document on the share page)
+      sources: Array<{
+        entity_id: string;
+        document_id: string;
+        page_number: number | null;
+        bounding_box: Record<string, unknown> | null;
+      }>;
+    } = { labResults: [], vitalSigns: [], diagnoses: [], medications: [], sources: [] };
 
     if (extractedDocIds.length > 0) {
-      const [labsRes, vitalsRes, dxRes, medsRes] = await Promise.all([
+      const [labsRes, vitalsRes, dxRes, medsRes, srcRes] = await Promise.all([
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (supabase as any)
           .from("lab_results")
@@ -456,6 +463,12 @@ export async function GET(
           .select("id, name, dosage_amount, dosage_unit, frequency_count, frequency_unit, source_document_id, documents!medications_source_document_id_fkey(title, document_date)")
           .in("source_document_id", extractedDocIds)
           .order("name", { ascending: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase as any)
+          .from("extraction_sources")
+          .select("entity_id, document_id, page_number, bounding_box")
+          .in("document_id", extractedDocIds)
+          .not("entity_id", "is", null),
       ]);
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -464,24 +477,35 @@ export async function GET(
           id: r.id, testName: r.test_name, value: r.value, unit: r.unit,
           refMin: r.reference_min, refMax: r.reference_max, isAbnormal: r.is_abnormal,
           date: r.test_date ?? r.documents?.document_date ?? null,
+          documentId: r.document_id ?? null,
           documentTitle: r.documents?.title ?? null,
         })),
         vitalSigns: (vitalsRes.data ?? []).map((r: any) => ({
           id: r.id, vitalType: r.vital_type, valuePrimary: r.value_primary,
           valueSecondary: r.value_secondary, unit: r.unit,
           date: r.measurement_date ?? r.documents?.document_date ?? null,
+          documentId: r.document_id ?? null,
           documentTitle: r.documents?.title ?? null,
         })),
         diagnoses: (dxRes.data ?? []).map((r: any) => ({
           id: r.id, name: r.name, code: r.diagnosis_code, codeSystem: r.code_system,
           date: r.diagnosis_date ?? r.documents?.document_date ?? null,
+          documentId: r.document_id ?? null,
           documentTitle: r.documents?.title ?? null,
         })),
         medications: (medsRes.data ?? []).map((r: any) => ({
           id: r.id, name: r.name, dosageAmount: r.dosage_amount, dosageUnit: r.dosage_unit,
           frequencyCount: r.frequency_count, frequencyUnit: r.frequency_unit,
           date: r.documents?.document_date ?? null,
+          documentId: r.source_document_id ?? null,
           documentTitle: r.documents?.title ?? null,
+        })),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sources: (srcRes.data ?? []).map((r: any) => ({
+          entity_id: r.entity_id,
+          document_id: r.document_id,
+          page_number: r.page_number,
+          bounding_box: r.bounding_box,
         })),
       };
     }

@@ -24,8 +24,23 @@ interface Document {
   linkedStudyTitle?: string | null;
 }
 
+interface BboxOverlay {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  page_width: number;
+  page_height: number;
+  page_number?: number;
+}
+
 interface DocumentsSectionProps {
   documents: Document[];
+  /** Controlled selected doc id. Falls back to internal state when omitted. */
+  selectedDocId?: string;
+  onSelectDoc?: (id: string) => void;
+  /** Bboxes to draw on top of the active doc — empty array hides the overlay. */
+  bboxOverlays?: BboxOverlay[];
 }
 
 function formatDate(dateString: string | null): string {
@@ -37,9 +52,22 @@ function formatDate(dateString: string | null): string {
   });
 }
 
-export function DocumentsSection({ documents }: DocumentsSectionProps) {
-  const [selectedDocId, setSelectedDocId] = React.useState<string>(
-    documents[0]?.id ?? ""
+export function DocumentsSection({
+  documents,
+  selectedDocId: controlledDocId,
+  onSelectDoc,
+  bboxOverlays,
+}: DocumentsSectionProps) {
+  const [internalDocId, setInternalDocId] = React.useState<string>(
+    documents[0]?.id ?? "",
+  );
+  const selectedDocId = controlledDocId ?? internalDocId;
+  const handleSelect = React.useCallback(
+    (id: string) => {
+      if (onSelectDoc) onSelectDoc(id);
+      else setInternalDocId(id);
+    },
+    [onSelectDoc],
   );
 
   const selectedDoc = documents.find((d) => d.id === selectedDocId);
@@ -59,7 +87,7 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
                     <TooltipTrigger asChild>
                       <button
                         data-doc-id={doc.id}
-                        onClick={() => setSelectedDocId(doc.id)}
+                        onClick={() => handleSelect(doc.id)}
                         className={cn(
                           "w-full rounded-lg text-start transition-colors p-2.5",
                           isSelected
@@ -121,6 +149,7 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
                     fileFormat={selectedDoc.fileFormat}
                     className="h-full"
                     hideDownload
+                    bboxOverlays={bboxOverlays}
                   />
                 </div>
 

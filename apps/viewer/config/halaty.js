@@ -1,42 +1,73 @@
-/** @type {AppTypes.Config} */
-window.config = {
-  routerBasename: '/ohif',
-  extensions: [],
-  modes: [],
-  customizationService: {},
-  showStudyList: false,
-  maxNumberOfWebWorkers: 3,
-  showWarningMessageForCrossOrigin: false,
-  showCPUFallbackMessage: true,
-  showLoadingIndicator: true,
-  strictZSpacingForVolumeViewport: true,
-  maxNumRequests: {
-    interaction: 100,
-    thumbnail: 75,
-    prefetch: 25,
-  },
-  defaultDataSourceName: 'halaty',
-  dataSources: [
-    {
-      namespace: '@ohif/extension-default.dataSourcesModule.dicomweb',
-      sourceName: 'halaty',
-      configuration: {
-        friendlyName: 'Halaty',
-        name: 'halaty',
-        wadoUriRoot: '/api/dicomweb/wado',
-        qidoRoot: '/api/dicomweb',
-        wadoRoot: '/api/dicomweb',
-        qidoSupportsIncludeField: false,
-        supportsReject: false,
-        imageRendering: 'wadouri',
-        thumbnailRendering: 'wadouri',
-        enableStudyLazyLoad: true,
-        supportsFuzzyMatching: false,
-        supportsWildcard: false,
-      },
+/**
+ * Detect whether the viewer was launched from a public share link. OHIF
+ * loads `configUrl` AFTER constructing its DataSourceService, so the
+ * `defaultDataSourceName` and the data-source URLs from the static config
+ * here are sticky. If we naively set the default to `/api/dicomweb/...`,
+ * unauthenticated visitors (the doctor opening a share in an incognito
+ * tab) hit the auth-protected route and the viewer hangs forever waiting
+ * on 504s from Cloudflare.
+ *
+ * Fix: when the URL says we're in a share context (configUrl points at
+ * `/api/share/{token}/dicomweb/config`), bootstrap the static config with
+ * the share-scoped data-source paths instead. The configUrl response
+ * still loads on top — but even if its merge doesn't replace the active
+ * data source, the URLs are already correct.
+ */
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var configUrl = params.get('configUrl') || '';
+  var shareMatch = configUrl.match(/^\/api\/share\/([^/]+)\/dicomweb\/config$/);
+  var shareToken = shareMatch ? shareMatch[1] : null;
+
+  var dataRoot = shareToken
+    ? '/api/share/' + shareToken + '/dicomweb'
+    : '/api/dicomweb';
+
+  /** @type {AppTypes.Config} */
+  window.config = {
+    routerBasename: '/ohif',
+    extensions: [],
+    modes: [],
+    customizationService: {},
+    showStudyList: false,
+    maxNumberOfWebWorkers: 3,
+    showWarningMessageForCrossOrigin: false,
+    showCPUFallbackMessage: true,
+    showLoadingIndicator: true,
+    strictZSpacingForVolumeViewport: true,
+    maxNumRequests: {
+      interaction: 100,
+      thumbnail: 75,
+      prefetch: 25,
     },
-  ],
-};
+    defaultDataSourceName: 'halaty',
+    dataSources: [
+      {
+        namespace: '@ohif/extension-default.dataSourcesModule.dicomweb',
+        sourceName: 'halaty',
+        configuration: {
+          friendlyName: 'Halaty',
+          name: 'halaty',
+          wadoUriRoot: dataRoot + '/wado',
+          qidoRoot: dataRoot,
+          wadoRoot: dataRoot,
+          qidoSupportsIncludeField: false,
+          supportsReject: false,
+          imageRendering: 'wadouri',
+          thumbnailRendering: 'wadouri',
+          enableStudyLazyLoad: true,
+          supportsFuzzyMatching: false,
+          supportsWildcard: false,
+        },
+      },
+    ],
+  };
+
+  // Stash for the fetch interceptor below.
+  window.__halatyDataRoot = dataRoot;
+  window.__halatyShareToken = shareToken;
+  console.log('[Halaty] OHIF data root:', dataRoot, shareToken ? '(share)' : '(authenticated)');
+})();
 
 /**
  * Single-study enforcement.
@@ -45,18 +76,41 @@ window.config = {
  * (to fetch "related/prior studies" for the same patient). This intercept
  * ensures every QIDO /studies request includes the StudyInstanceUID from the
  * viewer URL, so OHIF never discovers or loads other studies.
+ *
+ * Also rewrites stale `/api/dicomweb/...` URLs to the share-scoped path
+ * when running inside a public share — OHIF's DataSourceService caches its
+ * config at construction time, so even after configUrl loads it can still
+ * try the original auth-protected endpoint and fail in incognito.
  */
 (function () {
-  console.log('[Halaty] Single-study fetch interceptor active');
+  var dataRoot = window.__halatyDataRoot || '/api/dicomweb';
+  var shareToken = window.__halatyShareToken || null;
+  console.log('[Halaty] Fetch interceptor active for', dataRoot);
+
   var origFetch = window.fetch;
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
-    if (url.indexOf('/api/dicomweb/studies') !== -1) {
+
+    // 1. Rewrite stale /api/dicomweb/... → /api/share/{token}/dicomweb/...
+    //    when in a share context (so a cached/stale data source still works).
+    if (shareToken && url.indexOf('/api/dicomweb/') !== -1 && url.indexOf('/api/share/') === -1) {
+      var rewritten = url.replace('/api/dicomweb/', dataRoot + '/');
+      if (typeof input === 'string') {
+        input = rewritten;
+      } else if (input instanceof Request) {
+        input = new Request(rewritten, input);
+      }
+      url = rewritten;
+    }
+
+    // 2. Inject StudyInstanceUID on bare /studies QIDO calls so OHIF can't
+    //    discover other studies in the case (signed-in case) or fall back
+    //    to "all allowed studies" (share case).
+    if (url.indexOf(dataRoot + '/studies') !== -1) {
       var parsed = new URL(url, window.location.origin);
-      // Only intercept bare /studies QIDO (not /studies/{uid}/series etc.)
-      if (parsed.pathname === '/api/dicomweb/studies' || parsed.pathname === '/api/dicomweb/studies/') {
+      var studiesPath = dataRoot + '/studies';
+      if (parsed.pathname === studiesPath || parsed.pathname === studiesPath + '/') {
         if (!parsed.searchParams.has('StudyInstanceUID') && !parsed.searchParams.has('StudyInstanceUIDs')) {
-          // Pull the UID from the viewer URL (?StudyInstanceUIDs=...)
           var viewerParams = new URLSearchParams(window.location.search);
           var uid = viewerParams.get('StudyInstanceUIDs');
           if (uid) {
@@ -73,8 +127,28 @@ window.config = {
         }
       }
     }
+
     return origFetch.call(this, input, init);
   };
+
+  // 3. The cornerstone WADO loader uses XMLHttpRequest, not fetch. Same
+  //    rewrite, same reason.
+  if (shareToken) {
+    var OrigXHR = window.XMLHttpRequest;
+    function HalatyXHR() {
+      var xhr = new OrigXHR();
+      var origOpen = xhr.open;
+      xhr.open = function (method, u) {
+        if (typeof u === 'string' && u.indexOf('/api/dicomweb/') !== -1 && u.indexOf('/api/share/') === -1) {
+          u = u.replace('/api/dicomweb/', dataRoot + '/');
+        }
+        return origOpen.apply(xhr, [method, u].concat([].slice.call(arguments, 2)));
+      };
+      return xhr;
+    }
+    HalatyXHR.prototype = OrigXHR.prototype;
+    window.XMLHttpRequest = HalatyXHR;
+  }
 })();
 
 /**
