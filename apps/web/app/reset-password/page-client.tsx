@@ -14,13 +14,42 @@ import {
 import { Input } from '@workspace/ui/components/input';
 import { FloatingPaths } from '@workspace/ui/components/floating-paths';
 import { updatePassword } from '@/lib/actions/auth';
-import { Loader2Icon, CheckCircle2Icon, ChevronLeftIcon } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  CheckIcon,
+  ChevronLeftIcon,
+  EyeIcon,
+  EyeOffIcon,
+  Loader2Icon,
+  XIcon,
+} from 'lucide-react';
 import { useLocale } from '@/components/providers/locale-provider';
+import { PasswordRequirement } from '@/components/auth/password-requirement';
 
 export function ResetPasswordClient() {
   const { t } = useLocale();
   const [state, formAction, isPending] = useActionState(updatePassword, null);
   const [success, setSuccess] = React.useState(false);
+
+  // Local state so we can render the live requirements checklist (same UX
+  // as the signup form). The values are still submitted via the form's
+  // native `name` attributes — useActionState picks them up from FormData.
+  const [password, setPassword] = React.useState('');
+  const [confirmPassword, setConfirmPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+
+  // Same rules the signup form enforces: 8 chars, a letter, a number, a
+  // special character. The server action also validates — these are just
+  // for client UX (and to disable the submit button before a doomed POST).
+  const hasMinLength = password.length >= 8;
+  const hasLetter = /[a-zA-Z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const hasSpecialChar = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password);
+  const passwordsMatch = password === confirmPassword && password.length > 0;
+  const allRequirementsMet =
+    hasMinLength && hasLetter && hasNumber && hasSpecialChar;
+  const canSubmit = allRequirementsMet && passwordsMatch && !isPending;
 
   React.useEffect(() => {
     if (state?.success) {
@@ -29,15 +58,13 @@ export function ResetPasswordClient() {
   }, [state]);
 
   return (
-    <main className={cn("relative md:h-screen md:overflow-hidden lg:grid lg:grid-cols-2")}>
+    <main className={cn('relative md:h-screen md:overflow-hidden lg:grid lg:grid-cols-2')}>
       {/* Left panel with background animation */}
       <div className="relative hidden h-full flex-col border-e bg-secondary p-10 lg:flex dark:bg-secondary/20">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
         <div className="z-10 mt-auto">
           <blockquote className="space-y-2">
-            <p className="text-xl">
-              &ldquo;{t('auth.leftPanelQuote')}&rdquo;
-            </p>
+            <p className="text-xl">&ldquo;{t('auth.leftPanelQuote')}&rdquo;</p>
             <footer className="font-mono font-semibold text-sm">
               {t('auth.leftPanelAuthor')}
             </footer>
@@ -76,25 +103,25 @@ export function ResetPasswordClient() {
                 </div>
                 <div className="space-y-1 text-center">
                   <h1 className="font-bold text-2xl tracking-wide">
-                    Password updated
+                    {t('auth.resetPasswordPage.successTitle')}
                   </h1>
                   <p className="text-base text-muted-foreground">
-                    Your password has been successfully reset. You can now sign in with your new password.
+                    {t('auth.resetPasswordPage.successMessage')}
                   </p>
                 </div>
               </div>
               <Button asChild className="w-full">
-                <Link href="/signup">Continue to sign in</Link>
+                <Link href="/signup">{t('auth.resetPasswordPage.continueToSignIn')}</Link>
               </Button>
             </>
           ) : (
             <>
               <div className="flex flex-col space-y-1">
                 <h1 className="font-bold text-2xl tracking-wide">
-                  Reset your password
+                  {t('auth.resetPasswordPage.title')}
                 </h1>
                 <p className="text-base text-muted-foreground">
-                  Enter your new password below. Make sure it&apos;s at least 8 characters long.
+                  {t('auth.resetPasswordPage.description')}
                 </p>
               </div>
 
@@ -107,47 +134,114 @@ export function ResetPasswordClient() {
 
                 <FieldGroup>
                   <Field>
-                    <FieldLabel htmlFor="password">New Password</FieldLabel>
-                    <Input
-                      id="password"
-                      name="password"
-                      type="password"
-                      placeholder="Enter new password"
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      autoFocus
-                    />
+                    <FieldLabel htmlFor="password">{t('auth.password')}</FieldLabel>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder={t('auth.signupStep.passwordLabel')}
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        autoFocus
+                        disabled={isPending}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="pe-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        tabIndex={-1}
+                        aria-label={showPassword ? t('auth.resetPasswordPage.hidePassword') : t('auth.resetPasswordPage.showPassword')}
+                      >
+                        {showPassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+                      </button>
+                    </div>
                     {state && !state.success && state.error?.password && (
                       <FieldError>{state.error.password[0]}</FieldError>
+                    )}
+                    {/* Live requirements checklist — same as signup. Hidden once
+                        all four are met, so a fully-valid password doesn't keep
+                        showing rules. */}
+                    {password.length > 0 && !allRequirementsMet && (
+                      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                        <PasswordRequirement met={hasMinLength} text={t('auth.signupStep.reqMinLength')} />
+                        <PasswordRequirement met={hasLetter} text={t('auth.signupStep.reqLetter')} />
+                        <PasswordRequirement met={hasNumber} text={t('auth.signupStep.reqNumber')} />
+                        <PasswordRequirement met={hasSpecialChar} text={t('auth.signupStep.reqSpecial')} />
+                      </div>
                     )}
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
-                    <Input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type="password"
-                      placeholder="Confirm new password"
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                    />
+                    <FieldLabel htmlFor="confirmPassword">
+                      {t('auth.signupStep.confirmPassword')}
+                    </FieldLabel>
+                    <div className="relative">
+                      <Input
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        placeholder={t('auth.signupStep.confirmPasswordLabel')}
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        disabled={isPending}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className={cn(
+                          'pe-16',
+                          confirmPassword.length > 0 &&
+                            (passwordsMatch && allRequirementsMet
+                              ? 'border-green-500 focus-visible:ring-green-500'
+                              : 'border-destructive focus-visible:ring-destructive'),
+                        )}
+                      />
+                      <div className="absolute end-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                        {confirmPassword.length > 0 &&
+                          (passwordsMatch && allRequirementsMet ? (
+                            <CheckIcon className="size-4 text-green-500" />
+                          ) : (
+                            <XIcon className="size-4 text-destructive" />
+                          ))}
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                          className="text-muted-foreground hover:text-foreground"
+                          tabIndex={-1}
+                          aria-label={showConfirmPassword ? t('auth.resetPasswordPage.hidePassword') : t('auth.resetPasswordPage.showPassword')}
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOffIcon className="size-4" />
+                          ) : (
+                            <EyeIcon className="size-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    {confirmPassword.length > 0 && (
+                      <PasswordRequirement
+                        met={passwordsMatch && allRequirementsMet}
+                        text={t('auth.signupStep.reqMatch')}
+                      />
+                    )}
                     {state && !state.success && state.error?.confirmPassword && (
                       <FieldError>{state.error.confirmPassword[0]}</FieldError>
                     )}
                   </Field>
                 </FieldGroup>
 
-                <Button type="submit" className="w-full" disabled={isPending}>
+                <Button type="submit" className="w-full" disabled={!canSubmit}>
                   {isPending ? (
                     <>
                       <Loader2Icon className="size-4 animate-spin" />
-                      Resetting...
+                      {t('auth.resetPasswordPage.submitting')}
                     </>
                   ) : (
-                    'Reset password'
+                    t('auth.resetPasswordPage.submit')
                   )}
                 </Button>
               </form>

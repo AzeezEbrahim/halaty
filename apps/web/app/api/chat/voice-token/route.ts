@@ -57,9 +57,12 @@ export async function POST(req: Request) {
       .eq('user_id', userData.id)
       .single();
 
-    if (!subscription || subscription.tier === 'free') {
+    // Voice speech-to-speech is a Family-tier-only feature. Even if the UI
+    // is hidden by JS for Basic users, this server gate is the real
+    // enforcement — clients can't bypass it by editing DOM/inspect.
+    if (!subscription || subscription.tier !== 'family') {
       return Response.json(
-        { error: 'Voice chat requires a paid plan', code: 'UPGRADE_REQUIRED' },
+        { error: 'Voice chat requires the Family plan', code: 'UPGRADE_REQUIRED' },
         { status: 403 },
       );
     }

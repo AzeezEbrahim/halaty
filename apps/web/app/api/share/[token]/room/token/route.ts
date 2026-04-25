@@ -8,6 +8,31 @@ import {
   patientCanUseConsultation,
 } from "@/lib/queries/consultation-room";
 import { issueDoctorToken, issuePatientToken } from "@/lib/livekit/server";
+import { generateRoomName } from "@/lib/livekit/room-name";
+
+/**
+ * Lazily generate + persist a room_name slug if the share is enabled but
+ * doesn't have one yet. This happens for shares created before the
+ * default-on migration, or shares that toggled enable→disable→enable
+ * without the original /enable round-trip having ever fired (since enable
+ * is now implicit by default). Returns the slug whether it was just
+ * created or already existed.
+ */
+async function ensureRoomName(shareId: string, currentName: string | null): Promise<string> {
+  if (currentName) return currentName;
+  const newName = generateRoomName();
+  const admin = await createAdminClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (admin as any)
+    .from("shares")
+    .update({ room_name: newName })
+    .eq("id", shareId)
+    .is("room_name", null); // first-write-wins; tolerate race with /enable
+  if (error) {
+    console.error("[room/token] failed to lazily set room_name:", error.message);
+  }
+  return newName;
+}
 
 const LIVEKIT_URL = process.env.LIVEKIT_URL;
 
@@ -96,14 +121,7 @@ export async function POST(
     }
     // Patient can join even if room_enabled=false (they're the host — opening
     // the room from inside is essentially the same as flipping the toggle).
-    // But require room_name to exist; create one lazily if not.
-    let roomName = share.room_name;
-    if (!roomName) {
-      return NextResponse.json(
-        { error: "Enable the room first", code: "ROOM_DISABLED" },
-        { status: 409 },
-      );
-    }
+    const roomName = await ensureRoomName(share.id, share.room_name);
 
     const admin = await createAdminClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,7 +159,7 @@ export async function POST(
   }
 
   // Doctor (guest) path.
-  if (!share.room_enabled || !share.room_name) {
+  if (!share.room_enabled) {
     return NextResponse.json(
       {
         error: "The consultation room is currently disabled",
@@ -150,6 +168,9 @@ export async function POST(
       { status: 423 },
     );
   }
+  // Lazy room name: same backfill as the patient branch above. Doctor
+  // can show up first; create the slug on demand.
+  const doctorRoomName = await ensureRoomName(share.id, share.room_name);
   const displayName = body.displayName?.trim();
   if (!displayName) {
     return NextResponse.json(
@@ -165,13 +186,13 @@ export async function POST(
   }
 
   const token = await issueDoctorToken({
-    roomName: share.room_name,
+    roomName: doctorRoomName,
     displayName,
   });
   return NextResponse.json({
     role: "doctor",
     token,
     serverUrl: LIVEKIT_URL,
-    roomName: share.room_name,
+    roomName: doctorRoomName,
   });
 }
