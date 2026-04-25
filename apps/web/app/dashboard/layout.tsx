@@ -18,7 +18,7 @@ import { getUserSubscription } from "@/lib/queries/subscription";
 import { getNotifications, getUnreadNotificationCount } from "@/lib/queries/notifications";
 import { getUserUsageSummary } from "@/lib/queries/limits";
 import { checkStorageLimit } from "@/lib/queries/limits";
-import { deactivateExcessShares } from "@/lib/actions/shares";
+import { deactivateExcessShares, revokeOverlimitShares } from "@/lib/actions/shares";
 import { getAvatarUrl } from "@/lib/utils/avatar";
 import { isAdmin as checkIsAdmin } from "@/lib/queries/admin";
 import { getProfileCompletion } from "@/lib/utils/profile-completion";
@@ -88,6 +88,13 @@ export default async function DashboardLayout({
       await deactivateExcessShares();
     }
   }
+
+  // Proactively revoke shares of over-limit case studies (records-per-cs
+  // or extra case studies beyond max_case_studies). Fires on every
+  // dashboard load — no grace period — because the per-share viewer gate
+  // would catch them anyway and we want the DB tidy. Cheap (one count
+  // per case study that backs an active share) and idempotent.
+  await revokeOverlimitShares();
 
   // Build user data for sidebar
   const profileName = activeProfile

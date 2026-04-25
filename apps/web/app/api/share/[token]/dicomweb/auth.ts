@@ -9,6 +9,10 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
 import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  checkCaseStudyShareEligibility,
+  revokeShareById,
+} from "@/lib/queries/share-eligibility";
 
 type AdminSupabaseClient = Awaited<ReturnType<typeof createAdminClient>>;
 
@@ -55,6 +59,19 @@ export async function authenticateShareDicomweb(
   const now = new Date();
   if (share.expires_at && new Date(share.expires_at) < now) {
     return NextResponse.json({ error: "Share expired" }, { status: 410 });
+  }
+
+  // Over-limit case-study gate. Same defense-in-depth as the main share
+  // route — covers all DICOMweb sub-routes via this single chokepoint.
+  {
+    const eligibility = await checkCaseStudyShareEligibility(share.case_study_id);
+    if (!eligibility.eligible) {
+      await revokeShareById(share.id);
+      return NextResponse.json(
+        { error: "This share is no longer available", code: "OVERLIMIT" },
+        { status: 410 },
+      );
+    }
   }
 
   // Check password if required

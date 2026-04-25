@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
+import {
+  checkCaseStudyShareEligibility,
+  revokeShareById,
+} from "@/lib/queries/share-eligibility";
 
 /**
  * Public API route to get share data by token.
@@ -205,6 +209,21 @@ export async function GET(
             }
           }
         }
+      }
+    }
+
+    // Over-limit case-study gate. Prevents a downgraded user (or a path
+    // where the membership.deactivated webhook didn't fire) from keeping
+    // oversized case studies shareable. Revokes the share atomically and
+    // returns 410 — same shape as the existing revoked/expired branches.
+    if (share.status === "active") {
+      const eligibility = await checkCaseStudyShareEligibility(share.case_study.id);
+      if (!eligibility.eligible) {
+        await revokeShareById(share.id);
+        return NextResponse.json(
+          { error: "This share is no longer available", code: "OVERLIMIT" },
+          { status: 410 },
+        );
       }
     }
 
