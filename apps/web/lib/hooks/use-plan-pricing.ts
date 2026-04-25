@@ -29,8 +29,9 @@ const fetcher = async (url: string): Promise<PlanPricingResponse> => {
 function toSar(amount: number, currency: string | undefined | null): number {
   const c = (currency || "").toLowerCase();
   if (c === "usd") return Math.round(amount * SAR_TO_USD);
-  // sar, "" (unknown), or anything else → assume SAR.
-  return amount;
+  // sar, "" (unknown), or anything else → assume SAR. Round so 49.99 → 50,
+  // matching how the rest of the UI displays whole-riyal amounts.
+  return Math.round(amount);
 }
 
 export function usePlanPricing() {
