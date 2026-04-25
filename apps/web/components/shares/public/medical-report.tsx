@@ -929,6 +929,9 @@ export function MedicalReport({
               items={tocItems}
               activeId={activeSectionId}
               onSelect={scrollToSection}
+              shareToken={shortCode}
+              sharePassword={sharePassword ?? undefined}
+              caseTitle={caseStudy.title}
             />
             <Button variant="outline" size="sm" onClick={handlePrint} aria-label="Print">
               <IconPrinter className="h-4 w-4 sm:me-2" />
@@ -1014,10 +1017,16 @@ function MobileTocButton({
   items,
   activeId,
   onSelect,
+  shareToken,
+  sharePassword,
+  caseTitle,
 }: {
   items: React.ComponentProps<typeof ShareReportToc>["items"];
   activeId: string | null;
   onSelect: (sectionId: string) => void;
+  shareToken: string;
+  sharePassword?: string;
+  caseTitle: string;
 }) {
   const [open, setOpen] = React.useState(false);
   // Slide from the side that matches text direction (left for LTR, right for
@@ -1039,12 +1048,12 @@ function MobileTocButton({
       </SheetTrigger>
       <SheetContent
         side={isRtl ? "right" : "left"}
-        className="w-72 sm:w-80 p-0 flex flex-col"
+        className="w-80 sm:w-96 p-0 flex flex-col"
       >
         <SheetHeader className="px-4 py-4 border-b">
           <SheetTitle className="text-base">Sections</SheetTitle>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-3">
+        <div className="flex-1 overflow-y-auto p-3 space-y-4">
           <ShareReportToc
             items={items}
             activeId={activeId ?? ""}
@@ -1053,6 +1062,13 @@ function MobileTocButton({
               setOpen(false);
             }}
           />
+          <ConsultationRoomCard
+            role="doctor"
+            shareToken={shareToken}
+            sharePassword={sharePassword}
+            caseTitle={caseTitle}
+          />
+          <SidebarShareQr />
         </div>
       </SheetContent>
     </Sheet>
