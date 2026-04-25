@@ -22,24 +22,20 @@ export function DashboardTour({ onboardingCompletedAt }: DashboardTourProps) {
   const { t, isRtl } = useLocale()
   const [showDialog, setShowDialog] = useState(false)
 
-  // Decide whether to show the dialog. Server-side state is the source of
-  // truth (cross-device); localStorage is an instant cache so the dialog
-  // doesn't pop up on every refresh on the same device.
+  // Server-side onboarding state is the source of truth.
+  //   server set    → never show; cache to localStorage so refresh is instant
+  //   server null   → ALWAYS show; clear any stale localStorage from a
+  //                   previous account on this browser
   useEffect(() => {
-    // If server says completed, mark localStorage in case it was missing
-    // (e.g., user finished the tour on a different device/browser).
     if (onboardingCompletedAt) {
       localStorage.setItem(STORAGE_KEYS.TOUR_COMPLETED, "true")
       return
     }
-    // Server says not completed → respect localStorage if present (the user
-    // may have started but not finished and we don't want to nag every refresh).
-    const completed = localStorage.getItem(STORAGE_KEYS.TOUR_COMPLETED)
-    if (!completed) {
-      // Small delay to let the page render fully
-      const timer = setTimeout(() => setShowDialog(true), 800)
-      return () => clearTimeout(timer)
-    }
+    // New user (or one who hasn't completed yet) — show tour, regardless of
+    // any stale localStorage flag that might belong to a previous account.
+    localStorage.removeItem(STORAGE_KEYS.TOUR_COMPLETED)
+    const timer = setTimeout(() => setShowDialog(true), 800)
+    return () => clearTimeout(timer)
   }, [onboardingCompletedAt])
 
   // Define steps with i18n and RTL-aware positioning
