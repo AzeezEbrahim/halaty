@@ -121,6 +121,24 @@ await (supabase as any)
     };
   }
 
+  // Over-limit case-study gate. Stop the user from creating a share for
+  // a case study that exceeds their current tier's per-case-study record
+  // cap or whose rank places it outside max_case_studies.
+  {
+    const { checkCaseStudyShareEligibility } = await import('@/lib/queries/share-eligibility');
+    const eligibility = await checkCaseStudyShareEligibility(caseStudyId);
+    if (!eligibility.eligible) {
+      const message =
+        eligibility.reason === 'records_over_limit'
+          ? `This case study has too many records for your current plan (${eligibility.itemCount}/${eligibility.maxRecords}). Remove records or upgrade to share it.`
+          : `This case study is beyond your current plan limit (${eligibility.maxCaseStudies} case studies allowed). Upgrade or delete older case studies to share it.`;
+      return {
+        success: false,
+        error: { _form: [message] },
+      };
+    }
+  }
+
   // Verify case study belongs to user
   const { data: caseStudy, error: csError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
@@ -697,6 +715,114 @@ export async function deactivateExcessShares(): Promise<{ deactivated: number }>
 
   if (error) {
     console.error('Error deactivating excess shares:', error);
+    return { deactivated: 0 };
+  }
+
+  return { deactivated: sharesToRevoke.length };
+}
+
+/**
+ * Proactively revoke shares pointing to over-limit case studies.
+ *
+ * Runs from the dashboard layout on every page load (cheap — just a
+ * count + couple of selects). Unlike `deactivateExcessShares` which
+ * waits 30 days after `downgraded_at`, this fires immediately because
+ * the gate already runs on every share view; revoking proactively
+ * just keeps the DB tidy and prevents the doctor from getting an
+ * "available… then suddenly 410" experience.
+ *
+ * Idempotent.
+ */
+export async function revokeOverlimitShares(): Promise<{ deactivated: number }> {
+  const authClient = await createServerClient();
+  const { data: { user: authUser } } = await authClient.auth.getUser();
+  if (!authUser) return { deactivated: 0 };
+
+  const supabase = await createAdminClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: userRow } = await (supabase as any)
+    .from('users')
+    .select('id')
+    .eq('external_auth_id', authUser.id)
+    .single();
+  if (!userRow) return { deactivated: 0 };
+
+  const internalUserId = userRow.id;
+
+  // All active shares grouped by case study, ordered newest-first so we
+  // can compute case-study rank without re-querying.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: caseStudies } = await (supabase as any)
+    .from('case_studies')
+    .select('id, created_at')
+    .eq('created_by_user_id', internalUserId)
+    .order('created_at', { ascending: false });
+
+  const csList = (caseStudies ?? []) as Array<{ id: string }>;
+  if (csList.length === 0) return { deactivated: 0 };
+  const csIds = csList.map((cs) => cs.id);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: subscription } = await (supabase as any)
+    .from('subscriptions')
+    .select('max_case_study_records, max_case_studies')
+    .eq('user_id', internalUserId)
+    .single();
+  if (!subscription) return { deactivated: 0 };
+
+  const maxRecords = Number(subscription.max_case_study_records ?? 0);
+  const maxCaseStudies = Number(subscription.max_case_studies ?? 0);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: activeShares } = await (supabase as any)
+    .from('shares')
+    .select('id, case_study_id')
+    .in('case_study_id', csIds)
+    .eq('status', 'active');
+
+  if (!activeShares || activeShares.length === 0) return { deactivated: 0 };
+
+  // Build set of "extra" case study IDs (rank > maxCaseStudies).
+  const extraIds = new Set<string>(
+    maxCaseStudies > 0 ? csList.slice(maxCaseStudies).map((cs) => cs.id) : [],
+  );
+
+  // For records-over-limit, query item counts only for case studies that
+  // actually back an active share — limits the count() fan-out.
+  const checkedCsIds: string[] = Array.from(
+    new Set<string>(
+      (activeShares as Array<{ case_study_id: string }>).map((s) => s.case_study_id),
+    ),
+  );
+  const overRecordCsIds = new Set<string>();
+  if (maxRecords > 0 && checkedCsIds.length > 0) {
+    await Promise.all(
+      checkedCsIds.map(async (csId: string) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { count } = await (supabase as any)
+          .from('case_study_items')
+          .select('*', { count: 'exact', head: true })
+          .eq('case_study_id', csId);
+        if ((count ?? 0) > maxRecords) overRecordCsIds.add(csId);
+      }),
+    );
+  }
+
+  const sharesToRevoke = (activeShares as Array<{ id: string; case_study_id: string }>)
+    .filter((s) => extraIds.has(s.case_study_id) || overRecordCsIds.has(s.case_study_id))
+    .map((s) => s.id);
+
+  if (sharesToRevoke.length === 0) return { deactivated: 0 };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any)
+    .from('shares')
+    .update({ status: 'revoked', updated_at: new Date().toISOString() })
+    .in('id', sharesToRevoke);
+
+  if (error) {
+    console.error('Error revoking over-limit shares:', error);
     return { deactivated: 0 };
   }
 

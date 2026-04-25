@@ -4,6 +4,10 @@ import archiver from "archiver";
 import { PassThrough } from "stream";
 import bcrypt from "bcryptjs";
 import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  checkCaseStudyShareEligibility,
+  revokeShareById,
+} from "@/lib/queries/share-eligibility";
 
 /**
  * ZIP Download endpoint for shared case studies.
@@ -50,6 +54,18 @@ export async function GET(
     const now = new Date();
     if (share.expires_at && new Date(share.expires_at) < now) {
       return NextResponse.json({ error: "Share expired" }, { status: 410 });
+    }
+
+    // Over-limit case-study gate.
+    {
+      const eligibility = await checkCaseStudyShareEligibility(share.case_study_id);
+      if (!eligibility.eligible) {
+        await revokeShareById(share.id);
+        return NextResponse.json(
+          { error: "This share is no longer available", code: "OVERLIMIT" },
+          { status: 410 },
+        );
+      }
     }
 
     // Password check

@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
 import { checkRateLimitAsync } from "@/lib/rate-limit";
+import {
+  checkCaseStudyShareEligibility,
+  revokeShareById,
+} from "@/lib/queries/share-eligibility";
 
 /**
  * Public API route to verify share password.
@@ -33,7 +37,7 @@ export async function POST(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any, prefer-const
     let { data: share, error: shareError } = await (supabase as any)
       .from("shares")
-      .select("id, password_hash, requires_password, status, expires_at")
+      .select("id, password_hash, requires_password, status, expires_at, case_study_id")
       .eq("share_token", token)
       .single();
 
@@ -42,7 +46,7 @@ export async function POST(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: shareByCode, error: codeError } = await (supabase as any)
         .from("shares")
-        .select("id, password_hash, requires_password, status, expires_at")
+        .select("id, password_hash, requires_password, status, expires_at, case_study_id")
         .eq("short_code", token.toLowerCase())
         .single();
 
@@ -65,6 +69,20 @@ export async function POST(
         { error: "This share has expired", status: "expired" },
         { status: 410 }
       );
+    }
+
+    // Over-limit case-study gate. Block before the password compare so the
+    // doctor isn't tricked into entering a password for a share that's
+    // about to 410.
+    {
+      const eligibility = await checkCaseStudyShareEligibility(share.case_study_id);
+      if (!eligibility.eligible) {
+        await revokeShareById(share.id);
+        return NextResponse.json(
+          { error: "This share is no longer available", code: "OVERLIMIT" },
+          { status: 410 },
+        );
+      }
     }
 
     // Check if password protection is enabled

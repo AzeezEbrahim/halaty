@@ -9,6 +9,10 @@ import {
 } from "@/lib/queries/consultation-room";
 import { issueDoctorToken, issuePatientToken } from "@/lib/livekit/server";
 import { generateRoomName } from "@/lib/livekit/room-name";
+import {
+  checkCaseStudyShareEligibility,
+  revokeShareById,
+} from "@/lib/queries/share-eligibility";
 
 /**
  * Lazily generate + persist a room_name slug if the share is enabled but
@@ -69,6 +73,20 @@ export async function POST(
       { error: "This share is no longer active", code: "SHARE_INACTIVE" },
       { status: 410 },
     );
+  }
+
+  // Over-limit case-study gate. Stop a doctor from entering a video room
+  // attached to a case study that the patient's current tier no longer
+  // permits to share. Mirrors the gate in /api/share/[token]/route.ts.
+  {
+    const eligibility = await checkCaseStudyShareEligibility(share.case_study_id);
+    if (!eligibility.eligible) {
+      await revokeShareById(share.id);
+      return NextResponse.json(
+        { error: "This share is no longer available", code: "OVERLIMIT" },
+        { status: 410 },
+      );
+    }
   }
 
   const body = (await req.json().catch(() => ({}))) as {

@@ -2,6 +2,10 @@ import archiver from "archiver";
 import bcrypt from "bcryptjs";
 import { PassThrough } from "stream";
 import { createAdminClient } from "@workspace/supabase/server";
+import {
+  checkCaseStudyShareEligibility,
+  revokeShareById,
+} from "@/lib/queries/share-eligibility";
 
 type AdminSupabaseClient = Awaited<ReturnType<typeof createAdminClient>>;
 
@@ -84,6 +88,16 @@ export async function authenticateShareOrThrow(
   const now = new Date();
   if (share.expires_at && new Date(share.expires_at) < now) {
     throw new ShareAccessError("Share expired", 410);
+  }
+
+  // Over-limit case-study gate. Same defense-in-depth as the other share
+  // routes — covers /download-zip/jobs/* via this chokepoint.
+  {
+    const eligibility = await checkCaseStudyShareEligibility(share.case_study_id);
+    if (!eligibility.eligible) {
+      await revokeShareById(share.id);
+      throw new ShareAccessError("This share is no longer available", 410);
+    }
   }
 
   if (share.requires_password) {

@@ -4,6 +4,10 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import bcrypt from "bcryptjs";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
+  checkCaseStudyShareEligibility,
+  revokeShareById,
+} from "@/lib/queries/share-eligibility";
+import {
   Document,
   Page,
   Text,
@@ -559,6 +563,18 @@ export async function GET(
 
     if (share.expires_at && new Date(share.expires_at) < new Date()) {
       return NextResponse.json({ error: "Share expired" }, { status: 410 });
+    }
+
+    // Over-limit case-study gate.
+    {
+      const eligibility = await checkCaseStudyShareEligibility(share.case_study.id);
+      if (!eligibility.eligible) {
+        await revokeShareById(share.id);
+        return NextResponse.json(
+          { error: "This share is no longer available", code: "OVERLIMIT" },
+          { status: 410 },
+        );
+      }
     }
 
     // Verify password if share is password-protected
