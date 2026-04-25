@@ -497,13 +497,20 @@ export async function GET(
       voiceNoteTitle = share.case_study.voice_note.title || null;
     }
 
-    // Generate signed URL for avatar if present
+    // Resolve avatar URL. The upload action stores a full public URL in
+    // profiles.avatar_url (avatars bucket is public). Older rows may still
+    // hold a relative storage path — sign those on demand.
     let avatarSignedUrl: string | null = null;
-    if (share.case_study.profile?.avatar_url) {
-      const { data: avatarUrlData } = await supabase.storage
-        .from("avatars")
-        .createSignedUrl(share.case_study.profile.avatar_url, 3600);
-      avatarSignedUrl = avatarUrlData?.signedUrl || null;
+    const rawAvatar = share.case_study.profile?.avatar_url;
+    if (rawAvatar) {
+      if (/^https?:\/\//i.test(rawAvatar)) {
+        avatarSignedUrl = rawAvatar;
+      } else {
+        const { data: avatarUrlData } = await supabase.storage
+          .from("avatars")
+          .createSignedUrl(rawAvatar, 3600);
+        avatarSignedUrl = avatarUrlData?.signedUrl || null;
+      }
     }
 
     // Apply profile visibility filtering

@@ -80,8 +80,8 @@ const nextConfig = {
       `img-src 'self' data: blob: ${supabaseUrl} https://*.supabase.co https://api.dicebear.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com${gaImg}`,
       // fonts
       "font-src 'self' data:",
-      // connections: self + Supabase + PostHog + Sentry + Carto (basemap style.json + glyphs) + GA (if enabled, + localhost only in dev)
-      `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl} https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com${gaConnect}${devConnect}`,
+      // connections: self + Supabase + PostHog + Sentry + Carto (basemap style.json + glyphs) + LiveKit Cloud (signal + region + TURN/ICE) + GA (if enabled, + localhost only in dev)
+      `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl} https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com wss://*.livekit.cloud https://*.livekit.cloud${gaConnect}${devConnect}`,
       // media: self + blob (voice notes, DICOM)
       `media-src 'self' blob: ${supabaseUrl}`,
       // frames: self (OHIF viewer) + Whop checkout embed
@@ -94,6 +94,11 @@ const nextConfig = {
       "form-action 'self'",
       // frame ancestors (matches X-Frame-Options SAMEORIGIN)
       "frame-ancestors 'self'",
+      // workers: MapLibre creates its tile-decoding worker from a blob: URL,
+      // and the falls-through chain (worker-src → child-src → default-src
+      // 'self') doesn't allow blob:. Without this the map renders but tiles
+      // never decode (black canvas with DOM markers floating on top).
+      "worker-src 'self' blob:",
     ];
 
     const securityHeaders = [

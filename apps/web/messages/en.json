@@ -175,6 +175,17 @@
     "password": "Password",
     "forgotPassword": "Forgot password?",
     "resetPassword": "Reset password",
+    "resetPasswordPage": {
+      "title": "Reset your password",
+      "description": "Enter your new password below. Make sure it's at least 8 characters long.",
+      "submitting": "Resetting...",
+      "submit": "Reset password",
+      "successTitle": "Password updated",
+      "successMessage": "Your password has been successfully reset. You can now sign in with your new password.",
+      "continueToSignIn": "Continue to sign in",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
     "home": "Home",

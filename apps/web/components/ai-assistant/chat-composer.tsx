@@ -284,8 +284,12 @@ export const ChatComposer: FC = () => {
               }}
             />
 
-            {/* Right: Voice (when empty) or Send (when has text/extras) */}
-            {hasText || hasExtras ? (
+            {/* Right: Voice (when empty + Family tier) or Send (when has text/extras OR non-Family).
+                Voice speech-to-speech is Family-only. The server enforces this in
+                /api/chat/voice-token (returns 403 UPGRADE_REQUIRED for non-Family),
+                so hiding the button here is just UX — non-Family users see the
+                normal Send button instead. */}
+            {hasText || hasExtras || subscriptionTier !== 'family' ? (
               hasExtras && !hasText ? (
                 <button
                   type="button"
