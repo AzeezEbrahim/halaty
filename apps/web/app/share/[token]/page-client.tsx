@@ -84,20 +84,27 @@ interface PublicShareData {
     labResults: Array<{
       id: string; testName: string; value: number | null; unit: string | null;
       refMin: number | null; refMax: number | null; isAbnormal: boolean;
-      date: string | null; documentTitle: string | null;
+      date: string | null; documentId: string | null; documentTitle: string | null;
     }>;
     vitalSigns: Array<{
       id: string; vitalType: string; valuePrimary: number; valueSecondary: number | null;
-      unit: string | null; date: string | null; documentTitle: string | null;
+      unit: string | null; date: string | null;
+      documentId: string | null; documentTitle: string | null;
     }>;
     diagnoses: Array<{
       id: string; name: string; code: string | null; codeSystem: string | null;
-      date: string | null; documentTitle: string | null;
+      date: string | null; documentId: string | null; documentTitle: string | null;
     }>;
     medications: Array<{
       id: string; name: string; dosageAmount: number | null; dosageUnit: string | null;
       frequencyCount: number | null; frequencyUnit: string | null;
-      date: string | null; documentTitle: string | null;
+      date: string | null; documentId: string | null; documentTitle: string | null;
+    }>;
+    sources: Array<{
+      entity_id: string;
+      document_id: string;
+      page_number: number | null;
+      bounding_box: Record<string, unknown> | null;
     }>;
   };
 }

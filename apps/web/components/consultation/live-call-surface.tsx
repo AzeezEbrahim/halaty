@@ -115,7 +115,17 @@ export function LiveCallSurface({ serverUrl, token, onClose, title }: LiveCallSu
         <div className="flex-1 min-h-0 p-2">
           <CallTileGrid />
         </div>
-        <ControlBar variation="minimal" controls={{ leave: true, microphone: true, camera: true, screenShare: false }} />
+        {/* Default variation (not "minimal") gives a chevron next to each
+            mic/camera button that opens the device picker — important on
+            laptops with multiple cameras (Continuity Camera, FaceTime HD,
+            virtual cams), where LiveKit's auto-pick often grabs the wrong
+            one and the user can't recover. The same chevron also makes
+            the toggle behaviour visually obvious so people don't think
+            they're stuck once the camera is on. */}
+        <ControlBar
+          variation="verbose"
+          controls={{ leave: true, microphone: true, camera: true, screenShare: false, settings: false }}
+        />
       </LiveKitRoom>
     </div>
   );

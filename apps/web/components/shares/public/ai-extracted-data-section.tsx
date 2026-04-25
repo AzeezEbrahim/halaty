@@ -35,8 +35,30 @@ function formatFrequency(unit: string | null, count: number | null): string {
   return `Every ${count} ${plurals[unit] ?? unit}`;
 }
 
-export function AiExtractedDataSection({ data }: { data: ExtractedData }) {
+interface AiExtractedDataSectionProps {
+  data: ExtractedData;
+  /**
+   * Mirrors the dashboard "click row to jump to source doc" behaviour:
+   * the row passes its document id + entity id (lab/vital/dx/med id),
+   * the parent scrolls Documents into view + selects the doc + draws
+   * the bbox overlay.
+   */
+  onLocateOnDocument?: (documentId: string | null, entityId: string) => void;
+}
+
+export function AiExtractedDataSection({
+  data,
+  onLocateOnDocument,
+}: AiExtractedDataSectionProps) {
   const [accepted, setAccepted] = React.useState(false);
+  const canLocate = Boolean(onLocateOnDocument);
+  const rowClass = canLocate
+    ? "cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:bg-muted/60"
+    : "";
+  const handleRowClick = (documentId: string | null, entityId: string) => {
+    if (!onLocateOnDocument || !documentId) return;
+    onLocateOnDocument(documentId, entityId);
+  };
   const total = data.labResults.length + data.vitalSigns.length + data.diagnoses.length + data.medications.length;
   const abnormalCount = data.labResults.filter((l) => l.isAbnormal).length;
 
@@ -136,7 +158,11 @@ export function AiExtractedDataSection({ data }: { data: ExtractedData }) {
                   </TableHeader>
                   <TableBody>
                     {data.labResults.map((lab) => (
-                      <TableRow key={lab.id}>
+                      <TableRow
+                        key={lab.id}
+                        className={rowClass}
+                        onClick={() => handleRowClick(lab.documentId, lab.id)}
+                      >
                         <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={lab.documentTitle ?? undefined}>{lab.documentTitle ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{lab.date ?? "—"}</TableCell>
                         <TableCell className="text-xs font-medium max-w-[140px] truncate" title={lab.testName}>{lab.testName}</TableCell>
@@ -175,7 +201,11 @@ export function AiExtractedDataSection({ data }: { data: ExtractedData }) {
                   </TableHeader>
                   <TableBody>
                     {data.medications.map((med) => (
-                      <TableRow key={med.id}>
+                      <TableRow
+                        key={med.id}
+                        className={rowClass}
+                        onClick={() => handleRowClick(med.documentId, med.id)}
+                      >
                         <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={med.documentTitle ?? undefined}>{med.documentTitle ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{med.date ?? "—"}</TableCell>
                         <TableCell className="text-xs font-medium">{med.name}</TableCell>
@@ -205,7 +235,11 @@ export function AiExtractedDataSection({ data }: { data: ExtractedData }) {
                   </TableHeader>
                   <TableBody>
                     {data.vitalSigns.map((vs) => (
-                      <TableRow key={vs.id}>
+                      <TableRow
+                        key={vs.id}
+                        className={rowClass}
+                        onClick={() => handleRowClick(vs.documentId, vs.id)}
+                      >
                         <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={vs.documentTitle ?? undefined}>{vs.documentTitle ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{vs.date ?? "—"}</TableCell>
                         <TableCell className="text-xs font-medium capitalize">{vs.vitalType.replace(/_/g, " ")}</TableCell>
@@ -235,7 +269,11 @@ export function AiExtractedDataSection({ data }: { data: ExtractedData }) {
                   </TableHeader>
                   <TableBody>
                     {data.diagnoses.map((dx) => (
-                      <TableRow key={dx.id}>
+                      <TableRow
+                        key={dx.id}
+                        className={rowClass}
+                        onClick={() => handleRowClick(dx.documentId, dx.id)}
+                      >
                         <TableCell className="text-xs text-muted-foreground max-w-24 truncate" title={dx.documentTitle ?? undefined}>{dx.documentTitle ?? "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{dx.date ?? "—"}</TableCell>
                         <TableCell className="text-xs font-medium">{dx.name}</TableCell>
