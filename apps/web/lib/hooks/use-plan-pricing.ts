@@ -1,6 +1,7 @@
 "use client";
 
 import useSWR from "swr";
+import { SAR_TO_USD } from "@/lib/constants/pricing";
 
 interface PlanPricing {
   initialPrice: number;
@@ -18,6 +19,20 @@ const fetcher = async (url: string): Promise<PlanPricingResponse> => {
   return res.json();
 };
 
+/**
+ * Coerce a Whop price into SAR. Whop plans can be configured in any
+ * currency the merchant chooses — ours are currently USD — but the rest
+ * of the app treats SAR as the canonical pricing unit (PricingSection,
+ * fmtPrice, getDisplayPrice all expect SAR in, then convert per-locale).
+ * Doing the conversion here means callers don't have to think about it.
+ */
+function toSar(amount: number, currency: string | undefined | null): number {
+  const c = (currency || "").toLowerCase();
+  if (c === "usd") return Math.round(amount * SAR_TO_USD);
+  // sar, "" (unknown), or anything else → assume SAR.
+  return amount;
+}
+
 export function usePlanPricing() {
   const { data, error, isLoading } = useSWR<PlanPricingResponse>(
     "/api/billing/plan-pricing",
@@ -29,12 +44,23 @@ export function usePlanPricing() {
     }
   );
 
+  /**
+   * Returns Whop pricing normalized to SAR. Returns null when the API
+   * hasn't responded yet or doesn't have this tier/cycle — callers
+   * should fall back to TIER_PRICING constants.
+   */
   const getPrice = (
     tier: "basic" | "family",
-    cycle: "monthly" | "yearly"
+    cycle: "monthly" | "yearly",
   ): PlanPricing | null => {
     if (!data) return null;
-    return data[`${tier}_${cycle}`] ?? null;
+    const raw = data[`${tier}_${cycle}`];
+    if (!raw) return null;
+    return {
+      initialPrice: toSar(raw.initialPrice, raw.currency),
+      renewalPrice: toSar(raw.renewalPrice, raw.currency),
+      currency: "SAR",
+    };
   };
 
   return {
