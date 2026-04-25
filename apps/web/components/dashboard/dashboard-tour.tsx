@@ -6,22 +6,45 @@ import type { TourStep } from "@workspace/ui/components/tour"
 import { useSidebar } from "@workspace/ui/components/sidebar"
 import { useLocale } from "@/components/providers/locale-provider"
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys"
+import { markOnboardingCompleted } from "@/lib/actions/onboarding"
 
-export function DashboardTour() {
+interface DashboardTourProps {
+  /**
+   * Server-side onboarding state. NULL means new user (or has never finished
+   * the tour on any device) — show it. Non-null = already completed; do not show.
+   */
+  onboardingCompletedAt: string | null
+}
+
+export function DashboardTour({ onboardingCompletedAt }: DashboardTourProps) {
   const { setSteps, isTourCompleted, setIsTourCompleted, currentStep, steps } = useTour()
   const { setOpen: setSidebarOpen, isMobile } = useSidebar()
   const { t, isRtl } = useLocale()
   const [showDialog, setShowDialog] = useState(false)
 
-  // Check localStorage on mount
+  // Server-side onboarding state is the source of truth.
+  //   server set    → never show, UNLESS user manually requested replay via
+  //                   the sidebar "Take a Tour" button (sessionStorage flag)
+  //   server null   → ALWAYS show; clear any stale localStorage from a
+  //                   previous account on this browser
   useEffect(() => {
-    const completed = localStorage.getItem(STORAGE_KEYS.TOUR_COMPLETED)
-    if (!completed) {
-      // Small delay to let the page render fully
-      const timer = setTimeout(() => setShowDialog(true), 800)
+    const replayRequested =
+      typeof window !== "undefined" &&
+      sessionStorage.getItem(STORAGE_KEYS.TOUR_REPLAY_REQUEST) === "1"
+    if (replayRequested) {
+      sessionStorage.removeItem(STORAGE_KEYS.TOUR_REPLAY_REQUEST)
+      setIsTourCompleted(false)
+      const timer = setTimeout(() => setShowDialog(true), 300)
       return () => clearTimeout(timer)
     }
-  }, [])
+    if (onboardingCompletedAt) {
+      localStorage.setItem(STORAGE_KEYS.TOUR_COMPLETED, "true")
+      return
+    }
+    localStorage.removeItem(STORAGE_KEYS.TOUR_COMPLETED)
+    const timer = setTimeout(() => setShowDialog(true), 800)
+    return () => clearTimeout(timer)
+  }, [onboardingCompletedAt, setIsTourCompleted])
 
   // Define steps with i18n and RTL-aware positioning
   // Profile completion step is only included if the element exists in the DOM
@@ -172,11 +195,17 @@ export function DashboardTour() {
     setSteps(buildSteps())
   }, [setSteps, buildSteps])
 
-  // Dismiss tour entirely — persist and hide dialog
+  // Dismiss tour entirely — persist (locally + server) and hide dialog.
+  // Local write is instant; server write is fire-and-forget (a failure to
+  // save server-side just means the user might see the tour once more on
+  // another device — not a blocking error worth surfacing).
   const dismissTour = useCallback(() => {
     localStorage.setItem(STORAGE_KEYS.TOUR_COMPLETED, "true")
     setIsTourCompleted(true)
     setShowDialog(false)
+    void markOnboardingCompleted().catch((err) => {
+      console.warn("[dashboard-tour] server-side mark failed:", err)
+    })
   }, [setIsTourCompleted])
 
   // Handle skip from dialog

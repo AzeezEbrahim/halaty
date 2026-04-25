@@ -248,36 +248,36 @@ export function ShareZipDownloadButton({
     >
       {status === "idle" && (
         <>
-          <IconDownload className={cn("h-4 w-4", !isIcon && "me-2")} />
-          {!isIcon && label}
+          <IconDownload className={cn("h-4 w-4", !isIcon && "sm:me-2")} />
+          {!isIcon && <span className="hidden sm:inline">{label}</span>}
         </>
       )}
 
       {status === "preparing" && (
         <span className="z-[5] flex items-center justify-center">
-          <IconLoader2 className={cn("h-4 w-4 animate-spin", !isIcon && "me-2")} />
-          {!isIcon && `${progress}%`}
+          <IconLoader2 className={cn("h-4 w-4 animate-spin", !isIcon && "sm:me-2")} />
+          {!isIcon && <span className="hidden sm:inline">{`${progress}%`}</span>}
         </span>
       )}
 
       {status === "downloading" && (
         <span className="z-[5] flex items-center justify-center">
-          <IconLoader2 className={cn("h-4 w-4 animate-spin", !isIcon && "me-2")} />
-          {!isIcon && "Downloading..."}
+          <IconLoader2 className={cn("h-4 w-4 animate-spin", !isIcon && "sm:me-2")} />
+          {!isIcon && <span className="hidden sm:inline">Downloading...</span>}
         </span>
       )}
 
       {status === "done" && (
         <>
-          <IconCircleCheckFilled className={cn("h-4 w-4", !isIcon && "me-2")} />
-          {!isIcon && "Done"}
+          <IconCircleCheckFilled className={cn("h-4 w-4", !isIcon && "sm:me-2")} />
+          {!isIcon && <span className="hidden sm:inline">Done</span>}
         </>
       )}
 
       {status === "error" && (
         <>
-          <IconX className={cn("h-4 w-4", !isIcon && "me-2")} />
-          {!isIcon && "Retry"}
+          <IconX className={cn("h-4 w-4", !isIcon && "sm:me-2")} />
+          {!isIcon && <span className="hidden sm:inline">Retry</span>}
         </>
       )}
 

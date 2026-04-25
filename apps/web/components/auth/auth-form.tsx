@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { PhoneInput } from '@/components/phone-input';
 import { BrandLogo } from '@/components/brand-logo';
 import type { Value as PhoneValue } from 'react-phone-number-input';
+import { detectWebView, openInBrowserHint, type WebViewDetection } from '@/lib/utils/webview-detection';
 
 type AuthStep = 'email' | 'signup' | 'login' | 'forgot-password' | 'forgot-password-sent';
 
@@ -276,6 +277,67 @@ export function AuthForm({ className, initialError }: { className?: string; init
 }
 
 // Email Step Component
+/**
+ * Google sign-in button with built-in webview detection. If the page is
+ * loaded inside an in-app browser (Instagram, LinkedIn, X, etc.), Google's
+ * "Use secure browsers" policy will block OAuth with error 403:
+ * disallowed_useragent — so we hide the button and show instructions for
+ * opening the page in the system browser instead.
+ */
+function GoogleSignInButton({
+  isPending,
+  oauthLoading,
+  onOAuthSignIn,
+  t,
+}: {
+  isPending: boolean;
+  oauthLoading: string | null;
+  onOAuthSignIn: (provider: 'google' | 'apple' | 'azure') => void;
+  t: (key: string) => string;
+}) {
+  const [detection, setDetection] = React.useState<WebViewDetection | null>(null);
+  const [copied, setCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    setDetection(detectWebView());
+  }, []);
+
+  if (detection?.isWebView) {
+    const url = typeof window !== 'undefined' ? window.location.href : '';
+    return (
+      <div className="rounded-lg border border-amber-300/40 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2">
+        <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
+          Google sign-in unavailable in {detection.appName ?? 'this app'}
+        </p>
+        <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
+          {openInBrowserHint(detection)}
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 w-full text-xs"
+          onClick={() => {
+            void navigator.clipboard.writeText(url).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            });
+          }}
+        >
+          {copied ? 'Link copied' : 'Copy link'}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <Button className="w-full" size="lg" type="button" variant="outline" disabled={isPending} onClick={() => onOAuthSignIn('google')}>
+      {oauthLoading === 'google' ? <Loader2Icon className="size-4 animate-spin" /> : <GoogleIcon className="size-4" />}
+      {t('auth.emailStep.continueWithGoogle')}
+    </Button>
+  );
+}
+
 function EmailStep({
   email,
   setEmail,
@@ -307,10 +369,12 @@ function EmailStep({
       </div>
 
       <div className="space-y-2">
-        <Button className="w-full" size="lg" type="button" variant="outline" disabled={isPending} onClick={() => onOAuthSignIn('google')}>
-          {oauthLoading === 'google' ? <Loader2Icon className="size-4 animate-spin" /> : <GoogleIcon className="size-4" />}
-          {t('auth.emailStep.continueWithGoogle')}
-        </Button>
+        <GoogleSignInButton
+          isPending={isPending}
+          oauthLoading={oauthLoading}
+          onOAuthSignIn={onOAuthSignIn}
+          t={t}
+        />
       </div>
 
       <div className="flex w-full items-center justify-center">

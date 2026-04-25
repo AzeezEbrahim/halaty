@@ -36,16 +36,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog";
 import { cn } from "@workspace/ui/lib/utils";
 import {
   createImagingStudy,
@@ -129,10 +119,8 @@ export function ImagingUploadDialog({
   const [editableScans, setEditableScans] = React.useState<EditableScanInfo[]>([]);
   const [scanProgress, setScanProgress] = React.useState(0);
   const [isDragging, setIsDragging] = React.useState(false);
-  const [uploadProgress, setUploadProgress] = React.useState<UploadProgress | null>(null);
-  const [showCancelConfirm, setShowCancelConfirm] = React.useState(false);
-  const [isAborting, setIsAborting] = React.useState(false);
-  const abortRef = React.useRef(false);
+  // `maxNewStudies = max - current` for the user's plan. Null while unfetched.
+  const [planLimit, setPlanLimit] = React.useState<{ max: number; current: number; maxNew: number } | null>(null);
 
   // Reset state when dialog closes
   const resetState = React.useCallback(() => {
@@ -142,10 +130,7 @@ export function ImagingUploadDialog({
     setEditableScans([]);
     setScanProgress(0);
     setIsDragging(false);
-    setUploadProgress(null);
-    setShowCancelConfirm(false);
-    setIsAborting(false);
-    abortRef.current = false;
+    setPlanLimit(null);
   }, []);
 
   React.useEffect(() => {
@@ -162,18 +147,31 @@ export function ImagingUploadDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handleFilesSelected is stable, only react to initialFiles changes
   }, [initialFiles, open, step]);
 
-  // Prevent navigation during upload
+  // Fetch the user's imaging plan limit when entering the studies step. Used
+  // to cap how many scans the user can pick. Already-uploaded duplicates the
+  // user is replacing don't count against the new-studies quota — the existing
+  // record stays in place.
   React.useEffect(() => {
-    if (step !== "uploading") return;
-
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "Upload in progress. Are you sure you want to leave?";
-      return e.returnValue;
+    if (step !== "studies") return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await checkUploadLimits({
+          fileSizeBytes: 0,
+          recordCount: 0,
+          type: "imaging",
+        });
+        if (cancelled) return;
+        const max = result.recordUsage?.max ?? 0;
+        const current = result.recordUsage?.current ?? 0;
+        setPlanLimit({ max, current, maxNew: Math.max(0, max - current) });
+      } catch (err) {
+        console.warn("[imaging-upload] limit fetch failed:", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
     };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [step]);
 
   const isDicomFile = (file: File): boolean => {
@@ -380,7 +378,7 @@ export function ImagingUploadDialog({
 
   const toggleScanSelection = (index: number) => {
     setEditableScans(prev =>
-      prev.map((s, i) => i === index ? { ...s, selected: !s.selected } : s)
+      prev.map((s, i) => (i === index ? { ...s, selected: !s.selected } : s)),
     );
   };
 
@@ -398,6 +396,22 @@ export function ImagingUploadDialog({
 
   const selectedScans = editableScans.filter((s) => s.selected);
 
+  // Server actions return errors in English. For the few error messages users
+  // hit often, pattern-match here and substitute the translated version. For
+  // anything we don't recognize we pass the raw message through unchanged.
+  const translateServerError = React.useCallback(
+    (msg: string): string => {
+      const limitMatch = msg.match(/Imaging study limit reached \((\d+)\/(\d+)\)/);
+      if (limitMatch) {
+        return t("overLimit.imaging.description")
+          .replace("{current}", limitMatch[1]!)
+          .replace("{max}", limitMatch[2]!);
+      }
+      return msg;
+    },
+    [t],
+  );
+
   const handleProceedToUpload = () => {
     if (selectedScans.length === 0) {
       toast.error(t("imagingUpload.selectAtLeast"));
@@ -412,7 +426,6 @@ export function ImagingUploadDialog({
     // Pre-flight limit check: count new scans (excluding skipped duplicates)
     const newScans = selectedScans.filter((s) => !s.isDuplicate || s.replaceExisting);
     const newRecordCount = newScans.filter((s) => !s.isDuplicate).length;
-    // Use actual file sizes instead of estimating
     const actualBytes = newScans.reduce((sum, scan) =>
       sum + scan.dicomStudy.series.reduce((seriesSum, series) =>
         seriesSum + series.files.reduce((fileSum, fileInfo) => fileSum + fileInfo.file.size, 0), 0), 0);
@@ -425,111 +438,116 @@ export function ImagingUploadDialog({
       });
 
       if (!limitCheck.canUpload) {
-        toast.error(limitCheck.reason ?? t("imagingUpload.uploadFailed"));
+        toast.error(translateServerError(limitCheck.reason ?? t("imagingUpload.uploadFailed")));
         return;
       }
     }
 
-    setStep("uploading");
-    abortRef.current = false;
+    // Snapshot the scans so the per-scan async work is independent of any
+    // dialog state changes. Each scan becomes its own background promise:
+    // it enqueues all its files into the queue (so the toast shows it as
+    // either uploading or "Queued · N files" depending on what slots are
+    // free), waits for them to settle, then creates the DB rows. With every
+    // scan enqueued upfront, the user sees ALL scans in the toast at once
+    // — the queue's MAX_CONCURRENT=3 naturally serializes which one is
+    // actually uploading vs sitting in the pending row.
+    const scansToProcess = selectedScans.slice();
 
-    let successCount = 0;
-    let skippedCount = 0;
-    let replacedCount = 0;
+    // Pre-flight: delete duplicates the user opted to replace. Done upfront
+    // so each scan's enqueue can use the same path scheme without conflict.
+    const deletionFailures: string[] = [];
+    for (const scan of scansToProcess) {
+      if (scan.isDuplicate && scan.replaceExisting && scan.existingStudy) {
+        const deleteResult = await deleteImagingStudy(scan.existingStudy.id);
+        if (!deleteResult.success) {
+          deletionFailures.push(scan.existingStudy.title);
+        }
+      }
+    }
+    for (const title of deletionFailures) {
+      toast.error(`Could not replace "${title}". Skipping.`);
+    }
 
-    // Calculate total files
-    const totalFiles = selectedScans.reduce((sum, scan) => {
-      if (scan.isDuplicate && !scan.replaceExisting) return sum;
-      return sum + scan.dicomStudy.totalFiles;
-    }, 0);
+    type ScanOutcome =
+      | { kind: "success"; replaced: boolean }
+      | { kind: "skipped" }
+      | { kind: "cancelled" }
+      | { kind: "error"; message: string };
 
-    let uploadedFilesTotal = 0;
-
-    for (let scanIdx = 0; scanIdx < selectedScans.length; scanIdx++) {
-      if (abortRef.current) break;
-
-      const scanInfo = selectedScans[scanIdx]!;
+    const scanWork = scansToProcess.map(async (scanInfo, scanIdx): Promise<ScanOutcome> => {
       const { dicomStudy, title, modality, scanDate, bodyPart, isDuplicate, existingStudy, replaceExisting } = scanInfo;
 
-      // Skip duplicates that user chose not to replace
       if (isDuplicate && !replaceExisting) {
-        skippedCount++;
-        continue;
+        return { kind: "skipped" };
+      }
+      // If we tried and failed to delete the existing dup row above, skip this scan.
+      if (isDuplicate && replaceExisting && existingStudy && deletionFailures.includes(existingStudy.title)) {
+        return { kind: "error", message: `${title}: could not replace existing` };
       }
 
-      // Update progress
-      setUploadProgress({
-        currentScan: scanIdx + 1,
-        totalScans: selectedScans.length,
-        currentScanTitle: title,
-        currentScanProgress: 0,
-        uploadedFiles: uploadedFilesTotal,
-        totalFiles,
-      });
-
-      // If replacing, delete the existing study first
-      if (isDuplicate && replaceExisting && existingStudy) {
-        const deleteResult = await deleteImagingStudy(existingStudy.id);
-        if (!deleteResult.success) {
-          console.error(`Failed to delete existing scan: ${existingStudy.title}`);
-          toast.error(`Could not replace "${existingStudy.title}". Skipping.`);
-          continue;
-        }
-      }
-
-      if (abortRef.current) break;
-
-      const timestamp = Date.now();
+      // Stagger the timestamp per scan so basePath / groupId are always unique
+      // even when scansToProcess.map fires within the same millisecond.
+      const timestamp = Date.now() + scanIdx;
       const basePath = `${authUserId}/${profileId}/imaging/${timestamp}_${scanIdx}`;
-      const uploadedPaths = new Map<string, string>();
-      let uploadedCount = 0;
+      const groupId = `study-${dicomStudy.studyInstanceUid}-${timestamp}`;
       const totalFilesInScan = dicomStudy.totalFiles;
+      const totalBytesInScan = dicomStudy.series.reduce(
+        (sum, s) => sum + s.files.reduce((fSum, f) => fSum + f.file.size, 0),
+        0,
+      );
 
-      // Upload all files for this scan
-      let abortedDuringFiles = false;
+      // Enqueue every file in this scan, collect promises. The queue runs
+      // them concurrently up to its global MAX_CONCURRENT — files from this
+      // scan compete fairly with files from sibling scans.
+      type FileWork = { key: string; result: Awaited<ReturnType<typeof uploadFile>> };
+      const filePromises: Promise<FileWork>[] = [];
       for (const series of dicomStudy.series) {
-        if (abortRef.current) {
-          abortedDuringFiles = true;
-          break;
-        }
         for (const fileInfo of series.files) {
-          if (abortRef.current) {
-            abortedDuringFiles = true;
-            break;
-          }
-
           const sanitizedName = fileInfo.file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
           const filePath = `${basePath}/${series.seriesNumber ?? 1}/${sanitizedName}`;
-
-          const result = await uploadFile(
-            fileInfo.file,
-            "imaging",
-            filePath,
-            undefined,
-            'application/octet-stream'
+          const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid || fileInfo.file.name}`;
+          filePromises.push(
+            uploadFile(
+              fileInfo.file,
+              "imaging",
+              filePath,
+              undefined,
+              "application/octet-stream",
+              {
+                groupId,
+                groupLabel: title,
+                groupExpectedFiles: totalFilesInScan,
+                groupExpectedBytes: totalBytesInScan,
+              },
+            ).then((result) => ({ key, result })),
           );
-
-          if (result.success && result.path) {
-            const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid || fileInfo.file.name}`;
-            uploadedPaths.set(key, result.path);
-          }
-          uploadedCount++;
-          uploadedFilesTotal++;
-
-          // Update progress
-          const scanProgress = (uploadedCount / totalFilesInScan) * 100;
-          setUploadProgress(prev => prev ? {
-            ...prev,
-            currentScanProgress: scanProgress,
-            uploadedFiles: uploadedFilesTotal,
-          } : null);
         }
-        if (abortedDuringFiles) break;
       }
 
-      if (abortedDuringFiles) break;
+      const results = await Promise.all(filePromises);
 
-      // Create imaging record
+      const uploadedPaths = new Map<string, string>();
+      let cancelledCount = 0;
+      let failedCount = 0;
+      for (const { key, result } of results) {
+        if (result.success && result.path) {
+          uploadedPaths.set(key, result.path);
+        } else if (result.error === "cancelled") {
+          cancelledCount++;
+        } else {
+          failedCount++;
+        }
+      }
+
+      // Entire scan was cancelled in the toast → no DB row.
+      if (cancelledCount === results.length) {
+        return { kind: "cancelled" };
+      }
+      // No file succeeded → don't create an empty study.
+      if (uploadedPaths.size === 0) {
+        return { kind: "error", message: `${title}: ${failedCount} files failed` };
+      }
+
       const formData = new FormData();
       formData.set("profileId", profileId);
       formData.set("title", title);
@@ -541,8 +559,7 @@ export function ImagingUploadDialog({
 
       let scanResult = await createImagingStudy(null, formData);
 
-      // If insert failed due to duplicate, auto-delete old and retry
-      if (!scanResult.success && scanResult.error?._form?.[0]?.includes('already exists')) {
+      if (!scanResult.success && scanResult.error?._form?.[0]?.includes("already exists")) {
         const existingCheck = await checkDuplicateStudyAction(profileId, dicomStudy.studyInstanceUid);
         if (existingCheck) {
           const delResult = await deleteImagingStudy(existingCheck.id);
@@ -555,25 +572,20 @@ export function ImagingUploadDialog({
       if (!scanResult.success) {
         const err = scanResult.error;
         const errorMsg = err?._form?.[0]
-          || Object.values(err || {}).flat().join(', ')
-          || 'Unknown error';
+          || Object.values(err || {}).flat().join(", ")
+          || "Unknown error";
         console.error(`Failed to create scan: ${title}`, errorMsg, scanResult);
-        toast.error(`${title}: ${errorMsg}`);
-        continue;
+        return { kind: "error", message: `${title}: ${translateServerError(errorMsg)}` };
       }
-
       if (!scanResult.data) {
-        console.error(`Failed to create scan: ${title}`, 'No data returned', scanResult);
-        toast.error(`${title}: No data returned`);
-        continue;
+        return { kind: "error", message: `${title}: no data returned` };
       }
 
-      // Create series and instances
       const seriesData: SeriesData[] = dicomStudy.series.map((series) => ({
         seriesInstanceUid: series.seriesInstanceUid,
         seriesNumber: series.seriesNumber,
         seriesDescription: series.seriesDescription,
-        modality: modality,
+        modality,
         instances: series.files
           .map((fileInfo) => {
             const key = `${fileInfo.metadata.seriesInstanceUid}/${fileInfo.metadata.sopInstanceUid || fileInfo.file.name}`;
@@ -593,75 +605,65 @@ export function ImagingUploadDialog({
 
       const seriesResult = await createImagingSeriesAndInstances(scanResult.data.studyId, seriesData);
       if (!seriesResult.success) {
-        const errorMsg = seriesResult.error?._form?.[0] ?? 'Failed to create series/instances';
-        console.error(`Failed to create series for: ${title}`, errorMsg);
-        toast.error(`${title}: ${errorMsg}`);
-        continue;
-      }
-      successCount++;
-      if (isDuplicate && replaceExisting) {
-        replacedCount++;
+        const errorMsg = seriesResult.error?._form?.[0] ?? "Failed to create series/instances";
+        return { kind: "error", message: `${title}: ${errorMsg}` };
       }
 
-      if (abortRef.current) break;
+      // Per-scan success toast — fires the moment THIS scan finishes, not
+      // after the entire batch. Lets the user see early wins.
+      toast.success(t("imagingUpload.uploadSuccess").replace("{count}", title));
+
+      return { kind: "success", replaced: !!(isDuplicate && replaceExisting) };
+    });
+
+    // Close the dialog right after enqueueing — the per-scan promises run in
+    // detached closures. Toast shows live progress; per-scan success/error
+    // toasts fire as each completes.
+    onOpenChange(false);
+
+    const outcomes = await Promise.allSettled(scanWork);
+
+    let successCount = 0;
+    let skippedCount = 0;
+    let replacedCount = 0;
+    const errorMessages: string[] = [];
+    for (const o of outcomes) {
+      if (o.status === "fulfilled") {
+        if (o.value.kind === "success") {
+          successCount++;
+          if (o.value.replaced) replacedCount++;
+        } else if (o.value.kind === "skipped") {
+          skippedCount++;
+        } else if (o.value.kind === "error") {
+          errorMessages.push(o.value.message);
+        }
+      } else {
+        const msg = o.reason instanceof Error ? o.reason.message : String(o.reason);
+        errorMessages.push(msg);
+      }
     }
 
-    // Handle completion
-    if (abortRef.current) {
-      if (successCount > 0) {
-        const uploadMsg = successCount === 1
-          ? t("imagingUpload.uploadSuccess").replace("{count}", String(successCount))
-          : t("imagingUpload.uploadSuccessPlural").replace("{count}", String(successCount));
-        toast.success(uploadMsg);
-      } else {
-        toast.info(t("imagingUpload.uploadCancelled"));
-      }
-    } else if (successCount > 0) {
-      let message = successCount === 1
-        ? t("imagingUpload.uploadSuccess").replace("{count}", String(successCount))
-        : t("imagingUpload.uploadSuccessPlural").replace("{count}", String(successCount));
-      if (replacedCount > 0) {
-        message += ` (${replacedCount} ${t("imagingUpload.replaced")})`;
-      }
-      if (skippedCount > 0) {
-        message += `, ${skippedCount} ${skippedCount > 1 ? t("imagingUpload.skippedPlural") : t("imagingUpload.skipped")}`;
-      }
-      toast.success(message);
-    } else if (skippedCount > 0) {
+    for (const msg of errorMessages) toast.error(msg);
+    if (successCount === 0 && skippedCount > 0 && errorMessages.length === 0) {
       toast.info(
         skippedCount === 1
           ? t("imagingUpload.allSkipped").replace("{count}", String(skippedCount))
-          : t("imagingUpload.allSkippedPlural").replace("{count}", String(skippedCount))
+          : t("imagingUpload.allSkippedPlural").replace("{count}", String(skippedCount)),
       );
-    } else {
-      toast.error(t("imagingUpload.uploadFailed"));
     }
+    void replacedCount; // silenced — already part of per-scan success toast
 
-    // Refresh the page and close dialog
+    // Pull the freshly-created imaging studies into the page (server actions
+    // already revalidate paths, so this is mostly a safety net for cases the
+    // user is still on /dashboard/imaging when the last scan finishes).
     router.refresh();
-    onOpenChange(false);
   };
 
-  const handleCancelUpload = () => {
-    if (step === "uploading") {
-      setShowCancelConfirm(true);
-    } else {
-      onOpenChange(false);
-    }
-  };
-
-  const confirmCancelUpload = () => {
-    abortRef.current = true;
-    setIsAborting(true);
-    setShowCancelConfirm(false);
-  };
-
+  // With the background upload queue, closing the dialog mid-upload is safe —
+  // the queue keeps running. So both the in-footer Cancel button and the
+  // Sheet's own backdrop/Escape close just close the sheet without prompting.
   const handleClose = () => {
-    if (step === "uploading") {
-      setShowCancelConfirm(true);
-    } else {
-      onOpenChange(false);
-    }
+    onOpenChange(false);
   };
 
   const getScanModalities = (dicomStudy: DicomStudyGroup): string[] => {
@@ -672,10 +674,6 @@ export function ImagingUploadDialog({
     if (dicomStudy.modality) modalities.add(dicomStudy.modality);
     return Array.from(modalities);
   };
-
-  const overallProgress = uploadProgress
-    ? Math.round((uploadProgress.uploadedFiles / uploadProgress.totalFiles) * 100)
-    : 0;
 
   return (
     <>
@@ -693,7 +691,6 @@ export function ImagingUploadDialog({
               {step === "scanning" && t("imagingUpload.scanning")}
               {step === "studies" && t("imagingUpload.foundScans").replace("{count}", String(parsedScans.length))}
               {step === "review" && t("imagingUpload.reviewDetails")}
-              {step === "uploading" && t("imagingUpload.uploading")}
             </SheetDescription>
           </SheetHeader>
 
@@ -760,13 +757,31 @@ export function ImagingUploadDialog({
             {/* Step 3: Scan Selection (when multiple scans found) */}
             {step === "studies" && (
               <div className="flex flex-col h-full space-y-2">
+                {planLimit && editableScans.filter((s) => !s.isDuplicate).length > planLimit.maxNew && (
+                  <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+                    {t("overLimit.imaging.description")
+                      .replace("{current}", String(planLimit.current))
+                      .replace("{max}", String(planLimit.max))}
+                  </div>
+                )}
                 {editableScans.map((scanInfo, index) => {
                   const modalities = getScanModalities(scanInfo.dicomStudy);
                   return (
                     <div
                       key={scanInfo.dicomStudy.studyInstanceUid}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={scanInfo.selected}
+                      onClick={() => toggleScanSelection(index)}
+                      onKeyDown={(e) => {
+                        if (e.key === " " || e.key === "Enter") {
+                          e.preventDefault();
+                          toggleScanSelection(index);
+                        }
+                      }}
                       className={cn(
-                        "flex items-start gap-3 p-3 rounded-lg border transition-colors",
+                        "flex items-start gap-3 p-3 rounded-lg border transition-colors cursor-pointer select-none",
+                        "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         scanInfo.isDuplicate && "border-amber-500/50 bg-amber-500/5",
                         !scanInfo.isDuplicate && scanInfo.selected && "border-primary/50 bg-primary/5",
                         !scanInfo.isDuplicate && !scanInfo.selected && "border-border hover:border-primary/30"
@@ -776,9 +791,12 @@ export function ImagingUploadDialog({
                         id={`scan-${index}`}
                         checked={scanInfo.selected}
                         onCheckedChange={() => toggleScanSelection(index)}
-                        className="mt-1"
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-1 pointer-events-none"
+                        tabIndex={-1}
+                        aria-hidden
                       />
-                      <label htmlFor={`scan-${index}`} className="flex-1 cursor-pointer">
+                      <div className="flex-1">
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-sm flex items-center gap-2">
                             {scanInfo.title}
@@ -810,7 +828,10 @@ export function ImagingUploadDialog({
                           )}
                         </div>
                         {scanInfo.isDuplicate && scanInfo.existingStudy && (
-                          <div className="mt-2 p-2 rounded bg-muted/50 text-xs">
+                          <div
+                            className="mt-2 p-2 rounded bg-muted/50 text-xs"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <p className="text-muted-foreground">
                               {t("imagingUpload.alreadyUploaded").replace("{title}", scanInfo.existingStudy.title)}
                               {scanInfo.existingStudy.study_date && ` on ${new Date(scanInfo.existingStudy.study_date).toLocaleDateString()}`}
@@ -828,7 +849,7 @@ export function ImagingUploadDialog({
                             </div>
                           </div>
                         )}
-                      </label>
+                      </div>
                     </div>
                   );
                 })}
@@ -838,18 +859,6 @@ export function ImagingUploadDialog({
             {/* Step 4: Review (edit details before upload) */}
             {step === "review" && selectedScans.length > 0 && (
               <div className="flex flex-col h-full">
-                {parsedScans.length > 1 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setStep("studies")}
-                    className="mb-2 self-start"
-                  >
-                    <IconChevronLeft className="h-4 w-4 me-1 rtl:rotate-180" />
-                    {t("imagingUpload.backToScanList")}
-                  </Button>
-                )}
-
                 <div className="flex-1 space-y-4">
                   {selectedScans.map((scanInfo, idx) => {
                     const originalIndex = editableScans.findIndex(
@@ -942,42 +951,10 @@ export function ImagingUploadDialog({
               </div>
             )}
 
-            {/* Step 5: Uploading */}
-            {step === "uploading" && uploadProgress && (
-              <div className="py-8 space-y-6">
-                <div className="flex items-center justify-center">
-                  {isAborting ? (
-                    <IconX className="h-10 w-10 text-muted-foreground" />
-                  ) : (
-                    <IconLoader2 className="h-10 w-10 text-primary animate-spin" />
-                  )}
-                </div>
-                <div className="text-center">
-                  <p className="font-medium">
-                    {isAborting
-                      ? t("imagingUpload.cancellingUpload")
-                      : t("imagingUpload.uploadingScan").replace("{current}", String(uploadProgress.currentScan)).replace("{total}", String(uploadProgress.totalScans))}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {uploadProgress.currentScanTitle}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Progress value={overallProgress} className="h-2" />
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{uploadProgress.uploadedFiles} / {uploadProgress.totalFiles} {t("imagingUpload.images")}</span>
-                    <span>{overallProgress}%</span>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground text-center">
-                  {t("imagingUpload.dontCloseDialog")}
-                </p>
-              </div>
-            )}
           </div>
 
           {/* Footer */}
-          {(step === "select" || step === "studies" || step === "review" || step === "uploading") && (
+          {(step === "select" || step === "studies" || step === "review") && (
             <SheetFooter className="px-6 py-4 border-t bg-muted/30 flex-shrink-0">
               <div className="flex gap-3 w-full items-center justify-between">
                 {step === "studies" && (
@@ -985,19 +962,34 @@ export function ImagingUploadDialog({
                     {selectedScans.length} {t("imagingUpload.of")} {editableScans.length} {t("imagingUpload.selected")}
                   </span>
                 )}
+                {step === "review" && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setStep(parsedScans.length > 1 ? "studies" : "select")}
+                  >
+                    <IconChevronLeft className="h-4 w-4 me-1 rtl:rotate-180" />
+                    {parsedScans.length > 1
+                      ? t("imagingUpload.backToScanList")
+                      : t("common.back")}
+                  </Button>
+                )}
                 <div className="flex gap-3 ms-auto">
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={handleCancelUpload}
-                    disabled={isAborting}
+                    onClick={handleClose}
                   >
                     {t("imagingUpload.cancel")}
                   </Button>
                   {step === "studies" && (
                     <Button
                       onClick={handleProceedToUpload}
-                      disabled={selectedScans.length === 0}
+                      disabled={
+                        selectedScans.length === 0 ||
+                        (planLimit !== null &&
+                          selectedScans.filter((s) => !s.isDuplicate).length > planLimit.maxNew)
+                      }
                     >
                       {t("imagingUpload.continue")}
                     </Button>
@@ -1019,24 +1011,6 @@ export function ImagingUploadDialog({
           )}
         </SheetContent>
       </Sheet>
-
-      {/* Cancel confirmation dialog */}
-      <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("imagingUpload.cancelUploadTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("imagingUpload.cancelUploadDesc")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("imagingUpload.continueUpload")}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmCancelUpload} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {t("imagingUpload.cancelUpload")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

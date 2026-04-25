@@ -1,5 +1,7 @@
 import { createBrowserClient } from "@workspace/supabase/client";
 
+import { useUploadQueue } from "@/lib/stores/upload-queue";
+
 export type UploadProgress = {
   loaded: number;
   total: number;
@@ -14,43 +16,116 @@ export type UploadResult = {
 };
 
 /**
- * Upload a file to Supabase Storage with progress tracking
+ * Upload a file to Supabase Storage. Routes through the in-app upload queue
+ * which gives us:
+ *   - TUS resumable upload (recovers from network drops without restart)
+ *   - 4 parallel chunks per file (saturates the user's upload bandwidth)
+ *   - Up to 3 files uploading concurrently
+ *   - Progress toast that survives page navigation
+ *   - Resume on next visit if user closed the tab mid-upload
+ *
+ * The returned promise resolves when the file is fully uploaded (or rejects
+ * if it failed). Existing callers (e.g. imaging-upload-dialog) can keep
+ * `await uploadFile(...)` patterns unchanged — the queue takes care of
+ * background-ness and parallelism transparently.
+ *
+ * `onProgress` is intentionally ignored — the global UploadToast widget
+ * shows real-time progress instead. Pass null/undefined.
+ *
  * @param file - The file to upload
  * @param bucket - The storage bucket name
- * @param path - The path within the bucket
- * @param onProgress - Optional progress callback
- * @param contentType - Optional content type override (useful for DICOM files)
+ * @param path - The path within the bucket (must start with `${authId}/` for RLS)
+ * @param _onProgress - Deprecated, see UploadToast for progress UX
+ * @param _contentType - Detected from file.type; override no longer needed (queue uses TUS metadata)
  */
 export async function uploadFile(
   file: File,
   bucket: string,
   path: string,
-  onProgress?: (progress: UploadProgress) => void,
+  _onProgress?: (progress: UploadProgress) => void,
+  _contentType?: string,
+  options?: {
+    groupId?: string;
+    groupLabel?: string;
+    groupExpectedFiles?: number;
+    groupExpectedBytes?: number;
+  }
+): Promise<UploadResult> {
+  return new Promise<UploadResult>((resolve) => {
+    try {
+      const jobId = useUploadQueue.getState().add({
+        bucket,
+        path,
+        file,
+        groupId: options?.groupId,
+        groupLabel: options?.groupLabel,
+        groupExpectedFiles: options?.groupExpectedFiles,
+        groupExpectedBytes: options?.groupExpectedBytes,
+        onComplete: ({ path: uploadedPath }) => {
+          resolve({ success: true, path: uploadedPath });
+        },
+        onProgress: _onProgress
+          ? (uploaded, total) => {
+              _onProgress({
+                loaded: uploaded,
+                total,
+                percent: total > 0 ? Math.round((uploaded / total) * 100) : 0,
+              });
+            }
+          : undefined,
+      });
+      // Subscribe by job ID (not path) so two enqueues of the same path
+      // don't cross-resolve each other. Only watch for `failed` here —
+      // success is handled by `onComplete` above; the queue auto-removes
+      // the job after a short linger, so a missing-after-completed read
+      // is also a clean signal to stop listening.
+      const unsubscribe = useUploadQueue.subscribe((state, prev) => {
+        const job = state.jobs.find((j) => j.id === jobId);
+        const wasJob = prev.jobs.find((j) => j.id === jobId);
+        if (job?.status === "failed" && wasJob?.status !== "failed") {
+          unsubscribe();
+          resolve({ success: false, error: job.error });
+          return;
+        }
+        // Job removed from queue:
+        //   - was completed → success path already resolved via onComplete
+        //   - was anything else (cancelled by user) → resolve as cancelled so
+        //     the dialog's await loop can break and stop enqueuing more files.
+        if (!job && wasJob) {
+          unsubscribe();
+          if (wasJob.status !== "completed" && wasJob.status !== "failed") {
+            resolve({ success: false, error: "cancelled" });
+          }
+        }
+      });
+    } catch (err) {
+      resolve({
+        success: false,
+        error: err instanceof Error ? err.message : "Unknown error during upload",
+      });
+    }
+  });
+}
+
+/**
+ * Direct (non-queued) upload to Supabase Storage. Use this when the upload
+ * queue is overkill (small avatars, server-side uploads, scripted bulk loads)
+ * or when the calling code MUST run synchronously inline.
+ */
+export async function uploadFileDirect(
+  file: File,
+  bucket: string,
+  path: string,
   contentType?: string
 ): Promise<UploadResult> {
   const supabase = createBrowserClient();
-
-  // Determine content type - use override, file type, or default to octet-stream
-  const finalContentType = contentType || file.type || 'application/octet-stream';
-
+  const finalContentType = contentType || file.type || "application/octet-stream";
   try {
-    // Simple upload (progress tracking removed for reliability)
     const { data, error } = await supabase.storage
       .from(bucket)
-      .upload(path, file, {
-        upsert: true,
-        contentType: finalContentType,
-      });
-
-    if (error) {
-      console.error('[uploadFile] Upload error:', error);
-      return { success: false, error: error.message };
-    }
-
-    return {
-      success: true,
-      path: data.path,
-    };
+      .upload(path, file, { upsert: true, contentType: finalContentType });
+    if (error) return { success: false, error: error.message };
+    return { success: true, path: data.path };
   } catch (err) {
     return {
       success: false,

@@ -35,6 +35,13 @@ export const STORAGE_KEYS = {
 
   // Onboarding
   TOUR_COMPLETED: `${PREFIX}:tour-completed`,
+  /**
+   * Set on sessionStorage (NOT localStorage) when the user clicks "Take a Tour"
+   * after already completing it. The dashboard-tour reader consumes + clears
+   * this on mount to force-show the welcome dialog regardless of the server's
+   * `onboarding_completed_at`. Session-scoped so a tab close doesn't replay.
+   */
+  TOUR_REPLAY_REQUEST: `${PREFIX}:tour-replay-request`,
 } as const;
 
 // Type for storage keys

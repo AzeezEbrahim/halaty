@@ -2096,7 +2096,7 @@
       "features": {
         "storage": "storage",
         "documents": "documents",
-        "medicalScans": "scans",
+        "medicalScans": "Imaging",
         "voiceNotes": "voice notes",
         "aiOCR": "AI OCR",
         "aiChat": "AI chat",

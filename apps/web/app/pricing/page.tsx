@@ -63,7 +63,7 @@ export default function PricingPage() {
         { text: t(`${f}.aiVoiceChat`), excluded: true },
         { text: `1 ${t(`${f}.caseStudy`)} · 5 ${t(`${f}.items`)}` },
         { text: `1 ${t(`${f}.shareLink`)}` },
-        { text: `1 ${t(`${f}.profile`)} (${t(`${f}.selfOnly`)})` },
+        { text: `1 ${t(`${f}.profile`)}` },
       ],
       btn: {
         text: t("pricing.plans.getStarted"),
@@ -81,7 +81,7 @@ export default function PricingPage() {
         { text: `100 ${t(`${f}.voiceNotes`)} · 30 ${t(`${f}.min`)}` },
         { text: `${t(`${f}.aiOCR`)}: 500 ${t(`${f}.pagesMonth`)}` },
         { text: `300 ${t(`${f}.aiCredits`)}` },
-        { text: t(`${f}.aiVoiceChat`) },
+        { text: t(`${f}.aiVoiceChat`), excluded: true },
         { text: `20 ${t(`${f}.caseStudies`)} · 50 ${t(`${f}.items`)}` },
         { text: `50 ${t(`${f}.shareLinks`)}` },
         { text: `1 ${t(`${f}.profile`)}` },

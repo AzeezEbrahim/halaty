@@ -68,7 +68,10 @@ export function AppSidebar({ user, subscription, isAdmin, ...props }: AppSidebar
   const handleReplayTour = () => {
     if (isMobile) setOpen(false);
     localStorage.removeItem(STORAGE_KEYS.TOUR_COMPLETED);
-    // Navigate to dashboard (or reload if already there) to re-trigger the tour
+    // Signal the dashboard-tour reader to bypass `onboarding_completed_at`
+    // and re-show the welcome dialog. Session-scoped so it doesn't replay on
+    // an unrelated future tab.
+    sessionStorage.setItem(STORAGE_KEYS.TOUR_REPLAY_REQUEST, '1');
     if (window.location.pathname === '/dashboard') {
       window.location.reload();
     } else {

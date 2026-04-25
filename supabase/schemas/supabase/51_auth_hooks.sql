@@ -138,3 +138,38 @@ COMMENT ON FUNCTION public.handle_new_user() IS 'Creates user record, owner prof
 CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- ==========================================================================
+-- handle_user_deleted
+-- Mirrors handle_new_user — keeps public.users in sync when an admin (or
+-- the user themself via account-deletion flow) deletes the auth.users row
+-- via Supabase Studio / Auth Admin API.
+--
+-- Without this, public.users becomes orphaned: the email stays "taken"
+-- so the same person can't sign up again with the same email, and all the
+-- cascaded data (profiles, subscriptions, ai_credits, voice_notes,
+-- documents, imaging, conversations, etc.) lingers indefinitely.
+-- ==========================================================================
+CREATE OR REPLACE FUNCTION public.handle_user_deleted()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+BEGIN
+    -- All 12 tables that FK public.users.id have ON DELETE CASCADE,
+    -- so this single delete tears down the whole user graph.
+    DELETE FROM public.users WHERE external_auth_id = OLD.id;
+    RETURN OLD;
+EXCEPTION
+    WHEN OTHERS THEN
+        -- Don't block auth.users deletion if cleanup fails — admin can
+        -- always re-run cleanup manually. Log so we notice via Sentry.
+        RAISE WARNING 'Error in handle_user_deleted for %: %', OLD.id, SQLERRM;
+        RETURN OLD;
+END;
+$$;
+COMMENT ON FUNCTION public.handle_user_deleted() IS 'Cleans up public.users (and all cascaded rows) when an auth.users row is deleted, preventing orphan rows that block re-signup with the same email.';
+
+CREATE TRIGGER on_auth_user_deleted
+    AFTER DELETE ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_user_deleted();

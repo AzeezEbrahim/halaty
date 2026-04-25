@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
+import { QRCode as QRCodeSvg } from "@workspace/ui/components/qr-code";
 import {
   IconArrowLeft,
   IconShare,
@@ -455,18 +456,16 @@ export function ShareDetailPageClient({
               <CardTitle>{t("shareDetail.shareLink")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* QR Code */}
+              {/* QR Code — SVG, theme-reactive (uses var(--foreground)/var(--background)) */}
               <div className="flex flex-col items-center gap-2">
-                {qrDataUrl ? (
+                {share.short_code && baseUrl ? (
                   <button
+                    type="button"
                     onClick={() => setQrModalOpen(true)}
+                    aria-label={t("shareDetail.qrCode")}
                     className="rounded-lg border hover:ring-2 hover:ring-primary/20 transition-all cursor-pointer"
                   >
-                    <img
-                      src={qrDataUrl}
-                      alt={t("shareDetail.qrCode")}
-                      className="w-32 h-32 rounded-lg"
-                    />
+                    <QRCodeSvg value={getShareUrl()} size={128} className="rounded-lg" />
                   </button>
                 ) : (
                   <div className="w-32 h-32 rounded-lg border flex items-center justify-center">
@@ -588,11 +587,11 @@ export function ShareDetailPageClient({
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center gap-4 py-4">
-            {qrDataUrl && (
-              <img
-                src={qrDataUrl}
-                alt={t("shareDetail.qrCode")}
-                className="w-64 h-64 rounded-lg border"
+            {share.short_code && baseUrl && (
+              <QRCodeSvg
+                value={getShareUrl()}
+                size={256}
+                className="rounded-lg border"
               />
             )}
             <p className="text-sm text-muted-foreground font-mono">
