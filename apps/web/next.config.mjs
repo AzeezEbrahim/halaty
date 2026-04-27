@@ -84,8 +84,8 @@ const nextConfig = {
       `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://*.supabase.co ${posthogUrl} ${sentryUrl} https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com wss://*.livekit.cloud https://*.livekit.cloud${gaConnect}${devConnect}`,
       // media: self + blob (voice notes, DICOM)
       `media-src 'self' blob: ${supabaseUrl}`,
-      // frames: self (OHIF viewer) + Whop checkout embed
-      "frame-src 'self' https://*.whop.com https://whop.com https://*.sandbox.whop.com",
+      // frames: self (OHIF viewer) + Supabase Storage (PDF previews) + Whop checkout embed
+      `frame-src 'self' ${supabaseUrl} https://*.supabase.co https://*.whop.com https://whop.com https://*.sandbox.whop.com`,
       // objects: none
       "object-src 'none'",
       // base URI
