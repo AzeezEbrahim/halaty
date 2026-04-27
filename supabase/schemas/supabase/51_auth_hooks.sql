@@ -159,6 +159,20 @@ BEGIN
     -- All 12 tables that FK public.users.id have ON DELETE CASCADE,
     -- so this single delete tears down the whole user graph.
     DELETE FROM public.users WHERE external_auth_id = OLD.id;
+
+    -- Storage cleanup. The 7 buckets store everything keyed by the
+    -- auth user id — the path convention is `{authId}/...` per
+    -- CLAUDE.md. Deleting rows from storage.objects causes Supabase
+    -- Storage to remove the underlying S3 files on the next sweep.
+    -- Without this, every deleted user leaves orphan documents,
+    -- imaging studies, voice notes, and avatars in storage forever.
+    DELETE FROM storage.objects
+    WHERE bucket_id IN (
+        'avatars', 'documents', 'imaging', 'medications',
+        'thumbnails', 'voice-notes', 'share-exports'
+    )
+      AND name LIKE OLD.id::text || '/%';
+
     RETURN OLD;
 EXCEPTION
     WHEN OTHERS THEN
@@ -168,7 +182,7 @@ EXCEPTION
         RETURN OLD;
 END;
 $$;
-COMMENT ON FUNCTION public.handle_user_deleted() IS 'Cleans up public.users (and all cascaded rows) when an auth.users row is deleted, preventing orphan rows that block re-signup with the same email.';
+COMMENT ON FUNCTION public.handle_user_deleted() IS 'Cleans up public.users (cascades to all FK rows) AND deletes storage objects in all 7 buckets keyed by the auth user id. Without the storage delete, files are orphaned in S3 forever.';
 
 CREATE TRIGGER on_auth_user_deleted
     AFTER DELETE ON auth.users
