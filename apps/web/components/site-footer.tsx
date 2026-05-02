@@ -3,9 +3,10 @@
 import Link from "next/link"
 import { BrandLogo } from "@/components/brand-logo"
 import { useLocale } from "@/components/providers/locale-provider"
+import { localizedHref } from "@/lib/i18n/routing"
 
 export function SiteFooter() {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
 
   return (
     <footer className="relative">
@@ -15,7 +16,7 @@ export function SiteFooter() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-8 sm:gap-12">
           {/* Brand */}
           <div className="flex flex-col gap-3">
-            <Link href="/" className="group transition-transform group-hover:scale-[1.02]">
+            <Link href={localizedHref(locale, "/")} className="group transition-transform group-hover:scale-[1.02]">
               <BrandLogo height={24} />
             </Link>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-[260px] leading-relaxed">
@@ -25,17 +26,17 @@ export function SiteFooter() {
 
           {/* Links */}
           <nav className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <Link href="/pricing" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <Link href={localizedHref(locale, "/pricing")} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.nav.pricing")}
             </Link>
-            <Link href="/contact" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <Link href={localizedHref(locale, "/contact")} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.footer.contact")}
             </Link>
             <span className="text-border hidden sm:inline">|</span>
-            <Link href="/privacy" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <Link href={localizedHref(locale, "/privacy")} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.footer.privacy")}
             </Link>
-            <Link href="/terms" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <Link href={localizedHref(locale, "/terms")} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.footer.terms")}
             </Link>
           </nav>

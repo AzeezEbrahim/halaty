@@ -1,6 +1,13 @@
 import { createAuthMiddleware } from '@workspace/supabase/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
 import { verify2FACookieValue } from '@/lib/constants/auth';
+import {
+  extractLocaleFromPathname,
+  isPublicPath,
+  parseAcceptLanguage,
+} from '@/lib/i18n/routing';
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/server';
+import { type Locale, locales } from '@/lib/i18n/config';
 
 const TWO_FACTOR_PENDING_COOKIE = 'halaty-2fa-pending';
 
@@ -10,14 +17,51 @@ const authMiddleware = createAuthMiddleware({
   loginRoute: '/signup',
 });
 
+function isSupportedLocale(value: string | undefined): value is Locale {
+  return value !== undefined && (locales as readonly string[]).includes(value);
+}
+
 /**
- * Middleware for route protection + 2FA enforcement.
+ * ISO 3166-1 alpha-2 codes for countries where Arabic is the primary or
+ * widely-used language. Used to pick a default locale for first-time
+ * visitors before they explicitly choose. Cloudflare provides the country
+ * via the `cf-ipcountry` header; in dev (no Cloudflare) this header is
+ * absent so the fallback chain hits Accept-Language and then English.
+ */
+const ARABIC_SPEAKING_COUNTRIES: ReadonlySet<string> = new Set([
+  'SA', 'AE', 'KW', 'QA', 'BH', 'OM', 'JO', 'LB', 'SY', 'IQ',
+  'EG', 'LY', 'TN', 'DZ', 'MA', 'SD', 'YE', 'PS', 'MR', 'SO', 'DJ', 'KM',
+]);
+
+function negotiateLocale(request: NextRequest): Locale {
+  // 1. Cookie — explicit user choice always wins.
+  const cookieLocale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
+  if (isSupportedLocale(cookieLocale)) return cookieLocale;
+
+  // 2. Geo via Cloudflare's cf-ipcountry — visitor in an Arabic-speaking
+  //    country gets ar by default.
+  const country = request.headers.get('cf-ipcountry')?.toUpperCase();
+  if (country && ARABIC_SPEAKING_COUNTRIES.has(country)) return 'ar';
+
+  // 3. Accept-Language — catches Arabic speakers outside Arabic-speaking
+  //    countries (diaspora) who explicitly set their browser to Arabic.
+  if (parseAcceptLanguage(request.headers.get('accept-language')) === 'ar') return 'ar';
+
+  // 4. Default English.
+  return 'en';
+}
+
+/**
+ * Middleware for route protection + 2FA enforcement + locale routing.
  *
- * Protects dashboard and settings routes, redirecting
- * unauthenticated users to the signup/auth page.
+ * Locale routing (public pages only):
+ * - `/`, `/pricing`, `/contact`, `/privacy`, `/terms` — 308-redirected
+ *   to `/<locale>/...` based on cookie → Accept-Language → 'en'.
+ * - `/<en|ar>/...` — passed through; cookie is synced if it disagrees
+ *   with the URL locale, so a later /dashboard visit inherits the choice.
  *
- * When 2FA is pending (cookie set), blocks dashboard access
- * and redirects to /2fa.
+ * Auth and dashboard routes are left at their unprefixed paths and use
+ * the cookie for locale (unchanged behavior).
  */
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -29,6 +73,15 @@ export default async function middleware(request: NextRequest) {
   // Skip middleware for public API routes — they handle their own auth
   if (pathname.startsWith('/api/') && isPublicApi) {
     return NextResponse.next();
+  }
+
+  // ─── Locale redirect: unprefixed public paths → /<locale>/<path> ───
+  const { locale: urlLocale } = extractLocaleFromPathname(pathname);
+  if (!urlLocale && isPublicPath(pathname)) {
+    const negotiated = negotiateLocale(request);
+    const url = request.nextUrl.clone();
+    url.pathname = pathname === '/' ? `/${negotiated}` : `/${negotiated}${pathname}`;
+    return NextResponse.redirect(url, 308);
   }
 
   const raw2FACookie = request.cookies.get(TWO_FACTOR_PENDING_COOKIE)?.value;
@@ -62,8 +115,23 @@ export default async function middleware(request: NextRequest) {
 
   // Set the current pathname as a header so layouts can read it
   const response = await authMiddleware(request);
-  (response as import('next/server').NextResponse).headers?.set('x-pathname', pathname);
-  return response;
+  const nextResponse = response as NextResponse;
+  nextResponse.headers?.set('x-pathname', pathname);
+
+  // ─── Cookie sync: locale-prefixed visits update the cookie so the
+  // dashboard inherits the choice the user just made on a public page.
+  if (urlLocale) {
+    const cookieLocale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
+    if (cookieLocale !== urlLocale) {
+      nextResponse.cookies.set(LOCALE_COOKIE_NAME, urlLocale, {
+        maxAge: 31536000,
+        sameSite: 'lax',
+        path: '/',
+      });
+    }
+  }
+
+  return nextResponse;
 }
 
 export const config = {

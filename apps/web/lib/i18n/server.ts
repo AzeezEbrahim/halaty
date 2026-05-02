@@ -30,15 +30,18 @@ export async function getLocale(): Promise<Locale> {
 }
 
 /**
- * Get a translation function for server components
+ * Get a translation function for server components.
+ * Pass `locale` to bind to a specific language (used by `generateMetadata`
+ * on locale-prefixed pages where `params.lang` is the source of truth).
+ * Without an argument, falls back to cookie-based `getLocale()`.
  */
-export async function getTranslations() {
-  const locale = await getLocale();
+export async function getTranslations(locale?: Locale) {
+  const resolvedLocale = locale ?? (await getLocale());
 
   return function t(key: string): string {
     const keys = key.split(".");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let value: any = messages[locale];
+    let value: any = messages[resolvedLocale];
 
     for (const k of keys) {
       if (value && typeof value === "object" && k in value) {

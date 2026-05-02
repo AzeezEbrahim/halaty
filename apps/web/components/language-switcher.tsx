@@ -2,16 +2,30 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/locale-provider";
+import { usePathnameWithoutLocale } from "@/lib/hooks/use-pathname-without-locale";
+import { localizedHref } from "@/lib/i18n/routing";
 import { cn } from "@workspace/ui/lib/utils";
 
 export function LanguageSwitcher() {
   const { locale, setLocale } = useLocale();
   const router = useRouter();
+  const { pathnameWithoutLocale, currentUrlLocale } = usePathnameWithoutLocale();
 
   const toggle = () => {
     const next = locale === "en" ? "ar" : "en";
+    // Always update the cookie so /dashboard, /share etc. inherit the choice.
     setLocale(next);
-    router.refresh();
+    if (currentUrlLocale) {
+      // On a /en/* or /ar/* page → navigate to the same path under the other locale.
+      router.push(localizedHref(next, pathnameWithoutLocale));
+    } else {
+      // Cookie-based pages (dashboard, share, auth, signup): hard reload so the
+      // server picks up the just-written cookie cleanly. router.refresh() leaves
+      // some client components in a stale-context state — direction flips but
+      // translation strings don't until the next manual refresh. The cost of a
+      // hard reload here is acceptable because users only toggle language rarely.
+      window.location.reload();
+    }
   };
 
   return (

@@ -23,6 +23,7 @@ import { useActionState } from 'react';
 import Link from 'next/link';
 import { ChevronLeftIcon, Loader2Icon, CheckIcon, XIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useLocale } from '@/components/providers/locale-provider';
+import { localizedHref } from '@/lib/i18n/routing';
 import { toast } from 'sonner';
 import { PhoneInput } from '@/components/phone-input';
 import { BrandLogo } from '@/components/brand-logo';
@@ -50,7 +51,7 @@ function getAuthErrorMessage(errorCode: string): string {
 }
 
 export function AuthForm({ className, initialError }: { className?: string; initialError?: string }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [step, setStep] = React.useState<AuthStep>('email');
   const [email, setEmail] = React.useState('');
   const [isCheckingEmail, setIsCheckingEmail] = React.useState(false);
@@ -191,7 +192,7 @@ export function AuthForm({ className, initialError }: { className?: string; init
         </div>
 
         <Button asChild className="absolute top-7 start-5" variant="ghost">
-          <Link href="/">
+          <Link href={localizedHref(locale, "/")}>
             <ChevronLeftIcon className="rtl:rotate-180" />
             {t('auth.home')}
           </Link>

@@ -9,6 +9,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLocale } from "@/components/providers/locale-provider";
 import { usePublicCta } from "@/lib/hooks/use-public-cta";
+import { localizedHref } from "@/lib/i18n/routing";
 
 interface PublicSiteNavProps {
   ctaHref?: string;
@@ -23,7 +24,7 @@ export function PublicSiteNav({
   transparentUntilScrolled = false,
   isScrolled = true,
 }: PublicSiteNavProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const shouldResolveAuthState =
     ctaHref === undefined || isAuthenticated === undefined;
   const publicCta = usePublicCta(shouldResolveAuthState);
@@ -49,20 +50,20 @@ export function PublicSiteNav({
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
         <motion.div whileHover={{ scale: 1.02 }}>
-          <Link href="/" className="block">
+          <Link href={localizedHref(locale, "/")} className="block">
             <BrandLogo height={24} className="sm:h-7" />
           </Link>
         </motion.div>
 
         <div className="flex items-center gap-1.5 sm:gap-4">
           <Link
-            href="/pricing"
+            href={localizedHref(locale, "/pricing")}
             className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
           >
             {t("landing.nav.pricing")}
           </Link>
           <Link
-            href="/contact"
+            href={localizedHref(locale, "/contact")}
             className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
           >
             {t("landing.footer.contact")}

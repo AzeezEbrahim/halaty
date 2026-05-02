@@ -31,4 +31,5 @@ export default async function PublicSharePage({ params }: PublicSharePageProps) 
 export const metadata = {
   title: "Shared Medical Report | Halaty",
   description: "View a shared medical case study report",
+  robots: { index: false, follow: false },
 };
