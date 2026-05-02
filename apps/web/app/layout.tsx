@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import Script from "next/script";
 
 import "@workspace/ui/globals.css"
@@ -8,6 +8,7 @@ import { Providers } from "@/components/providers"
 import { ToasterProvider } from "@/components/toaster-provider"
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/server"
 import type { Locale } from "@/lib/i18n/config"
+import { extractLocaleFromPathname } from "@/lib/i18n/routing"
 
 const fontSans = Geist({
   subsets: ["latin"],
@@ -74,12 +75,17 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // Read locale from cookie to prevent RTL flicker
+  // URL locale wins (set by middleware via x-pathname header on /en/* and
+  // /ar/* public pages). Otherwise fall back to cookie. This keeps
+  // <html lang dir> in sync with the URL on public pages while
+  // preserving cookie-based behavior on dashboard/auth/share routes.
+  const headersList = await headers()
+  const pathname = headersList.get("x-pathname") ?? ""
+  const { locale: urlLocale } = extractLocaleFromPathname(pathname)
   const cookieStore = await cookies()
   const localeCookie = cookieStore.get(LOCALE_COOKIE_NAME)
-  const locale: Locale = (localeCookie?.value === "ar" || localeCookie?.value === "en")
-    ? localeCookie.value
-    : "en"
+  const locale: Locale = urlLocale
+    ?? ((localeCookie?.value === "ar" || localeCookie?.value === "en") ? localeCookie.value : "en")
   const dir = locale === "ar" ? "rtl" : "ltr"
 
   return (
