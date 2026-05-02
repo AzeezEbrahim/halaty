@@ -5,15 +5,23 @@ export function GET() {
 
 > Halaty is a personal health records platform. Users store medical documents, imaging studies (DICOM), lab results, medications, voice notes, and vital signs in one secure place. AI extracts structured data from uploads, family profiles let one account manage records for relatives, and case studies can be shared with doctors via signed links.
 
-Halaty is bilingual (English and Arabic) and built for patients in Saudi Arabia and the broader region.
+Halaty is bilingual (English and Arabic) and built for patients in Saudi Arabia and the broader region. Each public page is available in both languages — replace \`/en\` with \`/ar\` in any URL below for the Arabic version.
 
-## Public pages
+## Public pages (English)
 
-- [Home](${baseUrl}/): Product overview, features, and product tour
-- [Pricing](${baseUrl}/pricing): Free, Basic, and Family plan tiers
-- [Contact](${baseUrl}/contact): Contact form and support email
-- [Privacy Policy](${baseUrl}/privacy): How user health data is handled
-- [Terms of Service](${baseUrl}/terms): Terms governing use of the service
+- [Home](${baseUrl}/en): Product overview, features, and product tour
+- [Pricing](${baseUrl}/en/pricing): Free, Basic, and Family plan tiers
+- [Contact](${baseUrl}/en/contact): Contact form and support email
+- [Privacy Policy](${baseUrl}/en/privacy): How user health data is handled
+- [Terms of Service](${baseUrl}/en/terms): Terms governing use of the service
+
+## Public pages (Arabic)
+
+- [الرئيسية](${baseUrl}/ar): نظرة عامة على المنتج والميزات وجولة المنتج
+- [الأسعار](${baseUrl}/ar/pricing): الخطط المجانية والأساسية والعائلية
+- [تواصل معنا](${baseUrl}/ar/contact): نموذج التواصل وبريد الدعم
+- [سياسة الخصوصية](${baseUrl}/ar/privacy): كيف يتم التعامل مع بيانات المستخدمين الصحية
+- [الشروط والأحكام](${baseUrl}/ar/terms): الشروط التي تحكم استخدام الخدمة
 
 ## What Halaty does
 
