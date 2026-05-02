@@ -22,6 +22,36 @@ function isSupportedLocale(value: string | undefined): value is Locale {
 }
 
 /**
+ * ISO 3166-1 alpha-2 codes for countries where Arabic is the primary or
+ * widely-used language. Used to pick a default locale for first-time
+ * visitors before they explicitly choose. Cloudflare provides the country
+ * via the `cf-ipcountry` header; in dev (no Cloudflare) this header is
+ * absent so the fallback chain hits Accept-Language and then English.
+ */
+const ARABIC_SPEAKING_COUNTRIES: ReadonlySet<string> = new Set([
+  'SA', 'AE', 'KW', 'QA', 'BH', 'OM', 'JO', 'LB', 'SY', 'IQ',
+  'EG', 'LY', 'TN', 'DZ', 'MA', 'SD', 'YE', 'PS', 'MR', 'SO', 'DJ', 'KM',
+]);
+
+function negotiateLocale(request: NextRequest): Locale {
+  // 1. Cookie — explicit user choice always wins.
+  const cookieLocale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
+  if (isSupportedLocale(cookieLocale)) return cookieLocale;
+
+  // 2. Geo via Cloudflare's cf-ipcountry — visitor in an Arabic-speaking
+  //    country gets ar by default.
+  const country = request.headers.get('cf-ipcountry')?.toUpperCase();
+  if (country && ARABIC_SPEAKING_COUNTRIES.has(country)) return 'ar';
+
+  // 3. Accept-Language — catches Arabic speakers outside Arabic-speaking
+  //    countries (diaspora) who explicitly set their browser to Arabic.
+  if (parseAcceptLanguage(request.headers.get('accept-language')) === 'ar') return 'ar';
+
+  // 4. Default English.
+  return 'en';
+}
+
+/**
  * Middleware for route protection + 2FA enforcement + locale routing.
  *
  * Locale routing (public pages only):
@@ -48,10 +78,7 @@ export default async function middleware(request: NextRequest) {
   // ─── Locale redirect: unprefixed public paths → /<locale>/<path> ───
   const { locale: urlLocale } = extractLocaleFromPathname(pathname);
   if (!urlLocale && isPublicPath(pathname)) {
-    const cookieLocale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
-    const negotiated: Locale = isSupportedLocale(cookieLocale)
-      ? cookieLocale
-      : (parseAcceptLanguage(request.headers.get('accept-language')) ?? 'en');
+    const negotiated = negotiateLocale(request);
     const url = request.nextUrl.clone();
     url.pathname = pathname === '/' ? `/${negotiated}` : `/${negotiated}${pathname}`;
     return NextResponse.redirect(url, 308);

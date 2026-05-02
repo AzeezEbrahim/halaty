@@ -19,8 +19,12 @@ export function LanguageSwitcher() {
       // On a /en/* or /ar/* page → navigate to the same path under the other locale.
       router.push(localizedHref(next, pathnameWithoutLocale));
     } else {
-      // Cookie-based pages (dashboard, share, auth) — re-render with new cookie value.
-      router.refresh();
+      // Cookie-based pages (dashboard, share, auth, signup): hard reload so the
+      // server picks up the just-written cookie cleanly. router.refresh() leaves
+      // some client components in a stale-context state — direction flips but
+      // translation strings don't until the next manual refresh. The cost of a
+      // hard reload here is acceptable because users only toggle language rarely.
+      window.location.reload();
     }
   };
 
