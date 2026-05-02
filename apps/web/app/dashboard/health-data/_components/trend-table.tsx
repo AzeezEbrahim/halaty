@@ -192,9 +192,9 @@ export function TrendTable({
                         {isMobile && <span className="text-muted-foreground font-normal ms-1">({row.count})</span>}
                       </TableCell>
                       <TableCell className="text-xs font-mono text-center" title={row.last3}>
-                        <span className="flex items-center justify-center gap-1">
+                        <span className="flex items-center justify-center gap-1" dir="ltr">
                           <TrendIcon direction={row.trendDirection} />
-                          <span className="truncate max-w-[120px]">{row.last3}</span>
+                          <span className="whitespace-nowrap tabular-nums">{row.last3}</span>
                         </span>
                       </TableCell>
                       {!isMobile && (
@@ -237,9 +237,9 @@ export function TrendTable({
                         <span className="text-muted-foreground font-normal ms-1">({row.count})</span>
                       </TableCell>
                       <TableCell className="text-xs font-mono text-center" title={row.last3}>
-                        <span className="flex items-center justify-center gap-1">
+                        <span className="flex items-center justify-center gap-1" dir="ltr">
                           <TrendIcon direction={row.trendDirection} />
-                          <span className="truncate max-w-[100px]">{row.last3}</span>
+                          <span className="whitespace-nowrap tabular-nums">{row.last3}</span>
                         </span>
                       </TableCell>
                       {!isMobile && (
