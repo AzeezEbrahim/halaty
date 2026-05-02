@@ -48,18 +48,34 @@ const LOCALE_STORAGE_KEY = STORAGE_KEYS.LOCALE;
 interface LocaleProviderProps {
   children: React.ReactNode;
   initialLocale?: Locale;
+  /**
+   * When set, pins the provider to this locale and disables the
+   * localStorage → cookie sync. Used on URL-routed public pages where
+   * `params.lang` is the source of truth, not the cookie.
+   * Updates re-pin the state (e.g. after client-side nav between
+   * `/en/pricing` and `/ar/pricing`).
+   */
+  forceLocale?: Locale;
 }
 
 export function LocaleProvider({
   children,
   initialLocale,
+  forceLocale,
 }: LocaleProviderProps) {
   const [locale, setLocaleState] = React.useState<Locale>(
-    initialLocale ?? defaultLocale
+    forceLocale ?? initialLocale ?? defaultLocale
   );
 
-  // Load locale from localStorage on mount and sync to cookie
+  // Re-pin state when forceLocale changes (URL-driven nav between locales)
   React.useEffect(() => {
+    if (forceLocale) setLocaleState(forceLocale);
+  }, [forceLocale]);
+
+  // Load locale from localStorage on mount and sync to cookie.
+  // Skip when forceLocale is set — URL is the source of truth on public pages.
+  React.useEffect(() => {
+    if (forceLocale) return;
     if (typeof window !== "undefined" && !initialLocale) {
       const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
       if (stored === "en" || stored === "ar") {
@@ -68,7 +84,7 @@ export function LocaleProvider({
         document.cookie = `${LOCALE_STORAGE_KEY}=${stored};path=/;max-age=31536000;SameSite=Lax`;
       }
     }
-  }, [initialLocale]);
+  }, [initialLocale, forceLocale]);
 
   // Update document attributes when locale changes
   // Skip if data-force-ltr is set (shared/public pages are always English LTR)
