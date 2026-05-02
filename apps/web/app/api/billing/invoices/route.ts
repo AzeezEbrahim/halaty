@@ -28,46 +28,30 @@ export async function GET() {
   }
 
   try {
+    // Per Whop's OpenAPI spec, /invoices does NOT support `include_free`,
+    // `query`, or filtering by membership/member. We can only match on
+    // invoice.user.id or invoice.email_address. For $0 promo subscriptions
+    // we expect this to return nothing — the payments-list fallback below
+    // (which DOES support `include_free`) is what actually surfaces the row.
     const response = await getWhop().invoices.list({
       company_id: companyId,
       first: 100,
       order: 'created_at',
       direction: 'desc',
       statuses: VISIBLE_INVOICE_STATUSES,
-      // Whop excludes zero-amount records by default; 100%-off promo
-      // payments would otherwise be invisible even though Whop UI shows them.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      include_free: true,
-    } as any);
+    });
 
     const email = current.user.email?.toLowerCase() ?? null;
     const whopUserId = current.subscription.billing_customer_id;
-    const membershipId = current.subscription.billing_provider_id;
-    const memberId = current.subscription.billing_member_id;
 
     const invoices = response.data
       .filter((invoice) => {
         if (whopUserId && invoice.user?.id === whopUserId) {
           return true;
         }
-
         if (email && invoice.email_address?.toLowerCase() === email) {
           return true;
         }
-
-        // Whop invoices in `invoices.list` often have membership/member
-        // populated even when user.id is null. Mirror the payments-fallback
-        // matchers below so a 100%-off promo subscription (which doesn't
-        // produce a user.id on the invoice row) still resolves to its owner.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const inv = invoice as any;
-        if (membershipId && inv.membership?.id === membershipId) {
-          return true;
-        }
-        if (memberId && inv.member?.id === memberId) {
-          return true;
-        }
-
         return false;
       })
       .map((invoice) => buildBillingDocumentFromInvoice(invoice));
