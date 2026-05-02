@@ -31,7 +31,10 @@ const fontArabic = Noto_Sans_Arabic({
   preload: true,
 })
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://halaty.org"
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Halaty — Your Personal Health Records",
     template: "%s | Halaty",
@@ -39,6 +42,32 @@ export const metadata: Metadata = {
   description:
     "Store medical documents, imaging studies, lab results, medications, and vital signs — all in one secure place. AI-powered extraction, family profiles, and easy sharing with doctors.",
 }
+
+const ORGANIZATION_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Halaty",
+  url: siteUrl,
+  logo: `${siteUrl}/logo-black-en.svg`,
+  email: "support@halaty.org",
+  sameAs: [siteUrl],
+} as const
+
+const SOFTWARE_APPLICATION_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Halaty",
+  url: siteUrl,
+  applicationCategory: "HealthApplication",
+  operatingSystem: "Web",
+  description:
+    "Personal health records platform: store medical documents, DICOM imaging, lab results, medications, voice notes, and vital signs. AI extraction, family profiles, and shareable case studies for doctors.",
+  offers: {
+    "@type": "AggregateOffer",
+    priceCurrency: "SAR",
+    lowPrice: "0",
+  },
+} as const
 
 export default async function RootLayout({
   children,
@@ -57,6 +86,14 @@ export default async function RootLayout({
     <html lang={locale} dir={dir} suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSON_LD) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_APPLICATION_JSON_LD) }}
+        />
         {process.env.NODE_ENV === "development" && (
           <Script
             src="//unpkg.com/react-grab/dist/index.global.js"
