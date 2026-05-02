@@ -19,7 +19,6 @@ function escapeLikePattern(str: string): string {
 
 export interface CaseStudyFilters {
   search?: string;
-  profileId?: string;
   shareStatus?: 'all' | 'shared' | 'not_shared' | 'expired';
   dateFrom?: string;
   dateTo?: string;
@@ -48,10 +47,15 @@ export interface CaseStudyWithDetails extends CaseStudy {
 }
 
 /**
- * Get all case studies for a user with optional filtering.
+ * Get all case studies for the active profile with optional filtering.
  * Case studies are ordered by created_at (newest first).
+ *
+ * profileId is REQUIRED — RLS only enforces user-level ownership, so
+ * without an explicit profile filter a family-plan owner would see
+ * case studies from other profiles they own.
  */
 export async function getCaseStudies(
+  profileId: string,
   filters?: CaseStudyFilters
 ): Promise<CaseStudyWithShareInfo[]> {
   const supabase = await createServerClient();
@@ -85,13 +89,10 @@ await (supabase as any)
       shares:shares(id, status, expires_at)
     `)
     .eq('created_by_user_id', internalUserId)
+    .eq('profile_id', profileId)
     .order('created_at', { ascending: false });
 
   // Apply filters
-  if (filters?.profileId) {
-    query = query.eq('profile_id', filters.profileId);
-  }
-
   if (filters?.search) {
     const searchEscaped = escapeLikePattern(filters.search);
     query = query.or(
@@ -183,9 +184,13 @@ await (supabase as any)
 
 /**
  * Get a single case study by ID.
- * Returns null if not found or user doesn't have access.
+ * Returns null if not found or it doesn't belong to the active profile.
+ * profileId is REQUIRED — see getCaseStudies for rationale.
  */
-export async function getCaseStudy(caseStudyId: string): Promise<CaseStudy | null> {
+export async function getCaseStudy(
+  caseStudyId: string,
+  profileId: string
+): Promise<CaseStudy | null> {
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -216,6 +221,7 @@ await (supabase as any)
     .select('*')
     .eq('id', caseStudyId)
     .eq('created_by_user_id', internalUserId)
+    .eq('profile_id', profileId)
     .single();
 
   if (error) {
@@ -228,9 +234,11 @@ await (supabase as any)
 
 /**
  * Get a case study with all its items and resolved documents/imaging/medications.
+ * profileId is REQUIRED — see getCaseStudies for rationale.
  */
 export async function getCaseStudyWithItems(
-  caseStudyId: string
+  caseStudyId: string,
+  profileId: string
 ): Promise<CaseStudyWithItems | null> {
   const supabase = await createServerClient();
 
@@ -263,6 +271,7 @@ await (supabase as any)
     .select('*')
     .eq('id', caseStudyId)
     .eq('created_by_user_id', internalUserId)
+    .eq('profile_id', profileId)
     .single();
 
   if (csError || !caseStudy) {
@@ -299,9 +308,11 @@ await (supabase as any)
 
 /**
  * Get a case study with all details including items and shares.
+ * profileId is REQUIRED — see getCaseStudies for rationale.
  */
 export async function getCaseStudyWithDetails(
-  caseStudyId: string
+  caseStudyId: string,
+  profileId: string
 ): Promise<CaseStudyWithDetails | null> {
   const supabase = await createServerClient();
 
@@ -334,6 +345,7 @@ await (supabase as any)
     .select('*')
     .eq('id', caseStudyId)
     .eq('created_by_user_id', internalUserId)
+    .eq('profile_id', profileId)
     .single();
 
   if (csError || !caseStudy) {
@@ -450,7 +462,7 @@ export interface CaseStudyStats {
   recentCount: number; // last 30 days
 }
 
-export async function getCaseStudyStats(): Promise<CaseStudyStats> {
+export async function getCaseStudyStats(profileId: string): Promise<CaseStudyStats> {
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -484,7 +496,8 @@ await (supabase as any)
       created_at,
       shares:shares(id, status, expires_at)
     `)
-    .eq('created_by_user_id', internalUserId);
+    .eq('created_by_user_id', internalUserId)
+    .eq('profile_id', profileId);
 
   if (error || !caseStudies) {
     console.error('Error fetching case study stats:', error);
