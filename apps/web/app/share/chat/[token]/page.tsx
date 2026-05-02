@@ -25,6 +25,12 @@ interface PageProps {
   params: Promise<{ token: string }>;
 }
 
+export const metadata = {
+  title: "Shared Chat | Halaty",
+  description: "View a shared AI chat about a medical record",
+  robots: { index: false, follow: false },
+};
+
 export default async function SharedChatPage({ params }: PageProps) {
   const { token } = await params;
 
