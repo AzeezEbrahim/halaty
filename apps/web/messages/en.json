@@ -2592,5 +2592,27 @@
       "title": "Your Dashboard",
       "description": "Your home base — quick actions, recent activity, and everything at a glance."
     }
+  },
+  "meta": {
+    "landing": {
+      "title": "Halaty — Your Personal Health Records",
+      "description": "Store medical documents, imaging studies, lab results, medications, and vital signs — all in one secure place. AI-powered extraction, family profiles, and easy sharing with doctors."
+    },
+    "pricing": {
+      "title": "Pricing",
+      "description": "Simple, transparent pricing for personal health records. Free, Basic, and Family plans with AI extraction, imaging viewer, and shareable case studies."
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "Get in touch with the Halaty team. Support, partnerships, and product feedback."
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "description": "How Halaty collects, stores, and protects your personal health records."
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "description": "Terms governing your use of the Halaty personal health records service."
+    }
   }
 }
