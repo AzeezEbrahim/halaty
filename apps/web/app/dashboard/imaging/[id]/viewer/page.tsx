@@ -14,8 +14,12 @@ export default async function ViewerPage({ params }: ViewerPageProps) {
     redirect("/signup");
   }
 
+  if (!currentUser.activeProfile) {
+    notFound();
+  }
+
   const { id } = await params;
-  const study = await getImagingStudy(id);
+  const study = await getImagingStudy(id, currentUser.activeProfile.id);
 
   if (!study) {
     notFound();
