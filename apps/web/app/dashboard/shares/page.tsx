@@ -27,12 +27,8 @@ export default async function SharesPage({ searchParams }: SharesPageProps) {
   }
   const params = await searchParams;
 
-  // Build filters from search params - scope to active profile
+  // Build filters from search params (profile scope is positional arg, not a filter field)
   const filters: ShareFilters = {};
-
-  if (activeProfile) {
-    filters.profileId = activeProfile.id;
-  }
 
   if (params.status && params.status !== "all") {
     filters.status = params.status as ShareFilters["status"];
@@ -56,7 +52,7 @@ export default async function SharesPage({ searchParams }: SharesPageProps) {
 
   // Fetch shares and stats in parallel (scoped to active profile)
   const [shares, stats, caseStudies] = await Promise.all([
-    getShares(filters),
+    getShares(activeProfile.id, filters),
     getShareStats(activeProfile.id),
     getCaseStudies(activeProfile.id), // For the case study filter dropdown
   ]);

@@ -10,7 +10,6 @@ export interface ShareFilters {
   status?: 'all' | 'active' | 'expired' | 'revoked';
   search?: string;
   caseStudyId?: string;
-  profileId?: string;
   dateFrom?: string;
   dateTo?: string;
   limit?: number;
@@ -24,10 +23,15 @@ export interface ShareWithCaseStudy extends Share {
 export type AccessLogEntry = ShareAccessLog;
 
 /**
- * Get all shares for a user with optional filtering.
+ * Get all shares for the active profile with optional filtering.
  * Shares are ordered by created_at (newest first).
+ *
+ * profileId is REQUIRED — RLS only enforces user-level ownership of
+ * the underlying case study, which lets ALL the user's profiles
+ * through. Profile-level isolation is app-level only.
  */
 export async function getShares(
+  profileId: string,
   filters?: ShareFilters
 ): Promise<ShareWithCaseStudy[]> {
   const supabase = await createServerClient();
@@ -54,16 +58,13 @@ await (supabase as any)
 
   const internalUserId = internalUser.id;
 
-  // First get user's case study IDs (optionally scoped to a profile)
-  let csQuery = // eslint-disable-next-line @typescript-eslint/no-explicit-any
-(supabase as any)
+  // First get the active profile's case study IDs
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const csQuery = (supabase as any)
     .from('case_studies')
     .select('id')
-    .eq('created_by_user_id', internalUserId);
-
-  if (filters?.profileId) {
-    csQuery = csQuery.eq('profile_id', filters.profileId);
-  }
+    .eq('created_by_user_id', internalUserId)
+    .eq('profile_id', profileId);
 
   const { data: caseStudies, error: csError } = await csQuery;
 
@@ -143,9 +144,13 @@ await (supabase as any)
 
 /**
  * Get a single share by ID.
- * Returns null if not found or user doesn't have access.
+ * Returns null if not found or it doesn't belong to the active profile's case study.
+ * profileId is REQUIRED — see getShares for rationale.
  */
-export async function getShare(shareId: string): Promise<ShareWithCaseStudy | null> {
+export async function getShare(
+  shareId: string,
+  profileId: string
+): Promise<ShareWithCaseStudy | null> {
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -194,8 +199,11 @@ await (supabase as any)
     return null;
   }
 
-  // Verify user owns the case study
-  if (data?.case_study?.created_by_user_id !== internalUserId) {
+  // Verify user owns the case study AND it belongs to the active profile
+  if (
+    data?.case_study?.created_by_user_id !== internalUserId ||
+    data?.case_study?.profile_id !== profileId
+  ) {
     return null;
   }
 
@@ -204,9 +212,11 @@ await (supabase as any)
 
 /**
  * Get access logs for a share with pagination.
+ * profileId is REQUIRED — see getShares for rationale.
  */
 export async function getShareAccessLogs(
   shareId: string,
+  profileId: string,
   page: number = 1,
   pageSize: number = 20
 ): Promise<{ logs: AccessLogEntry[]; total: number }> {
@@ -234,15 +244,20 @@ await (supabase as any)
 
   const internalUserId = internalUser.id;
 
-  // Verify share belongs to user's case study
+  // Verify share belongs to user's case study AND active profile
   const { data: share, error: shareError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('shares')
-    .select('case_study:case_studies(created_by_user_id)')
+    .select('case_study:case_studies(created_by_user_id, profile_id)')
     .eq('id', shareId)
     .single();
 
-  if (shareError || !share || share.case_study?.created_by_user_id !== internalUserId) {
+  if (
+    shareError ||
+    !share ||
+    share.case_study?.created_by_user_id !== internalUserId ||
+    share.case_study?.profile_id !== profileId
+  ) {
     return { logs: [], total: 0 };
   }
 
@@ -295,9 +310,11 @@ export interface AccessMapPoint {
 /**
  * Get aggregated access map data for a share.
  * Returns points with non-null lat/lng grouped by city+country.
+ * profileId is REQUIRED — see getShares for rationale.
  */
 export async function getShareAccessMapData(
-  shareId: string
+  shareId: string,
+  profileId: string
 ): Promise<AccessMapPoint[]> {
   const supabase = await createServerClient();
 
@@ -313,15 +330,20 @@ await (supabase as any)
 
   if (userError || !internalUser) return [];
 
-  // Verify share belongs to user's case study
+  // Verify share belongs to user's case study AND active profile
   const { data: share, error: shareError } = // eslint-disable-next-line @typescript-eslint/no-explicit-any
 await (supabase as any)
     .from('shares')
-    .select('case_study:case_studies(created_by_user_id)')
+    .select('case_study:case_studies(created_by_user_id, profile_id)')
     .eq('id', shareId)
     .single();
 
-  if (shareError || !share || share.case_study?.created_by_user_id !== internalUser.id) {
+  if (
+    shareError ||
+    !share ||
+    share.case_study?.created_by_user_id !== internalUser.id ||
+    share.case_study?.profile_id !== profileId
+  ) {
     return [];
   }
 
@@ -522,7 +544,7 @@ export interface ShareStats {
   revoked: number;
 }
 
-export async function getShareStats(profileId?: string): Promise<ShareStats> {
+export async function getShareStats(profileId: string): Promise<ShareStats> {
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -547,16 +569,13 @@ await (supabase as any)
 
   const internalUserId = internalUser.id;
 
-  // Get user's case study IDs (optionally scoped to a profile)
-  let csQuery = // eslint-disable-next-line @typescript-eslint/no-explicit-any
-(supabase as any)
+  // Get the active profile's case study IDs
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const csQuery = (supabase as any)
     .from('case_studies')
     .select('id')
-    .eq('created_by_user_id', internalUserId);
-
-  if (profileId) {
-    csQuery = csQuery.eq('profile_id', profileId);
-  }
+    .eq('created_by_user_id', internalUserId)
+    .eq('profile_id', profileId);
 
   const { data: caseStudies, error: csError } = await csQuery;
 

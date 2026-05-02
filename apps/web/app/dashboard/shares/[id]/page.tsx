@@ -15,10 +15,15 @@ export default async function ShareDetailPage({ params, searchParams }: ShareDet
     redirect("/signup");
   }
 
+  if (!currentUser.activeProfile) {
+    notFound();
+  }
+
+  const profileId = currentUser.activeProfile.id;
   const { id } = await params;
   const { page } = await searchParams;
 
-  const share = await getShare(id);
+  const share = await getShare(id, profileId);
 
   if (!share) {
     notFound();
@@ -27,8 +32,8 @@ export default async function ShareDetailPage({ params, searchParams }: ShareDet
   // Get access logs and map data in parallel
   const currentPage = parseInt(page ?? "1", 10);
   const [accessLogs, mapPoints] = await Promise.all([
-    getShareAccessLogs(id, currentPage, 20),
-    getShareAccessMapData(id),
+    getShareAccessLogs(id, profileId, currentPage, 20),
+    getShareAccessMapData(id, profileId),
   ]);
 
   return (
