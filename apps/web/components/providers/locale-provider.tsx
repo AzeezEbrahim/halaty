@@ -72,6 +72,16 @@ export function LocaleProvider({
     if (forceLocale) setLocaleState(forceLocale);
   }, [forceLocale]);
 
+  // Sync state with initialLocale changes — fires after every server render
+  // (nav between /en/* and /ar/*, nav between cookie-based pages with a
+  // freshly-set cookie, etc.). Without this, state is captured once at
+  // mount and never updates as the user navigates, causing translations
+  // to lag the URL/cookie.
+  React.useEffect(() => {
+    if (forceLocale) return;
+    if (initialLocale) setLocaleState(initialLocale);
+  }, [initialLocale, forceLocale]);
+
   // Load locale from localStorage on mount and sync to cookie.
   // Skip when forceLocale is set — URL is the source of truth on public pages.
   React.useEffect(() => {
