@@ -9,6 +9,7 @@ import { Field, FieldGroup, FieldLabel } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { useLocale } from "@/components/providers/locale-provider";
+import { localizedHref } from "@/lib/i18n/routing";
 import { contactAction } from "@/lib/actions/contact";
 import { SUPPORT_EMAIL } from "@/lib/legal-content";
 
@@ -90,7 +91,7 @@ export function ContactSection() {
               {t("contact.success.description")}
             </p>
             <Button asChild className="mt-6 min-w-36">
-              <Link href="/">{t("contact.success.backHome")}</Link>
+              <Link href={localizedHref(locale, "/")}>{t("contact.success.backHome")}</Link>
             </Button>
           </div>
         ) : (

@@ -8,6 +8,7 @@ import { Badge } from "@workspace/ui/components/badge";
 import { SiteFooter } from "@/components/site-footer";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { localizedHref } from "@/lib/i18n/routing";
 import type { LegalDocument, LocalizedText } from "@/lib/legal-content";
 import {
   IconArrowUpRight,
@@ -127,7 +128,7 @@ export function LegalDocumentPage({ document }: { document: LegalDocument }) {
                 {document.relatedLinks.map((link) => (
                   <Link
                     key={link.href}
-                    href={link.href}
+                    href={localizedHref(locale, link.href)}
                     className="group block rounded-2xl border border-border/70 bg-background/60 p-4 transition-colors hover:border-foreground/20"
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -150,7 +151,7 @@ export function LegalDocumentPage({ document }: { document: LegalDocument }) {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" asChild>
-                    <Link href="/contact">
+                    <Link href={localizedHref(locale, "/contact")}>
                       {locale === "ar" ? "تواصل معنا" : "Contact us"}
                     </Link>
                   </Button>
