@@ -38,6 +38,8 @@ export async function GET() {
 
     const email = current.user.email?.toLowerCase() ?? null;
     const whopUserId = current.subscription.billing_customer_id;
+    const membershipId = current.subscription.billing_provider_id;
+    const memberId = current.subscription.billing_member_id;
 
     const invoices = response.data
       .filter((invoice) => {
@@ -46,6 +48,19 @@ export async function GET() {
         }
 
         if (email && invoice.email_address?.toLowerCase() === email) {
+          return true;
+        }
+
+        // Whop invoices in `invoices.list` often have membership/member
+        // populated even when user.id is null. Mirror the payments-fallback
+        // matchers below so a 100%-off promo subscription (which doesn't
+        // produce a user.id on the invoice row) still resolves to its owner.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const inv = invoice as any;
+        if (membershipId && inv.membership?.id === membershipId) {
+          return true;
+        }
+        if (memberId && inv.member?.id === memberId) {
           return true;
         }
 
