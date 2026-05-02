@@ -91,7 +91,12 @@ export default async function RootLayout({
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        {/* Black logo is the default — works on light backgrounds (browser tab,
+            Google search results card). Browsers in dark mode get the white
+            variant via the media-query override. Crawlers ignore media queries
+            and pick the default, so SERP gets the readable black version. */}
+        <link rel="icon" href="/favicon-black.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSON_LD) }}
