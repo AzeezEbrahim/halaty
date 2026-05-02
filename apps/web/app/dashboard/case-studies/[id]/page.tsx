@@ -16,8 +16,12 @@ export default async function CaseStudyDetailPage({ params }: CaseStudyDetailPag
     redirect("/signup");
   }
 
+  if (!currentUser.activeProfile) {
+    notFound();
+  }
+
   const { id } = await params;
-  const caseStudy = await getCaseStudyWithDetails(id);
+  const caseStudy = await getCaseStudyWithDetails(id, currentUser.activeProfile.id);
 
   if (!caseStudy) {
     notFound();

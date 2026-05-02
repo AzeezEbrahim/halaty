@@ -19,6 +19,10 @@ export default async function CaseStudiesPage({ searchParams }: CaseStudiesPageP
     redirect("/signup");
   }
 
+  if (!currentUser.activeProfile) {
+    redirect("/dashboard");
+  }
+
   const params = await searchParams;
 
   // Build filters from search params
@@ -36,7 +40,7 @@ export default async function CaseStudiesPage({ searchParams }: CaseStudiesPageP
     filters.dateTo = params.dateTo;
   }
 
-  const caseStudies = await getCaseStudies(filters);
+  const caseStudies = await getCaseStudies(currentUser.activeProfile.id, filters);
 
   return (
     <CaseStudiesPageClient

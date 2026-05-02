@@ -363,6 +363,11 @@ export async function uploadImagingInstance(
     };
   }
 
+  // Recalculate storage usage so the billing/usage UI reflects the new bytes.
+  // Documents and voice-notes already do this; imaging was missing → storage
+  // showed 0 B even after large DICOM uploads.
+  await updateStorageUsageForCurrentUser(supabase);
+
   revalidatePath(`/dashboard/imaging/${studyId}`);
   return { success: true, data: { instanceId: instance.id } };
 }

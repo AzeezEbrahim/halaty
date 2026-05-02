@@ -86,16 +86,21 @@ export interface ImagingStudyWithDetails extends ImagingStudy {
 }
 
 export async function getImagingStudy(
-  studyId: string
+  studyId: string,
+  profileId: string
 ): Promise<ImagingStudyWithDetails | null> {
   const supabase = await createServerClient();
 
-  // Get the study
+  // Get the study — scope to active profile so a family-plan owner can't
+  // open another profile's study via direct URL. RLS enforces user-level
+  // ownership but allows ALL the user's profiles through; profile-level
+  // isolation is app-level only.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: study, error: studyError } = await (supabase as any)
     .from('imaging_studies')
     .select('*')
     .eq('id', studyId)
+    .eq('profile_id', profileId)
     .single();
 
   if (studyError || !study) {

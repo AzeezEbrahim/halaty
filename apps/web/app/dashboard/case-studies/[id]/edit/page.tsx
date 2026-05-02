@@ -26,7 +26,7 @@ export default async function CaseStudyEditPage({ params }: CaseStudyEditPagePro
   }
 
   const { id } = await params;
-  const caseStudy = await getCaseStudyWithItems(id);
+  const caseStudy = await getCaseStudyWithItems(id, activeProfile.id);
 
   if (!caseStudy) {
     notFound();

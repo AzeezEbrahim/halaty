@@ -16,10 +16,14 @@ export default async function ShareCreatePage({ searchParams }: ShareCreatePageP
     redirect("/signup");
   }
 
+  if (!currentUser.activeProfile) {
+    redirect("/dashboard");
+  }
+
   const params = await searchParams;
 
   // Fetch case studies for selection
-  const caseStudies = await getCaseStudies();
+  const caseStudies = await getCaseStudies(currentUser.activeProfile.id);
 
   return (
     <ShareCreatePageClient

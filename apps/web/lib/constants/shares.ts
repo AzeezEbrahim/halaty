@@ -87,7 +87,11 @@ export function getExpirationLabel(
     return `${weeks} week${weeks === 1 ? "" : "s"}`;
   }
   if (diffDays < 365) {
-    const months = Math.floor(diffDays / 30);
+    // Average month is 30.44 days. Math.floor with 30 mis-counted: a 90-day
+    // share showed as "2 months" because diffDays often resolves to 89
+    // (clock advanced past the moment of creation), and floor(89/30) = 2.
+    // Using the accurate average + Math.round yields 3 for 89-91 days.
+    const months = Math.max(1, Math.round(diffDays / 30.44));
     if (t) {
       return months === 1
         ? t("shareExpiration.month")

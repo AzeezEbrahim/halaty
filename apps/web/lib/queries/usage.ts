@@ -33,6 +33,11 @@ export async function getStorageUsage(userId: string): Promise<StorageUsage | nu
 
 /**
  * Get AI credits for a user (current period).
+ *
+ * Auto-rolls the period: if no row matches the current month, INSERT a fresh
+ * one with the user's current tier's ai_credits_monthly allocation. Without
+ * this, after the first month expires there's no row to read or to deduct
+ * from — UI shows "0/max used" forever and chat/OCR deductions silently fail.
  */
 export async function getAiCredits(userId: string): Promise<AiCredits | null> {
   const supabase = await createServerClient();
@@ -45,14 +50,81 @@ export async function getAiCredits(userId: string): Promise<AiCredits | null> {
     .gte('period_end', new Date().toISOString())
     .order('period_start', { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   if (error) {
     console.error('Error fetching AI credits:', error);
     return null;
   }
 
-  return data as AiCredits | null;
+  if (data) {
+    return data as AiCredits;
+  }
+
+  // No current-period row — roll over a new one.
+  return rollOverAiCreditsPeriod(userId);
+}
+
+/**
+ * Create the current-month ai_credits row using the user's subscription tier
+ * limits. Idempotent — handles the race where two parallel reads both insert.
+ */
+async function rollOverAiCreditsPeriod(userId: string): Promise<AiCredits | null> {
+  const admin = await createAdminClient();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: sub } = await (admin as any)
+    .from('subscriptions')
+    .select('tier')
+    .eq('user_id', userId)
+    .single();
+
+  if (!sub?.tier) {
+    return null;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: limitsRows } = await (admin.rpc as any)('get_tier_limits', { tier_name: sub.tier });
+  const limits = Array.isArray(limitsRows) ? limitsRows[0] : limitsRows;
+  const monthly = Number(limits?.ai_credits_monthly ?? 0);
+  if (!monthly) {
+    return null;
+  }
+
+  // Month-aligned UTC period boundaries — matches signup trigger behavior.
+  const now = new Date();
+  const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const periodEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: inserted, error: insertError } = await (admin as any)
+    .from('ai_credits')
+    .insert({
+      user_id: userId,
+      credits_remaining: monthly,
+      credits_monthly_allocation: monthly,
+      period_start: periodStart.toISOString(),
+      period_end: periodEnd.toISOString(),
+    })
+    .select('*')
+    .single();
+
+  if (!insertError) {
+    return inserted as AiCredits;
+  }
+
+  // Race lost (another request inserted first). Re-select.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existing } = await (admin as any)
+    .from('ai_credits')
+    .select('*')
+    .eq('user_id', userId)
+    .gte('period_end', new Date().toISOString())
+    .order('period_start', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return (existing as AiCredits | null) ?? null;
 }
 
 export interface DetailedUsage {
