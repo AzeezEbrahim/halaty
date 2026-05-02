@@ -34,7 +34,11 @@ export async function GET() {
       order: 'created_at',
       direction: 'desc',
       statuses: VISIBLE_INVOICE_STATUSES,
-    });
+      // Whop excludes zero-amount records by default; 100%-off promo
+      // payments would otherwise be invisible even though Whop UI shows them.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      include_free: true,
+    } as any);
 
     const email = current.user.email?.toLowerCase() ?? null;
     const whopUserId = current.subscription.billing_customer_id;
@@ -80,12 +84,18 @@ export async function GET() {
 
     const payments = await getWhop().payments.list({
       company_id: companyId,
-      first: 25,
+      first: 100,
       order: 'created_at',
       direction: 'desc',
       statuses: ["paid", "open", "pending", "uncollectible", "void"],
       query: paymentQuery,
-    });
+      // Whop excludes zero-amount records by default. Without this, a
+      // 100%-off promo payment never appears in the response — which is
+      // exactly the prod symptom (works in dev with non-zero test cards,
+      // empty in prod for the $0 promo).
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      include_free: true,
+    } as any);
 
     const billingProviderId = current.subscription.billing_provider_id;
     const billingMemberId = current.subscription.billing_member_id;
