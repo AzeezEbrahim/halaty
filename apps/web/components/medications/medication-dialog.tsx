@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useActionState } from "react";
 import { toast } from "sonner";
-import { IconPill, IconPlus, IconDeviceFloppy, IconPhoto, IconX } from "@tabler/icons-react";
+import { IconPill, IconPlus, IconDeviceFloppy, IconPhoto, IconX, IconClipboard } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
@@ -28,7 +28,12 @@ import {
 } from "@workspace/ui/components/select";
 import { cn } from "@workspace/ui/lib/utils";
 import { DOSAGE_UNITS, FREQUENCY_UNITS } from "@workspace/types/medication";
-import { createMedication, updateMedication, uploadMedicationPhoto } from "@/lib/actions/medications";
+import {
+  createMedication,
+  updateMedication,
+  uploadMedicationPhoto,
+  deleteMedicationPhoto,
+} from "@/lib/actions/medications";
 import type { Medication } from "@/lib/queries/medications";
 import { useLocale } from "@/components/providers/locale-provider";
 import {
@@ -59,6 +64,7 @@ export function MedicationDialog({
   const [isOngoing, setIsOngoing] = React.useState(false);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
+  const [removeExistingPhoto, setRemoveExistingPhoto] = React.useState(false);
   const [startDate, setStartDate] = React.useState<string>("");
   const [endDate, setEndDate] = React.useState<string>("");
   const [dosageUnit, setDosageUnit] = React.useState<string>("");
@@ -80,6 +86,7 @@ export function MedicationDialog({
       setIsOngoing(!medication?.end_date);
       setSelectedFile(null);
       setPreviewUrl(null);
+      setRemoveExistingPhoto(false);
       setStartDate(formatDateForInput(medication?.start_date ?? null));
       setEndDate(formatDateForInput(medication?.end_date ?? null));
       setDosageUnit(medication?.dosage_unit ?? "");
@@ -115,15 +122,27 @@ export function MedicationDialog({
     const handleSuccess = async () => {
       handledStateRef.current = state;
 
-      // If we have a pending photo and this was a create action, upload it
-      if (!isEditing && selectedFile && state?.success && state.data?.medicationId) {
-        try {
-          const formData = new FormData();
-          formData.append("photo", selectedFile);
-          await uploadMedicationPhoto(state.data.medicationId, formData);
-        } catch (error) {
-          console.error("Failed to upload photo:", error);
-          // Don't block the success - photo can be uploaded later
+      const targetId = isEditing
+        ? medication?.id
+        : state?.success
+          ? state.data?.medicationId
+          : undefined;
+
+      if (targetId && state?.success) {
+        if (selectedFile) {
+          try {
+            const formData = new FormData();
+            formData.append("photo", selectedFile);
+            await uploadMedicationPhoto(targetId, formData);
+          } catch (error) {
+            console.error("Failed to upload photo:", error);
+          }
+        } else if (isEditing && removeExistingPhoto && medication?.photo_path) {
+          try {
+            await deleteMedicationPhoto(targetId);
+          } catch (error) {
+            console.error("Failed to remove photo:", error);
+          }
         }
       }
       toast.success(isEditing ? t("medicationDialog.updateSuccess") : t("medicationDialog.addSuccess"));
@@ -136,7 +155,7 @@ export function MedicationDialog({
       handledStateRef.current = state;
       toast.error(state.error._form[0]);
     }
-  }, [state, isEditing, onOpenChange, selectedFile]);
+  }, [state, isEditing, onOpenChange, selectedFile, removeExistingPhoto, medication, t]);
 
   // Reset form when dialog closes
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -146,38 +165,92 @@ export function MedicationDialog({
     }
   }, [open]);
 
+  // Validate and set a file (shared by upload + paste)
+  const acceptFile = React.useCallback(
+    (file: File) => {
+      if (!(MEDICATION_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
+        toast.error(t("medicationDialog.invalidFormat"));
+        return false;
+      }
+      if (file.size > MEDICATION_MAX_SIZE_BYTES) {
+        toast.error(
+          t("medicationDialog.fileTooLarge").replace(
+            "{limit}",
+            getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)
+          )
+        );
+        return false;
+      }
+
+      setSelectedFile(file);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setPreviewUrl(ev.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+      return true;
+    },
+    [t]
+  );
+
   // Handle file selection
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    // Validate file type
-    if (!(MEDICATION_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
-      toast.error(t("medicationDialog.invalidFormat"));
-      return;
-    }
-
-    // Validate file size against bucket limits
-    if (file.size > MEDICATION_MAX_SIZE_BYTES) {
-      toast.error(t("medicationDialog.fileTooLarge").replace("{limit}", getHumanReadableLimit(STORAGE_BUCKETS.MEDICATIONS)));
-      return;
-    }
-
-    setSelectedFile(file);
-
-    // Create preview
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      setPreviewUrl(ev.target?.result as string);
-    };
-    reader.readAsDataURL(file);
+    acceptFile(file);
   };
+
+  // Handle paste from clipboard while dialog is open
+  React.useEffect(() => {
+    if (!open) return;
+
+    const handlePaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      // Don't hijack paste inside text inputs/areas/contenteditable
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      const items = Array.from(e.clipboardData.items);
+      const imageItem = items.find((item) => item.type.startsWith("image/"));
+      if (!imageItem) return;
+
+      const file = imageItem.getAsFile();
+      if (!file) return;
+
+      e.preventDefault();
+      const named =
+        file.name && file.name !== "image.png"
+          ? file
+          : new File([file], `pasted-${Date.now()}.${file.type.split("/")[1] ?? "png"}`, {
+              type: file.type,
+            });
+      const ok = acceptFile(named);
+      if (ok) {
+        toast.success(t("medicationDialog.pasteSuccess"));
+      }
+    };
+
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, [open, acceptFile, t]);
 
   const handleClearFile = () => {
     setSelectedFile(null);
     setPreviewUrl(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+    // If editing and there was an existing photo with no new selection,
+    // clearing means the user wants to remove the saved photo too.
+    if (isEditing && medication?.photo_path) {
+      setRemoveExistingPhoto(true);
     }
   };
 
@@ -224,27 +297,60 @@ export function MedicationDialog({
                     <span className="sr-only">{t("medicationDialog.removePhoto")}</span>
                   </Button>
                 </div>
-              ) : medication?.photo_path ? (
-                <div className="relative">
-                  <img
-                    src={`/api/medications/${medication.id}/photo`}
-                    alt={medication.name}
-                    className="w-full h-32 object-cover rounded-lg"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">{t("medicationDialog.selectNewPhoto")}</p>
+              ) : medication?.photo_path && !removeExistingPhoto ? (
+                <div className="space-y-2">
+                  <div className="relative">
+                    <img
+                      src={`/api/medications/${medication.id}/photo`}
+                      alt={medication.name}
+                      className="w-full h-32 object-cover rounded-lg"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 end-2 h-8 w-8"
+                      onClick={() => setRemoveExistingPhoto(true)}
+                    >
+                      <IconX className="h-4 w-4" />
+                      <span className="sr-only">{t("medicationDialog.removePhoto")}</span>
+                    </Button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <IconPhoto className="me-2 h-4 w-4" />
+                      {t("medicationDialog.replacePhoto")}
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      {t("medicationDialog.pasteHint")}
+                    </span>
+                  </div>
                 </div>
               ) : (
-                <div
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-1 p-4 border-2 border-dashed rounded-lg cursor-pointer transition-colors",
-                    "border-muted-foreground/25 hover:border-primary/50"
-                  )}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <IconPhoto className="h-6 w-6 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    {t("medicationDialog.uploadPhoto")}
-                  </p>
+                <div className="space-y-2">
+                  <div
+                    className={cn(
+                      "flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed rounded-lg cursor-pointer transition-colors",
+                      "border-muted-foreground/25 hover:border-primary/50"
+                    )}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <IconPhoto className="h-6 w-6 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">
+                      {t("medicationDialog.uploadPhoto")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 ps-1">
+                    <IconClipboard className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">
+                      {t("medicationDialog.pasteHint")}
+                    </span>
+                  </div>
                 </div>
               )}
               <input
