@@ -367,3 +367,122 @@ export async function batchUpdateLabResults(
 
   return { success: true, data: { updated: updatedCount } };
 }
+
+
+/**
+ * Delete a single lab result row (used by document AI section to remove an extracted entry).
+ */
+export async function deleteLabResult(labResultId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
+    return { success: false, error: { _form: ['You must be logged in'] } };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existing, error: fetchError } = await (supabase as any)
+    .from('lab_results')
+    .select('id, document_id')
+    .eq('id', labResultId)
+    .single();
+
+  if (fetchError || !existing) {
+    return { success: false, error: { _form: ['Lab result not found or access denied'] } };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: deleteError } = await (supabase as any)
+    .from('lab_results')
+    .delete()
+    .eq('id', labResultId);
+
+  if (deleteError) {
+    console.error('Error deleting lab result:', deleteError);
+    return { success: false, error: { _form: ['Failed to delete lab result'] } };
+  }
+
+  if (existing.document_id) {
+    revalidatePath(`/dashboard/documents/${existing.document_id}`);
+  }
+  return { success: true };
+}
+
+/**
+ * Delete a single vital sign row.
+ */
+export async function deleteVitalSign(vitalSignId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
+    return { success: false, error: { _form: ['You must be logged in'] } };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existing, error: fetchError } = await (supabase as any)
+    .from('vital_signs')
+    .select('id, document_id')
+    .eq('id', vitalSignId)
+    .single();
+
+  if (fetchError || !existing) {
+    return { success: false, error: { _form: ['Vital sign not found or access denied'] } };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: deleteError } = await (supabase as any)
+    .from('vital_signs')
+    .delete()
+    .eq('id', vitalSignId);
+
+  if (deleteError) {
+    console.error('Error deleting vital sign:', deleteError);
+    return { success: false, error: { _form: ['Failed to delete vital sign'] } };
+  }
+
+  if (existing.document_id) {
+    revalidatePath(`/dashboard/documents/${existing.document_id}`);
+  }
+  return { success: true };
+}
+
+/**
+ * Delete a single diagnosis row.
+ */
+export async function deleteDiagnosis(diagnosisId: string): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
+    return { success: false, error: { _form: ['You must be logged in'] } };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: existing, error: fetchError } = await (supabase as any)
+    .from('diagnoses')
+    .select('id, document_id')
+    .eq('id', diagnosisId)
+    .single();
+
+  if (fetchError || !existing) {
+    return { success: false, error: { _form: ['Diagnosis not found or access denied'] } };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: deleteError } = await (supabase as any)
+    .from('diagnoses')
+    .delete()
+    .eq('id', diagnosisId);
+
+  if (deleteError) {
+    console.error('Error deleting diagnosis:', deleteError);
+    return { success: false, error: { _form: ['Failed to delete diagnosis'] } };
+  }
+
+  if (existing.document_id) {
+    revalidatePath(`/dashboard/documents/${existing.document_id}`);
+  }
+  return { success: true };
+}
+

@@ -542,3 +542,72 @@ export async function uploadMedicationPhoto(
   revalidatePath('/dashboard/medications');
   return { success: true, data: { photoPath } };
 }
+
+/**
+ * Delete a medication's photo (without deleting the medication itself).
+ */
+export async function deleteMedicationPhoto(
+  medicationId: string
+): Promise<ActionResult<void>> {
+  const supabase = await createServerClient();
+
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
+    return {
+      success: false,
+      error: { _form: ['You must be logged in to remove a photo'] },
+    };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: medication, error: fetchError } = await (supabase as any)
+    .from('medications')
+    .select('photo_path, profile_id')
+    .eq('id', medicationId)
+    .single();
+
+  if (fetchError || !medication) {
+    return {
+      success: false,
+      error: { _form: ['Medication not found'] },
+    };
+  }
+
+  const restriction = await checkProfileRestriction(authUser.id, medication.profile_id);
+  if (restriction.restricted) {
+    return {
+      success: false,
+      error: { _form: ['This profile is read-only due to plan limits. Upgrade to continue.'] },
+    };
+  }
+
+  if (medication.photo_path) {
+    const { error: storageError } = await supabase.storage
+      .from('medications')
+      .remove([medication.photo_path]);
+    if (storageError) {
+      console.error('Error deleting medication photo from storage:', storageError);
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: updateError } = await (supabase as any)
+    .from('medications')
+    .update({ photo_path: null })
+    .eq('id', medicationId);
+
+  if (updateError) {
+    console.error('Error clearing medication photo path:', updateError);
+    return {
+      success: false,
+      error: { _form: ['Failed to remove photo. Please try again.'] },
+    };
+  }
+
+  await updateStorageUsageForCurrentUser(supabase);
+  revalidatePath('/dashboard/medications');
+  return { success: true };
+}

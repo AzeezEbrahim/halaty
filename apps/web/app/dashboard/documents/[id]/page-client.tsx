@@ -67,7 +67,16 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { BatchReviewDialog } from "@/components/documents/batch-review-dialog";
 import { deleteDocument } from "@/lib/actions/documents";
 import { retryDocumentProcessing } from "@/lib/actions/process-document";
-import { updateLabResult, confirmLabResult, requestAIFix, requestAIFixBatch } from "@/lib/actions/lab-results";
+import {
+  updateLabResult,
+  confirmLabResult,
+  requestAIFix,
+  requestAIFixBatch,
+  deleteLabResult,
+  deleteVitalSign,
+  deleteDiagnosis,
+} from "@/lib/actions/lab-results";
+import { deleteMedication } from "@/lib/actions/medications";
 import type { LabResultSuggestion } from "@/lib/ai/client";
 import type { Database } from "@workspace/supabase/types";
 import type {
@@ -371,6 +380,60 @@ function ReviewPopover({ result, documentId, onEdit, t }: ReviewPopoverProps) {
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+// ─── Row delete button (for AI-extracted rows) ─────────────────────────────
+
+function RowDeleteButton({
+  onDelete,
+  confirmMessage,
+  successMessage,
+  errorMessage,
+  ariaLabel,
+}: {
+  onDelete: () => Promise<{ success: boolean; error?: { _form?: string[] } }>;
+  confirmMessage: string;
+  successMessage: string;
+  errorMessage: string;
+  ariaLabel: string;
+}) {
+  const router = useRouter();
+  const [isDeleting, setIsDeleting] = React.useState(false);
+
+  const handleClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm(confirmMessage)) return;
+    setIsDeleting(true);
+    try {
+      const res = await onDelete();
+      if (res.success) {
+        toast.success(successMessage);
+        router.refresh();
+      } else {
+        toast.error(res.error?._form?.[0] ?? errorMessage);
+      }
+    } catch {
+      toast.error(errorMessage);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-destructive/10 disabled:opacity-50"
+      onClick={handleClick}
+      disabled={isDeleting}
+    >
+      {isDeleting ? (
+        <IconLoader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+      ) : (
+        <IconTrash className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+      )}
+    </button>
   );
 }
 
@@ -712,6 +775,13 @@ function LabResultsTable({ labResults, documentId, t }: { labResults: LabResultW
                     >
                       <IconPencil className="h-3.5 w-3.5 text-muted-foreground" />
                     </button>
+                    <RowDeleteButton
+                      onDelete={() => deleteLabResult(result.id)}
+                      confirmMessage={t("documentDetail.ai.deleteRowConfirm")}
+                      successMessage={t("documentDetail.ai.deleteRowSuccess")}
+                      errorMessage={t("documentDetail.ai.deleteRowError")}
+                      ariaLabel={t("documentDetail.ai.deleteRow")}
+                    />
                     {result.needs_review ? (
                       <ReviewPopover
                         result={result}
@@ -770,7 +840,7 @@ function MedicationsTable({ medications, t }: { medications: Medication[]; t: (k
             <TableRow
               key={med.id}
               data-entity-id={med.id}
-              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
+              className={cn("group cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(med.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
@@ -794,7 +864,17 @@ function MedicationsTable({ medications, t }: { medications: Medication[]; t: (k
                   </span>
                 ) : "—"}
               </TableCell>
-              <TableCell className="text-center" />
+              <TableCell className="text-center">
+                <div className="flex items-center justify-center">
+                  <RowDeleteButton
+                    onDelete={() => deleteMedication(med.id)}
+                    confirmMessage={t("documentDetail.ai.deleteRowConfirm")}
+                    successMessage={t("documentDetail.ai.deleteRowSuccess")}
+                    errorMessage={t("documentDetail.ai.deleteRowError")}
+                    ariaLabel={t("documentDetail.ai.deleteRow")}
+                  />
+                </div>
+              </TableCell>
             </TableRow>
             );
           })}
@@ -832,7 +912,7 @@ function VitalSignsTable({ vitalSigns, t }: { vitalSigns: VitalSign[]; t: (key: 
             <TableRow
               key={vs.id}
               data-entity-id={vs.id}
-              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
+              className={cn("group cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(vs.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
@@ -849,7 +929,17 @@ function VitalSignsTable({ vitalSigns, t }: { vitalSigns: VitalSign[]; t: (key: 
                   </span>
                 ) : "—"}
               </TableCell>
-              <TableCell className="text-center" />
+              <TableCell className="text-center">
+                <div className="flex items-center justify-center">
+                  <RowDeleteButton
+                    onDelete={() => deleteVitalSign(vs.id)}
+                    confirmMessage={t("documentDetail.ai.deleteRowConfirm")}
+                    successMessage={t("documentDetail.ai.deleteRowSuccess")}
+                    errorMessage={t("documentDetail.ai.deleteRowError")}
+                    ariaLabel={t("documentDetail.ai.deleteRow")}
+                  />
+                </div>
+              </TableCell>
             </TableRow>
             );
           })}
@@ -885,7 +975,7 @@ function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: str
             <TableRow
               key={diag.id}
               data-entity-id={diag.id}
-              className={cn("cursor-pointer", flagged && "bg-amber-500/10")}
+              className={cn("group cursor-pointer", flagged && "bg-amber-500/10")}
               onMouseEnter={() => setHoveredEntityId(diag.id)}
               onMouseLeave={() => setHoveredEntityId(null)}
             >
@@ -899,11 +989,20 @@ function DiagnosesTable({ diagnoses, t }: { diagnoses: Diagnosis[]; t: (key: str
                 ) : "—"}
               </TableCell>
               <TableCell className="text-center">
-                {diag.needs_review && (
-                  <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600">
-                    {t("documentDetail.ai.review")}
-                  </Badge>
-                )}
+                <div className="flex items-center justify-center gap-1">
+                  {diag.needs_review && (
+                    <Badge variant="outline" className="text-[10px] h-5 px-1.5 border-amber-500/50 text-amber-600">
+                      {t("documentDetail.ai.review")}
+                    </Badge>
+                  )}
+                  <RowDeleteButton
+                    onDelete={() => deleteDiagnosis(diag.id)}
+                    confirmMessage={t("documentDetail.ai.deleteRowConfirm")}
+                    successMessage={t("documentDetail.ai.deleteRowSuccess")}
+                    errorMessage={t("documentDetail.ai.deleteRowError")}
+                    ariaLabel={t("documentDetail.ai.deleteRow")}
+                  />
+                </div>
               </TableCell>
             </TableRow>
             );
