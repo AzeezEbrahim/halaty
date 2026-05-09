@@ -1,0 +1,6 @@
+# Local OHIF clone (reproduced by build.sh inside the image).
+.ohif-source/
+
+# Editor cruft
+.DS_Store
+*.swp

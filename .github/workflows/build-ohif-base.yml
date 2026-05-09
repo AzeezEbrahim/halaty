@@ -1,0 +1,92 @@
+name: Build OHIF base image
+
+# Builds the OHIF prebuilt dist as a standalone image and pushes it to
+# GHCR. Halaty-web's Dockerfile then `COPY --from=ohif /ohif-dist ...`s
+# from this base, skipping the 8–12 minute clone + yarn install + lerna
+# build on every halaty-web deploy.
+#
+# Triggers:
+#   - `workflow_dispatch`: run manually after bumping OHIF_BRANCH in
+#     `apps/viewer/build.sh` or editing `apps/viewer/config/*`.
+#   - `push` on main with viewer changes: re-run automatically when the
+#     viewer source/config or this workflow itself changes.
+#
+# Image tag: `latest` plus the OHIF branch from build.sh (e.g. `v3.9.2`).
+# `apps/web/Dockerfile`'s `OHIF_BASE_IMAGE` build-arg points at the tag.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/viewer/build.sh"
+      - "apps/viewer/Dockerfile"
+      - "apps/viewer/config/**"
+      - ".github/workflows/build-ohif-base.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: ${{ github.repository_owner }}
+
+jobs:
+  build:
+    name: Build halaty-ohif-base
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space (~30 GB)
+        # OHIF clone + yarn install for the lerna monorepo eats most of
+        # the runner's default ~14 GB free. Same trick as build-web.
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: false
+          swap-storage: true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read OHIF branch from build.sh
+        id: ohif
+        # Single source of truth — the OHIF version pin lives in
+        # build.sh. We extract it here so the workflow tags the image
+        # the same way without us maintaining the version twice.
+        run: |
+          BRANCH="$(grep -E '^OHIF_BRANCH=' apps/viewer/build.sh | head -n 1 | cut -d'"' -f2)"
+          if [ -z "$BRANCH" ]; then
+            echo "::error::Could not parse OHIF_BRANCH from apps/viewer/build.sh"
+            exit 1
+          fi
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Resolved OHIF branch: $BRANCH"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/viewer/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ohif-base:${{ steps.ohif.outputs.branch }}
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ohif-base:latest
+          # Registry-backed cache so subsequent rebuilds (e.g. config-only
+          # tweaks) reuse the heavy yarn install / lerna build layers.
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ohif-base:buildcache
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ohif-base:buildcache,mode=max
