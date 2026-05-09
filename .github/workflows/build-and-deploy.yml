@@ -63,20 +63,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Resolve OHIF base image tag from build.sh
-        id: ohif
-        # Single source of truth — the OHIF version pin lives in
-        # apps/viewer/build.sh. Reading it here means a version bump
-        # only touches that one file (plus a manual run of the
-        # `Build OHIF base image` workflow to publish the new tag).
+      - name: Resolve env (lowercase owner + OHIF base image)
+        # GHCR rejects mixed-case repo names with "must be lowercase";
+        # `${{ github.repository_owner }}` is `AzeezEbrahim`. Lowercase
+        # via bash and stash both `OWNER_LC` and the resolved OHIF base
+        # image ref in $GITHUB_ENV so every step below can use them.
+        # The OHIF version pin lives in `apps/viewer/build.sh` — single
+        # source of truth, no double-maintenance when bumping.
         run: |
           BRANCH="$(grep -E '^OHIF_BRANCH=' apps/viewer/build.sh | head -n 1 | cut -d'"' -f2)"
           if [ -z "$BRANCH" ]; then
             echo "::error::Could not parse OHIF_BRANCH from apps/viewer/build.sh"
             exit 1
           fi
-          OWNER_LC="${OWNER,,}"   # GHCR refs must be lowercase
-          echo "image=${REGISTRY}/${OWNER_LC}/halaty-ohif-base:${BRANCH}" >> "$GITHUB_OUTPUT"
+          OWNER_LC="${OWNER,,}"
+          {
+            echo "OWNER_LC=$OWNER_LC"
+            echo "OHIF_BASE_IMAGE=${REGISTRY}/${OWNER_LC}/halaty-ohif-base:${BRANCH}"
+          } >> "$GITHUB_ENV"
+          echo "Resolved OWNER_LC=$OWNER_LC, OHIF_BASE_IMAGE=${REGISTRY}/${OWNER_LC}/halaty-ohif-base:${BRANCH}"
         env:
           REGISTRY: ${{ env.REGISTRY }}
           OWNER: ${{ env.OWNER }}
@@ -95,7 +100,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-web
+          images: ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/halaty-web
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,format=short,prefix=sha-
@@ -107,7 +112,7 @@ jobs:
           file: apps/web/Dockerfile
           push: true
           build-args: |
-            OHIF_BASE_IMAGE=${{ steps.ohif.outputs.image }}
+            OHIF_BASE_IMAGE=${{ env.OHIF_BASE_IMAGE }}
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_APP_URL=${{ secrets.NEXT_PUBLIC_APP_URL }}
@@ -136,8 +141,8 @@ jobs:
           # safe because we're not pushing through the GHA tarball pipe
           # that was OOM'ing the runner — and with OHIF moved to its own
           # base image, the builder stage is small enough to cache fully.
-          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-web-buildcache:latest
-          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-web-buildcache:latest,mode=max
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER_LC }}/halaty-web-buildcache:latest
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER_LC }}/halaty-web-buildcache:latest,mode=max
 
   build-ai-v3:
     name: Build halaty-ai-v3
@@ -145,6 +150,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Resolve env (lowercase owner)
+        # GHCR refs must be lowercase — `${{ github.repository_owner }}`
+        # is `AzeezEbrahim`. Same trick as build-web.
+        run: echo "OWNER_LC=${OWNER,,}" >> "$GITHUB_ENV"
+        env:
+          OWNER: ${{ env.OWNER }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -160,7 +172,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ai-v3
+          images: ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/halaty-ai-v3
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,format=short,prefix=sha-
@@ -173,8 +185,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ai-v3-buildcache:latest
-          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ai-v3-buildcache:latest,mode=max
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER_LC }}/halaty-ai-v3-buildcache:latest
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER_LC }}/halaty-ai-v3-buildcache:latest,mode=max
 
   deploy:
     name: Trigger Coolify deploy
