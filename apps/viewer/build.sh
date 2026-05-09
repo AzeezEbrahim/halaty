@@ -16,6 +16,18 @@ echo "==> OHIF Viewer Build Script"
 echo "    Source: $OHIF_DIR"
 echo "    Output: $OUTPUT_DIR"
 
+# Short-circuit only when the dist came from `halaty-ohif-base` — which
+# leaves a `.from-halaty-base` marker file (see apps/viewer/Dockerfile).
+# In CI this skips 8–12 min of clone + yarn install + lerna build per
+# halaty-web deploy. Local devs who ran `pnpm build` previously have a
+# dist without the marker, so they keep getting normal rebuilds when
+# they edit `apps/viewer/config/halaty.js` or bump `OHIF_BRANCH`.
+if [ -f "$OUTPUT_DIR/.from-halaty-base" ]; then
+  echo "==> OHIF dist sourced from halaty-ohif-base image — skipping build."
+  echo "    (Bump OHIF_BRANCH and rerun the 'Build OHIF base image' workflow to refresh.)"
+  exit 0
+fi
+
 # Clone OHIF if not present
 if [ ! -d "$OHIF_DIR" ]; then
   echo "==> Cloning OHIF Viewer ($OHIF_BRANCH)..."

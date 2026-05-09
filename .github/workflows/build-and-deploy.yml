@@ -30,7 +30,10 @@ permissions:
 
 concurrency:
   group: build-and-deploy-${{ github.ref }}
-  cancel-in-progress: false
+  # Cancel an earlier in-flight run if a new commit lands on the same
+  # ref. Without this, three pushes in a row queue serially and the
+  # last commit waits ~60 minutes behind two now-stale builds.
+  cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
@@ -41,21 +44,42 @@ jobs:
     name: Build halaty-web
     runs-on: ubuntu-latest
     steps:
-      - name: Free disk space (~30 GB)
-        # Ubuntu runners ship with Android SDK, .NET, Haskell, etc. — none needed for our build.
-        # OHIF clone + pnpm install + Next.js build + GHA cache export pushes default ~14GB free over the limit.
+      - name: Free disk space (~17 GB)
+        # OHIF is no longer cloned/built here (it comes from halaty-ohif-base),
+        # so we only need ~6 GB free for pnpm install + next build + buildx
+        # cache. Trimmed compared to the previous 30 GB free — `large-packages`
+        # alone took ~1 min and we don't need it. The remaining frees are
+        # cheap (~30 s total).
         uses: jlumbroso/free-disk-space@main
         with:
           tool-cache: false              # keep the action cache (used by setup-* actions)
-          android: true                  # ~12 GB
-          dotnet: true                   # ~2 GB
-          haskell: true                  # ~5 GB
-          large-packages: true           # ~3 GB
+          android: true                  # ~12 GB, fast
+          dotnet: true                   # ~2 GB, fast
+          haskell: true                  # ~5 GB, fast
+          large-packages: false          # ~3 GB but slow (~1 min) — skip
           docker-images: false           # keep — buildx may use them
           swap-storage: true             # ~4 GB
 
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Resolve OHIF base image tag from build.sh
+        id: ohif
+        # Single source of truth — the OHIF version pin lives in
+        # apps/viewer/build.sh. Reading it here means a version bump
+        # only touches that one file (plus a manual run of the
+        # `Build OHIF base image` workflow to publish the new tag).
+        run: |
+          BRANCH="$(grep -E '^OHIF_BRANCH=' apps/viewer/build.sh | head -n 1 | cut -d'"' -f2)"
+          if [ -z "$BRANCH" ]; then
+            echo "::error::Could not parse OHIF_BRANCH from apps/viewer/build.sh"
+            exit 1
+          fi
+          OWNER_LC="${OWNER,,}"   # GHCR refs must be lowercase
+          echo "image=${REGISTRY}/${OWNER_LC}/halaty-ohif-base:${BRANCH}" >> "$GITHUB_OUTPUT"
+        env:
+          REGISTRY: ${{ env.REGISTRY }}
+          OWNER: ${{ env.OWNER }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -83,6 +107,7 @@ jobs:
           file: apps/web/Dockerfile
           push: true
           build-args: |
+            OHIF_BASE_IMAGE=${{ steps.ohif.outputs.image }}
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_APP_URL=${{ secrets.NEXT_PUBLIC_APP_URL }}
@@ -106,12 +131,13 @@ jobs:
             GLM_MODEL=glm-4-flash
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=web
-          # mode=min exports only the final-stage layers (~500 MB) instead of all
-          # multi-stage layers (~3 GB). Huge cache export was contributing to runner
-          # OOM crashes on cold builds. Source-code changes invalidate the builder
-          # stage anyway, so mode=max provided little day-to-day benefit.
-          cache-to: type=gha,scope=web,mode=min
+          # Registry-backed cache: stores intermediate layers as a GHCR
+          # image (no 10 GB GHA quota, faster transport). mode=max is now
+          # safe because we're not pushing through the GHA tarball pipe
+          # that was OOM'ing the runner — and with OHIF moved to its own
+          # base image, the builder stage is small enough to cache fully.
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-web-buildcache:latest
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-web-buildcache:latest,mode=max
 
   build-ai-v3:
     name: Build halaty-ai-v3
@@ -147,8 +173,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=ai-v3
-          cache-to: type=gha,scope=ai-v3,mode=min
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ai-v3-buildcache:latest
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.OWNER }}/halaty-ai-v3-buildcache:latest,mode=max
 
   deploy:
     name: Trigger Coolify deploy

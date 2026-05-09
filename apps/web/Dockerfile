@@ -14,11 +14,20 @@
 #   --build-arg NEXT_PUBLIC_WHOP_PLAN_BASIC_MONTHLY=...
 #   (etc. — see compose.prod.yml `args:` block)
 #
-# OHIF viewer is cloned + built during the `pnpm build` step
-# (apps/web/package.json:prebuild → apps/viewer/build.sh).
-# First build is slow (~10 min); subsequent builds reuse layer cache.
+# OHIF viewer is NOT rebuilt here anymore — we pull the prebuilt dist
+# from the `halaty-ohif-base` image (built by .github/workflows/build-ohif-base.yml).
+# Whoever bumps OHIF_BRANCH in apps/viewer/build.sh has to re-run that
+# workflow to publish a fresh `halaty-ohif-base:<branch>` image and
+# update OHIF_BASE_IMAGE below to match. The trade is an extra workflow
+# in exchange for ~8–12 minutes off every halaty-web deploy.
 
 ARG NODE_VERSION=22-alpine
+# Pulled by the `ohif` stage below. Override via build-arg if the
+# halaty-ohif-base tag changes.
+ARG OHIF_BASE_IMAGE=ghcr.io/azeezebrahim/halaty-ohif-base:v3.9.2
+
+# ── Stage 0: OHIF prebuilt dist — pulled from a separate image ────────
+FROM ${OHIF_BASE_IMAGE} AS ohif
 
 # ── Stage 1: Pruner — extract only the web app + its workspace deps ────
 FROM node:${NODE_VERSION} AS pruner
@@ -34,9 +43,13 @@ RUN corepack enable && \
 
 WORKDIR /app
 
-# Install pnpm deps from the pruned package.json files (better cache)
+# Install pnpm deps from the pruned package.json files (better cache).
+# The cache-mount keeps pnpm's content-addressed store across builds even
+# when the layer cache misses — re-runs reuse already-downloaded
+# tarballs instead of re-fetching them from npm. Saves ~1–2 min per build.
 COPY --from=pruner /app/out/json/ .
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
 # Bring in the pruned source tree
 COPY --from=pruner /app/out/full/ .
@@ -96,7 +109,13 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     OPENAI_MODEL=$OPENAI_MODEL \
     GLM_MODEL=$GLM_MODEL
 
-# Builds: prebuild (apps/viewer → public/ohif/) → next build (standalone)
+# Drop the prebuilt OHIF dist in place BEFORE running `pnpm build`. The
+# `prebuild` lifecycle hook (apps/viewer/build.sh) detects the dist is
+# already populated and short-circuits — see the early-exit guard at the
+# top of build.sh. The COPY itself is ~30 MB and a few seconds.
+COPY --from=ohif /ohif-dist /app/apps/web/public/ohif
+
+# Builds: prebuild (no-op, dist already in place) → next build (standalone)
 RUN pnpm dlx turbo@2.6.3 run build --filter=web
 
 # ── Stage 3: Runner — minimal Next.js standalone runtime ────────────────
