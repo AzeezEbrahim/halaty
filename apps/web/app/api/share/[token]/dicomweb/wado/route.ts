@@ -15,7 +15,7 @@ export async function GET(
 
   const auth = await authenticateShareDicomweb(token, request);
   if (auth instanceof NextResponse) return auth;
-  const { supabase, allowedStudyInstanceUids } = auth;
+  const { supabase, studyIdByUid } = auth;
 
   const objectUID = request.nextUrl.searchParams.get("objectUID");
 
@@ -23,32 +23,30 @@ export async function GET(
     return NextResponse.json({ error: "objectUID is required" }, { status: 400 });
   }
 
-  // Lookup instance with study ownership check via allowed UIDs
+  // Scope the lookup to the exact `imaging_studies.id`s this share owns.
+  // Without this filter, duplicate study rows with the same UID can each
+  // own a row with this `sop_instance_uid`, and `.single()` errors with
+  // multiple matches. We use `.limit(1).maybeSingle()` so the route is
+  // tolerant of either 0 or N matches as long as one is allowed.
+  const allowedStudyIds = Array.from(studyIdByUid.values());
+  if (allowedStudyIds.length === 0) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: instance, error: instanceError } = await (supabase as any)
     .from("imaging_instances")
     .select(`
       id,
       file_path,
-      series:imaging_series!inner(
-        study:imaging_studies!inner(
-          study_instance_uid
-        )
-      )
+      series:imaging_series!inner(study_id)
     `)
     .eq("sop_instance_uid", objectUID)
-    .single();
+    .in("series.study_id", allowedStudyIds)
+    .limit(1)
+    .maybeSingle();
 
   if (instanceError || !instance) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  // Verify the study belongs to the allowed set
-  const studyUid = (
-    instance.series as { study: { study_instance_uid: string } }
-  ).study.study_instance_uid;
-
-  if (!allowedStudyInstanceUids.has(studyUid)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

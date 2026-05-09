@@ -42,7 +42,7 @@ class Settings(BaseSettings):
 
     # Prefill
     prefill_max_chars: int = 3000
-    prefill_timeout_seconds: float = 3.0
+    prefill_timeout_seconds: float = 25.0
 
     # Canonical mapping thresholds
     canonical_high_threshold: float = 0.85

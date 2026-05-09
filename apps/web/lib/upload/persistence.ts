@@ -1,17 +1,21 @@
 /**
- * IndexedDB persistence for the upload queue. We persist enough state that
- * a page refresh (or accidental navigation) can resume in-flight uploads.
+ * IndexedDB persistence for the upload queue. We persist enough state to
+ * tell the user "you had an upload in flight" after a refresh, but not
+ * the file bytes — a refreshed tab cannot rehydrate the original `File`
+ * handle anyway (the upload dialog that produced it is gone), and writing
+ * the full Blob to IDB on every progress tick was freezing the page on
+ * large files.
  *
- * What gets stored per job:
+ * What gets stored per job (metadata only — NO Blob):
  *   - id, bucket, path, fileName, fileSize, status, uploaded, progress
- *   - file (the actual Blob — structured-cloneable, doesn't go through JSON)
- *   - tusUrl (so tus-js-client can resume from the server's last offset)
- *   - metadata (caller-provided, opaque to us)
+ *   - tusUrl (so tus-js-client could in theory resume from the server's
+ *     last offset, if the user re-picks the same file)
+ *   - groupId / label / expected counts (so the toast can rebuild the row)
+ *   - metadata (caller-provided JSON, opaque to us)
  *
- * onComplete callbacks are NOT persisted (they're functions). After
- * hydration we don't auto-fire onComplete; the caller is expected to know
- * what to do with already-completed jobs (or not have any — completed jobs
- * are removed from IDB immediately).
+ * `file` is intentionally dropped before storage. On hydrate we tag the
+ * job `interrupted: true` and the toast renders it as "please re-upload"
+ * — same UX as before, without the IDB write storm.
  */
 
 import { openDB, type IDBPDatabase } from "idb";
@@ -20,9 +24,11 @@ import type { UploadJob } from "./types";
 
 const DB_NAME = "halaty-uploads";
 const STORE_NAME = "queue";
-const DB_VERSION = 1;
+// Bumped from 1 → 2 to drop any rows from the previous schema that still
+// carry full Blobs in storage. The upgrade callback wipes the old store.
+const DB_VERSION = 2;
 
-type StoredJob = Omit<UploadJob, "metadata"> & {
+type StoredJob = Omit<UploadJob, "metadata" | "file"> & {
   metadata: string; // JSON-serialized — IDB doesn't auto-clone arbitrary JS
 };
 
@@ -34,7 +40,15 @@ function getDB(): Promise<IDBPDatabase> {
   }
   if (!dbPromise) {
     dbPromise = openDB(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+      upgrade(db, oldVersion) {
+        if (db.objectStoreNames.contains(STORE_NAME)) {
+          // Old rows could carry a multi-hundred-MB `file` blob. Wiping is
+          // safe — those uploads were already unrecoverable from a fresh
+          // page load (no live `RUNNING` handle, no active dialog).
+          if (oldVersion < 2) {
+            db.deleteObjectStore(STORE_NAME);
+          }
+        }
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME, { keyPath: "id" });
         }
@@ -45,7 +59,13 @@ function getDB(): Promise<IDBPDatabase> {
 }
 
 function toStored(job: UploadJob): StoredJob {
-  return { ...job, metadata: JSON.stringify(job.metadata ?? {}) };
+  // Strip the File handle. It cannot be persisted across refreshes anyway
+  // (the dialog's onComplete callback dies with the React tree), and IDB
+  // structured-cloning a large Blob on every progress tick was the main
+  // source of the upload-time main-thread freeze.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { file: _file, ...rest } = job;
+  return { ...rest, metadata: JSON.stringify(job.metadata ?? {}) };
 }
 
 function fromStored(stored: StoredJob): UploadJob {
@@ -55,7 +75,14 @@ function fromStored(stored: StoredJob): UploadJob {
   } catch {
     // ignore malformed metadata; job is still useful for resuming
   }
-  return { ...stored, metadata };
+  // Restored jobs have no `file` — the queue's hydrate() tags them
+  // `interrupted: true` and the toast presents them as "please re-upload".
+  // We use a placeholder Blob to satisfy the type; nothing reads it.
+  return {
+    ...stored,
+    file: new File([], stored.fileName, { type: "application/octet-stream" }),
+    metadata,
+  };
 }
 
 export async function persistJob(job: UploadJob): Promise<void> {

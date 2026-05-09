@@ -1378,7 +1378,15 @@
       "active": "نشط",
       "expired": "منتهي",
       "revoked": "ملغي"
-    }
+    },
+    "changePassword": "تغيير كلمة المرور",
+    "changePasswordTitle": "تغيير كلمة مرور المشاركة",
+    "changePasswordDesc": "أدخل كلمة مرور جديدة لهذه المشاركة. كل من يستخدم كلمة المرور القديمة سيفقد الوصول.",
+    "newPasswordLabel": "كلمة المرور الجديدة",
+    "newPasswordPlaceholder": "٦ أحرف على الأقل",
+    "changePasswordSubmit": "حفظ كلمة المرور",
+    "changePasswordSuccess": "تم تحديث كلمة المرور",
+    "changePasswordFailed": "فشل تحديث كلمة المرور"
   },
   "notifications": {
     "title": "الإشعارات",

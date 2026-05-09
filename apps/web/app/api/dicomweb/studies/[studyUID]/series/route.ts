@@ -63,11 +63,15 @@ export async function GET(
 
   const results = (seriesData ?? [])
     .filter((row: Record<string, unknown>) => {
-      // Exclude series with 0 images
-      if ((row.image_count as number) === 0) return false;
-
-      // Check raw DICOM modality from first instance metadata
+      // Drop only when there are genuinely no images. Trust the joined
+      // instances array as the source of truth — `image_count` is a
+      // denormalized field that's been seen drifting to 0 in prod when the
+      // upload pipeline races.
       const instances = row.instances as Array<{ dicom_metadata: Record<string, unknown> | null }> | null;
+      const actualCount =
+        (instances?.length ?? 0) || ((row.image_count as number) ?? 0);
+      if (actualCount === 0) return false;
+
       if (instances && instances.length > 0) {
         for (const inst of instances) {
           if (inst.dicom_metadata) {
@@ -83,29 +87,30 @@ export async function GET(
     })
     .map((row: Record<string, unknown>) => {
       let description = row.series_description as string | null;
+      const instances = row.instances as Array<{ dicom_metadata: Record<string, unknown> | null }> | null;
 
       // Fallback: pull SeriesDescription from first instance's cached metadata
-      if (!description) {
-        const instances = row.instances as Array<{ dicom_metadata: Record<string, unknown> | null }> | null;
-        if (instances && instances.length > 0) {
-          for (const inst of instances) {
-            if (inst.dicom_metadata) {
-              const tag = inst.dicom_metadata["0008103E"] as { Value?: string[] } | undefined;
-              if (tag?.Value?.[0]) {
-                description = tag.Value[0];
-                break;
-              }
+      if (!description && instances && instances.length > 0) {
+        for (const inst of instances) {
+          if (inst.dicom_metadata) {
+            const tag = inst.dicom_metadata["0008103E"] as { Value?: string[] } | undefined;
+            if (tag?.Value?.[0]) {
+              description = tag.Value[0];
+              break;
             }
           }
         }
       }
+
+      const reportedCount =
+        (row.image_count as number) || (instances?.length ?? 0);
 
       return seriesToDicomJson({
         series_instance_uid: row.series_instance_uid as string,
         series_number: row.series_number as number | null,
         series_description: description,
         modality: row.modality as string,
-        image_count: row.image_count as number,
+        image_count: reportedCount,
         study_instance_uid: study.study_instance_uid as string,
       });
     });

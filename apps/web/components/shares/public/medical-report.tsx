@@ -782,7 +782,13 @@ export function MedicalReport({
                 <DocumentsSection
                   documents={allDocuments}
                   selectedDocId={selectedDocId}
-                  onSelectDoc={setSelectedDocId}
+                  onSelectDoc={(docId) => {
+                    // Switching documents clears any persistent highlight from
+                    // a prior "locate" action — otherwise the bbox follows the
+                    // user across docs where it doesn't belong.
+                    setSelectedDocId(docId);
+                    setHighlightedEntityId(null);
+                  }}
                   bboxOverlays={highlightedBboxes}
                 />
               </div>

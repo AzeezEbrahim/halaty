@@ -18,6 +18,7 @@
 
 import { create } from "zustand";
 
+import { startDirectUpload } from "@/lib/upload/direct-uploader";
 import { startTusUpload, type RunningUpload } from "@/lib/upload/tus-uploader";
 import {
   deleteJob as persistDelete,
@@ -32,6 +33,12 @@ import type {
 
 const MAX_CONCURRENT = 3;
 const COMPLETED_LINGER_MS = 4_000; // remove successful jobs from UI after 4s
+
+// Files at or below this size go through a single-PUT direct upload —
+// way faster than TUS (1 round trip vs 3) for the typical small DICOM
+// slice or document. Above the threshold we keep TUS so the upload
+// stays resumable across network drops on big images / videos.
+const DIRECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 // Non-serializable per-job state stays here, NOT in IDB / Zustand store.
 const RUNNING: Map<string, RunningUpload> = new Map();
@@ -239,7 +246,20 @@ function startJob(id: string) {
   patch(set, id, { status: "uploading", error: undefined });
   void persistJob({ ...job, status: "uploading" });
 
-  startTusUpload({
+  // Closure-captured throttle for IDB writes — was previously read off the
+  // stale `job` snapshot, which is captured-at-start and never updates, so
+  // the "every 5%" guard was effectively "every progress event". That made
+  // IDB structured-clone the full File on every chunk callback (dozens of
+  // times per second on a 100MB file) and froze the page.
+  let lastPersistedPctBucket = 0;
+  // Hybrid uploader: small files skip TUS's 3-roundtrip handshake and
+  // upload via a single PUT, which is ~5× faster on the typical small
+  // DICOM slice. Large files keep TUS so a network drop mid-upload can
+  // resume from where it stopped instead of starting over.
+  const useDirect =
+    job.fileSize <= DIRECT_UPLOAD_MAX_BYTES && !job.tusUrl;
+  const startUpload = useDirect ? startDirectUpload : startTusUpload;
+  startUpload({
     bucket: job.bucket,
     path: job.path,
     file: job.file,
@@ -248,11 +268,9 @@ function startJob(id: string) {
       const progress = total > 0 ? Math.min(uploaded / total, 1) : 0;
       patch(set, id, { uploaded, progress });
       ON_PROGRESS.get(id)?.(uploaded, total);
-      // Persist throttled-ish: the store update itself is cheap, but we
-      // don't want to spam IDB on every chunk. Persist on multiples of 5%.
-      const lastPct = Math.floor((job.progress ?? 0) * 20);
-      const nowPct = Math.floor(progress * 20);
-      if (nowPct !== lastPct) {
+      const nowBucket = Math.floor(progress * 20); // 5% buckets
+      if (nowBucket !== lastPersistedPctBucket) {
+        lastPersistedPctBucket = nowBucket;
         const current = useUploadQueue
           .getState()
           .jobs.find((j) => j.id === id);
@@ -296,10 +314,11 @@ function startJob(id: string) {
       //   - Grouped: keep completed jobs around so the row's totals don't
       //     shrink as files finish (otherwise the % sits at ~99% and the row
       //     visually thrashes). Auto-clear the whole group only once we've
-      //     actually settled `groupExpectedFiles` jobs — never before, even
-      //     if "all currently-enqueued jobs are done", because the dialog
-      //     enqueues sequentially and a premature cleanup wipes the next
-      //     in-flight upload as collateral damage (looks like a cancel).
+      //     actually settled `groupExpectedFiles` jobs AND every other group
+      //     in the toast is also settled. Cleaning a single group mid-batch
+      //     when sibling groups are still uploading made the header counter
+      //     read "0/5 → 0/4 → 0/3" because the denominator (groups.length)
+      //     shrank as groups disappeared.
       if (!job.groupId) {
         setTimeout(() => {
           useUploadQueue.setState((s) => ({
@@ -323,20 +342,37 @@ function startJob(id: string) {
           if (settledCount >= expectedFiles) {
             setTimeout(() => {
               // Re-check at fire time in case new jobs joined during the linger.
-              const now = useUploadQueue
-                .getState()
-                .jobs.filter((j) => j.groupId === gid);
+              const allJobs = useUploadQueue.getState().jobs;
+              const now = allJobs.filter((j) => j.groupId === gid);
               const nowExpected = Math.max(
                 ...now.map((j) => j.groupExpectedFiles ?? 0),
               );
               const nowSettled = now.filter(
                 (j) => j.status === "completed" || j.status === "failed",
               ).length;
-              if (nowExpected > 0 && nowSettled >= nowExpected) {
-                useUploadQueue.setState((s) => ({
-                  jobs: s.jobs.filter((j) => j.groupId !== gid),
-                }));
-              }
+              if (!(nowExpected > 0 && nowSettled >= nowExpected)) return;
+
+              // Hold the cleanup until every sibling group has also fully
+              // settled. Otherwise removing this group while siblings are
+              // still uploading collapses the toast denominator.
+              const siblingsActive = allJobs.some((j) => {
+                if (j.groupId === gid) return false;
+                if (!j.groupId) return false;
+                return j.status === "uploading" || j.status === "pending";
+              });
+              if (siblingsActive) return;
+
+              // All groups in the toast are settled — drop every grouped
+              // job that's done, in one batch, so the user sees a stable
+              // counter right up to "5/5" before the toast clears.
+              useUploadQueue.setState((s) => ({
+                jobs: s.jobs.filter((j) => {
+                  if (!j.groupId) return true;
+                  const settled =
+                    j.status === "completed" || j.status === "failed";
+                  return !settled;
+                }),
+              }));
             }, COMPLETED_LINGER_MS);
           }
         }

@@ -109,7 +109,7 @@ export const shareInsertSchema = z
     requiresPassword: z.boolean().optional().default(false),
     password: z
       .string()
-      .min(4, 'Password must be at least 4 characters')
+      .min(6, 'Password must be at least 6 characters')
       .max(100)
       .optional(),
     expiresAt: z.string().datetime().nullable().optional(),
@@ -126,7 +126,7 @@ export const shareUpdateSchema = z
     requiresPassword: z.boolean().optional(),
     password: z
       .string()
-      .min(4, 'Password must be at least 4 characters')
+      .min(6, 'Password must be at least 6 characters')
       .max(100)
       .optional(),
     expiresAt: z.string().datetime().nullable().optional(),

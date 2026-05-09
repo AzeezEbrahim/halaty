@@ -1377,7 +1377,15 @@
       "active": "Active",
       "expired": "Expired",
       "revoked": "Revoked"
-    }
+    },
+    "changePassword": "Change password",
+    "changePasswordTitle": "Change share password",
+    "changePasswordDesc": "Enter a new password for this share. Anyone using the old password will lose access.",
+    "newPasswordLabel": "New password",
+    "newPasswordPlaceholder": "At least 6 characters",
+    "changePasswordSubmit": "Save password",
+    "changePasswordSuccess": "Password updated",
+    "changePasswordFailed": "Failed to update password"
   },
   "notifications": {
     "title": "Notifications",

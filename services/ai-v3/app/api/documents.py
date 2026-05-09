@@ -25,7 +25,7 @@ from app.models.documents import (
     RenormalizeResponse,
 )
 from app.pipeline.layers.ingestion import is_image, read_file
-from app.pipeline.layers.ocr import run_gemini_ocr, run_glm_ocr
+from app.pipeline.layers.ocr import run_gemini_ocr
 from app.pipeline.prefill import preprocess_quick
 from app.services.llm_client import MultiLLMClient, get_llm_client
 from app.services.supabase_client import SupabaseClient, get_supabase_client
@@ -493,15 +493,14 @@ async def _ocr_first_page(file_bytes: bytes, mime_type: str):
     """Run OCR on first page only (for fast prefill).
 
     For PDFs: renders only page 0, not all pages.
-    Order: PaddleOCR (fast, local) → GLM-OCR → Gemini fallback.
+    Strategy: Gemini Vision via LiteLLM (single fast remote call).
 
-    CPU/GPU-bound ops run in thread pool to avoid blocking the event loop.
+    Why not PaddleOCR / GLM-OCR here: PaddleOCR's CPU path is too slow for
+    prefill in prod, and the GLM-OCR primary (Ollama) isn't deployed in prod.
+    Gemini Flash via LiteLLM is the only path that's fast and reliably
+    available in both dev and prod, so prefill goes straight to it.
     """
-    from app.models.ocr import GLMOCRResult
-    from app.pipeline.layers.ocr import (
-        _pdf_page_to_png,
-        run_paddle_ocr_mobile,
-    )
+    from app.pipeline.layers.ocr import _pdf_page_to_png
 
     is_pdf = mime_type == "application/pdf"
 
@@ -518,23 +517,6 @@ async def _ocr_first_page(file_bytes: bytes, mime_type: str):
             logger.warning("prefill_pdf_render_failed", error=str(e))
             return None
 
-    # 1. PaddleOCR mobile det — fast on GPU, local, no API call
-    # run_paddle_ocr_mobile is synchronous — run in thread pool
-    try:
-        page = await asyncio.to_thread(run_paddle_ocr_mobile, first_page_bytes, 0)
-        if page.boxes:
-            text = "\n".join(box.text for box in page.boxes)
-            return GLMOCRResult(md_results=text, num_pages=1)
-    except Exception as e:
-        logger.warning("prefill_paddle_ocr_failed", error=str(e))
-
-    # 2. GLM-OCR (Ollama or Zhipu) — single page (already async)
-    try:
-        return await run_glm_ocr(first_page_bytes, first_page_mime)
-    except Exception as e:
-        logger.warning("prefill_glm_ocr_failed", error=str(e))
-
-    # 3. Gemini Vision via LiteLLM (already async)
     try:
         return await run_gemini_ocr(first_page_bytes, first_page_mime)
     except Exception as e:

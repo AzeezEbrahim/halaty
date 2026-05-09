@@ -11,12 +11,10 @@ import {
   IconWorld,
   IconLock,
   IconCopy,
-  IconQrcode,
   IconExternalLink,
   IconLoader2,
   IconSearch,
   IconLink,
-  IconLinkOff,
   IconCalendar,
   IconEye,
 } from "@tabler/icons-react";
@@ -33,8 +31,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { createShare, revokeShare } from "@/lib/actions/shares";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
+import { QRCode as QRCodeSvg } from "@workspace/ui/components/qr-code";
+import { createShare } from "@/lib/actions/shares";
 import { trackEvent } from "@/lib/analytics";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { CaseStudyWithShareInfo } from "@/lib/queries/case-studies";
@@ -85,9 +88,6 @@ export function ShareCreatePageClient({
   } | null>(null);
 
   // Revoke state
-  const [isRevoked, setIsRevoked] = React.useState(false);
-  const [isRevoking, setIsRevoking] = React.useState(false);
-  const [revokeConfirmOpen, setRevokeConfirmOpen] = React.useState(false);
 
   // Create action state
   const createShareWithCaseStudyId = createShare.bind(null, selectedCaseStudyId ?? "");
@@ -145,38 +145,6 @@ export function ShareCreatePageClient({
     toast.success(t("shareNew.linkCopied"));
   };
 
-  // Revoke the just-created share
-  const confirmRevoke = async () => {
-    if (!shareResult) return;
-
-    setIsRevoking(true);
-    try {
-      const result = await revokeShare(shareResult.shareId);
-      if (result.success) {
-        toast.success(t("shares.revokeSuccess"));
-        setIsRevoked(true);
-        trackEvent("share_revoked", { share_id: shareResult.shareId });
-      } else {
-        toast.error(result.error?._form?.[0] ?? t("shares.revokeFailed"));
-      }
-    } catch {
-      toast.error(t("errors.generic"));
-    } finally {
-      setIsRevoking(false);
-    }
-  };
-
-  // Reset wizard to create another share
-  const handleCreateAnother = () => {
-    setStep("select");
-    setSelectedCaseStudyId(null);
-    setShareResult(null);
-    setIsRevoked(false);
-    setAccessType("public");
-    setPassword("");
-    setExpiration("7d");
-    setSearchQuery("");
-  };
 
   // Calculate expiration date
   const getExpirationDateValue = () => {
@@ -208,8 +176,16 @@ export function ShareCreatePageClient({
         </div>
       </div>
 
-      {/* Progress Steps */}
-      <div className="flex items-center justify-center gap-2 py-4">
+      {/* Progress Steps — hidden on the success screen so the share link
+          and actions get the user's full attention. We toggle visibility
+          via className rather than an early-return so TS doesn't narrow
+          `step` inside the stepper and break the existing branch checks. */}
+      <div
+        className={cn(
+          "flex items-center justify-center gap-2 py-4",
+          step === "ready" && "hidden",
+        )}
+      >
         <button
           type="button"
           onClick={() => step !== "select" && step !== "ready" && setStep("select")}
@@ -519,34 +495,56 @@ export function ShareCreatePageClient({
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Share Link */}
-              <div className="space-y-2">
-                <Label>{t("shareNew.step3.shareLink")}</Label>
-                <div className="flex gap-2">
-                  <Input
+              {/* QR code on top so users can scan the link with a phone
+                  before deciding what to do next. Same component used on
+                  the share detail page for visual consistency. */}
+              <div className="flex justify-center">
+                <div className="rounded-lg border p-3 bg-background">
+                  <QRCodeSvg
                     value={getShareUrl()}
-                    readOnly
-                    className="font-mono text-sm"
+                    size={160}
+                    className="rounded-md"
                   />
-                  <Button onClick={handleCopyLink}>
-                    <IconCopy className="me-2 h-4 w-4" />
-                    {t("common.copy")}
-                  </Button>
                 </div>
               </div>
 
-              {/* Quick Actions */}
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" asChild>
+              {/* Share Link — copy is rendered inline as an icon button
+                  inside the input row so the field stays the visual focus. */}
+              <div className="space-y-2">
+                <Label>{t("shareNew.step3.shareLink")}</Label>
+                <div className="relative">
+                  <Input
+                    value={getShareUrl()}
+                    readOnly
+                    className="font-mono text-sm pe-10"
+                  />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute end-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                        onClick={handleCopyLink}
+                        aria-label={t("common.copy")}
+                      >
+                        <IconCopy className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("common.copy")}</TooltipContent>
+                  </Tooltip>
+                </div>
+              </div>
+
+              {/* Quick Actions — centered under the link. "Open" uses the
+                  default (primary) variant matching the "Create new share"
+                  CTA on the shares list page; "View details" stays as
+                  outline for visual hierarchy. */}
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button asChild>
                   <Link href={`/share/${shareResult.shortCode}`} target="_blank">
                     <IconExternalLink className="me-2 h-4 w-4" />
                     {t("shareNew.step3.openLink")}
-                  </Link>
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link href={`/dashboard/shares/${shareResult.shareId}`}>
-                    <IconQrcode className="me-2 h-4 w-4" />
-                    {t("shareNew.step3.viewQrCode")}
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>
@@ -559,41 +557,6 @@ export function ShareCreatePageClient({
             </CardContent>
           </Card>
 
-          <div className="flex justify-center gap-4">
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/shares">{t("shareNew.backToShares")}</Link>
-            </Button>
-            {isRevoked ? (
-              <Button onClick={handleCreateAnother}>
-                {t("shareNew.step3.createAnother")}
-              </Button>
-            ) : (
-              <Button
-                variant="destructive"
-                onClick={() => setRevokeConfirmOpen(true)}
-                disabled={isRevoking}
-              >
-                {isRevoking ? (
-                  <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <IconLinkOff className="me-2 h-4 w-4" />
-                )}
-                {t("shares.revoke")}
-              </Button>
-            )}
-          </div>
-
-          {/* Revoke Confirmation Dialog */}
-          <ConfirmDialog
-            open={revokeConfirmOpen}
-            onOpenChange={setRevokeConfirmOpen}
-            title={t("shares.revokeTitle")}
-            description={t("shares.revokeDescription")}
-            confirmLabel={t("shares.revoke")}
-            variant="destructive"
-            onConfirm={confirmRevoke}
-            isLoading={isRevoking}
-          />
         </div>
       )}
     </div>
