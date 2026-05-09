@@ -299,10 +299,16 @@ export function DocumentUploadDialog({
           "documents",
           filePath,
           (p) => {
+            // Only re-render when the integer percent actually changed.
+            // tus-js-client fires onProgress dozens of times per second
+            // and the prior version called setFiles every time, which
+            // re-rendered the entire upload sheet for every byte.
             setFiles((prev) =>
-              prev.map((f) =>
-                f.id === entry.id ? { ...f, progress: p.percent } : f,
-              ),
+              prev.map((f) => {
+                if (f.id !== entry.id) return f;
+                if (f.progress === p.percent) return f;
+                return { ...f, progress: p.percent };
+              }),
             );
           },
           undefined,
@@ -383,8 +389,17 @@ export function DocumentUploadDialog({
                 // null = AI service intentionally returned no suggestions
                 if (!suggestions || (suggestions as { error?: string }).error)
                   return { ...f, prefillStatus: "done" as const };
+                // Only override the title if the user hasn't typed over the
+                // filename-derived default. Compare to the same default we
+                // seed in `validated.push` so a user-edited title is sticky.
+                const filenameDefault = f.file.name.replace(/\.[^/.]+$/, "");
+                const titleUntouched = f.title === filenameDefault;
                 return {
                   ...f,
+                  title:
+                    titleUntouched && suggestions.title
+                      ? suggestions.title
+                      : f.title,
                   prefillStatus: "done" as const,
                   metadata: {
                     documentDate:

@@ -66,6 +66,13 @@ export function UploadGroupRow({ label, jobs, compact = false }: UploadGroupRowP
   else if (completedFilesCount === expectedFiles) status = "completed";
   else if (jobs.some((j) => j.status === "paused")) status = "paused";
 
+  // DICOM scans bring in dozens to thousands of *image slices* per study;
+  // calling them "files" feels wrong next to the review screen which
+  // says "1684 images". For imaging-bucket groups we use "images";
+  // everything else stays "files".
+  const isImaging = jobs.some((j) => j.bucket === "imaging");
+  const unit = isImaging ? "images" : "files";
+
   let icon: React.ReactNode;
   let counter: string;
   if (interrupted && status !== "completed") {
@@ -75,23 +82,23 @@ export function UploadGroupRow({ label, jobs, compact = false }: UploadGroupRowP
     switch (status) {
       case "uploading":
         icon = <IconLoader className="h-4 w-4 animate-spin text-blue-500" />;
-        counter = `${completedFilesCount} / ${expectedFiles}`;
+        counter = `${completedFilesCount} / ${expectedFiles} ${unit}`;
         break;
       case "completed":
         icon = <IconCircleCheck className="h-4 w-4 text-green-500" />;
-        counter = `Done · ${expectedFiles} files`;
+        counter = `Done · ${expectedFiles} ${unit}`;
         break;
       case "failed":
         icon = <IconAlertCircle className="h-4 w-4 text-red-500" />;
-        counter = `${failedJobs.length} failed · ${completedFilesCount} / ${expectedFiles}`;
+        counter = `${failedJobs.length} failed · ${completedFilesCount} / ${expectedFiles} ${unit}`;
         break;
       case "paused":
         icon = <IconPlayerPause className="h-4 w-4 text-amber-500" />;
-        counter = `Paused · ${completedFilesCount} / ${expectedFiles}`;
+        counter = `Paused · ${completedFilesCount} / ${expectedFiles} ${unit}`;
         break;
       default:
         icon = <IconLoader className="h-4 w-4 text-muted-foreground" />;
-        counter = `Queued · ${expectedFiles} files`;
+        counter = `Queued · ${expectedFiles} ${unit}`;
     }
   }
 

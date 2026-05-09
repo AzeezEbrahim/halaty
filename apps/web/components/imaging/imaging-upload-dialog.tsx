@@ -45,7 +45,7 @@ import {
   type SeriesData,
   type DuplicateStudyInfo
 } from "@/lib/actions/imaging";
-import { uploadFile } from "@/lib/utils/file-upload";
+import { uploadFile, deleteFile } from "@/lib/utils/file-upload";
 import { checkUploadLimits } from "@/lib/actions/check-limits";
 import {
   parseDicomFiles,
@@ -54,6 +54,7 @@ import {
   formatDicomDate,
   mapDicomModalityToDb,
   getModalityLabel,
+  terminateDicomWorker,
   type DicomStudyGroup,
 } from "@/lib/utils/dicom-parser";
 import {
@@ -122,6 +123,11 @@ export function ImagingUploadDialog({
   // `maxNewStudies = max - current` for the user's plan. Null while unfetched.
   const [planLimit, setPlanLimit] = React.useState<{ max: number; current: number; maxNew: number } | null>(null);
 
+  // Holds the in-flight DICOM scan's AbortController so the user can
+  // cancel the (worker-backed) scan and so we can abort + tear down the
+  // worker when the dialog unmounts or closes mid-scan.
+  const scanAbortRef = React.useRef<AbortController | null>(null);
+
   // Reset state when dialog closes
   const resetState = React.useCallback(() => {
     setStep("select");
@@ -133,11 +139,27 @@ export function ImagingUploadDialog({
     setPlanLimit(null);
   }, []);
 
+  const cancelScan = React.useCallback(() => {
+    scanAbortRef.current?.abort();
+    scanAbortRef.current = null;
+  }, []);
+
   React.useEffect(() => {
     if (!open) {
+      cancelScan();
       resetState();
     }
-  }, [open, resetState]);
+  }, [open, resetState, cancelScan]);
+
+  // Tear down the worker when this component unmounts entirely (route
+  // change, parent re-mount). Next scan respawns it.
+  React.useEffect(() => {
+    return () => {
+      scanAbortRef.current?.abort();
+      scanAbortRef.current = null;
+      terminateDicomWorker();
+    };
+  }, []);
 
   // Handle initial files from external drag-and-drop
   React.useEffect(() => {
@@ -192,38 +214,62 @@ export function ImagingUploadDialog({
   };
 
   const handleFilesSelected = async (selectedFiles: File[]) => {
+    // Replace any prior in-flight scan with a fresh controller so the
+    // worker can be told to stop if the user cancels or the dialog closes.
+    scanAbortRef.current?.abort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
+
     setStep("scanning");
     setFiles(selectedFiles);
     setScanProgress(0);
+
+    // Diagnostic timing — temporary, lets us see where the residual
+    // freeze comes from in the browser console without sprinkling
+    // console.logs. Remove once we've confirmed which phase is slow.
+    const T0 = performance.now();
+    console.time(`[imaging-scan] total (${selectedFiles.length} files)`);
 
     try {
       let studies: DicomStudyGroup[];
 
       // Detect if this looks like a medical CD/USB (check for DICOMDIR, DICOM folder, etc.)
+      console.time("[imaging-scan] detectMediaType");
       const detection = detectMediaType(selectedFiles);
+      console.timeEnd("[imaging-scan] detectMediaType");
 
       if (detection.hasDicomDir && detection.dicomdirFile) {
         // Fast path: parse DICOMDIR index for instant study discovery
+        console.time("[imaging-scan] parseDicomDir");
         const dicomdirStudies = await parseDicomDir(
           detection.dicomdirFile,
           selectedFiles,
           (current, total) => setScanProgress((current / total) * 100),
         );
+        console.timeEnd("[imaging-scan] parseDicomDir");
+
+        if (controller.signal.aborted) return;
 
         if (dicomdirStudies && dicomdirStudies.length > 0) {
           toast.success(t("imagingUpload.medicalDiscDetected"));
           studies = dicomdirStudies;
         } else {
           // DICOMDIR parse failed or empty — fall back to regular file scan
-          studies = await scanFilesRegular(selectedFiles);
+          console.time("[imaging-scan] parseDicomFiles (fallback)");
+          studies = await scanFilesRegular(selectedFiles, controller.signal);
+          console.timeEnd("[imaging-scan] parseDicomFiles (fallback)");
         }
       } else {
         // No DICOMDIR — regular file-by-file scan
         if (detection.isMedicalDisc) {
           toast.info(t("imagingUpload.medicalDiscNoIndex"));
         }
-        studies = await scanFilesRegular(selectedFiles);
+        console.time("[imaging-scan] parseDicomFiles");
+        studies = await scanFilesRegular(selectedFiles, controller.signal);
+        console.timeEnd("[imaging-scan] parseDicomFiles");
       }
+
+      if (controller.signal.aborted) return;
 
       if (studies.length === 0) {
         toast.error(t("imagingUpload.parseError"));
@@ -233,6 +279,7 @@ export function ImagingUploadDialog({
       }
 
       // Create editable info for each scan and check for duplicates
+      console.time(`[imaging-scan] dup-check (${studies.length} studies)`);
       const newEditableScans: EditableScanInfo[] = [];
       let duplicateCount = 0;
 
@@ -254,6 +301,7 @@ export function ImagingUploadDialog({
           replaceExisting: false,
         });
       }
+      console.timeEnd(`[imaging-scan] dup-check (${studies.length} studies)`);
 
       if (duplicateCount > 0) {
         toast.warning(
@@ -263,6 +311,7 @@ export function ImagingUploadDialog({
         );
       }
 
+      console.time("[imaging-scan] state commit");
       setParsedScans(studies);
       setEditableScans(newEditableScans);
 
@@ -272,22 +321,40 @@ export function ImagingUploadDialog({
         setStep("studies");
         toast.success(t("imagingUpload.foundScans").replace("{count}", String(studies.length)));
       }
+      console.timeEnd("[imaging-scan] state commit");
     } catch (error) {
       console.error("Error parsing DICOM files:", error);
       toast.error(t("imagingUpload.scanFailed"));
       setStep("select");
       setFiles([]);
+    } finally {
+      console.timeEnd(`[imaging-scan] total (${selectedFiles.length} files)`);
+      console.log(
+        `[imaging-scan] total elapsed: ${Math.round(performance.now() - T0)}ms`,
+      );
+      // Release the controller — keep it alive only while a scan is in
+      // flight so the unmount cleanup can no-op once we're done.
+      if (scanAbortRef.current === controller) {
+        scanAbortRef.current = null;
+      }
     }
   };
 
   /** Regular scan: filter for DICOM files then parse each one individually */
-  const scanFilesRegular = async (selectedFiles: File[]): Promise<DicomStudyGroup[]> => {
+  const scanFilesRegular = async (
+    selectedFiles: File[],
+    signal?: AbortSignal,
+  ): Promise<DicomStudyGroup[]> => {
     const potentialDicomFiles = selectedFiles.filter(f => isDicomFile(f) && f.size <= MAX_SIZE);
     if (potentialDicomFiles.length === 0) return [];
 
-    return parseDicomFiles(potentialDicomFiles, (current, total) => {
-      setScanProgress((current / total) * 100);
-    });
+    return parseDicomFiles(
+      potentialDicomFiles,
+      (current, total) => {
+        setScanProgress(total > 0 ? (current / total) * 100 : 0);
+      },
+      signal,
+    );
   };
 
   // Drag and drop handlers
@@ -539,8 +606,20 @@ export function ImagingUploadDialog({
         }
       }
 
-      // Entire scan was cancelled in the toast → no DB row.
-      if (cancelledCount === results.length) {
+      // ANY cancel inside this scan = treat the whole scan as cancelled.
+      // Cancel propagates from the toast: the user clicked Cancel, so
+      // creating a partial study with the files that already finished
+      // (e.g. 600/1050 instances) is the wrong behavior — they expect
+      // nothing to land. Best-effort clean up any orphan files that
+      // already made it to storage so we don't leak quota either.
+      if (cancelledCount > 0) {
+        if (uploadedPaths.size > 0) {
+          await Promise.all(
+            Array.from(uploadedPaths.values()).map((p) =>
+              deleteFile("imaging", p).catch(() => undefined),
+            ),
+          );
+        }
         return { kind: "cancelled" };
       }
       // No file succeeded → don't create an empty study.
@@ -751,6 +830,21 @@ export function ImagingUploadDialog({
                   </p>
                 </div>
                 <Progress value={scanProgress} className="h-1" />
+                <div className="flex justify-center pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      cancelScan();
+                      setStep("select");
+                      setFiles([]);
+                      setScanProgress(0);
+                    }}
+                  >
+                    {t("imagingUpload.cancel")}
+                  </Button>
+                </div>
               </div>
             )}
 

@@ -17,6 +17,30 @@ interface DatePickerProps {
   name?: string
 }
 
+// Parse a "YYYY-MM-DD" string as a *local* Date (midnight in the user's
+// timezone), not UTC midnight. `new Date("2026-05-01")` is parsed as UTC
+// per ECMAScript, which renders as the previous day for any user east of
+// UTC — that's why the picker used to show "30 Apr" after selecting "1 May".
+function parseDateLocal(value: string): Date | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (!m) return undefined
+  const y = Number(m[1])
+  const mo = Number(m[2]) - 1
+  const d = Number(m[3])
+  if (Number.isNaN(y) || Number.isNaN(mo) || Number.isNaN(d)) return undefined
+  return new Date(y, mo, d)
+}
+
+// Format a Date as "YYYY-MM-DD" using local components — never UTC. The
+// picker hands us a local Date (midnight in the user's tz); converting via
+// toISOString() previously rolled the day back across the UTC boundary.
+function formatDateLocal(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, "0")
+  const d = String(date.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
 export function DatePicker({
   value,
   onChange,
@@ -28,19 +52,18 @@ export function DatePicker({
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
   const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(
-    value ? new Date(value) : undefined
+    value ? parseDateLocal(value) : undefined
   )
 
   // Sync with external value
   React.useEffect(() => {
-    setSelectedDate(value ? new Date(value) : undefined)
+    setSelectedDate(value ? parseDateLocal(value) : undefined)
   }, [value])
 
   const handleSelect = (date: Date | undefined) => {
     if (date) {
       setSelectedDate(date)
-      const formattedDate = date.toISOString().split('T')[0] ?? ''
-      onChange?.(formattedDate)
+      onChange?.(formatDateLocal(date))
       setOpen(false)
     }
   }

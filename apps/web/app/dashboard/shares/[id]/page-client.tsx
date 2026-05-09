@@ -25,6 +25,8 @@ import {
   IconLoader2,
   IconChevronLeft,
   IconChevronRight,
+  IconKey,
+  IconEyeOff,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
@@ -40,9 +42,12 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
+import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
 import {
   Table,
   TableBody,
@@ -58,7 +63,12 @@ import {
 } from "@workspace/ui/components/tooltip";
 import { Separator } from "@workspace/ui/components/separator";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { revokeShare, deleteShare, regenerateShareLink } from "@/lib/actions/shares";
+import {
+  revokeShare,
+  deleteShare,
+  regenerateShareLink,
+  updateShare,
+} from "@/lib/actions/shares";
 import { useLocale } from "@/components/providers/locale-provider";
 import type { ShareWithCaseStudy, AccessLogEntry, AccessMapPoint } from "@/lib/queries/shares";
 import { AccessMap } from "@/components/shares/access-map";
@@ -129,6 +139,10 @@ export function ShareDetailPageClient({
   const [regenerateConfirmOpen, setRegenerateConfirmOpen] = React.useState(false);
   const [qrModalOpen, setQrModalOpen] = React.useState(false);
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
+  const [changePasswordOpen, setChangePasswordOpen] = React.useState(false);
+  const [newPassword, setNewPassword] = React.useState("");
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
+  const [isSavingPassword, setIsSavingPassword] = React.useState(false);
 
   // Get base URL for share links (SSR-safe)
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? (typeof window !== "undefined" ? window.location.origin : "");
@@ -204,6 +218,39 @@ export function ShareDetailPageClient({
     } finally {
       setIsDeleting(false);
       setDeleteConfirmOpen(false);
+    }
+  };
+
+  // Handle change password — passwords are bcrypt-hashed in the DB so we
+  // can't reveal the existing one; the only safe operation is replace.
+  const handleChangePassword = async () => {
+    if (newPassword.length < 6) {
+      toast.error(t("shareDetail.changePasswordFailed"));
+      return;
+    }
+    setIsSavingPassword(true);
+    try {
+      const formData = new FormData();
+      formData.set("requiresPassword", "true");
+      formData.set("password", newPassword);
+      const result = await updateShare(share.id, null, formData);
+      if (result.success) {
+        toast.success(t("shareDetail.changePasswordSuccess"));
+        setChangePasswordOpen(false);
+        setNewPassword("");
+        setShowNewPassword(false);
+        router.refresh();
+      } else {
+        toast.error(
+          result.error?.password?.[0] ??
+            result.error?._form?.[0] ??
+            t("shareDetail.changePasswordFailed"),
+        );
+      }
+    } catch {
+      toast.error(t("errors.generic"));
+    } finally {
+      setIsSavingPassword(false);
     }
   };
 
@@ -545,17 +592,37 @@ export function ShareDetailPageClient({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">{t("shareDetail.accessType")}:</span>
-                  {share.requires_password ? (
-                    <Badge variant="secondary" className="gap-1">
-                      <IconLock className="h-3 w-3" />
-                      {t("shares.accessType.password")}
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="gap-1">
-                      <IconWorld className="h-3 w-3" />
-                      {t("shares.accessType.public")}
-                    </Badge>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {share.requires_password ? (
+                      <Badge variant="secondary" className="gap-1">
+                        <IconLock className="h-3 w-3" />
+                        {t("shares.accessType.password")}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="gap-1">
+                        <IconWorld className="h-3 w-3" />
+                        {t("shares.accessType.public")}
+                      </Badge>
+                    )}
+                    {share.requires_password && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => setChangePasswordOpen(true)}
+                            aria-label={t("shareDetail.changePassword")}
+                          >
+                            <IconKey className="h-3.5 w-3.5" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {t("shareDetail.changePassword")}
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
                 </div>
                 {status !== "revoked" && (
                   <div className="flex items-center justify-between">
@@ -661,6 +728,85 @@ export function ShareDetailPageClient({
         onConfirm={handleRegenerate}
         isLoading={isRegenerating}
       />
+
+      {/* Change Password Dialog */}
+      <Dialog
+        open={changePasswordOpen}
+        onOpenChange={(open) => {
+          setChangePasswordOpen(open);
+          if (!open) {
+            setNewPassword("");
+            setShowNewPassword(false);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("shareDetail.changePasswordTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("shareDetail.changePasswordDesc")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="new-share-password">
+              {t("shareDetail.newPasswordLabel")}
+            </Label>
+            <div className="relative">
+              <Input
+                id="new-share-password"
+                type={showNewPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder={t("shareDetail.newPasswordPlaceholder")}
+                autoComplete="new-password"
+                className="pe-10"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !isSavingPassword) {
+                    e.preventDefault();
+                    void handleChangePassword();
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute end-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                onClick={() => setShowNewPassword((v) => !v)}
+                aria-label={
+                  showNewPassword
+                    ? t("auth.signup.hidePassword")
+                    : t("auth.signup.showPassword")
+                }
+              >
+                {showNewPassword ? (
+                  <IconEyeOff className="h-4 w-4" />
+                ) : (
+                  <IconEye className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setChangePasswordOpen(false)}
+              disabled={isSavingPassword}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              onClick={handleChangePassword}
+              disabled={isSavingPassword || newPassword.length < 6}
+            >
+              {isSavingPassword && (
+                <IconLoader2 className="me-2 h-4 w-4 animate-spin" />
+              )}
+              {t("shareDetail.changePasswordSubmit")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -18,9 +18,14 @@ export async function GET(
 
   const auth = await authenticateShareDicomweb(token, request);
   if (auth instanceof NextResponse) return auth;
-  const { supabase, allowedStudyInstanceUids } = auth;
+  const { supabase, studyIdByUid } = auth;
 
-  if (!allowedStudyInstanceUids.has(studyUID)) {
+  // Pin to the exact `imaging_studies.id` this share points at — see
+  // the comment on `studyIdByUid` in `auth.ts`. Without this, duplicate
+  // study rows with the same UID multiplied the instance list and OHIF
+  // tried to load N× the actual frame count.
+  const studyId = studyIdByUid.get(studyUID);
+  if (!studyId) {
     return NextResponse.json([], {
       status: 200,
       headers: { "Content-Type": "application/dicom+json" },
@@ -39,13 +44,11 @@ export async function GET(
       dicom_metadata,
       series:imaging_series!inner(
         series_instance_uid,
-        study:imaging_studies!inner(
-          study_instance_uid
-        )
+        study_id
       )
     `)
     .eq("series.series_instance_uid", seriesUID)
-    .eq("series.study.study_instance_uid", studyUID)
+    .eq("series.study_id", studyId)
     .order("instance_number", { ascending: true });
 
   if (error) {

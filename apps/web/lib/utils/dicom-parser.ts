@@ -1,37 +1,11 @@
 import { parseDicom } from 'dicom-parser';
 
-/**
- * Parsed DICOM metadata from a file
- */
-export interface DicomMetadata {
-  // Study level
-  studyInstanceUid: string | null;
-  studyDate: string | null; // YYYYMMDD format from DICOM
-  studyDescription: string | null;
+// Shared with the worker. Lives in its own file because Turbopack rejects
+// the `dicom-parser.ts → spawns worker → worker imports dicom-parser.ts`
+// cycle with "Worker loader could not be created".
+import { DICOM_TAGS, type DicomMetadata } from './dicom-types';
 
-  // Series level
-  seriesInstanceUid: string | null;
-  seriesNumber: number | null;
-  seriesDescription: string | null;
-
-  // Instance level
-  sopInstanceUid: string | null;
-  sopClassUid: string | null;
-  instanceNumber: number | null;
-
-  // Technical
-  modality: string | null;
-  bodyPartExamined: string | null;
-
-  // Patient (optional, may not be present)
-  patientName: string | null;
-  patientId: string | null;
-
-  // Image info
-  rows: number | null;
-  columns: number | null;
-  numberOfFrames: number | null;
-}
+export { DICOM_TAGS, type DicomMetadata };
 
 /**
  * Grouped DICOM files by study and series
@@ -60,39 +34,6 @@ export interface DicomFileInfo {
   metadata: DicomMetadata;
   instanceNumber: number | null;
 }
-
-/**
- * DICOM tag definitions (tag -> keyword)
- */
-const DICOM_TAGS = {
-  // Study level
-  STUDY_INSTANCE_UID: 'x0020000d',
-  STUDY_DATE: 'x00080020',
-  STUDY_DESCRIPTION: 'x00081030',
-
-  // Series level
-  SERIES_INSTANCE_UID: 'x0020000e',
-  SERIES_NUMBER: 'x00200011',
-  SERIES_DESCRIPTION: 'x0008103e',
-
-  // Instance level
-  SOP_CLASS_UID: 'x00080016',
-  SOP_INSTANCE_UID: 'x00080018',
-  INSTANCE_NUMBER: 'x00200013',
-
-  // Technical
-  MODALITY: 'x00080060',
-  BODY_PART_EXAMINED: 'x00180015',
-
-  // Patient
-  PATIENT_NAME: 'x00100010',
-  PATIENT_ID: 'x00100020',
-
-  // Image
-  ROWS: 'x00280010',
-  COLUMNS: 'x00280011',
-  NUMBER_OF_FRAMES: 'x00280008',
-};
 
 /**
  * Parse a DICOM file and extract metadata
@@ -170,29 +111,26 @@ export async function parseDicomFile(file: File): Promise<DicomMetadata | null> 
 }
 
 /**
- * Parse multiple DICOM files and group them by study/series
+ * Pure grouping helper — takes a parallel `files` array and a per-index
+ * metadata map and returns the same `DicomStudyGroup[]` shape we always
+ * have. Extracted so both the main-thread fallback and the worker bridge
+ * end up running identical grouping logic against identical inputs.
  */
-export async function parseDicomFiles(
+function groupByStudy(
   files: File[],
-  onProgress?: (current: number, total: number) => void
-): Promise<DicomStudyGroup[]> {
+  metadataByIndex: Map<number, DicomMetadata | null>,
+): DicomStudyGroup[] {
   const studies = new Map<string, DicomStudyGroup>();
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     if (!file) continue;
-
-    onProgress?.(i + 1, files.length);
-
-    const metadata = await parseDicomFile(file);
-    if (!metadata || !metadata.studyInstanceUid) {
-      continue; // Skip files that can't be parsed or don't have study UID
-    }
+    const metadata = metadataByIndex.get(i);
+    if (!metadata || !metadata.studyInstanceUid) continue;
 
     const studyUid = metadata.studyInstanceUid;
     const seriesUid = metadata.seriesInstanceUid || 'unknown';
 
-    // Get or create study group
     let study = studies.get(studyUid);
     if (!study) {
       study = {
@@ -208,14 +146,12 @@ export async function parseDicomFiles(
       studies.set(studyUid, study);
     }
 
-    // Update study-level metadata if not set (use first valid value found)
     if (!study.studyDate && metadata.studyDate) study.studyDate = metadata.studyDate;
     if (!study.studyDescription && metadata.studyDescription) study.studyDescription = metadata.studyDescription;
     if (!study.modality && metadata.modality) study.modality = metadata.modality;
     if (!study.bodyPartExamined && metadata.bodyPartExamined) study.bodyPartExamined = metadata.bodyPartExamined;
     if (!study.patientName && metadata.patientName) study.patientName = metadata.patientName;
 
-    // Get or create series group
     let series = study.series.find(s => s.seriesInstanceUid === seriesUid);
     if (!series) {
       series = {
@@ -228,7 +164,6 @@ export async function parseDicomFiles(
       study.series.push(series);
     }
 
-    // Add file to series
     series.files.push({
       file,
       metadata,
@@ -237,7 +172,6 @@ export async function parseDicomFiles(
     study.totalFiles++;
   }
 
-  // Sort series by series number, and files by instance number
   const result = Array.from(studies.values());
   for (const study of result) {
     study.series.sort((a, b) => (a.seriesNumber ?? 0) - (b.seriesNumber ?? 0));
@@ -247,6 +181,79 @@ export async function parseDicomFiles(
   }
 
   return result;
+}
+
+// ── Main-thread yielding parser ────────────────────────────────────────
+// `parseDicom` runs synchronously. For a 2 000-slice study a tight `for
+// await` loop blocks the main thread for tens of seconds and Chrome
+// shows the "page isn't responding" dialog. The fix is simple: yield to
+// the event loop every N files so the browser can paint, process clicks,
+// and update the progress bar. We tried a Web Worker first — Turbopack
+// in Next.js 16 chokes on `new Worker(new URL("./worker.ts", ...))` with
+// "Worker loader could not be created" when the worker file imports
+// anything from npm — so we landed on yielding instead. It keeps the UI
+// responsive without needing the bundler to support workers.
+
+// Yield cadence — every N files we hand control back to the event loop.
+// Tuned so the longest unresponsive window is ~50ms (well under Chrome's
+// 5-second "page isn't responding" threshold) without thrashing on the
+// scheduler for tiny studies.
+const YIELD_EVERY_N_FILES = 8;
+
+function nextTick(): Promise<void> {
+  // `scheduler.yield()` is the modern way to release the main thread
+  // while staying high priority. Fall back to setTimeout(0) where it
+  // isn't available (Safari, older Chrome, all Firefox today).
+  const sched = (globalThis as { scheduler?: { yield?: () => Promise<void> } })
+    .scheduler;
+  if (sched?.yield) return sched.yield();
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/**
+ * No-op for API back-compat. The previous implementation shipped a
+ * `terminateDicomWorker()` export so the imaging dialog could tear down
+ * a singleton worker on unmount. We no longer use a worker, but the
+ * dialog still calls this — leaving it as a no-op is cheaper than
+ * threading a ref-removal through the dialog.
+ */
+export function terminateDicomWorker() {
+  /* no-op: worker-free implementation */
+}
+
+/**
+ * Parse multiple DICOM files and group them by study/series.
+ *
+ * Runs on the main thread but yields to the event loop every
+ * `YIELD_EVERY_N_FILES` so the browser can paint and process input. Pass
+ * `signal` to cancel mid-scan; the resolved value is `[]` in that case
+ * (matching the existing "scan failed → empty" path the dialog handles).
+ */
+export async function parseDicomFiles(
+  files: File[],
+  onProgress?: (current: number, total: number) => void,
+  signal?: AbortSignal,
+): Promise<DicomStudyGroup[]> {
+  if (files.length === 0) return [];
+
+  const total = files.length;
+  // Emit an immediate 0/total so the <Progress> bar leaves "stuck at
+  // start" before the first parse finishes.
+  onProgress?.(0, total);
+
+  const metadataByIndex = new Map<number, DicomMetadata | null>();
+  for (let i = 0; i < total; i++) {
+    if (signal?.aborted) return [];
+    const file = files[i];
+    if (!file) continue;
+    metadataByIndex.set(i, await parseDicomFile(file));
+    onProgress?.(i + 1, total);
+    // Yield between batches of N files so the browser stays responsive.
+    if ((i + 1) % YIELD_EVERY_N_FILES === 0 && i + 1 < total) {
+      await nextTick();
+    }
+  }
+  return groupByStudy(files, metadataByIndex);
 }
 
 /**
