@@ -363,20 +363,23 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                     <div className="size-2 lg:size-3 rounded-full bg-[#28C840]" />
                   </div>
                   <div className="flex-1 mx-2 lg:mx-4">
-                    <div
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border max-w-md mx-auto transition-all duration-500 ${
+                    <a
+                      href="https://halaty.org/share/demo-pkfb9b"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border max-w-md mx-auto transition-all duration-500 hover:border-foreground/40 ${
                         scrollStep === 6
                           ? "border-foreground/40 ring-2 ring-foreground/20 shadow-[0_0_20px_-5px_hsl(var(--foreground)/0.15)]"
                           : "border-border"
                       }`}
                     >
                       <IconExternalLink className="size-3 lg:size-3.5 text-muted-foreground shrink-0" />
-                      <span className="text-[9px] lg:text-xs text-muted-foreground font-mono truncate">hlty.co/share/abdulaziz-381</span>
+                      <span className="text-[9px] lg:text-xs text-muted-foreground font-mono truncate">halaty.org/share/demo-pkfb9b</span>
                       <div className="hidden lg:flex ms-auto items-center gap-1 shrink-0">
                         <div className="size-1.5 rounded-full bg-green-500" />
                         <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Secure</span>
                       </div>
-                    </div>
+                    </a>
                   </div>
                 </div>
 

@@ -447,6 +447,10 @@ export async function GET(
       vitalSigns: Array<Record<string, unknown>>;
       diagnoses: Array<Record<string, unknown>>;
       medications: Array<Record<string, unknown>>;
+      // Rich shapes for the Trend Explorer — match ProfileLabResult /
+      // ProfileVitalResult from `apps/web/hooks/use-health-trends.ts`.
+      labResultsTrend: Array<Record<string, unknown>>;
+      vitalSignsTrend: Array<Record<string, unknown>>;
       // entity_id → bbox map (for click-to-locate-on-document on the share page)
       sources: Array<{
         entity_id: string;
@@ -454,20 +458,20 @@ export async function GET(
         page_number: number | null;
         bounding_box: Record<string, unknown> | null;
       }>;
-    } = { labResults: [], vitalSigns: [], diagnoses: [], medications: [], sources: [] };
+    } = { labResults: [], vitalSigns: [], diagnoses: [], medications: [], labResultsTrend: [], vitalSignsTrend: [], sources: [] };
 
     if (extractedDocIds.length > 0) {
       const [labsRes, vitalsRes, dxRes, medsRes, srcRes] = await Promise.all([
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (supabase as any)
           .from("lab_results")
-          .select("id, test_name, value, unit, reference_min, reference_max, is_abnormal, test_date, document_id, documents(title, document_date)")
+          .select("id, test_name, canonical_name, value, normalized_value, unit, canonical_unit, reference_min, reference_max, original_reference_min, original_reference_max, is_abnormal, mapping_method, test_date, document_id, needs_review, verified_by_user, ai_notes, documents(title, document_date)")
           .in("document_id", extractedDocIds)
           .order("test_date", { ascending: true }),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (supabase as any)
           .from("vital_signs")
-          .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, document_id, documents(title, document_date)")
+          .select("id, vital_type, value_primary, value_secondary, unit, measurement_date, measurement_method, document_id, ai_notes, documents(title, document_date)")
           .in("document_id", extractedDocIds)
           .order("measurement_date", { ascending: true }),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -499,12 +503,50 @@ export async function GET(
           documentId: r.document_id ?? null,
           documentTitle: r.documents?.title ?? null,
         })),
+        // Rich shape for the Trend Explorer — keys match ProfileLabResult.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        labResultsTrend: (labsRes.data ?? []).map((r: any) => ({
+          id: r.id,
+          test_name: r.test_name,
+          canonical_name: r.canonical_name ?? null,
+          value: r.value,
+          normalized_value: r.normalized_value ?? null,
+          unit: r.unit,
+          canonical_unit: r.canonical_unit ?? null,
+          reference_min: r.reference_min,
+          reference_max: r.reference_max,
+          original_reference_min: r.original_reference_min ?? null,
+          original_reference_max: r.original_reference_max ?? null,
+          is_abnormal: r.is_abnormal,
+          mapping_method: r.mapping_method ?? null,
+          test_date: r.test_date,
+          document_id: r.document_id,
+          document_title: r.documents?.title ?? null,
+          document_date: r.documents?.document_date ?? null,
+          needs_review: r.needs_review ?? null,
+          verified_by_user: r.verified_by_user ?? null,
+          ai_notes: r.ai_notes ?? null,
+        })),
         vitalSigns: (vitalsRes.data ?? []).map((r: any) => ({
           id: r.id, vitalType: r.vital_type, valuePrimary: r.value_primary,
           valueSecondary: r.value_secondary, unit: r.unit,
           date: r.measurement_date ?? r.documents?.document_date ?? null,
           documentId: r.document_id ?? null,
           documentTitle: r.documents?.title ?? null,
+        })),
+        // Rich shape for the Trend Explorer — keys match ProfileVitalResult.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        vitalSignsTrend: (vitalsRes.data ?? []).map((r: any) => ({
+          id: r.id,
+          vital_type: r.vital_type,
+          value_primary: r.value_primary,
+          value_secondary: r.value_secondary ?? null,
+          unit: r.unit,
+          measurement_date: r.measurement_date,
+          measurement_method: r.measurement_method ?? null,
+          document_id: r.document_id,
+          document_title: r.documents?.title ?? null,
+          ai_notes: r.ai_notes ?? null,
         })),
         diagnoses: (dxRes.data ?? []).map((r: any) => ({
           id: r.id, name: r.name, code: r.diagnosis_code, codeSystem: r.code_system,
