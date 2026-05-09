@@ -1884,27 +1884,34 @@
     },
     "problem": {
       "badge": "The Problem",
-      "title": "Sound familiar?",
-      "subtitle": "Your medical records shouldn't be this hard to manage.",
-      "switchDoctor": {
-        "title": "New doctor, start from scratch",
-        "description": "You switch to a new specialist and have to explain your entire history from the beginning — and bring every file you have."
-      },
-      "travelAbroad": {
-        "title": "Traveling abroad for treatment",
-        "description": "A friend recommends a hospital in another country. Now you need to gather, translate, and carry all your reports with you."
-      },
-      "shareRemotely": {
-        "title": "Can't share records remotely",
-        "description": "Your doctor is in another city or country and needs your records — but you have no way to send them securely."
-      },
-      "repeatStory": {
-        "title": "Repeating your story, again",
-        "description": "Every appointment starts the same way. You explain your condition, your medications, your allergies — all over again."
-      },
-      "tooManyRecords": {
-        "title": "Records everywhere, organized nowhere",
-        "description": "Paper files, PDFs, CDs, portal screenshots — scattered across hospitals in different formats, impossible to manage."
+      "titleStart": "Your medical life,",
+      "titleEm": "scattered everywhere.",
+      "lede": "Every hospital keeps a piece of you. None of them talks. You're the courier — carrying paper, CDs and screenshots between specialists who never meet.",
+      "scenes": {
+        "repeat": {
+          "label": "01 · Repeat",
+          "title": "Same story. Every visit.",
+          "description": "You become the medical record.",
+          "who1": "DR · 1",
+          "who2": "DR · 2",
+          "who3": "DR · 3",
+          "who4": "DR · 4",
+          "q1": "\"Walk me through your history.\"",
+          "q2": "\"And your allergies again?\"",
+          "q3": "\"Any prior surgeries?\"",
+          "q4": "\"Tell me from the start...\""
+        },
+        "border": {
+          "label": "02 · Border",
+          "title": "Your records can't travel.",
+          "description": "A second opinion abroad means an envelope of paper and a prayer.",
+          "stamp": "Hard to send X-rays to a doctor abroad"
+        },
+        "mess": {
+          "label": "03 · Mess",
+          "title": "Ten formats. Zero order.",
+          "description": "Paper, CDs, faxes, screenshots — nothing fits together."
+        }
       }
     },
     "persona": {
@@ -1912,10 +1919,58 @@
     },
     "solution": {
       "badge": "The Solution",
-      "title": "One place for everything",
-      "description": "Halaty takes all your scattered records — paper reports, CDs, X-rays, prescriptions — and turns them into one organized digital health file you can share with any doctor.",
+      "titleStart": "One health file.",
+      "titleEm": "Yours.",
+      "lede": "Halaty turns every report, scan and prescription into one organized health profile — ready to share with any doctor, anywhere, in a single tap.",
       "reportLabel": "Digital Report",
-      "caption": "From scattered records to one digital health file"
+      "caption": "From scattered records to one digital health file",
+      "tagline": {
+        "start": "From scattered records",
+        "em": "to one digital health file."
+      },
+      "steps": {
+        "gather": {
+          "chromeTitle": "step 01 · gather",
+          "label": "01 · Gather",
+          "title": "Drop in everything you have.",
+          "description": "Paper reports, PDFs, scans, X-rays, prescriptions — from any clinic, any country, any format.",
+          "dragTitle": "Drag & drop your files",
+          "or": "or",
+          "browse": "click to browse"
+        },
+        "organize": {
+          "chromeTitle": "step 02 · organize",
+          "label": "02 · Organize",
+          "title": "One clean profile, sorted for you.",
+          "description": "Halaty arranges every file into a clear timeline.",
+          "caseTab": "Case file",
+          "patient": {
+            "avatarChar": "A",
+            "name": "Ahmed K.",
+            "id": "#HX-2418"
+          },
+          "statusReady": "Ready",
+          "records": {
+            "bloodPanel": "Blood panel",
+            "brainMri": "Brain MRI",
+            "xray": "X-ray · chest"
+          },
+          "recordsCount": "12 records",
+          "shareCta": "Share ↗"
+        },
+        "share": {
+          "chromeTitle": "step 03 · share",
+          "label": "03 · Share",
+          "title": "One link. Anywhere. In seconds.",
+          "description": "Send a secure link or QR to any doctor in the world.",
+          "openCta": "Open ↗",
+          "openDemo": "Open the demo report",
+          "tapToOpen": "Tap to open",
+          "receiptDoctor": "Dr. Khan",
+          "receiptOpened": "opened your file",
+          "receiptWhen": "just now"
+        }
+      }
     },
     "dicomViewer": {
       "patient": "Patient",

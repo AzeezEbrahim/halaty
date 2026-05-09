@@ -12,10 +12,17 @@ export function TrendExplorer({
   labs,
   vitals,
   t,
+  onDotClick,
 }: {
   labs: ProfileLabResult[];
   vitals: ProfileVitalResult[];
   t: (key: string) => string;
+  /**
+   * Optional override for clicks on a data point in the lab chart. The
+   * dashboard's default opens the source document in a new tab; the
+   * share page provides this override to scroll to the doc inline.
+   */
+  onDotClick?: (docId: string, labId: string) => void;
 }) {
   // Auto-select the first lab test if available
   const firstLabKey = React.useMemo(() => {
@@ -47,7 +54,7 @@ export function TrendExplorer({
       </h3>
       <div className="grid gap-4 lg:grid-cols-2">
         {activeTab === "labs" ? (
-          <LabTrendChart labs={labs} selectedTest={selectedItem} t={t} />
+          <LabTrendChart labs={labs} selectedTest={selectedItem} t={t} onDotClick={onDotClick} />
         ) : (
           <VitalTrendChart vitals={vitals} selectedVital={selectedItem} t={t} />
         )}

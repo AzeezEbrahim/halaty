@@ -21,7 +21,48 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
+import { TrendExplorer } from "@/app/dashboard/health-data/_components/trend-explorer";
 import type { ExtractedData } from "./medical-report";
+
+// English-only translation stub for the Trend Explorer (which takes a
+// `t` function). The public share page has no i18n provider — values
+// mirror `apps/web/messages/en.json` under `healthData.*`. Update both
+// when you extend the explorer's text.
+const TREND_STRINGS: Record<string, string> = {
+  "healthData.abnormal": "Abnormal",
+  "healthData.entities.unit": "Unit",
+  "healthData.noLabResults": "No lab results found",
+  "healthData.results": "results",
+  "healthData.trends.combined": "Combined",
+  "healthData.trends.combinedDesc": "One range combining all documents",
+  "healthData.trends.count": "Count",
+  "healthData.trends.dragToSelect": "Drag to select date range",
+  "healthData.trends.explorer": "Trend Explorer",
+  "healthData.trends.explorerDesc": "Click a test to view its trend over time",
+  "healthData.trends.labs": "Lab Tests",
+  "healthData.trends.lastValue": "Last 3 results",
+  "healthData.trends.noData": "No data in this range — try a wider date range",
+  "healthData.trends.noValues": "No values for this test",
+  "healthData.trends.normal": "Normal",
+  "healthData.trends.perDocument": "Per document",
+  "healthData.trends.perDocumentDesc": "Each point shows its own document's reference range",
+  "healthData.trends.refRange": "Ref range",
+  "healthData.trends.test": "Test",
+  "healthData.trends.vital": "Vital",
+  "healthData.trends.vitals": "Vital Signs",
+  "healthData.vitals.noVitals": "No vital signs found",
+  // Dot popover (the tooltip shown when hovering a chart point)
+  "healthData.dotPopover.document": "Document",
+  "healthData.dotPopover.original": "Original",
+  "healthData.dotPopover.date": "Date",
+  "healthData.dotPopover.raw": "Raw",
+  "healthData.dotPopover.normalized": "Normalized",
+  "healthData.dotPopover.value": "Value",
+  "healthData.dotPopover.unit": "Unit",
+  "healthData.dotPopover.ref": "Ref",
+  "healthData.dotPopover.status": "Status",
+};
+const trendT = (key: string) => TREND_STRINGS[key] ?? key;
 
 function formatFrequency(unit: string | null, count: number | null): string {
   if (!unit) return "";
@@ -100,9 +141,13 @@ export function AiExtractedDataSection({
         </div>
 
         <div className="relative">
-          {/* Blur overlay until accepted */}
+          {/* Blur overlay until accepted. z-20 (not z-10) so it covers
+              the sticky `<TableHeader z-10>` rows — at the same z-level
+              the sticky header was painting on top of the blur because
+              its `position: sticky` creates its own stacking context
+              and DOM order resolves the tie in its favor. */}
           {!accepted && (
-            <div className="absolute inset-0 z-10 backdrop-blur-md bg-card/30 rounded-lg" />
+            <div className="absolute inset-0 z-20 backdrop-blur-md bg-card/30 rounded-lg pointer-events-none" />
           )}
 
         <Tabs defaultValue={defaultTab}>
@@ -287,6 +332,30 @@ export function AiExtractedDataSection({
             </TabsContent>
           )}
         </Tabs>
+
+        {/* Trend Explorer — sits inside the same `relative` container as
+            the Tabs, so the same blur overlay above (`z-20`) covers both
+            until the user clicks "I understand, show data". Hidden when
+            the share has no rich trend data (older shares without the
+            labResultsTrend / vitalSignsTrend arrays).
+
+            `onDotClick` overrides the dashboard's default
+            "open /dashboard/documents in a new tab" behaviour with the
+            share page's `onLocateOnDocument` — scrolls to the doc
+            inline within this same shared report instead. */}
+        {((data.labResultsTrend?.length ?? 0) > 0 ||
+          (data.vitalSignsTrend?.length ?? 0) > 0) && (
+          <div className="mt-6">
+            <TrendExplorer
+              labs={data.labResultsTrend ?? []}
+              vitals={data.vitalSignsTrend ?? []}
+              t={trendT}
+              onDotClick={onLocateOnDocument
+                ? (docId, labId) => onLocateOnDocument(docId, labId)
+                : undefined}
+            />
+          </div>
+        )}
         </div>
       </div>
     </section>

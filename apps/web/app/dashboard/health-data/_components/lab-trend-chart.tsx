@@ -19,10 +19,18 @@ export function LabTrendChart({
   labs,
   selectedTest,
   t,
+  onDotClick,
 }: {
   labs: ProfileLabResult[];
   selectedTest: string;
   t: (key: string) => string;
+  /**
+   * Optional override for what happens when a data point is clicked.
+   * Default: opens `/dashboard/documents/<docId>?highlight=<labId>` in
+   * a new tab — the right thing in the dashboard. Pass an override
+   * (e.g. from the share page) to scroll to the doc inline instead.
+   */
+  onDotClick?: (docId: string, labId: string) => void;
 }) {
   const isMobile = useIsMobile();
   const grouped = React.useMemo(() => groupLabsByTest(labs), [labs]);
@@ -179,7 +187,11 @@ export function LabTrendChart({
           e.stopPropagation();
           const docId = pl.documentId as string;
           const labId = pl.labId as string;
-          window.open(`/dashboard/documents/${docId}?highlight=${labId}`, "_blank");
+          if (onDotClick) {
+            onDotClick(docId, labId);
+          } else {
+            window.open(`/dashboard/documents/${docId}?highlight=${labId}`, "_blank");
+          }
         }}
       >
         <circle cx={cx} cy={cy} r={20} fill="transparent" />
@@ -189,7 +201,7 @@ export function LabTrendChart({
         </text>
       </g>
     );
-  }, [hoveredDotIndex]);
+  }, [hoveredDotIndex, onDotClick]);
 
   const chartConfig = {
     value: { label: selectedTest, color: "var(--foreground)" },

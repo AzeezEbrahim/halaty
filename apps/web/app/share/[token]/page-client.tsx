@@ -106,6 +106,42 @@ interface PublicShareData {
       page_number: number | null;
       bounding_box: Record<string, unknown> | null;
     }>;
+    // Rich shapes for the Trend Explorer — keys match
+    // ProfileLabResult / ProfileVitalResult.
+    labResultsTrend?: Array<{
+      id: string;
+      test_name: string;
+      canonical_name: string | null;
+      value: number;
+      normalized_value: number | null;
+      unit: string;
+      canonical_unit: string | null;
+      reference_min: number | null;
+      reference_max: number | null;
+      original_reference_min: number | null;
+      original_reference_max: number | null;
+      is_abnormal: boolean;
+      mapping_method: string | null;
+      test_date: string | null;
+      document_id: string;
+      document_title: string | null;
+      document_date: string | null;
+      needs_review: boolean | null;
+      verified_by_user: boolean | null;
+      ai_notes: string | null;
+    }>;
+    vitalSignsTrend?: Array<{
+      id: string;
+      vital_type: string;
+      value_primary: number;
+      value_secondary: number | null;
+      unit: string;
+      measurement_date: string | null;
+      measurement_method: string | null;
+      document_id: string;
+      document_title: string | null;
+      ai_notes: string | null;
+    }>;
   };
 }
 
