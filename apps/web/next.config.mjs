@@ -5,6 +5,12 @@ const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: process.env.NEXT_OUTPUT_FILE_TRACING_ROOT || undefined,
   transpilePackages: ["@workspace/ui"],
+  typescript: {
+    // The in-build `tsc` pass OOM-kills the GitHub Actions runner during
+    // Docker build. We type-check via `pnpm typecheck` outside the image
+    // (locally + CI), so skipping it here is safe and saves memory.
+    ignoreBuildErrors: true,
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "25mb",
