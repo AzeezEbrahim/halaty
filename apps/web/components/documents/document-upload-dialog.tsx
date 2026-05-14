@@ -389,17 +389,9 @@ export function DocumentUploadDialog({
                 // null = AI service intentionally returned no suggestions
                 if (!suggestions || (suggestions as { error?: string }).error)
                   return { ...f, prefillStatus: "done" as const };
-                // Only override the title if the user hasn't typed over the
-                // filename-derived default. Compare to the same default we
-                // seed in `validated.push` so a user-edited title is sticky.
-                const filenameDefault = f.file.name.replace(/\.[^/.]+$/, "");
-                const titleUntouched = f.title === filenameDefault;
+                // Title is always the filename — never overridden by AI suggestions.
                 return {
                   ...f,
-                  title:
-                    titleUntouched && suggestions.title
-                      ? suggestions.title
-                      : f.title,
                   prefillStatus: "done" as const,
                   metadata: {
                     documentDate:
