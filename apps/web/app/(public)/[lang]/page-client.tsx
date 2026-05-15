@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { motion, AnimatePresence, useScroll, useSpring, useInView, useTransform, useMotionValueEvent } from "framer-motion"
+import * as Sentry from "@sentry/nextjs"
 import { Button } from "@workspace/ui/components/button"
 import {
   IconArrowRight,
@@ -1192,7 +1193,13 @@ export default function LandingPage() {
       <section className="relative min-h-svh flex flex-col items-center justify-center px-6 overflow-hidden">
         {/* Shader background — deferred until idle, CSS fallback shows instantly */}
         <div className="absolute inset-0">
-          {showShader ? <DotScreenShader /> : <DotPatternFallback />}
+          {showShader ? (
+            <Sentry.ErrorBoundary fallback={<DotPatternFallback />}>
+              <DotScreenShader />
+            </Sentry.ErrorBoundary>
+          ) : (
+            <DotPatternFallback />
+          )}
         </div>
         {/* Bottom fade — shader blends into page background */}
         <div className="absolute inset-x-0 bottom-0 h-[40vh] bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none z-[1]" />
