@@ -18,6 +18,18 @@ Sentry.init({
   integrations: [
     Sentry.replayIntegration(),
   ],
+
+  // Filter noise from browser extensions / Cloudflare-injected scripts that
+  // run in the page context but aren't from our bundle. These references
+  // (CONFIG global, updateGapFiller/updateFooterPositions helpers) do not
+  // exist anywhere in our source — they come from third-party injected
+  // scripts. Suppressing them stops false-positive production alerts.
+  ignoreErrors: [
+    /Can't find variable: CONFIG/i,
+    /CONFIG is not defined/i,
+    /updateGapFiller/i,
+    /updateFooterPositions/i,
+  ],
 });
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
