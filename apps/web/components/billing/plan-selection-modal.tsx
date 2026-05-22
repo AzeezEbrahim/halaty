@@ -10,6 +10,11 @@ import { Card, CardContent, CardFooter } from "@workspace/ui/components/card";
 import { Badge } from "@workspace/ui/components/badge";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
+import {
   IconCheck,
   IconLoader2,
   IconArrowLeft,
@@ -99,6 +104,10 @@ function buildPlans(t: (key: string) => string): Plan[] {
     },
   ];
 }
+
+// Trial stage: paid plan upgrades are temporarily locked. Flip to false to
+// re-enable the full subscribe/upgrade checkout flow.
+const UPGRADES_LOCKED = true;
 
 const TIER_ORDER: Record<"free" | "basic" | "family", number> = {
   free: 0,
@@ -401,12 +410,12 @@ export function PlanSelectionModal({
                               <Card
                                 key={plan.tier}
                                 className={cn(
-                                  "relative flex flex-col transition-all cursor-pointer",
-                                  "hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5",
+                                  "relative flex flex-col transition-all",
+                                  !UPGRADES_LOCKED && "cursor-pointer hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5",
                                   plan.highlighted && "border-primary/50",
                                   isCurrentPlan && "ring-2 ring-primary"
                                 )}
-                                onClick={() => !isCurrentPlan && handlePlanAction(plan)}
+                                onClick={() => !UPGRADES_LOCKED && !isCurrentPlan && handlePlanAction(plan)}
                               >
                                 {plan.highlighted && (
                                   <Badge className="absolute -top-2.5 start-4" variant="default">
@@ -455,20 +464,51 @@ export function PlanSelectionModal({
 
                                 {/* Action Button */}
                                 <CardFooter className="pt-0">
-                                  <Button
-                                    className="w-full"
-                                    size="lg"
-                                    variant={isCurrentPlan ? "outline" : "default"}
-                                    disabled={isCurrentPlan}
-                                    onClick={() => handlePlanAction(plan)}
-                                  >
-                                    {actionType === "current" && t("settings.changePlan.current")}
-                                    {actionType === "resume" && t("settings.changePlan.resumePlanButton")}
-                                    {actionType === "subscribe" && t("settings.changePlan.subscribe")}
-                                    {actionType === "upgradeUnavailable" && t("settings.changePlan.upgradeUnavailableAction")}
-                                    {actionType === "cancelToSwitch" && t("settings.changePlan.changeAfterCurrentTerm")}
-                                    {actionType === "waitForExpiry" && t("settings.changePlan.waitForExpiry")}
-                                  </Button>
+                                  {UPGRADES_LOCKED && !isCurrentPlan ? (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Button
+                                          className="w-full cursor-not-allowed opacity-50"
+                                          size="lg"
+                                          variant="default"
+                                          aria-disabled
+                                          onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                          }}
+                                        >
+                                          {actionType === "resume" && t("settings.changePlan.resumePlanButton")}
+                                          {actionType === "subscribe" && t("settings.changePlan.subscribe")}
+                                          {actionType === "upgradeUnavailable" && t("settings.changePlan.upgradeUnavailableAction")}
+                                          {actionType === "cancelToSwitch" && t("settings.changePlan.changeAfterCurrentTerm")}
+                                          {actionType === "waitForExpiry" && t("settings.changePlan.waitForExpiry")}
+                                        </Button>
+                                      </TooltipTrigger>
+                                      <TooltipContent className="z-[110] max-w-64 text-center">
+                                        <p className="font-semibold">
+                                          {t("settings.changePlan.trialNoticeTitle")}
+                                        </p>
+                                        <p className="mt-1 text-muted-foreground">
+                                          {t("settings.changePlan.trialNotice")}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  ) : (
+                                    <Button
+                                      className="w-full"
+                                      size="lg"
+                                      variant={isCurrentPlan ? "outline" : "default"}
+                                      disabled={isCurrentPlan}
+                                      onClick={() => handlePlanAction(plan)}
+                                    >
+                                      {actionType === "current" && t("settings.changePlan.current")}
+                                      {actionType === "resume" && t("settings.changePlan.resumePlanButton")}
+                                      {actionType === "subscribe" && t("settings.changePlan.subscribe")}
+                                      {actionType === "upgradeUnavailable" && t("settings.changePlan.upgradeUnavailableAction")}
+                                      {actionType === "cancelToSwitch" && t("settings.changePlan.changeAfterCurrentTerm")}
+                                      {actionType === "waitForExpiry" && t("settings.changePlan.waitForExpiry")}
+                                    </Button>
+                                  )}
                                 </CardFooter>
                               </Card>
                             );
