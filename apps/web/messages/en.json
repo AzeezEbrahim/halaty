@@ -1048,6 +1048,8 @@
     "changePlan": {
       "title": "Change Plan",
       "subtitle": "Select a new plan for your account",
+      "trialNoticeTitle": "Coming soon",
+      "trialNotice": "We're in the trial stage and plan upgrades aren't available yet. This will be enabled soon.",
       "choosePlan": "Choose a Plan",
       "selectPlan": "Select the plan that fits your needs",
       "switchBilling": "Switch to {cycle} billing",

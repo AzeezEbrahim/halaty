@@ -1049,6 +1049,8 @@
     "changePlan": {
       "title": "تغيير الخطة",
       "subtitle": "اختر الخطة اللي تناسبك",
+      "trialNoticeTitle": "قريباً",
+      "trialNotice": "نحن في مرحلة التجربة ولا تتوفر ترقية الخطط حالياً، وسيتم تفعيلها قريباً.",
       "choosePlan": "اختر خطة",
       "selectPlan": "اختر خطة للبدء",
       "switchBilling": "التبديل لفوترة {cycle}",
