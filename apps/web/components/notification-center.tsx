@@ -157,7 +157,7 @@ function formatTimeAgo(dateString: string, locale: string, t: (key: string) => s
   if (diffMins < 60) return t('notifications.time.minutesAgo').replace('{count}', String(diffMins));
   if (diffHours < 24) return t('notifications.time.hoursAgo').replace('{count}', String(diffHours));
   if (diffDays < 7) return t('notifications.time.daysAgo').replace('{count}', String(diffDays));
-  return date.toLocaleDateString(locale === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(locale === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', { calendar: 'gregory', month: 'short', day: 'numeric' });
 }
 
 function NotificationItem({

@@ -64,6 +64,9 @@ interface MedicationsDataTableProps {
 function formatDate(dateString: string | null, locale: string = "en"): string {
   if (!dateString) return "-";
   return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+    // Force Gregorian calendar — ar-SA's default Islamic calendar resolves
+    // differently in Node ICU vs browser ICU, causing hydration mismatches.
+    calendar: "gregory",
     year: "numeric",
     month: "short",
     day: "numeric",

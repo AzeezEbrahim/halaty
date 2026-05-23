@@ -83,7 +83,7 @@ interface ShareDetailPageClientProps {
 
 function formatDate(dateString: string | null, locale: string = "en"): string {
   if (!dateString) return "-";
-  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory",
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -92,7 +92,7 @@ function formatDate(dateString: string | null, locale: string = "en"): string {
 
 function formatDateTime(dateString: string | null, locale: string = "en"): string {
   if (!dateString) return "-";
-  return new Date(dateString).toLocaleString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+  return new Date(dateString).toLocaleString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory",
     year: "numeric",
     month: "short",
     day: "numeric",

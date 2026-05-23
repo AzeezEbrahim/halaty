@@ -291,7 +291,7 @@ export function PlanSelectionModal({
   const formatPeriodEnd = () => {
     if (!renewalDate) return "";
     const d = typeof renewalDate === "string" ? new Date(renewalDate) : renewalDate;
-    return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { month: "long", day: "numeric", year: "numeric" });
+    return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory", month: "long", day: "numeric", year: "numeric" });
   };
 
   const getNextBillingDate = () => {
@@ -302,7 +302,7 @@ export function PlanSelectionModal({
     } else {
       next.setMonth(next.getMonth() + 1);
     }
-    return next.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { month: "long", day: "numeric", year: "numeric" });
+    return next.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory", month: "long", day: "numeric", year: "numeric" });
   };
 
   const [mounted, setMounted] = React.useState(false);

@@ -6,7 +6,7 @@ import type { LabResultWithDocument } from "@/lib/queries/health-data";
 
 function formatDate(dateString: string | null, locale: string = "en", noDateText: string = "No date"): string {
   if (!dateString) return noDateText;
-  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory",
     year: "numeric",
     month: "short",
     day: "numeric",

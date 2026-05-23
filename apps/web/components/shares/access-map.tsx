@@ -18,7 +18,7 @@ interface AccessMapProps {
 function formatDateTime(dateString: string, locale: string): string {
   return new Date(dateString).toLocaleString(
     locale === "ar" ? "ar-SA-u-nu-latn" : "en-US",
-    {
+    { calendar: "gregory",
       year: "numeric",
       month: "short",
       day: "numeric",

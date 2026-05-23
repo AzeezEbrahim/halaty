@@ -91,6 +91,11 @@ export function MedicationCard({
   const formatDate = (dateString: string | null): string => {
     if (!dateString) return "";
     return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+      // Force the Gregorian calendar. ar-SA defaults to the Islamic
+      // (Umm al-Qura) calendar, which Node ICU (server) and browser ICU
+      // compute differently — causing a hydration mismatch. Medical record
+      // dates are Gregorian, so this is also correct.
+      calendar: "gregory",
       year: "numeric",
       month: "short",
       day: "numeric",

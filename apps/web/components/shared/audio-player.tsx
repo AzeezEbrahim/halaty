@@ -190,6 +190,25 @@ export function AudioPlayerProvider<TData = unknown>({
     async (item?: AudioPlayerItem<TData> | null) => {
       if (!audioRef.current) return;
 
+      // Start playback and ALWAYS attach a rejection handler. Many callers
+      // (mini player, play buttons, scrubber) invoke play() without awaiting,
+      // so an unhandled rejection would otherwise surface in Sentry. The most
+      // common rejection is NotSupportedError on Safari/iOS, which cannot
+      // decode the webm/opus format that voice notes are recorded in. The
+      // underlying <audio> element's MediaError is still exposed via `error`,
+      // so the UI can show a fallback message.
+      const startPlayback = (): Promise<void> => {
+        const playPromise = audioRef.current!.play();
+        playPromiseRef.current = playPromise;
+        return playPromise.catch((e: unknown) => {
+          // AbortError is benign (play interrupted by a new load/pause).
+          if (e instanceof DOMException && e.name === "AbortError") return;
+          if (process.env.NODE_ENV !== "production") {
+            console.warn("Audio playback failed:", e);
+          }
+        });
+      };
+
       if (playPromiseRef.current) {
         try {
           await playPromiseRef.current;
@@ -199,14 +218,10 @@ export function AudioPlayerProvider<TData = unknown>({
       }
 
       if (item === undefined) {
-        const playPromise = audioRef.current.play();
-        playPromiseRef.current = playPromise;
-        return playPromise;
+        return startPlayback();
       }
       if (item?.id === activeItem?.id) {
-        const playPromise = audioRef.current.play();
-        playPromiseRef.current = playPromise;
-        return playPromise;
+        return startPlayback();
       }
 
       itemRef.current = item;
@@ -222,9 +237,7 @@ export function AudioPlayerProvider<TData = unknown>({
       }
       audioRef.current.load();
       audioRef.current.playbackRate = currentRate;
-      const playPromise = audioRef.current.play();
-      playPromiseRef.current = playPromise;
-      return playPromise;
+      return startPlayback();
     },
     [activeItem]
   );

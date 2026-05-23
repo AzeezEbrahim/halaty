@@ -38,7 +38,7 @@ interface WizardStepDocumentsProps {
 
 function formatDate(dateString: string | null, locale: string = "en"): string {
   if (!dateString) return "";
-  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { year: "numeric", month: "short", day: "numeric" });
+  return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory", year: "numeric", month: "short", day: "numeric" });
 }
 
 export function WizardStepDocuments({ documents, selectedIds, onToggle, selectedImagingStudies, documentImagingLinks, onLinkChange }: WizardStepDocumentsProps) {
