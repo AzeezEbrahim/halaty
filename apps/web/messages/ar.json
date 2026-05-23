@@ -197,6 +197,20 @@
     "termsOfService": "شروط الخدمة",
     "and": "و",
     "privacyPolicy": "سياسة الخصوصية",
+    "loginPaused": {
+      "title": "نعود قريبًا",
+      "ok": "حسنًا"
+    },
+    "waitlist": {
+      "title": "التسجيل متوقف مؤقتًا",
+      "subtitle": "نحن نُنهي بعض الأمور. اترك بريدك الإلكتروني وسنُعلمك فور إعادة فتح التسجيل لحسابات جديدة في حالتي.",
+      "emailPlaceholder": "your.email@example.com",
+      "notifyMe": "أعلموني",
+      "successTitle": "تمت إضافتك للقائمة",
+      "successMessage": "سنراسلك فور إعادة فتح التسجيل.",
+      "invalidEmail": "الرجاء إدخال بريد إلكتروني صحيح.",
+      "genericError": "حدث خطأ ما. حاول مرة أخرى."
+    },
     "emailStep": {
       "title": "أهلين في حالتي",
       "subtitle": "سجّل دخول أو أنشئ حساب جديد",
@@ -237,7 +251,12 @@
       "phoneRequired": "رقم الجوال مطلوب",
       "phoneInvalid": "الرقم مو صحيح",
       "creatingAccount": "جاري إنشاء الحساب...",
-      "createAccount": "إنشاء الحساب"
+      "createAccount": "إنشاء الحساب",
+      "consentNotice": "أوافق على معالجة حالتي لبياناتي الصحية الحساسة ونقلها دوليًا إلى مزودي الذكاء الاصطناعي والبنية التحتية، كما هو موضّح في",
+      "consentPrivacy": "سياسة الخصوصية",
+      "consentAnd": " و",
+      "consentTerms": "الشروط والأحكام",
+      "consentSuffix": "."
     },
     "loginStep": {
       "title": "أهلاً بعودتك",

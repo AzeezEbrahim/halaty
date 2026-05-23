@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createServerClient } from '@workspace/supabase/server';
 import { TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
+import { isRegistrationOpen } from '@/lib/constants/registration';
+import { isLoginAllowed } from '@/lib/auth/login-allowlist';
 
 /**
  * Auth callback route handler (GET /auth/callback).
@@ -97,9 +99,29 @@ export async function GET(request: NextRequest) {
 
       const { data: userData } = await admin
         .from('users')
-        .select('id, email, email_2fa_enabled')
+        .select('id, email, email_2fa_enabled, created_at')
         .eq('external_auth_id', authUserId)
         .single();
+
+      // Registration paused: only allow-listed emails may sign in (email or
+      // Google). Everyone else is blocked, and if the on_auth_user_created
+      // trigger just created a brand-new account for them, it's cleaned up.
+      if (!isRegistrationOpen()) {
+        const email = userData?.email ?? null;
+        const allowed = email ? await isLoginAllowed(email) : false;
+        if (!allowed) {
+          const createdAt = userData?.created_at ? new Date(userData.created_at).getTime() : 0;
+          const isNewAccount = !userData || (Date.now() - createdAt < 2 * 60 * 1000);
+          if (isNewAccount) {
+            try {
+              await admin.auth.admin.deleteUser(authUserId);
+            } catch (err) {
+              console.error('[auth/callback] Failed to remove blocked new account:', err);
+            }
+          }
+          return redirectTo('/signup?error=registration_closed');
+        }
+      }
 
       if (userData?.email_2fa_enabled && userData.email) {
         const array = new Uint32Array(1);

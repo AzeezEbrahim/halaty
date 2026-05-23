@@ -26,7 +26,23 @@ import { cookies, headers } from 'next/headers';
 import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
 import { generate2FACode } from '@/lib/helpers/two-factor';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { isRegistrationOpen } from '@/lib/constants/registration';
+import { isLoginAllowed } from '@/lib/auth/login-allowlist';
 import * as Sentry from '@sentry/nextjs';
+
+/** User-facing message when new-account registration is paused. */
+function registrationPausedError(locale: string): string {
+  return locale === 'ar'
+    ? 'التسجيل متوقف مؤقتًا. سنفتح التسجيل قريبًا — يمكنك ترك بريدك ليصلك إشعار.'
+    : 'Registration is currently paused. Sign-ups will reopen soon — you can leave your email to be notified.';
+}
+
+/** User-facing message when this email is not allowed to sign in during a pause. */
+function loginPausedError(locale: string): string {
+  return locale === 'ar'
+    ? 'نعتذر منك 🙏 حالتي متوقفة مؤقتًا أثناء إجراء بعض التحسينات، والوصول غير متاح حاليًا. سنُعلمك فور إعادة فتح الموقع. شكرًا لسعة صدرك.'
+    : "We're sorry 🙏 Halaty is temporarily offline while we make some improvements, so access isn't available right now. We'll notify you the moment the site reopens. Thank you for your patience.";
+}
 
 const OTP_PENDING_COOKIE_MAX_AGE_SECONDS = 60 * 60;
 
@@ -146,6 +162,11 @@ export async function signUp(
   formData: FormData
 ): Promise<ActionResult> {
   const locale = await getLocale();
+
+  if (!isRegistrationOpen()) {
+    return { success: false, error: { _form: [registrationPausedError(locale)] } };
+  }
+
   const rawData = {
     email: formData.get('email'),
     password: formData.get('password'),
@@ -243,6 +264,12 @@ export async function signIn(
       success: false,
       error: translateErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>, locale),
     };
+  }
+
+  // Registration paused: only allow-listed emails may sign in. The `paused`
+  // marker lets the UI show a friendly popup instead of a red error box.
+  if (!isRegistrationOpen() && !(await isLoginAllowed(parsed.data.email))) {
+    return { success: false, error: { paused: ['1'], _form: [loginPausedError(locale)] } };
   }
 
   // Per-IP rate limit FIRST — defends against credential stuffing
@@ -897,6 +924,11 @@ export async function signUpWithName(
   formData: FormData
 ): Promise<ActionResult> {
   const locale = await getLocale();
+
+  if (!isRegistrationOpen()) {
+    return { success: false, error: { _form: [registrationPausedError(locale)] } };
+  }
+
   const rawData = {
     email: formData.get('email'),
     password: formData.get('password'),

@@ -11,6 +11,15 @@ import {
   FieldError,
 } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
+import { Checkbox } from '@workspace/ui/components/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@workspace/ui/components/dialog';
 import { FloatingPaths } from '@workspace/ui/components/floating-paths';
 import {
   signIn,
@@ -18,6 +27,7 @@ import {
   checkEmailExists,
   resetPassword,
 } from '@/lib/actions/auth';
+import { joinWaitlist } from '@/lib/actions/waitlist';
 import { createBrowserClient } from '@workspace/supabase/client';
 import { useActionState } from 'react';
 import Link from 'next/link';
@@ -45,13 +55,18 @@ function getAuthErrorMessage(errorCode: string): string {
       return 'Authentication failed. Please try again.';
     case 'invalid_callback':
       return 'Invalid authentication callback. Please try again.';
+    case 'registration_closed':
+      return 'Sign-ups are currently paused. Please check back soon.';
     default:
       return errorCode;
   }
 }
 
-export function AuthForm({ className, initialError }: { className?: string; initialError?: string }) {
+export function AuthForm({ className, initialError, loginOverride = false, registrationOpen = true }: { className?: string; initialError?: string; loginOverride?: boolean; registrationOpen?: boolean }) {
   const { t, locale } = useLocale();
+  // New-account registration is paused unless it's open, or the private
+  // ?login=1 override is present (lets existing users / the owner in).
+  const showWaitlist = !registrationOpen && !loginOverride;
   const [step, setStep] = React.useState<AuthStep>('email');
   const [email, setEmail] = React.useState('');
   const [isCheckingEmail, setIsCheckingEmail] = React.useState(false);
@@ -66,6 +81,16 @@ export function AuthForm({ className, initialError }: { className?: string; init
 
   // Reset password state
   const [resetState, resetAction, resetPending] = useActionState(resetPassword, null);
+
+  // "We're offline" popup for blocked sign-ins while registration is paused.
+  const [pausedOpen, setPausedOpen] = React.useState(false);
+  const pausedMessage =
+    signInState?.success === false ? signInState.error?._form?.[0] : undefined;
+  React.useEffect(() => {
+    if (signInState?.success === false && signInState.error?.paused) {
+      setPausedOpen(true);
+    }
+  }, [signInState]);
 
   // Handle reset password success
   React.useEffect(() => {
@@ -200,16 +225,20 @@ export function AuthForm({ className, initialError }: { className?: string; init
 
         <div className="mx-auto w-full max-w-sm space-y-6">
           {step === 'email' && (
-            <EmailStep
-              email={email}
-              setEmail={setEmail}
-              emailError={emailError}
-              onSubmit={handleEmailSubmit}
-              isPending={isPending}
-              onOAuthSignIn={handleOAuthSignIn}
-              oauthLoading={oauthLoading}
-              t={t}
-            />
+            showWaitlist ? (
+              <WaitlistStep t={t} locale={locale} />
+            ) : (
+              <EmailStep
+                email={email}
+                setEmail={setEmail}
+                emailError={emailError}
+                onSubmit={handleEmailSubmit}
+                isPending={isPending}
+                onOAuthSignIn={handleOAuthSignIn}
+                oauthLoading={oauthLoading}
+                t={t}
+              />
+            )
           )}
 
           {step === 'signup' && (
@@ -254,25 +283,44 @@ export function AuthForm({ className, initialError }: { className?: string; init
             />
           )}
 
-          <p className="text-muted-foreground text-sm text-center">
-            {t('auth.termsNotice')}{' '}
-            <Link
-              className="underline underline-offset-4 hover:text-primary"
-              href="/terms"
-            >
-              {t('auth.termsOfService')}
-            </Link>{' '}
-            {t('auth.and')}{' '}
-            <Link
-              className="underline underline-offset-4 hover:text-primary"
-              href="/privacy"
-            >
-              {t('auth.privacyPolicy')}
-            </Link>
-            .
-          </p>
+          {!showWaitlist && (
+            <p className="text-muted-foreground text-sm text-center">
+              {t('auth.termsNotice')}{' '}
+              <Link
+                className="underline underline-offset-4 hover:text-primary"
+                href="/terms"
+              >
+                {t('auth.termsOfService')}
+              </Link>{' '}
+              {t('auth.and')}{' '}
+              <Link
+                className="underline underline-offset-4 hover:text-primary"
+                href="/privacy"
+              >
+                {t('auth.privacyPolicy')}
+              </Link>
+              .
+            </p>
+          )}
         </div>
       </div>
+
+      {/* "We're offline" popup for blocked sign-ins during the pause */}
+      <Dialog open={pausedOpen} onOpenChange={setPausedOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('auth.loginPaused.title')}</DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              {pausedMessage}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setPausedOpen(false)} className="w-full">
+              {t('auth.loginPaused.ok')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
@@ -439,6 +487,7 @@ function SignupStep({
   const [lastName, setLastName] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+  const [consent, setConsent] = React.useState(false);
 
   // Password requirement checks
   const hasMinLength = password.length >= 8;
@@ -626,7 +675,28 @@ function SignupStep({
           </Field>
         </FieldGroup>
 
-        <Button className="w-full" type="submit" disabled={isPending}>
+        <input type="hidden" name="dataConsent" value={consent ? 'true' : 'false'} />
+        <label htmlFor="dataConsent" className="flex items-start gap-3 cursor-pointer text-sm text-muted-foreground leading-relaxed">
+          <Checkbox
+            id="dataConsent"
+            checked={consent}
+            onCheckedChange={(checked) => setConsent(checked as boolean)}
+            className="mt-0.5 size-5 shrink-0"
+          />
+          <span>
+            {t('auth.signupStep.consentNotice')}{' '}
+            <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+              {t('auth.signupStep.consentPrivacy')}
+            </Link>
+            {t('auth.signupStep.consentAnd')}
+            <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+              {t('auth.signupStep.consentTerms')}
+            </Link>
+            {t('auth.signupStep.consentSuffix')}
+          </span>
+        </label>
+
+        <Button className="w-full" type="submit" disabled={isPending || !consent}>
           {isPending ? (
             <>
               <Loader2Icon className="size-4 animate-spin" />
@@ -651,6 +721,71 @@ function PasswordRequirement({ met, text }: { met: boolean; text: string }) {
         <XIcon className="size-3.5 shrink-0" />
       )}
       <span>{text}</span>
+    </div>
+  );
+}
+
+// Waitlist Step — shown on the public signup page while registration is paused.
+function WaitlistStep({ t, locale }: { t: (key: string) => string; locale: string }) {
+  const [email, setEmail] = React.useState('');
+  const [status, setStatus] = React.useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [error, setError] = React.useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmed)) {
+      setError(t('auth.waitlist.invalidEmail'));
+      return;
+    }
+    setStatus('submitting');
+    setError(null);
+    const fd = new FormData();
+    fd.set('email', trimmed);
+    fd.set('locale', locale);
+    const res = await joinWaitlist(fd);
+    if (res.success) {
+      setStatus('success');
+    } else {
+      setStatus('error');
+      setError(res.error ?? t('auth.waitlist.genericError'));
+    }
+  };
+
+  if (status === 'success') {
+    return (
+      <div className="flex flex-col space-y-2 text-center">
+        <h1 className="font-bold text-2xl tracking-wide">{t('auth.waitlist.successTitle')}</h1>
+        <p className="text-base text-muted-foreground">{t('auth.waitlist.successMessage')}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col space-y-5">
+      <div className="flex flex-col space-y-2 text-center">
+        <h1 className="font-bold text-2xl tracking-wide">{t('auth.waitlist.title')}</h1>
+        <p className="text-base text-muted-foreground">{t('auth.waitlist.subtitle')}</p>
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <Input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={t('auth.waitlist.emailPlaceholder')}
+          autoComplete="email"
+          required
+        />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" className="w-full" disabled={status === 'submitting'}>
+          {status === 'submitting' ? (
+            <Loader2Icon className="size-4 animate-spin" />
+          ) : (
+            t('auth.waitlist.notifyMe')
+          )}
+        </Button>
+      </form>
     </div>
   );
 }
@@ -695,7 +830,7 @@ function LoginStep({
       <form action={formAction} className="space-y-4">
         <input type="hidden" name="email" value={email} />
 
-        {state?.success === false && state.error?._form && (
+        {state?.success === false && state.error?._form && !state.error?.paused && (
           <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
             {state.error._form[0]}
           </div>

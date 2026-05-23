@@ -197,6 +197,20 @@
     "termsOfService": "Terms of Service",
     "and": "and",
     "privacyPolicy": "Privacy Policy",
+    "loginPaused": {
+      "title": "We'll be right back",
+      "ok": "Got it"
+    },
+    "waitlist": {
+      "title": "Sign-ups are paused",
+      "subtitle": "We're finishing a few things. Leave your email and we'll let you know the moment Halaty reopens for new accounts.",
+      "emailPlaceholder": "your.email@example.com",
+      "notifyMe": "Notify me",
+      "successTitle": "You're on the list",
+      "successMessage": "We'll email you the moment sign-ups reopen.",
+      "invalidEmail": "Please enter a valid email address.",
+      "genericError": "Something went wrong. Please try again."
+    },
     "emailStep": {
       "title": "Welcome to Halaty",
       "subtitle": "Sign in or create your account",
@@ -236,7 +250,12 @@
       "phoneRequired": "Phone number is required",
       "phoneInvalid": "Please enter a valid phone number",
       "creatingAccount": "Creating account...",
-      "createAccount": "Create Account"
+      "createAccount": "Create Account",
+      "consentNotice": "I consent to Halaty processing my sensitive health data and transferring it internationally to its AI and infrastructure providers, as described in the",
+      "consentPrivacy": "Privacy Policy",
+      "consentAnd": " and ",
+      "consentTerms": "Terms & Conditions",
+      "consentSuffix": "."
     },
     "loginStep": {
       "title": "Welcome back",
