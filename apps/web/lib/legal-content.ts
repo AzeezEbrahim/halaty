@@ -47,8 +47,8 @@ export const TERMS_DOCUMENT: LegalDocument = {
     ar: "تنظم هذه الشروط الوصول إلى موقع حالتي وتطبيقاته وخدمات التخزين والمشاركة والفوترة وميزات السجلات الصحية المدعومة بالذكاء الاصطناعي.",
   },
   lastUpdated: {
-    en: "Last updated: March 12, 2026",
-    ar: "آخر تحديث: 12 مارس 2026",
+    en: "Last updated: May 23, 2026",
+    ar: "آخر تحديث: 23 مايو 2026",
   },
   highlightLabel: {
     en: "What these terms cover",
@@ -121,8 +121,8 @@ export const TERMS_DOCUMENT: LegalDocument = {
           ar: "بإنشاء حساب أو تسجيل الدخول أو رفع السجلات أو مشاركة المعلومات أو الاشتراك في خطة أو استخدام الخدمات بأي شكل آخر، فإنك توافق على هذه الشروط وعلى سياسة الخصوصية.",
         },
         {
-          en: "In these Terms, \"Halaty,\" \"we,\" \"us,\" and \"our\" refer to the operator making the Services available to you through the website, application, billing flow, or related notices.",
-          ar: "في هذه الشروط، يُقصد بـ \"حالتي\" و\"نحن\" و\"لنا\" و\"خاصتنا\" الجهة التي تُشغّل الخدمات وتتيحها لك من خلال الموقع أو التطبيق أو مسار الفوترة أو الإشعارات المرتبطة بها.",
+          en: "Halaty is an individual-run service based in the Kingdom of Saudi Arabia. In these Terms, \"Halaty,\" \"we,\" \"us,\" and \"our\" refer to its operator, who makes the Services available to you through the website, application, billing flow, or related notices.",
+          ar: "حالتي خدمة يُشغّلها فرد ومقرّها المملكة العربية السعودية. ويُقصد في هذه الشروط بـ \"حالتي\" و\"نحن\" و\"لنا\" و\"خاصتنا\" مُشغّلها، الذي يتيح لك الخدمات من خلال الموقع أو التطبيق أو مسار الفوترة أو الإشعارات المرتبطة بها.",
         },
       ],
     },
@@ -447,8 +447,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     ar: "توضح سياسة الخصوصية هذه ما هي البيانات التي تجمعها حالتي، ولماذا تُستخدم، ومن قد يستلمها، ومدة الاحتفاظ بها، وما هي الخيارات المتاحة لك.",
   },
   lastUpdated: {
-    en: "Last updated: March 12, 2026",
-    ar: "آخر تحديث: 12 مارس 2026",
+    en: "Last updated: May 23, 2026",
+    ar: "آخر تحديث: 23 مايو 2026",
   },
   highlightLabel: {
     en: "What this policy focuses on",
@@ -510,8 +510,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           ar: "ونظراً لأن حالتي مبنية لإدارة السجلات الصحية الشخصية، فقد تتضمن بعض البيانات التي تقدمها معلومات صحية حساسة. ويُرجى عدم رفع أو مشاركة بيانات تخص شخصاً آخر إلا إذا كنت مخولاً بذلك.",
         },
         {
-          en: "In this Policy, \"Halaty,\" \"we,\" \"us,\" and \"our\" refer to the operator making the Services available to you through the website, application, billing flow, or related notices.",
-          ar: "في هذه السياسة، يُقصد بـ \"حالتي\" و\"نحن\" و\"لنا\" و\"خاصتنا\" الجهة التي تُشغّل الخدمات وتتيحها لك من خلال الموقع أو التطبيق أو مسار الفوترة أو الإشعارات المرتبطة بها.",
+          en: "Halaty is an individual-run service based in the Kingdom of Saudi Arabia. In this Policy, \"Halaty,\" \"we,\" \"us,\" and \"our\" refer to its operator. You can reach us about any privacy matter at support@halaty.org.",
+          ar: "حالتي خدمة يُشغّلها فرد ومقرّها المملكة العربية السعودية. ويُقصد في هذه السياسة بـ \"حالتي\" و\"نحن\" و\"لنا\" و\"خاصتنا\" مُشغّلها. ويمكنك التواصل معنا بشأن أي أمر يتعلق بالخصوصية عبر support@halaty.org.",
         },
       ],
     },
@@ -589,8 +589,12 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       },
       paragraphs: [
         {
-          en: "Halaty may process personal data as needed to provide requested Services, perform a contract with you, operate the account you created, comply with legal obligations, protect security, prevent misuse, and, where applicable, based on your consent or instructions.",
-          ar: "قد تعالج حالتي البيانات الشخصية بالقدر اللازم لتقديم الخدمات المطلوبة وتنفيذ العلاقة التعاقدية معك وتشغيل الحساب الذي أنشأته والامتثال للالتزامات النظامية وحماية الأمان ومنع إساءة الاستخدام، وعند الاقتضاء بناءً على موافقتك أو تعليماتك.",
+          en: "Halaty may process personal data as needed to provide requested Services, perform a contract with you, operate the account you created, comply with legal obligations, protect security, and prevent misuse.",
+          ar: "قد تعالج حالتي البيانات الشخصية بالقدر اللازم لتقديم الخدمات المطلوبة وتنفيذ العلاقة التعاقدية معك وتشغيل الحساب الذي أنشأته والامتثال للالتزامات النظامية وحماية الأمان ومنع إساءة الاستخدام.",
+        },
+        {
+          en: "Because your health records are sensitive personal data, Halaty processes them and transfers them to the AI and infrastructure providers described below ONLY on the basis of your explicit consent, which you give at sign-up and may withdraw at any time. Consent to process sensitive data is not a condition for using unrelated parts of the Services. Withdrawing consent does not affect processing already carried out, and may mean AI-assisted features can no longer be provided.",
+          ar: "ولأن سجلاتك الصحية تُعدّ بيانات شخصية حساسة، فإن حالتي تعالجها وتنقلها إلى مزودي الذكاء الاصطناعي والبنية التحتية الموضحين أدناه بناءً على موافقتك الصريحة فقط، التي تمنحها عند التسجيل ويمكنك سحبها في أي وقت. ولا تُعدّ الموافقة على معالجة البيانات الحساسة شرطًا لاستخدام الأجزاء غير المرتبطة من الخدمات. ولا يؤثر سحب الموافقة على المعالجة التي تمت بالفعل، وقد يعني تعذُّر تقديم الميزات المدعومة بالذكاء الاصطناعي.",
         },
       ],
     },
@@ -644,8 +648,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       },
       paragraphs: [
         {
-          en: "Depending on how Halaty is configured, personal data may be stored or processed in multiple jurisdictions, including through cloud, billing, or AI providers. Halaty aims to use reasonable contractual, technical, and organizational safeguards for such processing.",
-          ar: "بحسب إعدادات حالتي، قد يتم تخزين البيانات الشخصية أو معالجتها في أكثر من ولاية قضائية، بما في ذلك عبر مزودي السحابة أو الفوترة أو الذكاء الاصطناعي. وتسعى حالتي إلى استخدام ضمانات تعاقدية وتقنية وتنظيمية معقولة لهذه المعالجة.",
+          en: "Your data, including health records, is stored and processed outside the Kingdom of Saudi Arabia by our hosting, AI, billing, and communication providers. We do this based on your consent and rely on those providers' security and data-protection terms to safeguard it.",
+          ar: "تُخزَّن بياناتك، بما في ذلك سجلاتك الصحية، وتُعالَج خارج المملكة العربية السعودية عبر مزودي الاستضافة والذكاء الاصطناعي والفوترة والتواصل لدينا. ونقوم بذلك بناءً على موافقتك، ونعتمد على ما لدى هؤلاء المزودين من تدابير أمان وشروط لحماية البيانات.",
         },
       ],
     },
@@ -696,6 +700,14 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         {
           en: "Contact Halaty to ask questions, exercise applicable privacy rights, or withdraw consent where processing depends on consent.",
           ar: "التواصل مع حالتي لطرح الأسئلة أو ممارسة حقوق الخصوصية المطبقة أو سحب الموافقة عندما تعتمد المعالجة عليها.",
+        },
+        {
+          en: "Obtain a copy of your personal data in a clear, readable, commonly used electronic format, where technically feasible.",
+          ar: "الحصول على نسخة من بياناتك الشخصية بصيغة واضحة ومقروءة وشائعة الاستخدام إلكترونيًا، متى ما كان ذلك ممكنًا من الناحية التقنية.",
+        },
+        {
+          en: "Halaty aims to respond to verified privacy requests within 30 days of receiving them; this period may be extended once where reasonably necessary, and you will be informed.",
+          ar: "تسعى حالتي للرد على طلبات الخصوصية المُتحقَّق منها خلال (30) يومًا من استلامها، ويجوز تمديد هذه المدة مرة واحدة عند الحاجة المعقولة مع إشعارك بذلك.",
         },
         {
           en: "Halaty may request information reasonably necessary to verify identity, authority, or account ownership before fulfilling a privacy request, and some requests may be limited by law, security needs, or the rights of others.",
