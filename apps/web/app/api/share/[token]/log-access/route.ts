@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import { geocodeIp } from "@/lib/utils/geocode-ip";
+import { checkRateLimitAsync } from "@/lib/rate-limit";
 
 /**
  * Public API route to log share access.
@@ -11,6 +12,12 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
+
+  // Rate limit to prevent audit-log flooding (30 / 5 min per token).
+  const { allowed } = await checkRateLimitAsync(`share-log:${token}`, { max: 30, windowSec: 300 });
+  if (!allowed) {
+    return NextResponse.json({ success: true });
+  }
 
   try {
     const supabase = await createAdminClient();

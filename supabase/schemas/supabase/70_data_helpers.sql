@@ -290,11 +290,12 @@ BEGIN
         NEW.email := OLD.email;
         NEW.external_auth_id := OLD.external_auth_id;
         NEW.email_2fa_enabled := OLD.email_2fa_enabled;
+        NEW.two_factor_pending := OLD.two_factor_pending;
     END IF;
     RETURN NEW;
 END;
 $$;
-COMMENT ON FUNCTION public.protect_user_status_column() IS 'Prevent non-service-role callers from modifying status, email, external_auth_id, email_2fa_enabled on users';
+COMMENT ON FUNCTION public.protect_user_status_column() IS 'Prevent non-service-role callers from modifying status, email, external_auth_id, email_2fa_enabled, two_factor_pending on users';
 
 CREATE TRIGGER protect_user_status_column
     BEFORE UPDATE ON public.users

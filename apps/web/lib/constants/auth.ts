@@ -20,44 +20,52 @@ export const PENDING_VERIFICATION_COOKIE = 'halaty-pending-verification';
 export const TWO_FACTOR_PENDING_COOKIE = 'halaty-2fa-pending';
 
 /**
- * Synchronous HMAC using a simple hash (Edge Runtime compatible).
- * Not cryptographically ideal but sufficient for cookie integrity —
- * the cookie is httpOnly + short-lived (10 min) + same-site.
+ * HMAC-SHA-256 over the userId, keyed by a server secret, using the Web
+ * Crypto API (available in both the Edge Runtime and Node). Returns a
+ * lowercase hex digest.
+ *
+ * NOTE: this cookie is only a UX redirect hint. The authoritative 2FA gate
+ * is the server-side `two_factor_pending` flag on the users table. The HMAC
+ * here exists to prevent a client from forging a *pending* state for an
+ * arbitrary userId; it is no longer the security boundary, but it should
+ * still be a real MAC.
  */
-function simpleHmac(userId: string, secret: string): string {
-  // FNV-1a inspired hash combining userId + secret
-  let h = 0x811c9dc5;
-  const input = `${secret}:${userId}:${secret}`;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  // Second pass for diffusion
-  for (let i = input.length - 1; i >= 0; i--) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(36) + ((h >>> 0) ^ 0xdeadbeef).toString(36);
+async function hmacSha256(userId: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(userId));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function getCookieSecret(): string {
+  return process.env.TWO_FA_COOKIE_SECRET || process.env.SUPABASE_JWT_SECRET || '';
 }
 
 /**
  * Create a signed 2FA cookie value bound to a specific user.
- * Format: userId.hash — prevents cookie fixation/replay across sessions.
+ * Format: userId.hexHmac — prevents cookie fixation/replay across users.
  */
-export function sign2FACookieValue(userId: string): string {
-  const secret = process.env.SUPABASE_JWT_SECRET || process.env.TWO_FA_COOKIE_SECRET || '';
-  return `${userId}.${simpleHmac(userId, secret)}`;
+export async function sign2FACookieValue(userId: string): Promise<string> {
+  return `${userId}.${await hmacSha256(userId, getCookieSecret())}`;
 }
 
 /**
  * Validate a signed 2FA cookie value. Returns true if the signature is valid.
+ * Uses a constant-time comparison.
  */
-export function verify2FACookieValue(cookieValue: string): boolean {
+export async function verify2FACookieValue(cookieValue: string): Promise<boolean> {
   const dotIndex = cookieValue.indexOf('.');
   if (dotIndex === -1) return false;
   const userId = cookieValue.slice(0, dotIndex);
-  const expected = sign2FACookieValue(userId);
-  // Constant-time-ish comparison (both are short, timing difference is negligible)
+  const expected = await sign2FACookieValue(userId);
   if (expected.length !== cookieValue.length) return false;
   let result = 0;
   for (let i = 0; i < expected.length; i++) {

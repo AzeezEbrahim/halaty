@@ -9,13 +9,17 @@
 --
 -- NOTES:
 --   - Uses ON CONFLICT to be idempotent on repeated schema loads
---   - All private buckets use auth.uid() folder-level access control
---   - avatars bucket is public (profile pictures)
+--   - All buckets use auth.uid() folder-level access control
+--   - avatars bucket is PRIVATE — profile photos can be PHI-adjacent for
+--     medical patients. They are served via short-lived signed URLs
+--     (authenticated UI: /api/avatar proxy; public shares: server-signed
+--     in the share route). DiceBear fallback avatars are external URLs and
+--     never touch this bucket.
 -- ==========================================================================
 
 -- Storage buckets
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES
-    ('avatars', 'avatars', true, 5242880,
+    ('avatars', 'avatars', false, 5242880,
      '{image/jpeg,image/png,image/webp}'),
     ('documents', 'documents', false, 52428800,
      '{application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,image/tiff,image/gif,image/bmp}'),
@@ -32,12 +36,16 @@ INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 ON CONFLICT (id) DO NOTHING;
 
 -- =========================================================================
--- STORAGE POLICIES — Avatars (public bucket)
+-- STORAGE POLICIES — Avatars (private bucket, owner-scoped)
 -- =========================================================================
 
-CREATE POLICY "Avatars are publicly accessible"
+CREATE POLICY "Users can view own avatar"
     ON storage.objects FOR SELECT
-    USING (bucket_id = 'avatars');
+    USING (
+        bucket_id = 'avatars'
+        AND auth.role() = 'authenticated'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+    );
 
 CREATE POLICY "Users can upload own avatar"
     ON storage.objects FOR INSERT

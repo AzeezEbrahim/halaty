@@ -22,6 +22,7 @@ CREATE TABLE public.users (
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     email_2fa_enabled boolean DEFAULT false NOT NULL,
+    two_factor_pending boolean DEFAULT false NOT NULL,
     onboarding_completed_at timestamptz,
     CONSTRAINT users_pkey PRIMARY KEY (id),
     CONSTRAINT users_email_key UNIQUE (email),
@@ -30,6 +31,7 @@ CREATE TABLE public.users (
 COMMENT ON TABLE public.users IS 'Account holders who authenticate with the system';
 COMMENT ON COLUMN public.users.external_auth_id IS 'Maps to auth provider user ID (e.g., Supabase auth.users.id)';
 COMMENT ON COLUMN public.users.active_profile_id IS 'Currently selected profile for the user session';
+COMMENT ON COLUMN public.users.two_factor_pending IS 'TRUE when the current session has authenticated with a password but has NOT yet passed the email 2FA challenge. Server-side source of truth for 2FA enforcement (the halaty-2fa-pending cookie is UX only). Set on sign-in, cleared on successful code verification. Service-role-only writable.';
 COMMENT ON COLUMN public.users.onboarding_completed_at IS 'When the user dismissed/completed the dashboard tour. NULL means new user — show tour on next sign-in (any device). Non-null means do not show tour again.';
 
 CREATE INDEX idx_users_email ON public.users USING btree (email);

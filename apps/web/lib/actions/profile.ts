@@ -560,9 +560,11 @@ export async function uploadAvatar(
     };
   }
 
-  // Get public URL with cache-busting timestamp
-  const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
-  const avatarUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+  // Store the RELATIVE storage path (bucket is private). It is rendered via
+  // the /api/avatar proxy (authenticated UI) or signed server-side (public
+  // shares). A cache-busting query keeps the <img> fresh after re-upload;
+  // getAvatarUrl()/avatarStoragePath() strip it before signing.
+  const avatarUrl = `${fileName}?t=${Date.now()}`;
 
   // Update profile
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

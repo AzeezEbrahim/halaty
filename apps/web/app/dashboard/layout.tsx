@@ -46,6 +46,15 @@ export default async function DashboardLayout({
 
   const { user, activeProfile } = currentUser;
 
+  // 2FA enforcement — SERVER-SIDE source of truth. The halaty-2fa-pending
+  // cookie (checked in middleware) is removable by the client, so it cannot
+  // be the security boundary. A user who has 2FA enabled but has not yet
+  // passed the email challenge has two_factor_pending = true and is bounced
+  // to /2fa here, regardless of any cookie tampering.
+  if (user.email_2fa_enabled && user.two_factor_pending) {
+    redirect("/2fa");
+  }
+
   // Fetch all profiles, check if user can add more, subscription, notifications, and usage data
   const [profiles, canAddProfile, subscription, notifications, unreadNotificationCount, usageSummary, storageCheck, userIsAdmin] = await Promise.all([
     getProfiles(),

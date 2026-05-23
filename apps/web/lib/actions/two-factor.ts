@@ -78,7 +78,15 @@ export async function verify2FASignIn(
     };
   }
 
-  // Clear 2FA pending cookie
+  // Clear the server-side pending flag (source of truth) FIRST, then the
+  // UX cookie. Order matters: if the cookie were cleared first and this
+  // update failed, the user could reach the dashboard while still pending.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (admin as any)
+    .from('users')
+    .update({ two_factor_pending: false })
+    .eq('id', userData.id);
+
   const cookieStore = await cookies();
   cookieStore.delete(TWO_FACTOR_PENDING_COOKIE);
 
