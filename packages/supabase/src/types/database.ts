@@ -1702,6 +1702,7 @@ export type Database = {
           onboarding_completed_at: string | null
           phone: string | null
           status: Database["public"]["Enums"]["user_status"]
+          two_factor_pending: boolean
           updated_at: string
         }
         Insert: {
@@ -1714,6 +1715,7 @@ export type Database = {
           onboarding_completed_at?: string | null
           phone?: string | null
           status?: Database["public"]["Enums"]["user_status"]
+          two_factor_pending?: boolean
           updated_at?: string
         }
         Update: {
@@ -1726,6 +1728,7 @@ export type Database = {
           onboarding_completed_at?: string | null
           phone?: string | null
           status?: Database["public"]["Enums"]["user_status"]
+          two_factor_pending?: boolean
           updated_at?: string
         }
         Relationships: [

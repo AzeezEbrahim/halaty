@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
+import { checkRateLimitAsync } from "@/lib/rate-limit";
+import { avatarStoragePath } from "@/lib/utils/avatar";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -249,6 +251,17 @@ export async function GET(
 
       if (!shareWithHash?.password_hash) {
         return NextResponse.json({ error: "Share configuration error" }, { status: 500 });
+      }
+
+      // Rate limit password attempts on THIS endpoint too (10 / 15 min per
+      // token). Every sibling route limits the bcrypt compare; this primary
+      // data endpoint must not be a brute-force bypass.
+      const { allowed: pwAllowed } = await checkRateLimitAsync(`share-pw:${token}`, { max: 10, windowSec: 900 });
+      if (!pwAllowed) {
+        return NextResponse.json(
+          { error: "Too many attempts. Please try again later." },
+          { status: 429 },
+        );
       }
 
       const isValid = await bcrypt.compare(password, shareWithHash.password_hash);
@@ -582,19 +595,22 @@ export async function GET(
       voiceNoteTitle = share.case_study.voice_note.title || null;
     }
 
-    // Resolve avatar URL. The upload action stores a full public URL in
-    // profiles.avatar_url (avatars bucket is public). Older rows may still
-    // hold a relative storage path — sign those on demand.
+    // Resolve avatar URL. The avatars bucket is PRIVATE, so uploaded photos
+    // must be signed server-side (this route runs as service-role). External
+    // URLs (DiceBear fallbacks) are used directly. avatarStoragePath()
+    // normalizes relative paths AND legacy full-public-URL rows.
     let avatarSignedUrl: string | null = null;
     const rawAvatar = share.case_study.profile?.avatar_url;
     if (rawAvatar) {
-      if (/^https?:\/\//i.test(rawAvatar)) {
-        avatarSignedUrl = rawAvatar;
-      } else {
+      const storagePath = avatarStoragePath(rawAvatar);
+      if (storagePath) {
         const { data: avatarUrlData } = await supabase.storage
           .from("avatars")
-          .createSignedUrl(rawAvatar, 3600);
+          .createSignedUrl(storagePath, 3600);
         avatarSignedUrl = avatarUrlData?.signedUrl || null;
+      } else {
+        // External URL (e.g. DiceBear) — safe to expose directly.
+        avatarSignedUrl = rawAvatar;
       }
     }
 
@@ -613,8 +629,8 @@ export async function GET(
           heightCm: vis.showMeasurements !== false ? rawProfile.height_cm : null,
           weightKg: vis.showMeasurements !== false ? rawProfile.weight_kg : null,
           importantNotes: vis.showImportantNotes !== false ? rawProfile.important_notes : null,
-          isSmoker: rawProfile.is_smoker,
-          isNicotineUser: rawProfile.is_nicotine_user,
+          isSmoker: vis.showSmokerStatus !== false ? rawProfile.is_smoker : null,
+          isNicotineUser: vis.showNicotineStatus !== false ? rawProfile.is_nicotine_user : null,
           familyChronicDiseases: vis.showFamilyChronicDiseases !== false ? rawProfile.family_chronic_diseases : null,
           avatarUrl: vis.showProfileImage !== false ? avatarSignedUrl : null,
           email: vis.showContactInfo !== false ? (rawProfile.user?.email ?? null) : null,

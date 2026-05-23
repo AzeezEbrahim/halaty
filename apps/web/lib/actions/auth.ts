@@ -335,12 +335,22 @@ export async function signIn(
       .single();
 
     if (userData?.email_2fa_enabled) {
+      // Mark this session as pending 2FA on the SERVER (source of truth).
+      // The cookie below is only for redirect UX — it is removable by the
+      // client, so enforcement must rely on this DB flag (checked in the
+      // dashboard layout / getCurrentUser), not on the cookie.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (adminClient as any)
+        .from('users')
+        .update({ two_factor_pending: true })
+        .eq('id', userData.id);
+
       // Generate and send 2FA code
       await generate2FACode(userData.id, parsed.data.email);
 
       // Set 2FA pending cookie (signed with user ID to prevent fixation)
       const cookieStore = await cookies();
-      cookieStore.set(TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue(signedInUser.id), {
+      cookieStore.set(TWO_FACTOR_PENDING_COOKIE, await sign2FACookieValue(signedInUser.id), {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',

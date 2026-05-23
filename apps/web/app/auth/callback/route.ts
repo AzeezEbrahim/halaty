@@ -121,6 +121,12 @@ export async function GET(request: NextRequest) {
             expires_at: expiresAt.toISOString(),
           });
 
+        // Mark the session pending 2FA server-side (source of truth).
+        await admin
+          .from('users')
+          .update({ two_factor_pending: true })
+          .eq('id', userData.id);
+
         const { sendEmail } = await import('@/lib/email/send');
         const { render2FAEmail } = await import('@/lib/email/templates/two-factor');
         await sendEmail({
@@ -130,7 +136,7 @@ export async function GET(request: NextRequest) {
         });
 
         const response = redirectTo('/2fa');
-        response.cookies.set(TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue(authUserId), {
+        response.cookies.set(TWO_FACTOR_PENDING_COOKIE, await sign2FACookieValue(authUserId), {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
           sameSite: 'lax',

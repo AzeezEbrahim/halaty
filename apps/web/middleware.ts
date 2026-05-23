@@ -86,7 +86,7 @@ export default async function middleware(request: NextRequest) {
 
   const raw2FACookie = request.cookies.get(TWO_FACTOR_PENDING_COOKIE)?.value;
   // Only treat as pending if the cookie has a valid HMAC signature
-  const has2FAPending = raw2FACookie ? verify2FACookieValue(raw2FACookie) : false;
+  const has2FAPending = raw2FACookie ? await verify2FACookieValue(raw2FACookie) : false;
 
   // If 2FA is pending, block all authenticated API routes too
   if (has2FAPending && pathname.startsWith('/api/')) {
@@ -108,10 +108,11 @@ export default async function middleware(request: NextRequest) {
     }
   }
 
-  // If user hits /2fa without the cookie, redirect to dashboard
-  if (pathname === '/2fa' && !has2FAPending) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
+  // NOTE: We intentionally do NOT redirect /2fa → /dashboard based on the
+  // cookie. The /2fa page self-gates on the server-side two_factor_pending
+  // flag and redirects verified users itself. A cookie-based redirect here
+  // would fight the dashboard layout's DB-based gate and cause a redirect
+  // loop if the cookie is deleted.
 
   // Set the current pathname as a header so layouts can read it
   const response = await authMiddleware(request);
