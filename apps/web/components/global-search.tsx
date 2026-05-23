@@ -205,7 +205,7 @@ export function GlobalSearch() {
   // Format date
   function formatDate(dateString?: string): string {
     if (!dateString) return "";
-    return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+    return new Date(dateString).toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory",
       month: "short",
       day: "numeric",
       year: "numeric",

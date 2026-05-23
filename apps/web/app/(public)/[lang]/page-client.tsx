@@ -41,6 +41,7 @@ const HealthAIShowcase = dynamic(
   { ssr: false }
 )
 import { useLocale } from "@/components/providers/locale-provider"
+import { isWebGLAvailable } from "@/lib/utils/webgl"
 import { AudioScrubber } from "@/components/shared/waveform"
 import { SiteFooter } from "@/components/site-footer"
 import { FeatureSection } from "@/components/feature-section"
@@ -1156,9 +1157,14 @@ export default function LandingPage() {
   const [showShader, setShowShader] = useState(false)
   const { ctaHref, isAuthenticated } = usePublicCta()
 
-  // Defer heavy WebGL shader until browser is idle
+  // Defer heavy WebGL shader until browser is idle — and only if the device
+  // can actually create a WebGL context. On WebGL-unavailable/blocklisted
+  // devices we keep the CSS fallback and never mount <Canvas>, which avoids
+  // the "Error creating WebGL context" crash entirely.
   useEffect(() => {
-    const cb = () => setShowShader(true)
+    const cb = () => {
+      if (isWebGLAvailable()) setShowShader(true)
+    }
     if ("requestIdleCallback" in window) {
       const id = window.requestIdleCallback(cb, { timeout: 2000 })
       return () => window.cancelIdleCallback(id)

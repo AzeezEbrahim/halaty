@@ -57,7 +57,7 @@ function formatBytes(bytes: number): string {
 function formatDate(date: Date | string | null | undefined, locale: string = "en"): string {
   if (!date) return "N/A";
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
+  return d.toLocaleDateString(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", { calendar: "gregory",
     month: "short",
     day: "numeric",
     year: "numeric",

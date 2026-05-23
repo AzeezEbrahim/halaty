@@ -2,6 +2,7 @@
 
 import createGlobe from "cobe"
 import { useEffect, useRef, useState } from "react"
+import { isWebGLAvailable } from "@/lib/utils/webgl"
 
 export function CobeGlobe({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -22,10 +23,15 @@ export function CobeGlobe({ className }: { className?: string }) {
 
   useEffect(() => {
     if (!isInView || !canvasRef.current) return
+    // Skip on devices that can't create a WebGL context — createGlobe would
+    // otherwise throw "Error creating WebGL context".
+    if (!isWebGLAvailable()) return
 
     let phi = 0
 
-    const globe = createGlobe(canvasRef.current, {
+    let globe: ReturnType<typeof createGlobe>
+    try {
+      globe = createGlobe(canvasRef.current, {
       devicePixelRatio: 2,
       width: 600 * 2,
       height: 600 * 2,
@@ -49,7 +55,12 @@ export function CobeGlobe({ className }: { className?: string }) {
         state.phi = phi
         phi += 0.005
       },
-    })
+      })
+    } catch {
+      // WebGL context creation failed — leave the canvas blank rather than
+      // crashing the landing page.
+      return
+    }
 
     return () => {
       globe.destroy()

@@ -36,6 +36,10 @@ function VoiceNoteCardInner({ src, title }: VoiceNoteCardInnerProps) {
   const isActive = player.isItemActive("voice-note");
   const isPlaying = isActive && player.isPlaying;
   const duration = player.duration;
+  // MEDIA_ERR_SRC_NOT_SUPPORTED (4): the browser can't decode the audio
+  // format. Voice notes are recorded as webm/opus, which Safari/iOS can't
+  // play — surface a clear message instead of failing silently.
+  const isUnsupported = isActive && player.error?.code === 4;
 
   const togglePlay = async () => {
     if (isPlaying) {
@@ -128,6 +132,13 @@ function VoiceNoteCardInner({ src, title }: VoiceNoteCardInnerProps) {
           barColor="hsl(var(--muted-foreground))"
           showHandle={isPlaying || (isActive && currentTime > 0)}
         />
+
+        {isUnsupported && (
+          <p className="text-xs text-destructive">
+            This audio can&apos;t be played in your current browser. Try
+            opening this page in Chrome, or download the recording to listen.
+          </p>
+        )}
       </div>
     </div>
   );

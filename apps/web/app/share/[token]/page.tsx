@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { PublicSharePageClient } from "./page-client";
+import { ShareErrorBoundary } from "@/components/shares/public/share-error-boundary";
 
 interface PublicSharePageProps {
   params: Promise<{ token: string }>;
@@ -23,7 +24,9 @@ export default async function PublicSharePage({ params }: PublicSharePageProps) 
         </div>
       }
     >
-      <PublicSharePageClient token={token} />
+      <ShareErrorBoundary>
+        <PublicSharePageClient token={token} />
+      </ShareErrorBoundary>
     </Suspense>
   );
 }
