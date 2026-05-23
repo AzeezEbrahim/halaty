@@ -145,6 +145,14 @@ export default withSentryConfig(nextConfig, {
   project: "halaty",
   authToken: process.env.SENTRY_AUTH_TOKEN,
 
+  // Tie this build to a release (the git commit SHA, passed as SENTRY_RELEASE
+  // from CI). The plugin uploads source maps under this release AND injects it
+  // into the client/server runtime, so every event is attributed to the deploy
+  // it came from — which is what makes "Resolve in next release" and automatic
+  // regression detection work. Falls back to git auto-detection when unset
+  // (e.g. local builds).
+  release: { name: process.env.SENTRY_RELEASE || undefined },
+
   // Upload wider set of client files for better stack traces
   widenClientFileUpload: true,
 

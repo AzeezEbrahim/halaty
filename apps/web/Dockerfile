@@ -69,6 +69,10 @@ ARG NEXT_PUBLIC_WHOP_PLAN_FAMILY_MONTHLY
 ARG NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY
 ARG NEXT_PUBLIC_WHOP_SANDBOX
 ARG SENTRY_AUTH_TOKEN
+# Sentry release identifier (the git commit SHA, passed from CI). Lets the
+# Sentry build plugin tag uploaded source maps + injected runtime release so
+# errors are attributed to a specific deploy (enables resolve/regression).
+ARG SENTRY_RELEASE
 
 # Build-time placeholders for env vars that throw at module load if missing.
 # Next.js's "Collecting page data" step LOADS each route to detect its config
@@ -97,6 +101,7 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY=$NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY \
     NEXT_PUBLIC_WHOP_SANDBOX=$NEXT_PUBLIC_WHOP_SANDBOX \
     SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN \
+    SENTRY_RELEASE=$SENTRY_RELEASE \
     NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
     NEXT_OUTPUT_FILE_TRACING_ROOT=/app \
