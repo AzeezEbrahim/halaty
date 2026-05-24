@@ -3,6 +3,8 @@ import { createAdminClient } from "@workspace/supabase/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import bcrypt from "bcryptjs";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
+import { applyProfileVisibility } from "@/lib/share/profile-visibility";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -488,6 +490,10 @@ export async function GET(
 ) {
   const { token } = await params;
 
+  // Per-IP rate limit before resolving the token (enumeration defense).
+  const limited = await enforceShareLookupRateLimit(request);
+  if (limited) return limited;
+
   try {
     const supabase = await createAdminClient();
 
@@ -507,6 +513,7 @@ export async function GET(
           title,
           description,
           created_at,
+          profile_visibility,
           profile:profiles(
             first_name,
             last_name,
@@ -599,6 +606,13 @@ export async function GET(
         return NextResponse.json({ error: "Invalid password" }, { status: 401 });
       }
     }
+
+    // Apply the share's profile-visibility settings so the PDF can't expose
+    // profile fields the owner chose to hide (mirrors the on-page viewer).
+    share.case_study.profile = applyProfileVisibility(
+      share.case_study.profile,
+      share.case_study.profile_visibility
+    );
 
     // Get case study items
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -31,10 +31,16 @@ function generateShareToken(length: number = 32): string {
   return result;
 }
 
+// Random portion of a share short_code. 10 chars over a 31-symbol alphabet
+// ≈ 49.6 bits of entropy — infeasible to brute-force even when the (public)
+// name prefix is known. Combined with the per-IP lookup rate limit
+// (lib/share/lookup-guard.ts) this closes the short_code enumeration vector.
+const SHARE_SHORT_CODE_LENGTH = 10;
+
 /**
  * Generate a short alphanumeric code.
  */
-function generateShortCode(length: number = 6): string {
+function generateShortCode(length: number = SHARE_SHORT_CODE_LENGTH): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789'; // Exclude confusing chars like 0, o, i, l, 1
   let result = '';
   const randomValues = crypto.getRandomValues(new Uint8Array(length));
@@ -196,7 +202,7 @@ await (supabase as any)
 
   // Generate tokens
   const shareToken = generateShareToken(32);
-  const randomCode = generateShortCode(6);
+  const randomCode = generateShortCode();
   const shortCode = namePrefix ? `${namePrefix}-${randomCode}` : randomCode;
 
   // Create share

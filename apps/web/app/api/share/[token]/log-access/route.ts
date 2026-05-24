@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import { geocodeIp } from "@/lib/utils/geocode-ip";
 import { checkRateLimitAsync } from "@/lib/rate-limit";
+import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
 
 /**
  * Public API route to log share access.
@@ -12,6 +13,10 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
+
+  // Per-IP limit (enumeration defense) on top of the per-token flood limit.
+  const limited = await enforceShareLookupRateLimit(request);
+  if (limited) return limited;
 
   // Rate limit to prevent audit-log flooding (30 / 5 min per token).
   const { allowed } = await checkRateLimitAsync(`share-log:${token}`, { max: 30, windowSec: 300 });
@@ -38,7 +43,7 @@ export async function POST(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any, prefer-const
     let { data: share, error: shareError } = await (supabase as any)
       .from("shares")
-      .select("id")
+      .select("id, status, expires_at")
       .eq("share_token", token)
       .single();
 
@@ -47,14 +52,25 @@ export async function POST(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: shareByCode, error: codeError } = await (supabase as any)
         .from("shares")
-        .select("id")
+        .select("id, status, expires_at")
         .eq("short_code", token.toLowerCase())
         .single();
 
       if (codeError || !shareByCode) {
-        return NextResponse.json({ error: "Share not found" }, { status: 404 });
+        // Neutral response — never reveal whether a token exists (anti-oracle).
+        return NextResponse.json({ success: true });
       }
       share = shareByCode;
+    }
+
+    // Only record access for ACTIVE, non-expired shares. Logging revoked/expired
+    // tokens lets an attacker poison the owner's audit trail (and is a validity
+    // oracle), so we silently no-op those.
+    const isActive =
+      share.status === "active" &&
+      (!share.expires_at || new Date(share.expires_at) >= new Date());
+    if (!isActive) {
+      return NextResponse.json({ success: true });
     }
 
     // Geocode IP for map visualization

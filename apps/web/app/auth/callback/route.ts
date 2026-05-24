@@ -23,8 +23,16 @@ export async function GET(request: NextRequest) {
   const type = requestUrl.searchParams.get('type');
 
   // Validate `next` to prevent open redirect — only allow relative paths.
+  // Reject protocol-relative (`//host`) AND backslash forms (`/\host`, `/\/host`):
+  // the WHATWG URL parser treats `\` as `/`, so `/\evil.com` resolves to a
+  // cross-origin URL. Require a leading `/` that is not followed by `/` or `\`.
   const rawNext = requestUrl.searchParams.get('next') ?? '/dashboard';
-  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
+  const isSafeRelativePath =
+    rawNext.startsWith('/') &&
+    !rawNext.startsWith('//') &&
+    !rawNext.startsWith('/\\') &&
+    !rawNext.includes('\\');
+  const next = isSafeRelativePath ? rawNext : '/dashboard';
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || requestUrl.origin;
   const supabase = await createServerClient();

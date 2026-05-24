@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
 import { checkRateLimitAsync } from "@/lib/rate-limit";
+import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
 import { avatarStoragePath } from "@/lib/utils/avatar";
 import {
   checkCaseStudyShareEligibility,
@@ -23,6 +24,11 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
+
+  // Per-IP rate limit BEFORE resolving the token — defends against short_code
+  // enumeration (unauthenticated PHI endpoint).
+  const limited = await enforceShareLookupRateLimit(request);
+  if (limited) return limited;
 
   try {
     const supabase = await createAdminClient();
@@ -633,8 +639,12 @@ export async function GET(
           isNicotineUser: vis.showNicotineStatus !== false ? rawProfile.is_nicotine_user : null,
           familyChronicDiseases: vis.showFamilyChronicDiseases !== false ? rawProfile.family_chronic_diseases : null,
           avatarUrl: vis.showProfileImage !== false ? avatarSignedUrl : null,
-          email: vis.showContactInfo !== false ? (rawProfile.user?.email ?? null) : null,
-          phone: vis.showContactInfo !== false ? (rawProfile.user?.phone ?? null) : null,
+          // Contact info defaults to HIDDEN — only exposed when the owner
+          // explicitly opted in (=== true), not merely "not disabled". Avoids
+          // leaking the account email/phone through a public share link by
+          // default.
+          email: vis.showContactInfo === true ? (rawProfile.user?.email ?? null) : null,
+          phone: vis.showContactInfo === true ? (rawProfile.user?.phone ?? null) : null,
         }
       : null;
 

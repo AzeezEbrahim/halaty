@@ -109,7 +109,12 @@ CREATE POLICY "users_select_own_messages" ON public.chat_messages
 CREATE POLICY "users_insert_own_messages" ON public.chat_messages
     FOR INSERT TO authenticated
     WITH CHECK (
-        EXISTS (
+        -- Users may only insert their OWN turns (role = 'user'). Assistant and
+        -- system messages must come from service_role (the AI backend), so a
+        -- user cannot forge an assistant/system turn in their own conversation
+        -- (which would be a prompt-injection vector if replayed to the model).
+        role = 'user'
+        AND EXISTS (
             SELECT 1 FROM conversations c
             WHERE c.id = chat_messages.conversation_id
                 AND (select auth_is_user(c.user_id))
