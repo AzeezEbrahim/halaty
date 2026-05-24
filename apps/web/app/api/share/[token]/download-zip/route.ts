@@ -81,9 +81,9 @@ export async function GET(
         return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
       }
 
-      const password =
-        request.headers.get("X-Share-Password") ||
-        request.nextUrl.searchParams.get("password");
+      // Header only — never accept the share password via query string, which
+      // would leak the PHI gate's secret into access logs, Referer, and history.
+      const password = request.headers.get("X-Share-Password");
 
       if (!password || !share.password_hash) {
         return NextResponse.json({ error: "Password required" }, { status: 401 });
