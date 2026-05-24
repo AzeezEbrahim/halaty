@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import { getWebhookReceiver } from "@/lib/livekit/server";
-import { createNotificationForUser } from "@/lib/actions/notifications";
+import { createNotificationForUser } from "@/lib/helpers/notifications";
 
 export const dynamic = "force-dynamic";
 

@@ -32,3 +32,12 @@ CREATE POLICY "users_insert_own_messages" ON public.chat_messages
                 AND (select auth_is_user(c.user_id))
         )
     );
+
+-- #16 — Revoke ALL anon table/sequence access (defense-in-depth). Supabase's
+-- platform default grants anon broad CRUD; only RLS protects data. The app
+-- never uses anon for the Data API, so revoke so a future RLS gap isn't an
+-- instant public breach via the browser anon key.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;

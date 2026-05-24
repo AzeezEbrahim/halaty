@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { createAdminClient, createServerClient } from "@workspace/supabase/server";
+import { checkRateLimitAsync } from "@/lib/rate-limit";
 import {
   getShareByToken,
   isShareLive,
@@ -98,6 +99,16 @@ export async function POST(
   // — if the share is password-protected, knowing only the URL shouldn't be
   // enough to drop into a video call.
   if (share.requires_password) {
+    // Rate-limit password attempts (10 / 15 min per share) so the share
+    // password can't be brute-forced via the room-token endpoint.
+    const { allowed } = await checkRateLimitAsync(`share-pw:${share.id}`, { max: 10, windowSec: 900 });
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Too many attempts. Try again later." },
+        { status: 429 },
+      );
+    }
+
     const headerPwd = req.headers.get("X-Share-Password") || "";
     const bodyPwd = body.password || "";
     const provided = headerPwd || bodyPwd;

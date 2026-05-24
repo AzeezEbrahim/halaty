@@ -7,6 +7,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import {
   caseStudyInsertSchema,
   caseStudyUpdateSchema,
@@ -30,6 +31,7 @@ export async function createCaseStudy(
   _prevState: CaseStudyActionResult | null,
   formData: FormData
 ): Promise<CaseStudyActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -252,6 +254,7 @@ export async function createCaseStudyFromWizard(params: {
   profileVisibility?: Record<string, boolean>;
   idempotencyKey?: string;
 }): Promise<CaseStudyActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -553,6 +556,7 @@ export async function updateCaseStudyFromWizard(
     profileVisibility?: Record<string, boolean>;
   }
 ): Promise<CaseStudyActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -834,6 +838,7 @@ export async function updateCaseStudy(
   _prevState: CaseStudyActionResult | null,
   formData: FormData
 ): Promise<CaseStudyActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -917,6 +922,7 @@ await (supabase as any)
  * This will also cascade delete all items and shares.
  */
 export async function deleteCaseStudy(caseStudyId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -973,6 +979,7 @@ await (supabase as any)
 export async function bulkDeleteCaseStudies(
   caseStudyIds: string[]
 ): Promise<ActionResult<{ deleted: number }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -1054,6 +1061,7 @@ export async function addItemToCaseStudy(
   recordId: string,
   recordType: 'document' | 'imaging' | 'medication'
 ): Promise<ItemActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -1206,6 +1214,7 @@ export async function removeItemFromCaseStudy(
   caseStudyId: string,
   itemId: string
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -1279,6 +1288,7 @@ export async function reorderCaseStudyItems(
   caseStudyId: string,
   itemIds: string[]
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -1365,6 +1375,7 @@ await (supabase as any)
 export async function duplicateCaseStudy(
   caseStudyId: string
 ): Promise<CaseStudyActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper

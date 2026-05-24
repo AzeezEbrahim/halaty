@@ -7,6 +7,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import {
   medicationInsertSchema,
   medicationUpdateSchema,
@@ -32,6 +33,7 @@ export async function createMedication(
   _prevState: MedicationActionResult | null,
   formData: FormData
 ): Promise<MedicationActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -173,6 +175,7 @@ export async function updateMedication(
   _prevState: MedicationActionResult | null,
   formData: FormData
 ): Promise<MedicationActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -303,6 +306,7 @@ export async function toggleMedicationActive(
   medicationId: string,
   isActive: boolean
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -364,6 +368,7 @@ export async function toggleMedicationActive(
  * Delete a medication.
  */
 export async function deleteMedication(medicationId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -432,6 +437,7 @@ export async function uploadMedicationPhoto(
   medicationId: string,
   formData: FormData
 ): Promise<ActionResult<{ photoPath: string }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -549,6 +555,7 @@ export async function uploadMedicationPhoto(
 export async function deleteMedicationPhoto(
   medicationId: string
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const {

@@ -2,50 +2,17 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerClient, createAdminClient } from '@workspace/supabase/server';
+import {
+  insertNotification,
+  type CreateNotificationParams,
+  type NotificationType,
+  type NotificationPriority,
+} from '@/lib/helpers/notifications';
 
-export type NotificationType = 'system' | 'upload' | 'share' | 'subscription' | 'ai';
-export type NotificationPriority = 'low' | 'normal' | 'high';
-
-interface CreateNotificationParams {
-  type: NotificationType;
-  title: string;
-  message: string;
-  priority?: NotificationPriority;
-  referenceType?: 'document' | 'imaging' | 'medication' | 'settings' | 'share' | 'subscription';
-  referenceId?: string;
-}
-
-/**
- * Internal helper: insert a notification for a known userId.
- * NOT exported as a server action — only called from other server-side code.
- */
-async function insertNotification(
-  userId: string,
-  params: CreateNotificationParams
-): Promise<{ success: boolean; error?: string; id?: string }> {
-  const adminClient = await createAdminClient();
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (adminClient as any)
-    .from('notifications')
-    .insert({
-      user_id: userId,
-      type: params.type,
-      priority: params.priority ?? 'normal',
-      title: params.title,
-      message: params.message,
-      reference_type: params.referenceType || null,
-      reference_id: params.referenceId || null,
-    })
-    .select('id')
-    .single();
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true, id: data.id };
-}
+// Re-export the notification types for backward compatibility. The
+// insert/createNotificationForUser implementations live in the plain helper
+// module (not 'use server') so they can't be invoked as Server Actions.
+export type { NotificationType, NotificationPriority, CreateNotificationParams };
 
 /**
  * Create a notification for the authenticated user (server action).
@@ -85,17 +52,6 @@ export async function createNotification(
     console.error('Error creating notification:', error);
     return { success: false, error: 'Failed to create notification' };
   }
-}
-
-/**
- * Create a notification for a specific user (internal use only).
- * NOT a server action — only callable from other server-side code.
- */
-export async function createNotificationForUser(
-  userId: string,
-  params: CreateNotificationParams
-): Promise<{ success: boolean; error?: string; id?: string }> {
-  return insertNotification(userId, params);
 }
 
 /**

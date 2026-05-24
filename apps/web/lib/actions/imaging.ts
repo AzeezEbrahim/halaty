@@ -7,6 +7,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { imagingStudyInsertSchema, imagingStudyUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
@@ -22,6 +23,7 @@ export async function createImagingStudy(
   _prevState: ImagingActionResult | null,
   formData: FormData
 ): Promise<ImagingActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -146,6 +148,7 @@ export async function updateImagingStudy(
   _prevState: ImagingActionResult | null,
   formData: FormData
 ): Promise<ImagingActionResult> {
+  await requireVerifiedUser();
   // If studyId is not provided as first arg, try to get it from formData
   const actualStudyId = studyId || (formData.get('studyId') as string);
 
@@ -253,6 +256,7 @@ export async function uploadImagingInstance(
   studyId: string,
   formData: FormData
 ): Promise<ActionResult<{ instanceId: string }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -377,6 +381,7 @@ export async function uploadImagingInstance(
  * This also deletes all series, instances, and files from storage.
  */
 export async function deleteImagingStudy(studyId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -503,6 +508,7 @@ export async function checkDuplicateStudyAction(
   profileId: string,
   studyInstanceUid: string
 ): Promise<DuplicateStudyInfo | null> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Verify caller is authenticated (RLS also enforces ownership)
@@ -530,6 +536,7 @@ export async function createImagingSeriesAndInstances(
   studyId: string,
   seriesData: SeriesData[]
 ): Promise<ActionResult<{ seriesCount: number; instanceCount: number }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user

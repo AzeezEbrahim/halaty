@@ -20,3 +20,17 @@
 REVOKE UPDATE ON public.users FROM authenticated;
 GRANT UPDATE (phone, active_profile_id, updated_at, onboarding_completed_at)
     ON public.users TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- anon: revoke ALL table/sequence access (defense-in-depth)
+-- ---------------------------------------------------------------------------
+-- Supabase's platform bootstrap grants `anon` broad CRUD on public tables by
+-- default, so RLS is the ONLY thing protecting PHI from the browser anon key.
+-- This app never uses anon for the Data API (logged-in users are
+-- `authenticated`; public share + waitlist flows go through service_role
+-- server endpoints), so anon needs zero table access. Revoking means a future
+-- missing/empty RLS policy is NOT an instant public breach.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;

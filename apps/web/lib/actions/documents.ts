@@ -7,6 +7,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { documentInsertSchema, documentUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
@@ -36,6 +37,7 @@ export async function checkDuplicateDocuments(
   profileId: string,
   fileNames: string[]
 ): Promise<Record<string, DuplicateDocumentInfo>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Verify caller is authenticated (RLS also enforces ownership)
@@ -80,6 +82,7 @@ export async function createDocuments(input: {
   profileId: string;
   files: BatchFileEntry[];
 }): Promise<ActionResult<{ documentIds: string[] }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const {
@@ -228,6 +231,7 @@ export async function createDocument(
   _prevState: DocumentActionResult | null,
   formData: FormData
 ): Promise<DocumentActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -394,6 +398,7 @@ export async function updateDocument(
   _prevState: DocumentActionResult | null,
   formData: FormData
 ): Promise<DocumentActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -499,6 +504,7 @@ export async function updateDocument(
  * This also deletes the files from storage.
  */
 export async function bulkDeleteDocuments(documentIds: string[]): Promise<ActionResult<{ deleted: number }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -599,6 +605,7 @@ export interface DocumentDeletionImpact {
 export async function getDocumentDeletionImpact(
   documentId: string
 ): Promise<DocumentDeletionImpact> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Verify caller is authenticated (RLS also enforces ownership)
@@ -665,6 +672,7 @@ export async function getDocumentDeletionImpact(
  * This also deletes the file from storage.
  */
 export async function deleteDocument(documentId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -741,6 +749,7 @@ export async function deleteDocument(documentId: string): Promise<ActionResult<v
 export async function getDocumentSignedUrlAction(
   filePath: string
 ): Promise<string | null> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const {

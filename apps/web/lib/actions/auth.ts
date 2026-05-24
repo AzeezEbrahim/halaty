@@ -570,6 +570,38 @@ export async function verifyOtp(
   const cookieStore = await cookies();
   cookieStore.delete(PENDING_VERIFICATION_COOKIE);
 
+  // If this account has email-2FA enabled, route through the email challenge
+  // rather than granting full access — keeps the OTP path consistent with
+  // password sign-in (which sets two_factor_pending). Without this, a
+  // 2FA-enabled account could obtain a verified session via OTP alone.
+  if (data.user) {
+    const adminClient = await createAdminClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: userData } = await (adminClient as any)
+      .from('users')
+      .select('id, email_2fa_enabled')
+      .eq('external_auth_id', data.user.id)
+      .single();
+
+    if (userData?.email_2fa_enabled) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (adminClient as any)
+        .from('users')
+        .update({ two_factor_pending: true })
+        .eq('id', userData.id);
+      await generate2FACode(userData.id, parsed.data.email);
+      cookieStore.set(TWO_FACTOR_PENDING_COOKIE, await sign2FACookieValue(data.user.id), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 10 * 60,
+        path: '/',
+      });
+      revalidatePath('/', 'layout');
+      redirect('/2fa');
+    }
+  }
+
   revalidatePath('/', 'layout');
   redirect('/dashboard');
 }

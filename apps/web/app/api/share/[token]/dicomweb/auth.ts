@@ -13,6 +13,7 @@ import {
   checkCaseStudyShareEligibility,
   revokeShareById,
 } from "@/lib/queries/share-eligibility";
+import type { ProfileVisibility } from "@/lib/share/profile-visibility";
 
 type AdminSupabaseClient = Awaited<ReturnType<typeof createAdminClient>>;
 
@@ -34,6 +35,8 @@ interface ShareAuthResult {
    * need the study row must use this map instead.
    */
   studyIdByUid: Map<string, string>;
+  /** The shared case study's profile-visibility (for redacting DICOM patient tags). */
+  profileVisibility: ProfileVisibility | null;
 }
 
 export async function authenticateShareDicomweb(
@@ -139,11 +142,21 @@ export async function authenticateShareDicomweb(
     }
   }
 
+  // Case study's profile-visibility — used to redact DICOM patient-identity
+  // tags (name/DOB/sex) in share responses, matching the on-page/PDF redaction.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: csVis } = await (supabase as any)
+    .from("case_studies")
+    .select("profile_visibility")
+    .eq("id", share.case_study_id)
+    .single();
+
   return {
     supabase,
     shareId: share.id as string,
     caseStudyId: share.case_study_id as string,
     allowedStudyInstanceUids,
     studyIdByUid,
+    profileVisibility: (csVis?.profile_visibility ?? null) as ProfileVisibility | null,
   };
 }

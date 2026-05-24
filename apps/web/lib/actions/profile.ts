@@ -7,6 +7,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { getProfileAvatarPath } from '@workspace/supabase/storage';
 import { profileInsertSchema, profileUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
@@ -27,6 +28,7 @@ export async function createProfile(
   _prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -190,6 +192,7 @@ export async function updateProfile(
   _prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -352,6 +355,7 @@ export async function updateProfile(
  * Cannot delete the owner profile.
  */
 export async function deleteProfile(profileId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -411,6 +415,7 @@ export async function deleteProfile(profileId: string): Promise<ActionResult<voi
  * Switch the active profile for the current user.
  */
 export async function switchProfile(profileId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -488,6 +493,7 @@ export async function uploadAvatar(
   profileId: string,
   formData: FormData
 ): Promise<ActionResult<{ avatarUrl: string }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
@@ -591,6 +597,7 @@ export async function uploadAvatar(
  * Deletes from Supabase storage and sets avatar_url to null.
  */
 export async function removeAvatar(profileId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user
