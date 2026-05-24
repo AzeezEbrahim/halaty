@@ -25,7 +25,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
 import { generate2FACode } from '@/lib/helpers/two-factor';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimitAsync } from '@/lib/rate-limit';
 import { isRegistrationOpen } from '@/lib/constants/registration';
 import { isLoginAllowed } from '@/lib/auth/login-allowlist';
 import * as Sentry from '@sentry/nextjs';
@@ -207,7 +207,7 @@ export async function signUp(
   }
 
   // Rate limit: 5 sign-up attempts per email per 15 minutes
-  const { allowed } = checkRateLimit(`signup:${parsed.data.email}`, { max: 5, windowSec: 900 });
+  const { allowed } = await checkRateLimitAsync(`signup:${parsed.data.email}`, { max: 5, windowSec: 900 });
   if (!allowed) {
     return {
       success: false,
@@ -293,7 +293,7 @@ export async function signIn(
                 ?? headersList.get('x-real-ip')
                 ?? 'unknown';
 
-  const ipLimit = checkRateLimit(`signin-ip:${clientIp}`, { max: 30, windowSec: 600 });
+  const ipLimit = await checkRateLimitAsync(`signin-ip:${clientIp}`, { max: 30, windowSec: 600 });
   if (!ipLimit.allowed) {
     Sentry.captureMessage('signin_blocked_ip_rate_limit', {
       level: 'warning',
@@ -307,7 +307,7 @@ export async function signIn(
   }
 
   // Per-email rate limit: 10 attempts per email per 15 minutes
-  const { allowed, retryAfterSec } = checkRateLimit(`signin:${parsed.data.email}`, { max: 10, windowSec: 900 });
+  const { allowed, retryAfterSec } = await checkRateLimitAsync(`signin:${parsed.data.email}`, { max: 10, windowSec: 900 });
   if (!allowed) {
     Sentry.captureMessage('signin_blocked_email_rate_limit', {
       level: 'warning',
@@ -450,7 +450,7 @@ export async function resetPassword(
   }
 
   // Rate limit: 3 attempts per email per 15 minutes
-  const { allowed } = checkRateLimit(`reset:${parsed.data.email}`, { max: 3, windowSec: 900 });
+  const { allowed } = await checkRateLimitAsync(`reset:${parsed.data.email}`, { max: 3, windowSec: 900 });
   if (!allowed) {
     // Always return success to prevent enumeration
     return { success: true };
@@ -637,7 +637,7 @@ export async function resendOtp(
   if (resendGate) return resendGate;
 
   // Rate limit: 3 resends per email per 5 minutes
-  const { allowed } = checkRateLimit(`resend-otp:${parsed.data.email}`, { max: 3, windowSec: 300 });
+  const { allowed } = await checkRateLimitAsync(`resend-otp:${parsed.data.email}`, { max: 3, windowSec: 300 });
   if (!allowed) {
     return {
       success: false,
@@ -963,13 +963,13 @@ export async function checkEmailExists(email: string): Promise<{ exists: boolean
   const clientIp = headersList.get('x-forwarded-for')?.split(',')[0]?.trim()
                 ?? headersList.get('x-real-ip')
                 ?? 'unknown';
-  const ipLimit = checkRateLimit(`email-check-ip:${clientIp}`, { max: 30, windowSec: 600 });
+  const ipLimit = await checkRateLimitAsync(`email-check-ip:${clientIp}`, { max: 30, windowSec: 600 });
   if (!ipLimit.allowed) {
     return { exists: false };
   }
 
   // Per-email limit (defends against hammering a single address).
-  const { allowed } = checkRateLimit(`email-check:${normalizedEmail}`, { max: 10, windowSec: 300 });
+  const { allowed } = await checkRateLimitAsync(`email-check:${normalizedEmail}`, { max: 10, windowSec: 300 });
   if (!allowed) {
     // Return false to avoid revealing info under brute force
     return { exists: false };
@@ -1027,7 +1027,7 @@ export async function signUpWithName(
   }
 
   // Rate limit: 5 sign-up attempts per email per 15 minutes
-  const { allowed } = checkRateLimit(`signup:${parsed.data.email}`, { max: 5, windowSec: 900 });
+  const { allowed } = await checkRateLimitAsync(`signup:${parsed.data.email}`, { max: 5, windowSec: 900 });
   if (!allowed) {
     return {
       success: false,

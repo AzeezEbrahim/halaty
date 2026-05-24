@@ -237,8 +237,9 @@ export async function GET(
 
     // If password protected, verify password before returning data
     if (share.requires_password) {
-      // Accept password from header (preferred) or query string (legacy fallback)
-      const password = request.headers.get("X-Share-Password") || request.nextUrl.searchParams.get("password");
+      // Header only — never accept the share password via query string, which
+      // would leak the PHI gate's secret into access logs, Referer, and history.
+      const password = request.headers.get("X-Share-Password");
       if (!password) {
         return NextResponse.json({
           id: share.id,
