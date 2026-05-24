@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
 import { checkRateLimitAsync } from "@/lib/rate-limit";
+import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -16,6 +17,11 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
+
+  // Per-IP lookup limit (enumeration defense) in addition to the per-token
+  // attempt limit below.
+  const limited = await enforceShareLookupRateLimit(request);
+  if (limited) return limited;
 
   // Rate limit: 10 attempts per 15 minutes per token (Redis-backed for multi-instance safety)
   const { allowed } = await checkRateLimitAsync(`share-pw:${token}`, { max: 10, windowSec: 900 });

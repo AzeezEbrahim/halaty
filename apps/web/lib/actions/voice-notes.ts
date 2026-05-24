@@ -7,6 +7,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { voiceNoteTitleSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
@@ -27,6 +28,7 @@ type VoiceNoteActionResult = ActionResult<{ voiceNoteId: string }>;
 export async function createVoiceNote(
   formData: FormData
 ): Promise<VoiceNoteActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const authUser = await getSafeAuthUser();
@@ -250,6 +252,7 @@ export async function updateVoiceNoteTitle(
   voiceNoteId: string,
   title: string
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const authUser = await getSafeAuthUser();
@@ -305,6 +308,7 @@ export async function updateVoiceNoteTitle(
  * Delete a voice note and its storage file.
  */
 export async function deleteVoiceNote(voiceNoteId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const authUser = await getSafeAuthUser();
@@ -367,6 +371,7 @@ export async function deleteVoiceNote(voiceNoteId: string): Promise<ActionResult
 export async function transcribeVoiceNote(
   voiceNoteId: string
 ): Promise<ActionResult<{ transcript: string }>> {
+  await requireVerifiedUser();
   const authUser = await getSafeAuthUser();
   if (!authUser) {
     return { success: false, error: { _form: ['Authentication required.'] } };

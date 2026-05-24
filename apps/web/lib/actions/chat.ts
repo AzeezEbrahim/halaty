@@ -1,6 +1,7 @@
 'use server';
 
 import { randomBytes } from 'crypto';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { createServerClient } from '@workspace/supabase/server';
 import { sendChatMessage, getConversations, getMessages } from '@/lib/ai/client';
 
@@ -93,6 +94,7 @@ export async function sendMessage(
   conversationId?: string,
   contextReferences?: ContextReference[]
 ): Promise<ChatResult> {
+  await requireVerifiedUser();
   const { token, error } = await getAuthenticatedClient();
   if (!token) return { success: false, error: error! };
 
@@ -120,6 +122,7 @@ export async function sendMessage(
 export async function getConversationList(
   profileId: string
 ): Promise<{ success: boolean; conversations?: ConversationItem[]; error?: string }> {
+  await requireVerifiedUser();
   const { token, error } = await getAuthenticatedClient();
   if (!token) return { success: false, error: error! };
 
@@ -137,6 +140,7 @@ export async function getConversationList(
 export async function getConversationMessages(
   conversationId: string
 ): Promise<{ success: boolean; messages?: MessageItem[]; error?: string }> {
+  await requireVerifiedUser();
   const { token, error } = await getAuthenticatedClient();
   if (!token) return { success: false, error: error! };
 
@@ -157,6 +161,7 @@ export async function renameConversation(
   conversationId: string,
   newTitle: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requireVerifiedUser();
   const { supabase, error } = await getAuthenticatedClient();
   if (!supabase) return { success: false, error: error! };
 
@@ -180,6 +185,7 @@ export async function renameConversation(
 export async function archiveConversation(
   conversationId: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requireVerifiedUser();
   const { supabase, error } = await getAuthenticatedClient();
   if (!supabase) return { success: false, error: error! };
 
@@ -203,6 +209,7 @@ export async function archiveConversation(
 export async function unarchiveConversation(
   conversationId: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requireVerifiedUser();
   const { supabase, error } = await getAuthenticatedClient();
   if (!supabase) return { success: false, error: error! };
 
@@ -226,6 +233,7 @@ export async function unarchiveConversation(
 export async function deleteConversation(
   conversationId: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requireVerifiedUser();
   const { supabase, error } = await getAuthenticatedClient();
   if (!supabase) return { success: false, error: error! };
 
@@ -249,6 +257,7 @@ export async function deleteConversation(
 export async function shareConversation(
   conversationId: string
 ): Promise<{ success: boolean; shareToken?: string; error?: string }> {
+  await requireVerifiedUser();
   const { supabase, error } = await getAuthenticatedClient();
   if (!supabase) return { success: false, error: error! };
 
@@ -291,6 +300,7 @@ export async function shareConversation(
 export async function unshareConversation(
   conversationId: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requireVerifiedUser();
   const { supabase, error } = await getAuthenticatedClient();
   if (!supabase) return { success: false, error: error! };
 

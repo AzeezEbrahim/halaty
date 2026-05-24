@@ -7,6 +7,7 @@
  */
 
 import { createServerClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { labResultUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
@@ -23,6 +24,7 @@ export async function updateLabResult(
   labResultId: string,
   input: Record<string, unknown>,
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -119,6 +121,7 @@ export async function updateLabResult(
 export async function confirmLabResult(
   labResultId: string,
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -160,6 +163,7 @@ export async function requestAIFix(
   labResultId: string,
   documentId: string,
 ): Promise<ActionResult<{ suggestions: LabResultSuggestion[] }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -199,6 +203,7 @@ export async function requestAIFixBatch(
   documentId: string,
   labResultIds: string[],
 ): Promise<ActionResult<{ suggestions: LabResultSuggestion[] }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -251,6 +256,7 @@ export async function requestAIFixBatch(
 export async function requestDeepAnalyze(
   documentId: string,
 ): Promise<ActionResult<{ suggestions: LabResultSuggestion[] }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -290,6 +296,7 @@ export async function requestDeepAnalyze(
 export async function batchUpdateLabResults(
   updates: Array<{ labResultId: string; input: Record<string, unknown> }>,
 ): Promise<ActionResult<{ updated: number }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -373,6 +380,7 @@ export async function batchUpdateLabResults(
  * Delete a single lab result row (used by document AI section to remove an extracted entry).
  */
 export async function deleteLabResult(labResultId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -412,6 +420,7 @@ export async function deleteLabResult(labResultId: string): Promise<ActionResult
  * Delete a single vital sign row.
  */
 export async function deleteVitalSign(vitalSignId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -451,6 +460,7 @@ export async function deleteVitalSign(vitalSignId: string): Promise<ActionResult
  * Delete a single diagnosis row.
  */
 export async function deleteDiagnosis(diagnosisId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   const { data: { user: authUser } } = await supabase.auth.getUser();

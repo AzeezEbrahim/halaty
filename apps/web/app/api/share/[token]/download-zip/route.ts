@@ -4,6 +4,7 @@ import archiver from "archiver";
 import { PassThrough } from "stream";
 import bcrypt from "bcryptjs";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -20,6 +21,10 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
+
+  // Per-IP rate limit before resolving the token (enumeration defense).
+  const limited = await enforceShareLookupRateLimit(request);
+  if (limited) return limited;
 
   try {
     const supabase = await createAdminClient();

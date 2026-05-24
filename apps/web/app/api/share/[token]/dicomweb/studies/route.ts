@@ -14,7 +14,7 @@ export async function GET(
 
   const auth = await authenticateShareDicomweb(token, request);
   if (auth instanceof NextResponse) return auth;
-  const { supabase, allowedStudyInstanceUids } = auth;
+  const { supabase, allowedStudyInstanceUids, profileVisibility } = auth;
 
   if (allowedStudyInstanceUids.size === 0) {
     return NextResponse.json([], {
@@ -117,11 +117,17 @@ export async function GET(
       body_part: row.body_part as string | null,
       series_count: row.series_count as number,
       image_count: row.image_count as number,
-      patient_name: profile
+      // Redact patient identity per the share's profile_visibility (default
+      // shown; hidden only when the owner explicitly set the flag to false).
+      patient_name: profile && profileVisibility?.showName !== false
         ? `${profile.last_name}^${profile.first_name}`
         : null,
-      patient_birth_date: profile?.date_of_birth ?? null,
-      patient_sex: mapGender(profile?.gender ?? null),
+      patient_birth_date: profileVisibility?.showDateOfBirth !== false
+        ? (profile?.date_of_birth ?? null)
+        : null,
+      patient_sex: profileVisibility?.showGender !== false
+        ? mapGender(profile?.gender ?? null)
+        : null,
     });
   });
 

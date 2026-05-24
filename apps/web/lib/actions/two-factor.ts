@@ -15,7 +15,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { TWO_FACTOR_PENDING_COOKIE } from '@/lib/constants/auth';
 import { generate2FACode, verify2FACode } from '@/lib/helpers/two-factor';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimitAsync } from '@/lib/rate-limit';
 
 /**
  * Server action: Verify 2FA code during sign-in flow.
@@ -60,8 +60,9 @@ export async function verify2FASignIn(
     };
   }
 
-  // Rate limit: 5 verification attempts per 10 minutes per user
-  const { allowed } = checkRateLimit(`2fa-verify:${userData.id}`, { max: 5, windowSec: 600 });
+  // Rate limit: 5 verification attempts per 10 minutes per user (Redis-atomic
+  // so the brute-force cap holds across instances/restarts, not just in-memory).
+  const { allowed } = await checkRateLimitAsync(`2fa-verify:${userData.id}`, { max: 5, windowSec: 600 });
   if (!allowed) {
     return {
       success: false,
@@ -127,7 +128,7 @@ export async function resend2FACode(
   }
 
   // Rate limit: 3 resend attempts per 5 minutes per user
-  const { allowed } = checkRateLimit(`2fa-resend:${userData.id}`, { max: 3, windowSec: 300 });
+  const { allowed } = await checkRateLimitAsync(`2fa-resend:${userData.id}`, { max: 3, windowSec: 300 });
   if (!allowed) {
     return {
       success: false,
@@ -209,7 +210,7 @@ export async function enable2FA(
     }
 
     // Rate limit: 5 verification attempts per 10 minutes per user
-    const { allowed: verifyAllowed } = checkRateLimit(`2fa-enable-verify:${userData.id}`, { max: 5, windowSec: 600 });
+    const { allowed: verifyAllowed } = await checkRateLimitAsync(`2fa-enable-verify:${userData.id}`, { max: 5, windowSec: 600 });
     if (!verifyAllowed) {
       return {
         success: false,

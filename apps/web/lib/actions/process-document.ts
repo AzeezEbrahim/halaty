@@ -4,7 +4,7 @@ import { createAdminClient, createServerClient } from '@workspace/supabase/serve
 import { performOCR, getMimeType, isAIAvailable, type Biomarker } from '@/lib/ai';
 import { triggerExtraction, getDocumentStatus, prefillDocument, isAIServiceConfigured } from '@/lib/ai';
 import { AI_CREDITS_PER_EXTRACTION, AI_OPERATION_OCR } from '@/lib/constants/ai';
-import { createNotificationForUser } from './notifications';
+import { createNotificationForUser } from '@/lib/helpers/notifications';
 import { deductAiCredits, refundAiCredits } from './ai-credits';
 import { createProcessingJob, updateProcessingJob } from './processing-jobs';
 

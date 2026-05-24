@@ -1,4 +1,6 @@
 import { createAuthMiddleware } from '@workspace/supabase/middleware';
+import { createServerClient as createSupabaseSSRClient } from '@supabase/ssr';
+import type { Database } from '@workspace/supabase/types';
 import { type NextRequest, NextResponse } from 'next/server';
 import { verify2FACookieValue } from '@/lib/constants/auth';
 import {
@@ -32,6 +34,57 @@ const ARABIC_SPEAKING_COUNTRIES: ReadonlySet<string> = new Set([
   'SA', 'AE', 'KW', 'QA', 'BH', 'OM', 'JO', 'LB', 'SY', 'IQ',
   'EG', 'LY', 'TN', 'DZ', 'MA', 'SD', 'YE', 'PS', 'MR', 'SO', 'DJ', 'KM',
 ]);
+
+/**
+ * Authoritative, DB-backed 2FA-pending check.
+ *
+ * The `halaty-2fa-pending` cookie is only a fast-path hint: a valid HMAC-signed
+ * cookie proves the session is mid-2FA and cannot be forged for another user.
+ * But the cookie is CLIENT-REMOVABLE (DevTools, a proxy that drops it, etc.),
+ * so its ABSENCE is NOT proof that 2FA was satisfied — deleting it must never
+ * open the gate. For gated surfaces we therefore consult the source of truth:
+ * `users.two_factor_pending` (writable only by service_role via a DB trigger).
+ *
+ * Read-only client: we never persist cookies here. Session refresh is handled
+ * by the auth middleware that runs afterward; `getUser()` still returns the
+ * current user (validating/refreshing in-memory) so the flag read is correct.
+ */
+async function isTwoFactorPendingInDb(request: NextRequest): Promise<boolean> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) return false;
+
+  const supabase = createSupabaseSSRClient<Database>(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll() {
+        /* read-only probe — refresh is persisted by the auth middleware */
+      },
+    },
+  });
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // Not authenticated → not our concern here; the route handler / auth
+  // middleware will reject. Returning false avoids a needless DB round-trip.
+  if (!user) return false;
+
+  const { data } = await supabase
+    .from('users')
+    .select('email_2fa_enabled, two_factor_pending')
+    .eq('external_auth_id', user.id)
+    .single();
+
+  const flags = data as {
+    email_2fa_enabled: boolean | null;
+    two_factor_pending: boolean | null;
+  } | null;
+
+  return Boolean(flags?.email_2fa_enabled && flags?.two_factor_pending);
+}
 
 function negotiateLocale(request: NextRequest): Locale {
   // 1. Cookie — explicit user choice always wins.
@@ -84,9 +137,18 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  // A valid HMAC-signed cookie is sufficient proof of "pending" (unforgeable),
+  // so we can short-circuit without a DB hit. But the cookie's ABSENCE proves
+  // nothing — a client can delete it — so for gated surfaces (/dashboard and
+  // authenticated /api/*) we fall back to the authoritative DB flag. This is
+  // the security boundary: deleting the cookie no longer bypasses 2FA.
   const raw2FACookie = request.cookies.get(TWO_FACTOR_PENDING_COOKIE)?.value;
-  // Only treat as pending if the cookie has a valid HMAC signature
-  const has2FAPending = raw2FACookie ? await verify2FACookieValue(raw2FACookie) : false;
+  const cookieSaysPending = raw2FACookie ? await verify2FACookieValue(raw2FACookie) : false;
+
+  const isGatedSurface =
+    pathname.startsWith('/dashboard') || pathname.startsWith('/api/');
+  const has2FAPending =
+    cookieSaysPending || (isGatedSurface ? await isTwoFactorPendingInDb(request) : false);
 
   // If 2FA is pending, block all authenticated API routes too
   if (has2FAPending && pathname.startsWith('/api/')) {

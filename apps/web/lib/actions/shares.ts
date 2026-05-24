@@ -7,6 +7,7 @@
  */
 
 import { createServerClient, createAdminClient } from '@workspace/supabase/server';
+import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { shareInsertSchema, shareUpdateSchema } from '@workspace/types/schemas';
 import { revalidatePath } from 'next/cache';
 import type { ActionResult } from '@workspace/types/schemas';
@@ -31,10 +32,16 @@ function generateShareToken(length: number = 32): string {
   return result;
 }
 
+// Random portion of a share short_code. 10 chars over a 31-symbol alphabet
+// ≈ 49.6 bits of entropy — infeasible to brute-force even when the (public)
+// name prefix is known. Combined with the per-IP lookup rate limit
+// (lib/share/lookup-guard.ts) this closes the short_code enumeration vector.
+const SHARE_SHORT_CODE_LENGTH = 10;
+
 /**
  * Generate a short alphanumeric code.
  */
-function generateShortCode(length: number = 6): string {
+function generateShortCode(length: number = SHARE_SHORT_CODE_LENGTH): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789'; // Exclude confusing chars like 0, o, i, l, 1
   let result = '';
   const randomValues = crypto.getRandomValues(new Uint8Array(length));
@@ -64,6 +71,7 @@ export async function createShare(
   _prevState: ShareActionResult | null,
   formData: FormData
 ): Promise<ShareActionResult> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -196,7 +204,7 @@ await (supabase as any)
 
   // Generate tokens
   const shareToken = generateShareToken(32);
-  const randomCode = generateShortCode(6);
+  const randomCode = generateShortCode();
   const shortCode = namePrefix ? `${namePrefix}-${randomCode}` : randomCode;
 
   // Create share
@@ -277,6 +285,7 @@ export async function updateShare(
   _prevState: ActionResult<void> | null,
   formData: FormData
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -401,6 +410,7 @@ await (supabase as any)
  * Revoke a share.
  */
 export async function revokeShare(shareId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -473,6 +483,7 @@ await (supabase as any)
 export async function regenerateShareLink(
   shareId: string
 ): Promise<ActionResult<{ shareToken: string; shortCode: string }>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -570,6 +581,7 @@ await (supabase as any)
  * Delete a share permanently.
  */
 export async function deleteShare(shareId: string): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const supabase = await createServerClient();
 
   // Get current user using safe auth helper
@@ -640,6 +652,7 @@ await (supabase as any)
  * Called from the dashboard layout for affected users. Idempotent.
  */
 export async function deactivateExcessShares(): Promise<{ deactivated: number }> {
+  await requireVerifiedUser();
   // Resolve internal user ID from auth session (never trust client-supplied IDs with admin client)
   const authClient = await createServerClient();
   const { data: { user: authUser } } = await authClient.auth.getUser();
@@ -734,6 +747,7 @@ export async function deactivateExcessShares(): Promise<{ deactivated: number }>
  * Idempotent.
  */
 export async function revokeOverlimitShares(): Promise<{ deactivated: number }> {
+  await requireVerifiedUser();
   const authClient = await createServerClient();
   const { data: { user: authUser } } = await authClient.auth.getUser();
   if (!authUser) return { deactivated: 0 };
@@ -837,6 +851,7 @@ export async function verifySharePassword(
   shareToken: string,
   password: string
 ): Promise<ActionResult<{ valid: boolean }>> {
+  await requireVerifiedUser();
   // Rate limit: 5 attempts per token per 5 minutes
   const { allowed, retryAfterSec } = checkRateLimit(`share-pw:${shareToken}`, { max: 5, windowSec: 300 });
   if (!allowed) {
@@ -916,6 +931,7 @@ await (supabase as any)
 export async function logShareAccess(
   shareToken: string,
 ): Promise<ActionResult<void>> {
+  await requireVerifiedUser();
   const { headers } = await import('next/headers');
   const headerStore = await headers();
   const ipAddress = headerStore.get('cf-connecting-ip') ?? headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;

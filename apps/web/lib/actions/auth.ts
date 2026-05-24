@@ -44,6 +44,21 @@ function loginPausedError(locale: string): string {
     : "We're sorry 🙏 Halaty is temporarily offline while we make some improvements, so access isn't available right now. We'll notify you the moment the site reopens. Thank you for your patience.";
 }
 
+/**
+ * Centralized login allow-list gate for EVERY session-minting / OTP path.
+ * During a registration pause (REGISTRATION_OPEN=false), only allow-listed
+ * emails may proceed. Returns a `paused` ActionResult to short-circuit the
+ * caller, or null to continue. Used by signIn, verifyOtp and resendOtp so no
+ * path can mint a session or send a code for a non-allow-listed email — closes
+ * the OTP-path allow-list bypass.
+ */
+async function loginAllowlistGate(email: string, locale: string): Promise<ActionResult | null> {
+  if (!isRegistrationOpen() && !(await isLoginAllowed(email))) {
+    return { success: false, error: { paused: ['1'], _form: [loginPausedError(locale)] } };
+  }
+  return null;
+}
+
 const OTP_PENDING_COOKIE_MAX_AGE_SECONDS = 60 * 60;
 
 // Error message translations
@@ -268,9 +283,8 @@ export async function signIn(
 
   // Registration paused: only allow-listed emails may sign in. The `paused`
   // marker lets the UI show a friendly popup instead of a red error box.
-  if (!isRegistrationOpen() && !(await isLoginAllowed(parsed.data.email))) {
-    return { success: false, error: { paused: ['1'], _form: [loginPausedError(locale)] } };
-  }
+  const signInGate = await loginAllowlistGate(parsed.data.email, locale);
+  if (signInGate) return signInGate;
 
   // Per-IP rate limit FIRST — defends against credential stuffing
   // (per-email limit alone doesn't stop attackers rotating emails from one source).
@@ -523,6 +537,12 @@ export async function verifyOtp(
     };
   }
 
+  // Registration paused: only allow-listed emails may verify a code and obtain
+  // a session. Without this gate the OTP path bypasses the sign-in allow-list.
+  const locale = await getLocale();
+  const otpGate = await loginAllowlistGate(parsed.data.email, locale);
+  if (otpGate) return otpGate;
+
   const supabase = await createServerClient();
 
   // Use type 'email' for OTP verification (type 'signup' is deprecated).
@@ -549,6 +569,38 @@ export async function verifyOtp(
   // Clear the pending verification cookie on success
   const cookieStore = await cookies();
   cookieStore.delete(PENDING_VERIFICATION_COOKIE);
+
+  // If this account has email-2FA enabled, route through the email challenge
+  // rather than granting full access — keeps the OTP path consistent with
+  // password sign-in (which sets two_factor_pending). Without this, a
+  // 2FA-enabled account could obtain a verified session via OTP alone.
+  if (data.user) {
+    const adminClient = await createAdminClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: userData } = await (adminClient as any)
+      .from('users')
+      .select('id, email_2fa_enabled')
+      .eq('external_auth_id', data.user.id)
+      .single();
+
+    if (userData?.email_2fa_enabled) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (adminClient as any)
+        .from('users')
+        .update({ two_factor_pending: true })
+        .eq('id', userData.id);
+      await generate2FACode(userData.id, parsed.data.email);
+      cookieStore.set(TWO_FACTOR_PENDING_COOKIE, await sign2FACookieValue(data.user.id), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 10 * 60,
+        path: '/',
+      });
+      revalidatePath('/', 'layout');
+      redirect('/2fa');
+    }
+  }
 
   revalidatePath('/', 'layout');
   redirect('/dashboard');
@@ -578,6 +630,11 @@ export async function resendOtp(
       error: parsed.error.flatten().fieldErrors as Record<string, string[]>,
     };
   }
+
+  // Don't send codes to non-allow-listed emails during a registration pause.
+  const locale = await getLocale();
+  const resendGate = await loginAllowlistGate(parsed.data.email, locale);
+  if (resendGate) return resendGate;
 
   // Rate limit: 3 resends per email per 5 minutes
   const { allowed } = checkRateLimit(`resend-otp:${parsed.data.email}`, { max: 3, windowSec: 300 });
@@ -896,8 +953,22 @@ export async function updatePhoneDirect(
  * Rate limited to prevent email enumeration attacks.
  */
 export async function checkEmailExists(email: string): Promise<{ exists: boolean }> {
-  // Rate limit: 10 checks per IP-equivalent key per 5 minutes
   const normalizedEmail = email.toLowerCase().trim();
+
+  // Per-IP limit FIRST. The per-email limit below does NOT stop an attacker
+  // enumerating a LIST of addresses (each email has its own budget), so without
+  // a per-IP cap this is a free account-existence oracle — sensitive for a
+  // health product. Mirrors the per-IP defense used in signIn.
+  const headersList = await headers();
+  const clientIp = headersList.get('x-forwarded-for')?.split(',')[0]?.trim()
+                ?? headersList.get('x-real-ip')
+                ?? 'unknown';
+  const ipLimit = checkRateLimit(`email-check-ip:${clientIp}`, { max: 30, windowSec: 600 });
+  if (!ipLimit.allowed) {
+    return { exists: false };
+  }
+
+  // Per-email limit (defends against hammering a single address).
   const { allowed } = checkRateLimit(`email-check:${normalizedEmail}`, { max: 10, windowSec: 300 });
   if (!allowed) {
     // Return false to avoid revealing info under brute force

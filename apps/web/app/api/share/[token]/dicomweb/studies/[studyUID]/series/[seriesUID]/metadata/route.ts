@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { parseDicom } from "dicom-parser";
 import { authenticateShareDicomweb } from "../../../../../auth";
 import { instanceToDicomJson } from "@/lib/utils/dicomweb";
+import { redactDicomPatientTags } from "@/lib/utils/dicom-redact";
 
 /**
  * WADO-RS: Retrieve Series Metadata (share-based)
@@ -21,7 +22,7 @@ export async function GET(
 
   const auth = await authenticateShareDicomweb(token, request);
   if (auth instanceof NextResponse) return auth;
-  const { supabase, studyIdByUid } = auth;
+  const { supabase, studyIdByUid, profileVisibility } = auth;
 
   // Pin to the exact `imaging_studies.id` this share points at — see
   // the comment on `studyIdByUid` in `auth.ts`. Filtering by UID alone
@@ -228,7 +229,9 @@ export async function GET(
       instance_number: inst.instance_number,
       width: inst.width,
       height: inst.height,
-      dicom_metadata: inst.dicom_metadata,
+      // Redact patient-identity tags (name/DOB/sex) per the share's
+      // profile_visibility — the owner's own viewer is unaffected.
+      dicom_metadata: redactDicomPatientTags(inst.dicom_metadata, profileVisibility),
       series_instance_uid: seriesUID,
       study_instance_uid: studyUID,
     })

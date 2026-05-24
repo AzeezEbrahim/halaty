@@ -78,8 +78,14 @@ const nextConfig = {
     const devConnect = isProd ? "" : " ws://localhost:* http://localhost:* http://127.0.0.1:*";
     const cspDirectives = [
       "default-src 'self'",
-      // scripts: self + inline (Next.js requires it) + PostHog + Sentry + GA (if enabled)
-      `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${posthogUrl} ${sentryUrl}${gaScript}`,
+      // scripts: self + inline + PostHog + Sentry + GA (if enabled).
+      // 'unsafe-eval' (JS eval / new Function) is only needed by React + HMR in
+      // DEV — React never uses eval in production. In prod we downgrade to
+      // 'wasm-unsafe-eval', which still allows WebAssembly compilation (DICOM
+      // codecs / OHIF, image libs) but blocks JS eval — a meaningful XSS
+      // hardening. ('unsafe-inline' remains until a per-request nonce is wired
+      // through middleware; the static headers() here cannot mint nonces.)
+      `script-src 'self' 'unsafe-inline' ${isProd ? "'wasm-unsafe-eval'" : "'unsafe-eval'"} ${posthogUrl} ${sentryUrl}${gaScript}`,
       // styles: self + inline (Tailwind/shadcn requires it)
       "style-src 'self' 'unsafe-inline'",
       // images: self + data URIs + blob + Supabase storage + DiceBear avatars + Carto basemap tiles (access map) + GA tracking pixel (if enabled)

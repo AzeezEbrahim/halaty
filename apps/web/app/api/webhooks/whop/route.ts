@@ -91,7 +91,8 @@ async function resolveInternalUserIdFromHints(
       .single();
 
     if (userByEmail) {
-      console.log(`[Whop Webhook] Resolved user via email ${email} → ${userByEmail.id}`);
+      // Don't log the email (PII) — the internal user id is enough to debug.
+      console.log(`[Whop Webhook] Resolved user via email → ${userByEmail.id}`);
       return userByEmail.id;
     }
   }

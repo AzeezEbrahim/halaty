@@ -24,9 +24,17 @@ export async function GET(
 
   const live = isShareLive(share);
   const enabled = live && share.room_enabled;
-  const participants = enabled && share.room_name
+  const rawParticipants = enabled && share.room_name
     ? await listParticipants(share.room_name)
     : [];
+
+  // For password-protected shares, a bare token-holder (no password) must not
+  // see participant identities/display names. Redact to presence only (role +
+  // joinedAt) so the waiting-room indicator still works; authorized joiners get
+  // full details in-room directly from LiveKit after the password gate.
+  const participants = share.requires_password
+    ? rawParticipants.map((p) => ({ role: p.role, joinedAt: p.joinedAt }))
+    : rawParticipants;
 
   return NextResponse.json({
     enabled,

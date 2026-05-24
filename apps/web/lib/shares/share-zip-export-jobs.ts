@@ -2,6 +2,7 @@ import archiver from "archiver";
 import bcrypt from "bcryptjs";
 import { PassThrough } from "stream";
 import { createAdminClient } from "@workspace/supabase/server";
+import { checkRateLimitAsync } from "@/lib/rate-limit";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -101,6 +102,13 @@ export async function authenticateShareOrThrow(
   }
 
   if (share.requires_password) {
+    // Rate-limit password attempts (10 / 15 min per share) — this endpoint
+    // family otherwise let the share password be brute-forced unthrottled.
+    const { allowed } = await checkRateLimitAsync(`share-pw:${share.id}`, { max: 10, windowSec: 900 });
+    if (!allowed) {
+      throw new ShareAccessError("Too many attempts. Try again later.", 429);
+    }
+
     const password = resolvePasswordFromRequest(request);
     if (!password || !share.password_hash) {
       throw new ShareAccessError("Password required", 401);
