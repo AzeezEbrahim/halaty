@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
-import bcrypt from "bcryptjs";
-import { checkRateLimitAsync } from "@/lib/rate-limit";
 import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
+import { checkShareAccess } from "@/lib/share/access";
 import { avatarStoragePath } from "@/lib/utils/avatar";
 import {
   checkCaseStudyShareEligibility,
@@ -235,20 +234,13 @@ export async function GET(
       }
     }
 
-    // If password protected, verify password before returning data
+    // If password protected, verify access before returning data. A valid proof
+    // cookie (from verify-password) authorizes without re-sending the password;
+    // otherwise the X-Share-Password header is bcrypt-checked. No query string.
     if (share.requires_password) {
-      // Header only — never accept the share password via query string, which
-      // would leak the PHI gate's secret into access logs, Referer, and history.
-      const password = request.headers.get("X-Share-Password");
-      if (!password) {
-        return NextResponse.json({
-          id: share.id,
-          requiresPassword: true,
-          shortCode: share.short_code,
-        });
-      }
+      const hasHeader = !!request.headers.get("X-Share-Password");
 
-      // Fetch password hash to verify
+      // Fetch the hash for header verification (the cookie path doesn't need it).
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: shareWithHash } = await (supabase as any)
         .from("shares")
@@ -260,19 +252,23 @@ export async function GET(
         return NextResponse.json({ error: "Share configuration error" }, { status: 500 });
       }
 
-      // Rate limit password attempts on THIS endpoint too (10 / 15 min per
-      // token). Every sibling route limits the bcrypt compare; this primary
-      // data endpoint must not be a brute-force bypass.
-      const { allowed: pwAllowed } = await checkRateLimitAsync(`share-pw:${token}`, { max: 10, windowSec: 900 });
-      if (!pwAllowed) {
-        return NextResponse.json(
-          { error: "Too many attempts. Please try again later." },
-          { status: 429 },
-        );
-      }
-
-      const isValid = await bcrypt.compare(password, shareWithHash.password_hash);
-      if (!isValid) {
+      const access = await checkShareAccess(
+        { id: share.id, requires_password: true, password_hash: shareWithHash.password_hash },
+        request,
+      );
+      if (!access.ok) {
+        if (access.status === 429) {
+          return NextResponse.json({ error: access.error }, { status: 429 });
+        }
+        // No credentials yet → tell the client to show the password gate.
+        // A wrong password (header present) → 401.
+        if (!hasHeader) {
+          return NextResponse.json({
+            id: share.id,
+            requiresPassword: true,
+            shortCode: share.short_code,
+          });
+        }
         return NextResponse.json({ error: "Invalid password", valid: false }, { status: 401 });
       }
     }

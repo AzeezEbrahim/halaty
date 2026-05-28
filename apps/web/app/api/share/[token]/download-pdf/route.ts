@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import { renderToBuffer } from "@react-pdf/renderer";
-import bcrypt from "bcryptjs";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
+import { checkShareAccess } from "@/lib/share/access";
 import { applyProfileVisibility } from "@/lib/share/profile-visibility";
 import {
   checkCaseStudyShareEligibility,
@@ -585,27 +584,11 @@ export async function GET(
       }
     }
 
-    // Verify password if share is password-protected
-    if (share.requires_password && share.password_hash) {
-      // Rate limit: 10 attempts per 15 minutes per token
-      const { allowed } = checkRateLimit(`share-pw:${token}`, { max: 10, windowSec: 900 });
-      if (!allowed) {
-        return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
-      }
-
-      // Header only — never accept the share password via query string, which
-      // would leak the PHI gate's secret into access logs, Referer, and history.
-      const password = request.headers.get("X-Share-Password");
-      if (!password) {
-        return NextResponse.json(
-          { error: "Password required to download this report" },
-          { status: 401 }
-        );
-      }
-      const isValid = await bcrypt.compare(password, share.password_hash);
-      if (!isValid) {
-        return NextResponse.json({ error: "Invalid password" }, { status: 401 });
-      }
+    // Password gate: proof cookie or X-Share-Password header (no query string),
+    // unified per-share + per-IP rate limit.
+    const access = await checkShareAccess(share, request);
+    if (!access.ok) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
     }
 
     // Apply the share's profile-visibility settings so the PDF can't expose

@@ -7,7 +7,7 @@ import { checkRateLimitAsync } from "@/lib/rate-limit";
  * behind Cloudflare, so `cf-connecting-ip` is authoritative; the others are
  * fallbacks for other proxy setups / local dev.
  */
-export function getClientIp(request: NextRequest): string {
+export function getClientIp(request: Request): string {
   return (
     request.headers.get("cf-connecting-ip") ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
