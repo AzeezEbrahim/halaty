@@ -7,8 +7,7 @@
 
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
-import bcrypt from "bcryptjs";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkShareAccess } from "@/lib/share/access";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -90,27 +89,11 @@ export async function authenticateShareDicomweb(
     }
   }
 
-  // Check password if required
-  if (share.requires_password) {
-    // Rate limit: 10 attempts per 15 minutes per token
-    const { allowed } = checkRateLimit(`share-pw:${token}`, { max: 10, windowSec: 900 });
-    if (!allowed) {
-      return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
-    }
-
-    const url = new URL(request.url);
-    const password =
-      request.headers.get("X-Share-Password") ||
-      url.searchParams.get("password");
-
-    if (!password || !share.password_hash) {
-      return NextResponse.json({ error: "Password required" }, { status: 401 });
-    }
-
-    const isValid = await bcrypt.compare(password, share.password_hash);
-    if (!isValid) {
-      return NextResponse.json({ error: "Invalid password" }, { status: 401 });
-    }
+  // Password gate: proof cookie (set by verify-password) or X-Share-Password
+  // header. No query-string password. Unified per-share + per-IP rate limit.
+  const access = await checkShareAccess(share, request);
+  if (!access.ok) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
   // Get allowed study instance UIDs AND the exact study_id each one

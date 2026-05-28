@@ -42,7 +42,6 @@ interface Credentials {
 export function ConsultationRoomPageClient({ shareToken }: Props) {
   const search = useSearchParams();
   const initialName = (search.get("name") || "").trim();
-  const sharePassword = search.get("password") || "";
 
   const [status, setStatus] = React.useState<RoomStatus | null>(null);
   const [statusError, setStatusError] = React.useState<string | null>(null);
@@ -86,8 +85,9 @@ export function ConsultationRoomPageClient({ shareToken }: Props) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(sharePassword ? { "X-Share-Password": sharePassword } : {}),
           },
+          // Auth travels via the HttpOnly share-access cookie (set at password
+          // verification) — never the URL or a header from a URL param.
           body: JSON.stringify(displayName ? { displayName } : {}),
         });
         const data = await res.json().catch(() => ({}));
@@ -109,7 +109,7 @@ export function ConsultationRoomPageClient({ shareToken }: Props) {
         setSubmitting(false);
       }
     },
-    [shareToken, sharePassword],
+    [shareToken],
   );
 
   // Auto-attempt: if we already have a name (from ?name=) OR caller is the

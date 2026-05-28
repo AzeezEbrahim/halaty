@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { createAdminClient, createServerClient } from "@workspace/supabase/server";
-import { checkRateLimitAsync } from "@/lib/rate-limit";
+import { checkShareAccess } from "@/lib/share/access";
 import {
   getShareByToken,
   isShareLive,
@@ -98,26 +97,10 @@ export async function POST(
   // Password gate (same rule as the share-page itself). Apply to BOTH roles
   // — if the share is password-protected, knowing only the URL shouldn't be
   // enough to drop into a video call.
+  // Password gate (both roles): a valid proof cookie (set by verify-password)
+  // or the X-Share-Password header. No password in the URL/query/body — so it
+  // can't leak into history/logs. Unified per-share + per-IP rate limit.
   if (share.requires_password) {
-    // Rate-limit password attempts (10 / 15 min per share) so the share
-    // password can't be brute-forced via the room-token endpoint.
-    const { allowed } = await checkRateLimitAsync(`share-pw:${share.id}`, { max: 10, windowSec: 900 });
-    if (!allowed) {
-      return NextResponse.json(
-        { error: "Too many attempts. Try again later." },
-        { status: 429 },
-      );
-    }
-
-    const headerPwd = req.headers.get("X-Share-Password") || "";
-    const bodyPwd = body.password || "";
-    const provided = headerPwd || bodyPwd;
-    if (!provided) {
-      return NextResponse.json(
-        { error: "Password required", code: "PASSWORD_REQUIRED" },
-        { status: 401 },
-      );
-    }
     const admin = await createAdminClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: row } = await (admin as any)
@@ -125,11 +108,12 @@ export async function POST(
       .select("password_hash")
       .eq("id", share.id)
       .single();
-    if (!row?.password_hash || !(await bcrypt.compare(provided, row.password_hash))) {
-      return NextResponse.json(
-        { error: "Invalid password", code: "PASSWORD_INVALID" },
-        { status: 401 },
-      );
+    const access = await checkShareAccess(
+      { id: share.id, requires_password: true, password_hash: row?.password_hash ?? null },
+      req,
+    );
+    if (!access.ok) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
     }
   }
 

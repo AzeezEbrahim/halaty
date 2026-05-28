@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@workspace/supabase/server";
 import bcrypt from "bcryptjs";
-import { checkRateLimitAsync } from "@/lib/rate-limit";
 import { enforceShareLookupRateLimit } from "@/lib/share/lookup-guard";
+import {
+  enforceSharePasswordRateLimit,
+  shareAccessCookieName,
+  mintShareAccessToken,
+  shareAccessCookieMaxAge,
+} from "@/lib/share/access";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -18,16 +23,10 @@ export async function POST(
 ) {
   const { token } = await params;
 
-  // Per-IP lookup limit (enumeration defense) in addition to the per-token
-  // attempt limit below.
+  // Per-IP lookup limit (enumeration defense). The password-attempt limit is
+  // applied below, keyed on the canonical share id once it's resolved.
   const limited = await enforceShareLookupRateLimit(request);
   if (limited) return limited;
-
-  // Rate limit: 10 attempts per 15 minutes per token (Redis-backed for multi-instance safety)
-  const { allowed } = await checkRateLimitAsync(`share-pw:${token}`, { max: 10, windowSec: 900 });
-  if (!allowed) {
-    return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
-  }
 
   try {
     const body = await request.json();
@@ -96,14 +95,29 @@ export async function POST(
       return NextResponse.json({ valid: true });
     }
 
+    // Rate-limit password attempts: per canonical share id + per IP (Redis).
+    if (!(await enforceSharePasswordRateLimit(share.id, request))) {
+      return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+    }
+
     // Verify password
     const isValid = await bcrypt.compare(password, share.password_hash);
-
     if (!isValid) {
       return NextResponse.json({ error: "Invalid password", valid: false }, { status: 401 });
     }
 
-    return NextResponse.json({ valid: true });
+    // Mint a short-lived HttpOnly proof cookie so subsequent share requests
+    // (data, downloads, DICOM tiles, the consultation room opened in a new tab)
+    // are authorized WITHOUT the password ever appearing in a URL/query string.
+    const res = NextResponse.json({ valid: true });
+    res.cookies.set(shareAccessCookieName(share.id), mintShareAccessToken(share.id), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/api/share",
+      maxAge: shareAccessCookieMaxAge(),
+    });
+    return res;
   } catch (error) {
     console.error("Error verifying password:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

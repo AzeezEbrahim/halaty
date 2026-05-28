@@ -1,8 +1,7 @@
 import archiver from "archiver";
-import bcrypt from "bcryptjs";
 import { PassThrough } from "stream";
 import { createAdminClient } from "@workspace/supabase/server";
-import { checkRateLimitAsync } from "@/lib/rate-limit";
+import { checkShareAccess } from "@/lib/share/access";
 import {
   checkCaseStudyShareEligibility,
   revokeShareById,
@@ -44,11 +43,6 @@ export class ShareAccessError extends Error {
 
 function sanitizeFilename(value: string): string {
   return value.replace(/[/\\?%*:|"<>]/g, "_");
-}
-
-function resolvePasswordFromRequest(request: Request): string | null {
-  const url = new URL(request.url);
-  return request.headers.get("X-Share-Password") || url.searchParams.get("password");
 }
 
 export async function authenticateShareOrThrow(
@@ -101,23 +95,11 @@ export async function authenticateShareOrThrow(
     }
   }
 
-  if (share.requires_password) {
-    // Rate-limit password attempts (10 / 15 min per share) — this endpoint
-    // family otherwise let the share password be brute-forced unthrottled.
-    const { allowed } = await checkRateLimitAsync(`share-pw:${share.id}`, { max: 10, windowSec: 900 });
-    if (!allowed) {
-      throw new ShareAccessError("Too many attempts. Try again later.", 429);
-    }
-
-    const password = resolvePasswordFromRequest(request);
-    if (!password || !share.password_hash) {
-      throw new ShareAccessError("Password required", 401);
-    }
-
-    const isValid = await bcrypt.compare(password, share.password_hash);
-    if (!isValid) {
-      throw new ShareAccessError("Invalid password", 401);
-    }
+  // Password gate: proof cookie or X-Share-Password header (no query string),
+  // with the unified per-share + per-IP rate limit.
+  const access = await checkShareAccess(share, request);
+  if (!access.ok) {
+    throw new ShareAccessError(access.error, access.status);
   }
 
   // Lazy share deactivation: check if owner is over share limit and grace period expired

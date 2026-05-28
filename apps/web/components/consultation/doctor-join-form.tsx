@@ -18,7 +18,7 @@ interface DoctorJoinFormProps {
  * /share/[token]/room page in a new tab — keeps the report visible in the
  * original tab so the doctor can refer to it during the call.
  */
-export function DoctorJoinForm({ shareToken, sharePassword }: DoctorJoinFormProps) {
+export function DoctorJoinForm({ shareToken }: DoctorJoinFormProps) {
   const [name, setName] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
 
@@ -30,8 +30,10 @@ export function DoctorJoinForm({ shareToken, sharePassword }: DoctorJoinFormProp
       setError("Please enter your name to join.");
       return;
     }
+    // The share password is intentionally NOT placed in the URL. The HttpOnly
+    // proof cookie set during password verification authorizes the room and
+    // DICOM requests (same origin), so the secret never enters history/logs.
     const params = new URLSearchParams({ name: trimmed });
-    if (sharePassword) params.set("password", sharePassword);
     const url = `/share/${shareToken}/room?${params.toString()}`;
     // Open in a new tab; the report stays in the original.
     window.open(url, "_blank", "noopener");
