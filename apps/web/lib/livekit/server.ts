@@ -14,6 +14,28 @@ const TOKEN_TTL_SECONDS = parseInt(
   10,
 );
 
+/**
+ * Hard ceiling on every LiveKit control-plane request (listParticipants,
+ * deleteRoom, …). Without it the SDK fetch can hang on a network blip until
+ * the OS socket timeout (60–120s) — that's what made /room/status stall for
+ * over a minute. Seconds; override via env.
+ */
+const REQUEST_TIMEOUT_SECONDS = parseInt(
+  process.env.LIVEKIT_REQUEST_TIMEOUT_SECONDS || "3",
+  10,
+);
+
+/**
+ * /room/status is polled every few seconds by every open patient + doctor
+ * tab. Cache the participant snapshot per room so the common case is served
+ * from memory and we hit LiveKit at most once per window regardless of how
+ * many tabs poll. Milliseconds; override via env.
+ */
+const PARTICIPANTS_CACHE_TTL_MS = parseInt(
+  process.env.LIVEKIT_PARTICIPANTS_CACHE_TTL_MS || "3000",
+  10,
+);
+
 function assertEnv(): {
   url: string;
   apiKey: string;
@@ -25,16 +47,24 @@ function assertEnv(): {
   return { url: LIVEKIT_URL, apiKey: LIVEKIT_API_KEY, apiSecret: LIVEKIT_API_SECRET };
 }
 
+let roomServiceSingleton: RoomServiceClient | null = null;
+
 /**
  * Server-side RoomService client. Used to delete rooms (kick everyone),
- * list participants, and apply admin actions. Lazy-init so dev servers
- * without LiveKit env don't crash on import.
+ * list participants, and apply admin actions. Lazy-init (so dev servers
+ * without LiveKit env don't crash on import) and memoized — one client reuses
+ * an HTTP keep-alive pool instead of opening a fresh TLS connection per call.
+ * A request timeout is applied so a stuck LiveKit request fails fast.
  */
 export function getRoomService(): RoomServiceClient {
+  if (roomServiceSingleton) return roomServiceSingleton;
   const { url, apiKey, apiSecret } = assertEnv();
   // RoomServiceClient needs the HTTPS host, not the wss:// signaling URL.
   const httpUrl = url.replace(/^ws/, "http");
-  return new RoomServiceClient(httpUrl, apiKey, apiSecret);
+  roomServiceSingleton = new RoomServiceClient(httpUrl, apiKey, apiSecret, {
+    requestTimeout: REQUEST_TIMEOUT_SECONDS,
+  });
+  return roomServiceSingleton;
 }
 
 export interface PatientTokenInput {
@@ -124,15 +154,35 @@ export interface RoomParticipant {
   joinedAt: number;
 }
 
+interface ParticipantsCacheEntry {
+  at: number;
+  data: RoomParticipant[];
+}
+
+// Per-room snapshot cache. Process-local — perfect for the single long-lived
+// Next.js server; absorbs the 5s polling from every open tab.
+const participantsCache = new Map<string, ParticipantsCacheEntry>();
+
 /**
  * Snapshot the current participants in a room for the patient's status UI.
  * Empty list if the room doesn't exist (no one has joined yet).
+ *
+ * Cached for PARTICIPANTS_CACHE_TTL_MS so high-frequency polling doesn't hit
+ * LiveKit on every request. On failure (incl. request timeout) we return an
+ * empty snapshot and briefly negative-cache it so an outage can't make every
+ * poll wait out the timeout; presence self-heals on the next success.
  */
 export async function listParticipants(roomName: string): Promise<RoomParticipant[]> {
   if (!roomName) return [];
+
+  const cached = participantsCache.get(roomName);
+  if (cached && Date.now() - cached.at < PARTICIPANTS_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
   try {
     const ps = await getRoomService().listParticipants(roomName);
-    return ps.map((p) => {
+    const mapped = ps.map((p) => {
       let role: RoomParticipant["role"] = "unknown";
       let displayName = p.name || p.identity;
       try {
@@ -149,11 +199,20 @@ export async function listParticipants(roomName: string): Promise<RoomParticipan
         joinedAt: Number(p.joinedAt) * 1000,
       };
     });
+    // Drop snapshots for rooms no longer being polled (e.g. after a
+    // regenerate) so the map can't grow across the process lifetime.
+    const cutoff = Date.now() - PARTICIPANTS_CACHE_TTL_MS;
+    for (const [k, v] of participantsCache) {
+      if (v.at < cutoff) participantsCache.delete(k);
+    }
+    participantsCache.set(roomName, { at: Date.now(), data: mapped });
+    return mapped;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (!/does not exist|not found/i.test(msg)) {
       console.warn(`[livekit] listParticipants(${roomName}) failed: ${msg}`);
     }
+    participantsCache.set(roomName, { at: Date.now(), data: [] });
     return [];
   }
 }

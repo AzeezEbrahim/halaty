@@ -33,27 +33,29 @@ export async function getShareByToken(
   tokenOrCode: string,
 ): Promise<ConsultationShareRow | null> {
   if (!tokenOrCode) return null;
+  // Both share_token and short_code are drawn from [A-Za-z0-9_-] (see
+  // generateShareToken / generateShortCode + slugifyName). Reject anything
+  // else early — it can't be a valid identifier, and it keeps the value safe
+  // to interpolate into the PostgREST .or() filter below (no filter
+  // metacharacters — , . ( ) — can appear).
+  if (!/^[A-Za-z0-9_-]+$/.test(tokenOrCode)) return null;
+
   const admin = await createAdminClient();
   const select =
     "id, case_study_id, short_code, share_token, status, expires_at, requires_password, room_enabled, room_name, case_study:case_studies!inner(id, title, profile_id, profile:profiles!inner(id, user_id))";
 
-  // Try long share_token first (most specific).
+  // Single round-trip: match the long share_token (case-sensitive) OR the
+  // short_code (stored lowercase). Previously this was two sequential queries
+  // and the first (share_token) always missed for short_code URLs, adding a
+  // wasted DB round-trip to every consultation-room poll.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: byToken } = await (admin as any)
+  const { data } = await (admin as any)
     .from("shares")
     .select(select)
-    .eq("share_token", tokenOrCode)
+    .or(`share_token.eq.${tokenOrCode},short_code.eq.${tokenOrCode.toLowerCase()}`)
+    .limit(1)
     .maybeSingle();
-  if (byToken) return byToken as ConsultationShareRow;
-
-  // Fall back to short_code (case-insensitive).
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: byShort } = await (admin as any)
-    .from("shares")
-    .select(select)
-    .eq("short_code", tokenOrCode.toLowerCase())
-    .maybeSingle();
-  return (byShort as ConsultationShareRow | null) ?? null;
+  return (data as ConsultationShareRow | null) ?? null;
 }
 
 /**
