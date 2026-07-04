@@ -202,14 +202,17 @@
       "ok": "حسنًا"
     },
     "waitlist": {
-      "title": "التسجيل متوقف مؤقتًا",
-      "subtitle": "نحن نُنهي بعض الأمور. اترك بريدك الإلكتروني وسنُعلمك فور إعادة فتح التسجيل لحسابات جديدة في حالتي.",
-      "emailPlaceholder": "your.email@example.com",
-      "notifyMe": "أعلموني",
+      "title": "التسجيل في حالتي متوقف مؤقتًا",
+      "subtitle": "نعتذر منك 🙏 اترك بريدك الإلكتروني وسنُعلمك فور إعادة فتح التسجيل وتسجيل الدخول في حالتي.",
+      "emailPlaceholder": "email@example.com",
+      "notifyMe": "أعلمني",
       "successTitle": "تمت إضافتك للقائمة",
-      "successMessage": "سنراسلك فور إعادة فتح التسجيل.",
+      "successMessage": "بنتواصل معك فور إعادة فتح التسجيل.",
       "invalidEmail": "الرجاء إدخال بريد إلكتروني صحيح.",
-      "genericError": "حدث خطأ ما. حاول مرة أخرى."
+      "genericError": "حدث خطأ ما. حاول مرة أخرى.",
+      "forSaleTitle": "هذا المشروع للبيع",
+      "forSaleText": "منصة حلاتي كاملةً — بالكود والفكرة — متاحة للاستحواذ. ترغب بعرضٍ توضيحي مباشر أو مهتم بالشراء؟ تواصل معنا:",
+      "forSaleEmail": "support@halaty.org"
     },
     "emailStep": {
       "title": "أهلين في حالتي",
@@ -219,7 +222,7 @@
       "continueWithApple": "المتابعة مع أبل",
       "emailPrompt": "اكتب بريدك الإلكتروني",
       "enterEmailPrompt": "أدخل بريدك الإلكتروني للمتابعة",
-      "emailPlaceholder": "بريدك@example.com",
+      "emailPlaceholder": "email@example.com",
       "checking": "جاري التحقق...",
       "continueWithEmail": "المتابعة بالإيميل",
       "enterEmailError": "اكتب بريدك الإلكتروني",

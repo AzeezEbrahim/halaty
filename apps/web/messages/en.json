@@ -204,12 +204,15 @@
     "waitlist": {
       "title": "Sign-ups are paused",
       "subtitle": "We're finishing a few things. Leave your email and we'll let you know the moment Halaty reopens for new accounts.",
-      "emailPlaceholder": "your.email@example.com",
+      "emailPlaceholder": "email@example.com",
       "notifyMe": "Notify me",
       "successTitle": "You're on the list",
       "successMessage": "We'll email you the moment sign-ups reopen.",
       "invalidEmail": "Please enter a valid email address.",
-      "genericError": "Something went wrong. Please try again."
+      "genericError": "Something went wrong. Please try again.",
+      "forSaleTitle": "This project is for sale",
+      "forSaleText": "Halaty — the full platform and the idea — is available for acquisition. Want a live demo or interested in buying? Get in touch:",
+      "forSaleEmail": "support@halaty.org"
     },
     "emailStep": {
       "title": "Welcome to Halaty",
@@ -218,7 +221,7 @@
       "continueWithMicrosoft": "Continue with Microsoft",
       "continueWithApple": "Continue with Apple",
       "enterEmailPrompt": "Enter your email to continue",
-      "emailPlaceholder": "your.email@example.com",
+      "emailPlaceholder": "email@example.com",
       "checking": "Checking...",
       "continueWithEmail": "Continue with Email",
       "enterEmailError": "Please enter your email address",
