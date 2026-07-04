@@ -5,11 +5,12 @@
  * Chat endpoints use the user's Supabase access token (JWT).
  */
 
+// Optional at import time — document/voice-note endpoints require the Python ai-v3 service.
+// On deployments without it (e.g. a free serverless showcase) these vars are unset. We do NOT
+// throw at module load, so pages that merely import these actions still render; the fetch calls
+// below fail at call time instead (document processing is inert on such deployments).
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL;
-if (!AI_SERVICE_URL) throw new Error('AI_SERVICE_URL env var is required');
-
 const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY;
-if (!AI_SERVICE_API_KEY) throw new Error('AI_SERVICE_API_KEY env var is required');
 
 // ── Document processing (service-to-service auth) ────────────────────
 

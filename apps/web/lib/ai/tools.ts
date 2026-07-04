@@ -20,11 +20,11 @@ function defineTool<P extends z.ZodObject<any>>(def: {
   return tool(def as any);
 }
 
+// Optional — the Python AI service powers semantic (RAG) search over embedded documents.
+// When it isn't configured (e.g. a free serverless deploy with no ai-v3), searchHealthRecords
+// no-ops and the assistant falls back to the direct-Supabase tools below. All other tools work.
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL;
-if (!AI_SERVICE_URL) throw new Error('AI_SERVICE_URL env var is required');
-
 const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY;
-if (!AI_SERVICE_API_KEY) throw new Error('AI_SERVICE_API_KEY env var is required');
 
 // ── Tool factory ────────────────────────────────────────────────────────
 
@@ -37,6 +37,10 @@ export function getTools(profileId: string, _userId: string) {
         query: z.string().describe('Natural language search query'),
       }),
       execute: async ({ query }) => {
+        // Semantic search requires the Python AI service; skip cleanly when it's not deployed.
+        if (!AI_SERVICE_URL || !AI_SERVICE_API_KEY) {
+          return { results: [], disabled: true };
+        }
         try {
           const res = await fetch(`${AI_SERVICE_URL}/chat/search`, {
             method: 'POST',

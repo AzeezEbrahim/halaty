@@ -14,16 +14,23 @@ import { buildSystemPrompt } from '@/lib/ai/prompt-variables';
 import { deductAiCredits } from '@/lib/actions/ai-credits';
 import { checkRateLimitAsync } from '@/lib/rate-limit';
 
-// LiteLLM-compatible OpenAI provider
-const LITELLM_API_KEY = process.env.LITELLM_API_KEY;
-if (!LITELLM_API_KEY) throw new Error('LITELLM_API_KEY env var is required');
-const LITELLM_URL = process.env.LITELLM_URL;
-if (!LITELLM_URL) throw new Error('LITELLM_URL env var is required');
+// Chat LLM provider — any OpenAI-compatible endpoint.
+// Default: the self-hosted LiteLLM proxy (LITELLM_URL + '/v1').
+// Override CHAT_BASE_URL to point straight at another OpenAI-compatible API
+// (e.g. Gemini's OpenAI endpoint) for deployments without a LiteLLM box.
+// CHAT_API_KEY overrides LITELLM_API_KEY when set.
+const CHAT_API_KEY = process.env.CHAT_API_KEY ?? process.env.LITELLM_API_KEY;
+if (!CHAT_API_KEY) throw new Error('CHAT_API_KEY or LITELLM_API_KEY env var is required');
+const CHAT_BASE_URL =
+  process.env.CHAT_BASE_URL ??
+  (process.env.LITELLM_URL ? `${process.env.LITELLM_URL}/v1` : undefined);
+if (!CHAT_BASE_URL) throw new Error('CHAT_BASE_URL or LITELLM_URL env var is required');
 const CHAT_MODEL = process.env.CHAT_MODEL ?? 'gemini-flash';
+const CHAT_PROVIDER_LABEL = process.env.CHAT_PROVIDER_LABEL ?? 'litellm';
 
-const litellm = createOpenAI({
-  apiKey: LITELLM_API_KEY,
-  baseURL: LITELLM_URL + '/v1',
+const chatProvider = createOpenAI({
+  apiKey: CHAT_API_KEY,
+  baseURL: CHAT_BASE_URL,
 });
 
 export const maxDuration = 60;
@@ -316,7 +323,7 @@ export async function POST(req: Request) {
       try {
         // Use Gemini vision via LiteLLM to describe the attached file
         const visionResult = await generateText({
-          model: litellm(CHAT_MODEL),
+          model: chatProvider(CHAT_MODEL),
           messages: [{
             role: 'user' as const,
             content: [
@@ -362,7 +369,7 @@ export async function POST(req: Request) {
     execute: async ({ writer }) => {
       try {
         const result = await generateText({
-          model: litellm(CHAT_MODEL),
+          model: chatProvider(CHAT_MODEL),
           system: systemPrompt,
           messages,
         });
@@ -379,7 +386,7 @@ export async function POST(req: Request) {
         writer.write({ type: 'text-end', id: partId });
 
         await admin.from('chat_messages').insert({
-          conversation_id: conversationId, role: 'assistant', content: text, llm_provider: `litellm/${CHAT_MODEL}`,
+          conversation_id: conversationId, role: 'assistant', content: text, llm_provider: `${CHAT_PROVIDER_LABEL}/${CHAT_MODEL}`,
         });
         await admin.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversationId!);
       } catch (e) {
