@@ -1,4 +1,4 @@
-import { createAuthMiddleware } from '@workspace/supabase/middleware';
+import { createAuthMiddleware, withAuthTimeout } from '@workspace/supabase/middleware';
 import { createServerClient as createSupabaseSSRClient } from '@supabase/ssr';
 import type { Database } from '@workspace/supabase/types';
 import { type NextRequest, NextResponse } from 'next/server';
@@ -65,25 +65,57 @@ async function isTwoFactorPendingInDb(request: NextRequest): Promise<boolean> {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  // Not authenticated → not our concern here; the route handler / auth
-  // middleware will reject. Returning false avoids a needless DB round-trip.
-  if (!user) return false;
+  try {
+    const {
+      data: { user },
+    } = await withAuthTimeout(supabase.auth.getUser());
+    // Not authenticated → not our concern here; the route handler / auth
+    // middleware will reject. Returning false avoids a needless DB round-trip.
+    if (!user) return false;
 
-  const { data } = await supabase
-    .from('users')
-    .select('email_2fa_enabled, two_factor_pending')
-    .eq('external_auth_id', user.id)
-    .single();
+    const { data } = await withAuthTimeout(
+      supabase
+        .from('users')
+        .select('email_2fa_enabled, two_factor_pending')
+        .eq('external_auth_id', user.id)
+        .single(),
+    );
 
-  const flags = data as {
-    email_2fa_enabled: boolean | null;
-    two_factor_pending: boolean | null;
-  } | null;
+    const flags = data as {
+      email_2fa_enabled: boolean | null;
+      two_factor_pending: boolean | null;
+    } | null;
 
-  return Boolean(flags?.email_2fa_enabled && flags?.two_factor_pending);
+    return Boolean(flags?.email_2fa_enabled && flags?.two_factor_pending);
+  } catch (error) {
+    // Supabase unreachable. Returning false does NOT open the 2FA gate: this
+    // probe only decides whether to force a redirect to /2fa, and the very next
+    // step (`authMiddleware`) re-checks the session against the same dead
+    // backend, fails closed, and redirects to the login route. The 2FA DAL
+    // guard (`requireVerifiedUser`) is the second, authoritative layer.
+    console.error('2FA pending probe failed; deferring to auth middleware:', error);
+    return false;
+  }
+}
+
+/** One year, in seconds — how long an explicit locale choice sticks. */
+const LOCALE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+
+/**
+ * Cookie sync: a locale-prefixed visit updates the cookie so the dashboard
+ * (which has no locale prefix) inherits the choice made on a public page.
+ */
+function syncLocaleCookie(
+  response: NextResponse,
+  request: NextRequest,
+  urlLocale: Locale,
+): void {
+  if (request.cookies.get(LOCALE_COOKIE_NAME)?.value === urlLocale) return;
+  response.cookies.set(LOCALE_COOKIE_NAME, urlLocale, {
+    maxAge: LOCALE_COOKIE_MAX_AGE_SECONDS,
+    sameSite: 'lax',
+    path: '/',
+  });
 }
 
 function negotiateLocale(request: NextRequest): Locale {
@@ -129,12 +161,28 @@ export default async function middleware(request: NextRequest) {
   }
 
   // ─── Locale redirect: unprefixed public paths → /<locale>/<path> ───
-  const { locale: urlLocale } = extractLocaleFromPathname(pathname);
+  const { locale: urlLocale, rest: unprefixedPath } = extractLocaleFromPathname(pathname);
   if (!urlLocale && isPublicPath(pathname)) {
     const negotiated = negotiateLocale(request);
     const url = request.nextUrl.clone();
     url.pathname = pathname === '/' ? `/${negotiated}` : `/${negotiated}${pathname}`;
     return NextResponse.redirect(url, 308);
+  }
+
+  // ─── Public marketing pages: no auth work at all ───
+  // /en, /ar, /en/pricing, /ar/terms, … render nothing user-specific — nothing
+  // under app/(public) touches Supabase — so a session refresh here buys us
+  // literally nothing while costing a round trip on every landing-page hit.
+  // Worse, it couples the marketing site's availability to Supabase's: a paused
+  // free-tier project (DNS record withdrawn) made supabase-js retry past
+  // Vercel's 25s middleware cap and turned every visit into a 504.
+  // We still set x-pathname — the (public) and root layouts derive the locale
+  // from it — and still sync the locale cookie.
+  if (urlLocale && isPublicPath(unprefixedPath)) {
+    const publicResponse = NextResponse.next();
+    publicResponse.headers.set('x-pathname', pathname);
+    syncLocaleCookie(publicResponse, request, urlLocale);
+    return publicResponse;
   }
 
   // A valid HMAC-signed cookie is sufficient proof of "pending" (unforgeable),
@@ -181,18 +229,7 @@ export default async function middleware(request: NextRequest) {
   const nextResponse = response as NextResponse;
   nextResponse.headers?.set('x-pathname', pathname);
 
-  // ─── Cookie sync: locale-prefixed visits update the cookie so the
-  // dashboard inherits the choice the user just made on a public page.
-  if (urlLocale) {
-    const cookieLocale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
-    if (cookieLocale !== urlLocale) {
-      nextResponse.cookies.set(LOCALE_COOKIE_NAME, urlLocale, {
-        maxAge: 31536000,
-        sameSite: 'lax',
-        path: '/',
-      });
-    }
-  }
+  if (urlLocale) syncLocaleCookie(nextResponse, request, urlLocale);
 
   return nextResponse;
 }

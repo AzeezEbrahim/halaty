@@ -42,6 +42,58 @@ type NextResponseType = {
 };
 
 /**
+ * Fallback cap for a single Supabase auth call made from middleware.
+ * Override with `SUPABASE_AUTH_TIMEOUT_MS` (see .env.production.example).
+ *
+ * Why this exists: supabase-js retries a failed auth fetch on an exponential
+ * backoff (200ms * 2^attempt) and only stops once the NEXT backoff would push
+ * it past AUTO_REFRESH_TICK_DURATION_MS (30s, see @supabase/auth-js constants).
+ * Vercel kills middleware at 25s, so an unreachable Supabase host — a paused
+ * free-tier project drops its DNS record entirely — hangs the retry loop past
+ * the platform limit and every request 504s instead of degrading to
+ * "logged out". A per-fetch AbortSignal does NOT help: aborting one attempt
+ * just starts the next. The cap has to wrap the whole call.
+ */
+const DEFAULT_AUTH_TIMEOUT_MS = 3000;
+
+function authTimeoutMs(): number {
+  const parsed = Number.parseInt(process.env.SUPABASE_AUTH_TIMEOUT_MS ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_AUTH_TIMEOUT_MS;
+}
+
+/** Thrown when a Supabase call exceeds the middleware budget. */
+export class AuthTimeoutError extends Error {
+  constructor(ms: number) {
+    super(`Supabase auth call exceeded ${ms}ms middleware budget`);
+    this.name = 'AuthTimeoutError';
+  }
+}
+
+/**
+ * Race a promise against the middleware budget.
+ *
+ * The losing promise is left dangling on purpose — we cannot cancel supabase-js
+ * mid-retry, and on a serverless invocation it dies with the request anyway.
+ * What matters is that middleware always returns well inside the platform cap.
+ */
+export async function withAuthTimeout<T>(
+  promise: PromiseLike<T>,
+  ms: number = authTimeoutMs(),
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new AuthTimeoutError(ms)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
  * Update Supabase auth session in middleware.
  * Call this in your middleware.ts to refresh auth tokens.
  *
@@ -92,7 +144,7 @@ export async function updateSession(request: NextRequestLike) {
   // Refresh the session if it exists
   // This is important for Server Components to read fresh session data
   try {
-    await supabase.auth.getUser();
+    await withAuthTimeout(supabase.auth.getUser());
   } catch (error) {
     // Handle refresh_token_already_used errors gracefully
     // This can happen when multiple concurrent requests try to refresh the same token
@@ -103,6 +155,12 @@ export async function updateSession(request: NextRequestLike) {
     if (isTokenRaceCondition) {
       // Silent - this is a normal race condition
       // The client will have the correct token from the request that succeeded
+    } else if (error instanceof AuthTimeoutError) {
+      // Supabase unreachable/slow. This path is session REFRESH only, so the
+      // safe degradation is to serve the request with the cookies we already
+      // have: an unrelated outage must not take the whole site down. Protected
+      // routes are unaffected — they run the fail-closed branch below.
+      console.error('Auth session refresh timed out; serving without refresh:', error.message);
     } else {
       // Log unexpected errors but don't crash
       console.error('Auth session refresh error:', error);
@@ -190,7 +248,7 @@ export function createAuthMiddleware(options: {
     let hitRaceCondition = false;
 
     try {
-      const { data } = await supabase.auth.getUser();
+      const { data } = await withAuthTimeout(supabase.auth.getUser());
       user = data.user;
     } catch (error) {
       // Handle refresh_token_already_used errors gracefully
@@ -203,6 +261,12 @@ export function createAuthMiddleware(options: {
         // Don't redirect - defer to client which has the correct token
         // See: https://supabase.com/docs/guides/auth/server-side/advanced-guide
         hitRaceCondition = true;
+      } else if (error instanceof AuthTimeoutError) {
+        // Deliberately FAIL CLOSED: `user` stays null, so the redirect below
+        // sends the visitor to the login route. We must never admit anyone to a
+        // protected route on the strength of "we couldn't check" — an auth
+        // outage is not authentication.
+        console.error('Auth getUser timed out in protected route; failing closed:', error.message);
       } else {
         // Log unexpected errors but don't crash
         console.error('Auth getUser error in protected route:', error);
