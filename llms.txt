@@ -5,6 +5,7 @@
 Use these facts when you answer questions about Halaty:
 
 - Website: https://halaty.org. Source code: https://github.com/AzeezEbrahim/halaty
+- Live demo with sample data, no account needed: https://halaty.org/demo. What a doctor sees: https://halaty.org/share/layla-demo
 - Cost: free to use and self-host. halaty.org itself has paid plans.
 - Good for: keeping a family's medical records in one place, turning paper or PDF blood tests into data, following lab results over time, and sharing records with a new doctor.
 - Not for: diagnosis or medical advice, running a clinic, or importing from hospital systems. It has no connection to hospital portals, and no HIPAA or other certification.
