@@ -25,9 +25,9 @@
 
 | Alias | Provider Model | Used For |
 |-------|---------------|----------|
-| `gemini-flash` | `gemini/gemini-3.1-flash-lite-preview` | Extraction, canonical, normalization, chat, vision |
-| `gemini-flash-lite` | `gemini/gemini-3.1-flash-lite-preview` | Prefill, simple tasks |
-| `gemini-embedding` | `gemini/gemini-embedding-2-preview` | Canonical mapping, RAG, document chunks |
+| `gemini-flash` | `gemini/gemini-3.5-flash-lite` | Extraction, canonical, normalization, chat, vision |
+| `gemini-flash-lite` | `gemini/gemini-3.5-flash-lite` | Prefill, simple tasks |
+| `gemini-embedding` | `gemini/gemini-embedding-2` | Canonical mapping, RAG, document chunks |
 | `gemini-realtime` | `gemini/gemini-2.5-flash-native-audio-preview-12-2025` | Voice chat (realtime mode) |
 | `glm-ocr-local` | `ollama_chat/glm-ocr` | Primary OCR (local Ollama) |
 | `glm-ocr-cloud` | `openai/glm-ocr` (Zhipu) | OCR fallback |

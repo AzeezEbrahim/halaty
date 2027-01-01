@@ -1,7 +1,8 @@
 import * as Sentry from "@sentry/nextjs";
 
 Sentry.init({
-  dsn: "https://fd6a35cabc0037dcc60489075416f755@o4510054499090432.ingest.us.sentry.io/4511044108025856",
+  // Error tracking is off unless this is set.
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
   sendDefaultPii: true,
 

@@ -14,6 +14,8 @@ name: Build & Deploy
 #   NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY
 #   NEXT_PUBLIC_WHOP_SANDBOX       (set to "false" for prod)
 #   SENTRY_AUTH_TOKEN              (optional — builds warn but succeed if absent)
+#   SENTRY_ORG, SENTRY_PROJECT     (optional — needed with SENTRY_AUTH_TOKEN)
+#   NEXT_PUBLIC_SENTRY_DSN         (optional — error tracking is off if absent)
 #   COOLIFY_WEBHOOK_URL            (added after first Coolify deploy exists)
 #   COOLIFY_API_TOKEN              (added after first Coolify deploy exists)
 #
@@ -127,6 +129,9 @@ jobs:
             NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY=${{ secrets.NEXT_PUBLIC_WHOP_PLAN_FAMILY_YEARLY }}
             NEXT_PUBLIC_WHOP_SANDBOX=${{ secrets.NEXT_PUBLIC_WHOP_SANDBOX }}
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+            SENTRY_ORG=${{ secrets.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ secrets.SENTRY_PROJECT }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
             SENTRY_RELEASE=${{ github.sha }}
             AI_SERVICE_URL=http://ai-v3-api:8000
             AI_SERVICE_API_KEY=build-time-placeholder

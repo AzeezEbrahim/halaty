@@ -2,6 +2,9 @@
   "name": "halaty",
   "version": "0.0.1",
   "private": true,
+  "license": "AGPL-3.0-only",
+  "homepage": "https://halaty.org",
+  "repository": "github:AzeezEbrahim/halaty",
   "pnpm": {
     "overrides": {
       "csstype": "3.2.3",
@@ -11,6 +14,8 @@
     "onlyBuiltDependencies": []
   },
   "scripts": {
+    "quickstart": "node scripts/quickstart.mjs",
+    "demo": "node packages/supabase/scripts/seed-demo.mjs",
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
     "start": "turbo run start",

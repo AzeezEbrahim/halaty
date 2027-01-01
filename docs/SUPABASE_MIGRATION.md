@@ -444,7 +444,7 @@ If it redirects to a `NEW-REF.supabase.co` page that says "redirect_to is not al
 ### 8.4 LiteLLM database connectivity
 
 ```bash
-ssh -o StrictHostKeyChecking=no root@100.119.219.27 "docker logs --tail 20 litellm-vh9rtbv2p30la472ceps7mly 2>&1 | tail -20"
+ssh -o StrictHostKeyChecking=no root@YOUR-SERVER "docker logs --tail 20 litellm-YOUR-COOLIFY-ID 2>&1 | tail -20"
 ```
 
 Expected: no `connection refused` or `password authentication failed` errors. LiteLLM should report it's serving requests.
@@ -452,7 +452,7 @@ Expected: no `connection refused` or `password authentication failed` errors. Li
 ### 8.5 Prefect database connectivity
 
 ```bash
-ssh -o StrictHostKeyChecking=no root@100.119.219.27 "docker logs --tail 20 prefect-vh9rtbv2p30la472ceps7mly 2>&1 | tail -20"
+ssh -o StrictHostKeyChecking=no root@YOUR-SERVER "docker logs --tail 20 prefect-YOUR-COOLIFY-ID 2>&1 | tail -20"
 ```
 
 Expected: prints normal Prefect server logs. If it spams `connection refused` → Coolify env for prefect service still has old `SUPABASE_DB_*` values.
@@ -460,7 +460,7 @@ Expected: prints normal Prefect server logs. If it spams `connection refused` �
 ### 8.6 ai-v3 worker LISTEN/NOTIFY
 
 ```bash
-ssh root@100.119.219.27 "docker logs --tail 20 ai-v3-worker-vh9rtbv2p30la472ceps7mly | tail -10"
+ssh root@YOUR-SERVER "docker logs --tail 20 ai-v3-worker-YOUR-COOLIFY-ID | tail -10"
 ```
 
 Expected: `worker_listening channel=new_extraction_job`. If you see `Network is unreachable` → the worker's `DATABASE_URL` env in Coolify still points at Tokyo.

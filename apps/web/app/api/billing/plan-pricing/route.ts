@@ -13,6 +13,9 @@ let cachedPricing: Record<string, PlanPricing> | null = null;
 let cacheExpiry = 0;
 
 export async function GET() {
+  // Billing is optional. Without it, the UI falls back to its built-in prices.
+  if (!process.env.WHOP_API_KEY) return NextResponse.json({});
+
   const now = Date.now();
   if (cachedPricing && now < cacheExpiry) {
     return NextResponse.json(cachedPricing);

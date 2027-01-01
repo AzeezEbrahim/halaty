@@ -69,11 +69,11 @@ REGISTRATION_OPEN=false          # recommended — see §6
 ```
 CHAT_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 CHAT_API_KEY=<your GEMINI_API_KEY>
-CHAT_MODEL=gemini-3.1-flash-lite-preview
+CHAT_MODEL=gemini-3.5-flash-lite
 CHAT_PROVIDER_LABEL=gemini
 GEMINI_API_KEY=<your GEMINI_API_KEY>
 ```
-> If `gemini-3.1-flash-lite-preview` ever 400s on the free tier, just change
+> If `gemini-3.5-flash-lite` ever 400s on the free tier, just change
 > `CHAT_MODEL` (e.g. to a current stable `gemini-*-flash`) — no redeploy of code,
 > it's read from env at runtime.
 

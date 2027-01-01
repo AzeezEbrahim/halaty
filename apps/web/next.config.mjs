@@ -5,6 +5,9 @@ const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: process.env.NEXT_OUTPUT_FILE_TRACING_ROOT || undefined,
   transpilePackages: ["@workspace/ui"],
+  // NEXT_PUBLIC_APP_URL and Supabase auth use 127.0.0.1 locally. Next.js only
+  // trusts localhost in dev, and without this the pages load but never hydrate.
+  allowedDevOrigins: ["127.0.0.1"],
   typescript: {
     // The in-build `tsc` pass OOM-kills the GitHub Actions runner during
     // Docker build. We type-check via `pnpm typecheck` outside the image
@@ -75,7 +78,7 @@ const nextConfig = {
     const gaImg = gaEnabled ? " https://www.google-analytics.com https://www.googletagmanager.com" : "";
     const gaConnect = gaEnabled ? " https://www.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net" : "";
     // Dev-only: allow localhost websockets/HTTP for HMR + local Supabase + LiteLLM dashboards
-    const devConnect = isProd ? "" : " ws://localhost:* http://localhost:* http://127.0.0.1:*";
+    const devConnect = isProd ? "" : " ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*";
     const cspDirectives = [
       "default-src 'self'",
       // scripts: self + inline + PostHog + Sentry + GA (if enabled).
@@ -147,8 +150,8 @@ const nextConfig = {
 }
 
 export default withSentryConfig(nextConfig, {
-  org: "azeez-saas",
-  project: "halaty",
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,
 
   // Tie this build to a release (the git commit SHA, passed as SENTRY_RELEASE
