@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://halaty.org">Website</a> ·
+  <a href="https://halaty.org/demo">Live demo</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#what-you-can-do">Features</a> ·
   <a href="#your-data-stays-yours">Privacy</a> ·
@@ -23,6 +24,18 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-0f8f80" alt="License: AGPL-3.0"></a>
   <a href="https://github.com/AzeezEbrahim/halaty/stargazers"><img src="https://img.shields.io/github/stars/AzeezEbrahim/halaty?color=0f8f80" alt="GitHub stars"></a>
+</p>
+
+<h3 align="center"><a href="https://halaty.org/demo">Try the live demo →</a></h3>
+<p align="center">No account needed. You can also see <a href="https://halaty.org/share/layla-demo">what a doctor sees</a>.</p>
+
+<p align="center">
+  <a href="https://halaty.org/demo">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion/demo-dark.webp">
+      <img src="docs/images/motion/demo-light.webp" alt="A tour of Halaty: opening health insights, switching between lab charts, medications, asking the AI assistant, and the page a doctor sees" width="100%">
+    </picture>
+  </a>
 </p>
 
 <br>
@@ -137,15 +150,19 @@ Document reading runs as two extra programs. `setup.sh` shows the two commands t
   <tr>
     <td width="50%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-lab-reports-dark.webp">
-        <img src="docs/images/ai-lab-reports-light.webp" alt="Blood test report turned into a table of lab results" width="100%">
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/ai-lab-reports-dark.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/ai-lab-reports-light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion/ai-lab-reports-dark.webp">
+        <img src="docs/images/motion/ai-lab-reports-light.webp" alt="Blood test report turned into a table of lab results" width="100%">
       </picture>
       <p>Upload a PDF or a photo. Halaty pulls out the lab values, medications, vital signs and diagnoses.</p>
     </td>
     <td width="50%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/health-trends-dark.webp">
-        <img src="docs/images/health-trends-light.webp" alt="Hemoglobin A1c trend chart with the normal range" width="100%">
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/health-trends-dark.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/health-trends-light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion/health-trends-dark.webp">
+        <img src="docs/images/motion/health-trends-light.webp" alt="Hemoglobin A1c trend chart with the normal range" width="100%">
       </picture>
       <p>A chart for every lab test and vital sign, with the normal range marked.</p>
     </td>
@@ -153,15 +170,19 @@ Document reading runs as two extra programs. `setup.sh` shows the two commands t
   <tr>
     <td width="50%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/share-with-doctor-dark.webp">
-        <img src="docs/images/share-with-doctor-light.webp" alt="Patient page a doctor sees after opening a shared link" width="100%">
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/share-with-doctor-dark.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/share-with-doctor-light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion/share-with-doctor-dark.webp">
+        <img src="docs/images/motion/share-with-doctor-light.webp" alt="Patient page a doctor sees after opening a shared link" width="100%">
       </picture>
       <p>One link opens the case you picked, with no account needed. Add a password or an expiry date.</p>
     </td>
     <td width="50%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/family-records-dark.webp">
-        <img src="docs/images/family-records-light.webp" alt="Family profiles for a parent, spouse and child" width="100%">
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/family-records-dark.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/family-records-light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion/family-records-dark.webp">
+        <img src="docs/images/motion/family-records-light.webp" alt="Family profiles for a parent, spouse and child" width="100%">
       </picture>
       <p>A separate health record for each person, under one account.</p>
     </td>
@@ -169,15 +190,19 @@ Document reading runs as two extra programs. `setup.sh` shows the two commands t
   <tr>
     <td width="50%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/medication-tracker-dark.webp">
-        <img src="docs/images/medication-tracker-light.webp" alt="Medication list with doses and schedules" width="100%">
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/medication-tracker-dark.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/medication-tracker-light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion/medication-tracker-dark.webp">
+        <img src="docs/images/motion/medication-tracker-light.webp" alt="Medication list with doses and schedules" width="100%">
       </picture>
       <p>Doses, schedules, and what each medicine is for.</p>
     </td>
     <td width="50%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/english-arabic-dark.webp">
-        <img src="docs/images/english-arabic-light.webp" alt="Halaty dashboard in English and in Arabic" width="100%">
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/english-arabic-dark.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/english-arabic-light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion/english-arabic-dark.webp">
+        <img src="docs/images/motion/english-arabic-light.webp" alt="Halaty dashboard in English and in Arabic" width="100%">
       </picture>
       <p>Full right-to-left support, in light and dark mode.</p>
     </td>
@@ -233,7 +258,7 @@ All three are open source health record apps. Halaty focuses on reading paper an
 
 # Built with
 
-Next.js, React, TypeScript, Tailwind CSS, Supabase (PostgreSQL), FastAPI, PaddleOCR, LiteLLM, Gemini, OHIF Viewer and LiveKit.
+[Next.js](https://nextjs.org), React, TypeScript, Tailwind CSS, [shadcn/ui](https://ui.shadcn.com), [Supabase](https://supabase.com) (PostgreSQL), FastAPI, [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [LiteLLM](https://github.com/BerriAI/litellm), Gemini, [OHIF Viewer](https://github.com/OHIF/Viewers) and [LiveKit](https://github.com/livekit/livekit). The chat uses [assistant-ui](https://github.com/assistant-ui/assistant-ui) and the [Vercel AI SDK](https://github.com/vercel/ai).
 
 | Folder | What's inside |
 | --- | --- |

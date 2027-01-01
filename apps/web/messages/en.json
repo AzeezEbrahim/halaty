@@ -209,10 +209,7 @@
       "successTitle": "You're on the list",
       "successMessage": "We'll email you the moment sign-ups reopen.",
       "invalidEmail": "Please enter a valid email address.",
-      "genericError": "Something went wrong. Please try again.",
-      "forSaleTitle": "This project is for sale",
-      "forSaleText": "Halaty — the full platform and the idea — is available for acquisition. Want a live demo or interested in buying? Reach out directly:",
-      "forSaleEmail": "azez214@gmail.com"
+      "genericError": "Something went wrong. Please try again."
     },
     "emailStep": {
       "title": "Welcome to Halaty",
@@ -2692,10 +2689,8 @@
     "failed": "The demo didn't open. Please try again in a minute.",
     "retry": "Try again",
     "banner": "You're looking at a live demo with sample data. Changes are turned off.",
-    "getCode": "Get the code",
     "try": "Try the live demo",
     "tryHint": "No account needed. Look around with sample data.",
-    "signupHint": "Halaty is open source. Look around the demo, or run your own copy.",
     "chatOff": "Chat is turned off in the demo."
   },
   "meta": {
