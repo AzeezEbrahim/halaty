@@ -28,7 +28,6 @@ import {
   resetPassword,
 } from '@/lib/actions/auth';
 import { joinWaitlist } from '@/lib/actions/waitlist';
-import { SOURCE_URL } from '@/lib/constants/site';
 import { createBrowserClient } from '@workspace/supabase/client';
 import { useActionState } from 'react';
 import Link from 'next/link';
@@ -767,15 +766,12 @@ function WaitlistStep({ t, locale, demoMode }: { t: (key: string) => string; loc
     <div className="flex flex-col space-y-5">
       <div className="flex flex-col space-y-2 text-center">
         <h1 className="font-bold text-2xl tracking-wide">{t('auth.waitlist.title')}</h1>
-        <p className="text-base text-muted-foreground">{t(demoMode ? 'demo.signupHint' : 'auth.waitlist.subtitle')}</p>
+        <p className="text-base text-muted-foreground">{t(demoMode ? 'demo.tryHint' : 'auth.waitlist.subtitle')}</p>
       </div>
       {demoMode && (
         <div className="space-y-2 text-center">
           <Button className="w-full" asChild>
             <a href="/demo">{t('demo.try')}</a>
-          </Button>
-          <Button variant="outline" className="w-full" asChild>
-            <a href={SOURCE_URL} target="_blank" rel="noreferrer">{t('demo.getCode')}</a>
           </Button>
         </div>
       )}
@@ -800,16 +796,6 @@ function WaitlistStep({ t, locale, demoMode }: { t: (key: string) => string; loc
           </Button>
         </form>
       )}
-      <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-center shadow-sm space-y-1.5">
-        <p className="font-semibold text-sm">{t('auth.waitlist.forSaleTitle')}</p>
-        <p className="text-sm text-muted-foreground">{t('auth.waitlist.forSaleText')}</p>
-        <a
-          href={`mailto:${t('auth.waitlist.forSaleEmail')}`}
-          className="inline-block font-semibold text-sm text-primary hover:underline"
-        >
-          {t('auth.waitlist.forSaleEmail')}
-        </a>
-      </div>
     </div>
   );
 }
