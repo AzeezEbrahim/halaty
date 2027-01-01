@@ -3,19 +3,14 @@
  *
  *   pnpm demo
  *
- * Only runs against a local Supabase, unless DEMO_ALLOW_REMOTE=true, which
- * `pnpm demo:cloud` sets. Does nothing if the account already exists.
+ * Only runs against a local Supabase. Does nothing if the account already exists.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
-// Variables that are already set win over the file.
-const envFile = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/.env.local');
-if (existsSync(envFile)) process.loadEnvFile(envFile);
-const allowRemote = process.env.DEMO_ALLOW_REMOTE === 'true';
+process.loadEnvFile(join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/.env.local'));
 
 const { NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_APP_URL } = process.env;
 const email = process.env.DEMO_USER_EMAIL;
@@ -24,7 +19,7 @@ const password = process.env.DEMO_USER_PASSWORD;
 if (!NEXT_PUBLIC_SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !email || !password) {
   throw new Error('Set the Supabase keys, DEMO_USER_EMAIL and DEMO_USER_PASSWORD in apps/web/.env.local');
 }
-if (!allowRemote && !['127.0.0.1', 'localhost'].includes(new URL(NEXT_PUBLIC_SUPABASE_URL).hostname)) {
+if (!['127.0.0.1', 'localhost'].includes(new URL(NEXT_PUBLIC_SUPABASE_URL).hostname)) {
   throw new Error(`Refusing to add demo data: ${NEXT_PUBLIC_SUPABASE_URL} is not a local Supabase`);
 }
 
@@ -41,7 +36,8 @@ async function ok(query) {
 
 const dateMonthsAgo = (months) => {
   const date = new Date();
-  date.setDate(15);
+  // The 15th, except for this month, where that could be in the future.
+  if (months > 0) date.setDate(15);
   date.setMonth(date.getMonth() - months);
   return date.toISOString().slice(0, 10);
 };
@@ -268,9 +264,8 @@ await ok(
   db.from('shares').insert({
     case_study_id: caseStudy.id,
     share_token: shareToken,
-    short_code: `layla-${randomBytes(5).toString('hex')}`,
-    // A public demo keeps working for as long as it is online.
-    expires_at: allowRemote ? null : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    short_code: 'layla-demo',
+    expires_at: null,
   }),
 );
 
@@ -302,4 +297,4 @@ This is a summary of your records, not medical advice. Your doctor can tell you 
 );
 
 console.log(`Demo account ready: ${email}`);
-console.log(`Shared case link:   ${NEXT_PUBLIC_APP_URL}/share/${shareToken}`);
+console.log(`Shared case link:   ${NEXT_PUBLIC_APP_URL}/share/layla-demo`);

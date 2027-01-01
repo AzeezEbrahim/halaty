@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
+import { demoOptions } from './server';
 import { isAuthApiError } from '@supabase/supabase-js';
 import type { Database } from './types/database.js';
 
@@ -123,6 +124,7 @@ export async function updateSession(request: NextRequestLike) {
   }
 
   const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    ...(await demoOptions()),
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -225,6 +227,7 @@ export function createAuthMiddleware(options: {
     }
 
     const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+      ...(await demoOptions()),
       cookies: {
         getAll() {
           return request.cookies.getAll();

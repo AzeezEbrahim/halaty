@@ -9,7 +9,8 @@
     "./server": "./src/server.ts",
     "./middleware": "./src/middleware.ts",
     "./types": "./src/types/database.ts",
-    "./storage": "./src/storage/buckets.ts"
+    "./storage": "./src/storage/buckets.ts",
+    "./demo": "./src/demo/backend.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

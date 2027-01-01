@@ -10,6 +10,7 @@
  * No-op cost-wise, and safe to leave in place even on a paid plan.
  */
 import { NextResponse } from 'next/server';
+import { isDemoMode } from '@/lib/constants/demo';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,8 @@ const PING_TIMEOUT_MS = (() => {
 })();
 
 export async function GET() {
+  if (isDemoMode()) return NextResponse.json({ ok: true, demo: true });
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
