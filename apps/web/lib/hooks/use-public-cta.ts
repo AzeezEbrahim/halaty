@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createBrowserClient } from "@workspace/supabase/client";
+import { isDemoMode } from "@/lib/constants/demo";
 
 interface PublicCtaState {
   ctaHref: string;
@@ -50,7 +51,7 @@ export function usePublicCta(enabled = true): PublicCtaState {
   }, [enabled]);
 
   return {
-    ctaHref: isAuthenticated ? "/dashboard" : "/signup",
+    ctaHref: isAuthenticated ? "/dashboard" : isDemoMode() ? "/demo" : "/signup",
     isAuthenticated,
   };
 }

@@ -266,7 +266,7 @@ function CaseFileStage({ t }: { t: (key: string) => string }) {
 // inner link-row container. The whole card is a single clickable area
 // that opens the demo report in a new tab.
 function ShareStage({ t }: { t: (key: string) => string }) {
-  const url = "https://halaty.org/share/demo-pkfb9b"
+  const url = "https://halaty.org/share/layla-demo"
   return (
     <a
       href={url}
@@ -288,7 +288,7 @@ function ShareStage({ t }: { t: (key: string) => string }) {
 
       {/* Link */}
       <div className="font-mono text-[12px] sm:text-[13px] text-foreground text-center break-all">
-        halaty.org/share/<span className="text-emerald-600 dark:text-emerald-400">demo-pkfb9b</span>
+        halaty.org/share/<span className="text-emerald-600 dark:text-emerald-400">layla-demo</span>
       </div>
     </a>
   )

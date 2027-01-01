@@ -1,4 +1,4 @@
-import { SOURCE_URL } from "@/lib/constants/site";
+import { SHOW_PRICING, SOURCE_URL } from "@/lib/constants/site";
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://halaty.org";
 
@@ -20,16 +20,14 @@ Anyone can run Halaty for free on their own computer or server.
 ## Public pages (English)
 
 - [Home](${baseUrl}/en): Product overview, features, and product tour
-- [Pricing](${baseUrl}/en/pricing): Free, Basic, and Family plan tiers
-- [Contact](${baseUrl}/en/contact): Contact form and support email
+${SHOW_PRICING ? `- [Pricing](${baseUrl}/en/pricing): Free, Basic, and Family plan tiers\n` : ""}- [Contact](${baseUrl}/en/contact): Contact form, support email, and commercial use
 - [Privacy Policy](${baseUrl}/en/privacy): How user health data is handled
 - [Terms of Service](${baseUrl}/en/terms): Terms governing use of the service
 
 ## Public pages (Arabic)
 
 - [الرئيسية](${baseUrl}/ar): نظرة عامة على المنتج والميزات وجولة المنتج
-- [الأسعار](${baseUrl}/ar/pricing): الخطط المجانية والأساسية والعائلية
-- [تواصل معنا](${baseUrl}/ar/contact): نموذج التواصل وبريد الدعم
+${SHOW_PRICING ? `- [الأسعار](${baseUrl}/ar/pricing): الخطط المجانية والأساسية والعائلية\n` : ""}- [تواصل معنا](${baseUrl}/ar/contact): نموذج التواصل وبريد الدعم
 - [سياسة الخصوصية](${baseUrl}/ar/privacy): كيف يتم التعامل مع بيانات المستخدمين الصحية
 - [الشروط والأحكام](${baseUrl}/ar/terms): الشروط التي تحكم استخدام الخدمة
 
@@ -40,7 +38,7 @@ Anyone can run Halaty for free on their own computer or server.
 - Medication tracker with dosage, frequency, and history
 - Vital signs and lab results with reference-range tracking
 - Voice notes with AI transcription
-- Family profiles (one subscription, multiple family members)
+- Family profiles (one account, multiple family members)
 - AI chat assistant grounded in the user's own medical records
 - Shareable case studies for sending records to doctors worldwide
 

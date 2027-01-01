@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { SHOW_PRICING } from "@/lib/constants/site";
+import { localizedHref } from "@/lib/i18n/routing";
 import type { Locale } from "@/lib/i18n/config";
 import { getTranslations } from "@/lib/i18n/server";
 import { getMetadataAlternates } from "@/lib/i18n/server-locale";
@@ -18,6 +21,8 @@ export async function generateMetadata({
   };
 }
 
-export default function Page() {
+export default async function Page({ params }: { params: Promise<{ lang: Locale }> }) {
+  const { lang } = await params;
+  if (!SHOW_PRICING) redirect(localizedHref(lang, "/"));
   return <PricingPageClient />;
 }
