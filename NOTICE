@@ -1,0 +1,15 @@
+Halaty
+Copyright (C) 2026-2027 Abdulaziz Hameed
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation. See the LICENSE file.
+
+
+LOINC
+
+The lab test data in services/ai-v3/app/seed contains content from LOINC
+(http://loinc.org). LOINC is copyright (C) Regenstrief Institute, Inc. and the
+Logical Observation Identifiers Names and Codes (LOINC) Committee and is
+available at no cost under the license at http://loinc.org/license. LOINC is a
+registered United States trademark of Regenstrief Institute, Inc.
