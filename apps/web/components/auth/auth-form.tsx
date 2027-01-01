@@ -62,7 +62,7 @@ function getAuthErrorMessage(errorCode: string): string {
   }
 }
 
-export function AuthForm({ className, initialError, loginOverride = false, registrationOpen = true }: { className?: string; initialError?: string; loginOverride?: boolean; registrationOpen?: boolean }) {
+export function AuthForm({ className, initialError, loginOverride = false, registrationOpen = true, demoMode = false }: { className?: string; initialError?: string; loginOverride?: boolean; registrationOpen?: boolean; demoMode?: boolean }) {
   const { t, locale } = useLocale();
   // New-account registration is paused unless it's open, or the private
   // ?login=1 override is present (lets existing users / the owner in).
@@ -226,7 +226,7 @@ export function AuthForm({ className, initialError, loginOverride = false, regis
         <div className="mx-auto w-full max-w-sm space-y-6">
           {step === 'email' && (
             showWaitlist ? (
-              <WaitlistStep t={t} locale={locale} />
+              <WaitlistStep t={t} locale={locale} demoMode={demoMode} />
             ) : (
               <EmailStep
                 email={email}
@@ -726,7 +726,7 @@ function PasswordRequirement({ met, text }: { met: boolean; text: string }) {
 }
 
 // Waitlist Step — shown on the public signup page while registration is paused.
-function WaitlistStep({ t, locale }: { t: (key: string) => string; locale: string }) {
+function WaitlistStep({ t, locale, demoMode }: { t: (key: string) => string; locale: string; demoMode: boolean }) {
   const [email, setEmail] = React.useState('');
   const [status, setStatus] = React.useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [error, setError] = React.useState<string | null>(null);
@@ -768,6 +768,14 @@ function WaitlistStep({ t, locale }: { t: (key: string) => string; locale: strin
         <h1 className="font-bold text-2xl tracking-wide">{t('auth.waitlist.title')}</h1>
         <p className="text-base text-muted-foreground">{t('auth.waitlist.subtitle')}</p>
       </div>
+      {demoMode && (
+        <div className="space-y-2 text-center">
+          <Button className="w-full" asChild>
+            <a href="/demo">{t('demo.try')}</a>
+          </Button>
+          <p className="text-sm text-muted-foreground">{t('demo.tryHint')}</p>
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="space-y-3">
         <Input
           type="email"
@@ -778,7 +786,7 @@ function WaitlistStep({ t, locale }: { t: (key: string) => string; locale: strin
           required
         />
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" className="w-full" disabled={status === 'submitting'}>
+        <Button type="submit" variant={demoMode ? 'outline' : 'default'} className="w-full" disabled={status === 'submitting'}>
           {status === 'submitting' ? (
             <Loader2Icon className="size-4 animate-spin" />
           ) : (

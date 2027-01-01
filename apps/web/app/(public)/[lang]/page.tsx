@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/config";
 import { getTranslations } from "@/lib/i18n/server";
 import { getMetadataAlternates } from "@/lib/i18n/server-locale";
+import { isDemoMode } from "@/lib/constants/demo";
 import LandingPageClient from "./page-client";
 
 export async function generateMetadata({
@@ -19,5 +20,5 @@ export async function generateMetadata({
 }
 
 export default function Page() {
-  return <LandingPageClient />;
+  return <LandingPageClient demoMode={isDemoMode()} />;
 }

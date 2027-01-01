@@ -13,6 +13,8 @@ import { getTools } from '@/lib/ai/tools';
 import { buildSystemPrompt } from '@/lib/ai/prompt-variables';
 import { deductAiCredits } from '@/lib/actions/ai-credits';
 import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { isDemoMode } from '@/lib/constants/demo';
+import { getTranslations } from '@/lib/i18n/server';
 
 // Chat LLM provider — any OpenAI-compatible endpoint.
 // Default: the self-hosted LiteLLM proxy (LITELLM_URL + '/v1').
@@ -20,11 +22,11 @@ import { checkRateLimitAsync } from '@/lib/rate-limit';
 // (e.g. Gemini's OpenAI endpoint) for deployments without a LiteLLM box.
 // CHAT_API_KEY overrides LITELLM_API_KEY when set.
 const CHAT_API_KEY = process.env.CHAT_API_KEY ?? process.env.LITELLM_API_KEY;
-if (!CHAT_API_KEY) throw new Error('CHAT_API_KEY or LITELLM_API_KEY env var is required');
+if (!CHAT_API_KEY && !isDemoMode()) throw new Error('CHAT_API_KEY or LITELLM_API_KEY env var is required');
 const CHAT_BASE_URL =
   process.env.CHAT_BASE_URL ??
   (process.env.LITELLM_URL ? `${process.env.LITELLM_URL}/v1` : undefined);
-if (!CHAT_BASE_URL) throw new Error('CHAT_BASE_URL or LITELLM_URL env var is required');
+if (!CHAT_BASE_URL && !isDemoMode()) throw new Error('CHAT_BASE_URL or LITELLM_URL env var is required');
 const CHAT_MODEL = process.env.CHAT_MODEL ?? 'gemini-flash';
 const CHAT_PROVIDER_LABEL = process.env.CHAT_PROVIDER_LABEL ?? 'litellm';
 
@@ -237,6 +239,12 @@ export async function POST(req: Request) {
     return new Response(JSON.stringify({ error: 'Authentication required' }), {
       status: 401, headers: { 'Content-Type': 'application/json' },
     });
+  }
+
+  if (isDemoMode()) {
+    const t = await getTranslations();
+    // Plain text, because the chat shows the body of an error as it is.
+    return new Response(t('demo.chatOff'), { status: 403 });
   }
 
   // Rate limit: 15 messages per minute per user (Redis-backed for multi-instance safety)

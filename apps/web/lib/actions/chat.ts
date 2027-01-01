@@ -3,7 +3,10 @@
 import { randomBytes } from 'crypto';
 import { requireVerifiedUser } from '@/lib/auth/require-verified-user';
 import { createServerClient } from '@workspace/supabase/server';
-import { sendChatMessage, getConversations, getMessages } from '@/lib/ai/client';
+import { sendChatMessage } from '@/lib/ai/client';
+
+/** Most recent chats shown in the sidebar. */
+const CONVERSATION_LIST_LIMIT = 100;
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -123,36 +126,57 @@ export async function getConversationList(
   profileId: string
 ): Promise<{ success: boolean; conversations?: ConversationItem[]; error?: string }> {
   await requireVerifiedUser();
-  const { token, error } = await getAuthenticatedClient();
-  if (!token) return { success: false, error: error! };
+  const supabase = await createServerClient();
 
-  try {
-    const conversations = await getConversations(profileId, token);
-    return { success: true, conversations };
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to load conversations',
-    };
+  // Read from the database, not the AI service, so that past chats also show on
+  // installs without that service. RLS limits the rows to the user's own.
+  const { data, error } = await supabase
+    .from('conversations')
+    .select('id, title, created_at, updated_at, is_archived, share_token, chat_messages(count)')
+    .eq('profile_id', profileId)
+    .order('updated_at', { ascending: false })
+    .limit(CONVERSATION_LIST_LIMIT)
+    .returns<(Omit<ConversationItem, 'message_count'> & { chat_messages: { count: number }[] })[]>();
+
+  if (error) {
+    console.error('[getConversationList]', error);
+    return { success: false, error: 'Failed to load conversations' };
   }
+
+  return {
+    success: true,
+    conversations: data.map(({ chat_messages, ...conversation }) => ({
+      ...conversation,
+      message_count: chat_messages[0]?.count ?? 0,
+    })),
+  };
 }
 
 export async function getConversationMessages(
   conversationId: string
 ): Promise<{ success: boolean; messages?: MessageItem[]; error?: string }> {
   await requireVerifiedUser();
-  const { token, error } = await getAuthenticatedClient();
-  if (!token) return { success: false, error: error! };
+  const supabase = await createServerClient();
 
-  try {
-    const messages = await getMessages(conversationId, token);
-    return { success: true, messages };
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Failed to load messages',
-    };
+  const { data, error } = await supabase
+    .from('chat_messages')
+    .select('id, role, content, sources, created_at')
+    .eq('conversation_id', conversationId)
+    .order('created_at', { ascending: true })
+    .returns<(Omit<MessageItem, 'sources'> & { sources: ChatSource[] | null })[]>();
+
+  if (error) {
+    console.error('[getConversationMessages]', error);
+    return { success: false, error: 'Failed to load messages' };
   }
+
+  return {
+    success: true,
+    messages: data.map((message) => ({
+      ...message,
+      sources: message.sources ?? [],
+    })),
+  };
 }
 
 // ── Conversation Management Actions ────────────────────────────────────

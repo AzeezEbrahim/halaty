@@ -23,6 +23,8 @@ import { getAvatarUrl } from "@/lib/utils/avatar";
 import { isAdmin as checkIsAdmin } from "@/lib/queries/admin";
 import { getProfileCompletion } from "@/lib/utils/profile-completion";
 import { getOverLimitStatus, isProfileRestricted } from "@/lib/utils/over-limit";
+import { DemoBanner } from "@/components/banners/demo-banner";
+import { isDemoMode } from "@/lib/constants/demo";
 import { UploadToast } from "@/components/upload/upload-toast";
 
 export default async function DashboardLayout({
@@ -150,6 +152,7 @@ export default async function DashboardLayout({
           >
             <AppSidebar variant="inset" user={sidebarUser} subscription={subscription} isAdmin={userIsAdmin} />
             <SidebarInset className="overflow-hidden flex flex-col">
+              {isDemoMode() && <DemoBanner />}
               <DashboardHeader
                 profiles={profiles}
                 activeProfile={activeProfile}

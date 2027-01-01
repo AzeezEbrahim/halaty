@@ -1149,7 +1149,7 @@ function AuthCallbackHandler() {
 // MAIN PAGE
 // ============================================================================
 
-export default function LandingPage() {
+export default function LandingPage({ demoMode = false }: { demoMode?: boolean }) {
   const { t } = useLocale()
   const { scrollYProgress, scrollY } = useScroll()
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
@@ -1227,6 +1227,16 @@ export default function LandingPage() {
           >
             {t("landing.hero.description")}
           </motion.p>
+
+          {demoMode && (
+            <div className="mb-8">
+              {/* A plain link: prefetching this page would be wasted work. */}
+              <Button size="lg" className="pointer-events-auto" asChild>
+                <a href="/demo">{t("demo.try")}</a>
+              </Button>
+              <p className="mt-3 text-sm text-muted-foreground">{t("demo.tryHint")}</p>
+            </div>
+          )}
 
           <motion.button
             initial={{ opacity: 0, y: 20 }}
