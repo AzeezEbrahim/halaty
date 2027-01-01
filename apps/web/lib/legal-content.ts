@@ -1,3 +1,4 @@
+import { SHOW_PRICING } from "@/lib/constants/site";
 export type LocalizedText = {
   en: string;
   ar: string;
@@ -84,7 +85,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
         ar: "كيف تجمع حالتي البيانات الشخصية والصحية وتستخدمها وتخزنها وتشاركها.",
       },
     },
-    {
+    ...(SHOW_PRICING ? [{
       href: "/pricing",
       label: {
         en: "Pricing",
@@ -94,7 +95,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
         en: "Current plan names, limits, and billing intervals shown in the product.",
         ar: "أسماء الخطط الحالية وحدودها وفترات الفوترة المعروضة داخل المنتج.",
       },
-    },
+    }] : []),
   ],
   contactLabel: {
     en: "Questions about these Terms?",

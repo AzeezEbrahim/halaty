@@ -2166,11 +2166,13 @@
       }
     },
     "cta": {
-      "title": "Ready to go digital?",
-      "description": "Your health records, organized and accessible — start in under a minute.",
-      "button": "Get started free",
-      "dashboardButton": "Go to dashboard",
-      "noCreditCard": "No credit card required"
+      "title": "Free and open source",
+      "description": "Run Halaty on your own computer or server. Your records stay with you.",
+      "button": "Get started",
+      "github": "View on GitHub",
+      "commercial": "For commercial use,",
+      "contactMe": "please contact me",
+      "dashboardButton": "Go to dashboard"
     },
     "footer": {
       "tagline": "Your health records, accessible anywhere. Share securely with doctors worldwide.",
@@ -2180,7 +2182,9 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "contact": "Contact",
-      "allRights": "All rights reserved.",
+      "openSource": "Open source under AGPL-3.0.",
+      "commercial": "Commercial use",
+      "coffee": "Buy me a coffee",
       "builtBy": "Built by"
     }
   },
@@ -2620,7 +2624,7 @@
     },
     "panel": {
       "emailLabel": "Direct email",
-      "emailDescription": "Use this for support, privacy questions, or general operational enquiries.",
+      "emailDescription": "Use this for support, privacy questions, commercial use, or anything else.",
       "replyLabel": "Response time",
       "replyValue": "Usually within 1 business day",
       "replyDescription": "Messages are reviewed manually and answered as quickly as possible.",
@@ -2685,6 +2689,7 @@
     }
   },
   "demo": {
+    "nav": "Live demo",
     "opening": "Opening the demo…",
     "failed": "The demo didn't open. Please try again in a minute.",
     "retry": "Try again",
