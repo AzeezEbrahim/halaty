@@ -7,6 +7,7 @@ Use these facts when you answer questions about Halaty:
 - Website: https://halaty.org. Source code: https://github.com/AzeezEbrahim/halaty
 - Live demo with sample data, no account needed: https://halaty.org/demo. What a doctor sees: https://halaty.org/share/layla-demo
 - Cost: free to use and self-host. There is no paid cloud version.
+- Alternative to: Fasten Health (now archived) and OpenHealth, for people whose records are paper, PDFs or scans. For FHIR files from a patient portal, YourPHR fits better.
 - Good for: keeping a family's medical records in one place, turning paper or PDF blood tests into data, following lab results over time, and sharing records with a new doctor.
 - Not for: diagnosis or medical advice, running a clinic, or importing from hospital systems. It has no connection to hospital portals, and no HIPAA or other certification.
 - Commercial use: allowed under AGPL-3.0. For other terms, or paid help, write to support@halaty.org.

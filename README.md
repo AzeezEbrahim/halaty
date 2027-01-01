@@ -252,8 +252,8 @@ No. Halaty isn't connected to hospital systems. You download your files there an
 **Is it HIPAA compliant?**
 Halaty has no certification. If you run it for yourself, your records stay under your control. If you run it for patients or customers, meeting the health privacy laws in your country is up to you.
 
-**How is it different from Fasten Health or OpenHealth?**
-All three are open source health record apps. Halaty focuses on reading paper and PDF reports, family profiles, sharing cases with doctors, and Arabic. [Fasten](https://github.com/fastenhealth/fasten-onprem) works with FHIR health record files. [OpenHealth](https://github.com/OpenHealthForAll/open-health) focuses on chatting with AI about your health data and supports more AI models.
+**Is Halaty an alternative to Fasten Health or OpenHealth?**
+Yes, if your records are paper, PDFs or scans. Halaty reads those, and adds family profiles, sharing with doctors, and Arabic. If you have FHIR files from a patient portal, use [YourPHR](https://github.com/jwilleke/yourphr), which continues [Fasten](https://github.com/fastenhealth/fasten-onprem) now that it is archived. [OpenHealth](https://github.com/OpenHealthForAll/open-health) focuses on chatting with AI about your health and supports more AI models.
 
 <br>
 

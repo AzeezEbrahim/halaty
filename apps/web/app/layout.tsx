@@ -38,11 +38,18 @@ const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://halaty.org"
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Halaty — Your Personal Health Records",
+    default: "Halaty — Open Source Personal Health Records",
     template: "%s | Halaty",
   },
   description:
-    "Store medical documents, imaging studies, lab results, medications, and vital signs — all in one secure place. AI-powered extraction, family profiles, and easy sharing with doctors.",
+    "Open source app for your family's medical records. AI reads your lab results, charts them over time, and lets you share them with any doctor in one link.",
+  // The card that shows when someone shares a link. Title and text come from each page.
+  openGraph: {
+    type: "website",
+    siteName: "Halaty",
+    images: [{ url: "/og.png", width: 1280, height: 640, alt: "Halaty: all your medical records in one place" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
 }
 
 const ORGANIZATION_JSON_LD = {
