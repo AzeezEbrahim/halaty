@@ -196,7 +196,7 @@ Also included: DICOM medical imaging in the browser, an AI assistant that answer
 - Every database table has row-level security, so people can only read their own records.
 - Two small outside calls remain: default avatars load from dicebear.com, which receives an ID, name or email, and opening a shared link looks up the visitor's city with ip-api.com.
 
-The demo settings are only for your own computer. To put Halaty on the internet, follow the [deployment guide](docs/DEPLOY.md), or [host it free on Vercel and Supabase](docs/DEPLOY_VERCEL_FREE.md).
+The demo settings are only for your own computer. To put Halaty on the internet, follow the [deployment guide](docs/DEPLOY.md), or [host it free on Vercel and Supabase](docs/DEPLOY_VERCEL_FREE.md). You can also [put a read-only demo online](docs/DEMO.md).
 
 > [!IMPORTANT]
 > Halaty is not a medical device and does not give medical advice. AI can misread a document, so check values against the original report.

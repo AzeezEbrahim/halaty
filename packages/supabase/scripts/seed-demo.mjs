@@ -3,14 +3,19 @@
  *
  *   pnpm demo
  *
- * Only runs against a local Supabase. Does nothing if the account already exists.
+ * Only runs against a local Supabase, unless DEMO_ALLOW_REMOTE=true, which
+ * `pnpm demo:cloud` sets. Does nothing if the account already exists.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
-process.loadEnvFile(join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/.env.local'));
+// Variables that are already set win over the file.
+const envFile = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/.env.local');
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+const allowRemote = process.env.DEMO_ALLOW_REMOTE === 'true';
 
 const { NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_APP_URL } = process.env;
 const email = process.env.DEMO_USER_EMAIL;
@@ -19,7 +24,7 @@ const password = process.env.DEMO_USER_PASSWORD;
 if (!NEXT_PUBLIC_SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !email || !password) {
   throw new Error('Set the Supabase keys, DEMO_USER_EMAIL and DEMO_USER_PASSWORD in apps/web/.env.local');
 }
-if (!['127.0.0.1', 'localhost'].includes(new URL(NEXT_PUBLIC_SUPABASE_URL).hostname)) {
+if (!allowRemote && !['127.0.0.1', 'localhost'].includes(new URL(NEXT_PUBLIC_SUPABASE_URL).hostname)) {
   throw new Error(`Refusing to add demo data: ${NEXT_PUBLIC_SUPABASE_URL} is not a local Supabase`);
 }
 
@@ -264,8 +269,36 @@ await ok(
     case_study_id: caseStudy.id,
     share_token: shareToken,
     short_code: `layla-${randomBytes(5).toString('hex')}`,
-    expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    // A public demo keeps working for as long as it is online.
+    expires_at: allowRemote ? null : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   }),
+);
+
+const conversation = await ok(
+  db.from('conversations').insert({
+    user_id: user.id,
+    profile_id: profileId,
+    title: 'Are any of my results abnormal?',
+  }).select('id').single(),
+);
+await ok(
+  db.from('chat_messages').insert([
+    { conversation_id: conversation.id, role: 'user', content: 'Are any of my results abnormal?', created_at: new Date(Date.now() - 60_000).toISOString() },
+    {
+      conversation_id: conversation.id,
+      role: 'assistant',
+      content: `No. In your latest blood test (${dateMonthsAgo(1)}), all ${LABS.length} results are within the normal range.
+
+Ten months ago, several were outside it. Three have changed the most:
+
+- **Hemoglobin A1c:** 6.3% to 5.5%
+- **LDL Cholesterol:** 158 to 112 mg/dL
+- **Vitamin D:** 16 to 38 ng/mL
+
+This is a summary of your records, not medical advice. Your doctor can tell you what it means for your treatment.`,
+      created_at: new Date().toISOString(),
+    },
+  ]),
 );
 
 console.log(`Demo account ready: ${email}`);

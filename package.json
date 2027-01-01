@@ -16,6 +16,7 @@
   "scripts": {
     "quickstart": "node scripts/quickstart.mjs",
     "demo": "node packages/supabase/scripts/seed-demo.mjs",
+    "demo:cloud": "node scripts/setup-demo-cloud.mjs",
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
     "start": "turbo run start",

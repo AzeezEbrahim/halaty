@@ -26,6 +26,7 @@ import { cookies, headers } from 'next/headers';
 import { PENDING_VERIFICATION_COOKIE, TWO_FACTOR_PENDING_COOKIE, sign2FACookieValue } from '@/lib/constants/auth';
 import { generate2FACode } from '@/lib/helpers/two-factor';
 import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { isDemoMode } from '@/lib/constants/demo';
 import { isRegistrationOpen } from '@/lib/constants/registration';
 import { isLoginAllowed } from '@/lib/auth/login-allowlist';
 import * as Sentry from '@sentry/nextjs';
@@ -417,7 +418,8 @@ export async function signIn(
 export async function signOut(): Promise<never> {
   const supabase = await createServerClient();
 
-  await supabase.auth.signOut();
+  // Demo visitors share one account, so don't sign the others out too.
+  await supabase.auth.signOut({ scope: isDemoMode() ? 'local' : 'global' });
 
   revalidatePath('/', 'layout');
   redirect('/');

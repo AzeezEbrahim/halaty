@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
 import { getCurrentUser } from "@/lib/queries/user";
+import { isDemoMode } from "@/lib/constants/demo";
 import { isRegistrationOpen } from "@/lib/constants/registration";
 
 export default async function SignupPage({
@@ -23,6 +24,7 @@ export default async function SignupPage({
       initialError={params.error}
       loginOverride={params.login === "1"}
       registrationOpen={isRegistrationOpen()}
+      demoMode={isDemoMode()}
     />
   );
 }
