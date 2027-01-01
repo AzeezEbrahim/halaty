@@ -51,7 +51,7 @@ import { SolutionSection } from "@/components/landing/solution-section"
 import { PublicSiteNav } from "@/components/public-site-nav"
 import { usePublicCta } from "@/lib/hooks/use-public-cta"
 import { isDemoMode } from "@/lib/constants/demo"
-import { SOURCE_URL } from "@/lib/constants/site"
+import { NEW_TAB, SOURCE_URL } from "@/lib/constants/site"
 import { localizedHref } from "@/lib/i18n/routing"
 import dynamic from "next/dynamic"
 
@@ -1092,7 +1092,7 @@ function CTASection({
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button size="lg" className="h-12 px-8" asChild>
-            <Link href={ctaHref}>
+            <Link href={ctaHref} {...(ctaHref === "/demo" && NEW_TAB)}>
               {isAuthenticated
                 ? t("landing.cta.dashboardButton")
                 : t(isDemoMode() ? "demo.try" : "landing.cta.button")}
@@ -1100,7 +1100,7 @@ function CTASection({
             </Link>
           </Button>
           <Button size="lg" variant="outline" className="h-12 px-8" asChild>
-            <a href={SOURCE_URL} target="_blank" rel="noreferrer">
+            <a href={SOURCE_URL} {...NEW_TAB}>
               <IconBrandGithub className="me-2 size-5" />
               {t("landing.cta.github")}
             </a>
@@ -1108,7 +1108,7 @@ function CTASection({
         </div>
         <p className="mt-6 text-sm text-muted-foreground">
           {t("landing.cta.commercial")}{" "}
-          <Link href={localizedHref(locale, "/contact")} className="font-medium text-foreground underline underline-offset-4">
+          <Link href={localizedHref(locale, "/contact")} {...NEW_TAB} className="font-medium text-foreground underline underline-offset-4">
             {t("landing.cta.contactMe")}
           </Link>
         </p>
@@ -1246,7 +1246,7 @@ export default function LandingPage({ demoMode = false }: { demoMode?: boolean }
             <div className="mb-8">
               {/* A plain link: prefetching this page would be wasted work. */}
               <Button size="lg" className="pointer-events-auto" asChild>
-                <a href="/demo">{t("demo.try")}</a>
+                <a href="/demo" {...NEW_TAB}>{t("demo.try")}</a>
               </Button>
               <p className="mt-3 text-sm text-muted-foreground">{t("demo.tryHint")}</p>
             </div>

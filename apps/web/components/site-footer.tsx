@@ -4,7 +4,7 @@ import Link from "next/link"
 import { IconBrandGithub, IconCoffee } from "@tabler/icons-react"
 import { BrandLogo } from "@/components/brand-logo"
 import { useLocale } from "@/components/providers/locale-provider"
-import { SHOW_PRICING, SOURCE_URL, SPONSOR_URL } from "@/lib/constants/site"
+import { NEW_TAB, SHOW_PRICING, SOURCE_URL, SPONSOR_URL } from "@/lib/constants/site"
 import { localizedHref } from "@/lib/i18n/routing"
 import { SUPPORT_EMAIL } from "@/lib/legal-content"
 
@@ -36,7 +36,7 @@ export function SiteFooter() {
                 {t("landing.nav.pricing")}
               </Link>
             )}
-            <Link href={localizedHref(locale, "/contact")} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <Link href={localizedHref(locale, "/contact")} {...NEW_TAB} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.footer.contact")}
             </Link>
             <a href={COMMERCIAL_HREF} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
@@ -59,11 +59,11 @@ export function SiteFooter() {
             &copy; {new Date().getFullYear()} Halaty. {t("landing.footer.openSource")}
           </p>
           <div className="flex items-center gap-5">
-            <a href={SOURCE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <a href={SOURCE_URL} {...NEW_TAB} className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               <IconBrandGithub className="size-4" />
               GitHub
             </a>
-            <a href={SPONSOR_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <a href={SPONSOR_URL} {...NEW_TAB} className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
               <IconCoffee className="size-4" />
               {t("landing.footer.coffee")}
             </a>

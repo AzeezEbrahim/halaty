@@ -11,7 +11,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useLocale } from "@/components/providers/locale-provider";
 import { usePublicCta } from "@/lib/hooks/use-public-cta";
 import { isDemoMode } from "@/lib/constants/demo";
-import { SHOW_PRICING, SOURCE_URL } from "@/lib/constants/site";
+import { NEW_TAB, SHOW_PRICING, SOURCE_URL } from "@/lib/constants/site";
 import { localizedHref } from "@/lib/i18n/routing";
 
 interface PublicSiteNavProps {
@@ -69,12 +69,13 @@ export function PublicSiteNav({
           )}
           <Link
             href={localizedHref(locale, "/contact")}
+            {...NEW_TAB}
             className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
           >
             {t("landing.footer.commercial")}
           </Link>
           <Button variant="outline" size="sm" className="h-8 px-2 sm:px-3" asChild>
-            <a href={SOURCE_URL} target="_blank" rel="noreferrer" aria-label="Halaty on GitHub">
+            <a href={SOURCE_URL} {...NEW_TAB} aria-label="Halaty on GitHub">
               <IconBrandGithub className="size-4" />
               <span className="hidden sm:inline">GitHub</span>
             </a>
@@ -82,7 +83,9 @@ export function PublicSiteNav({
           <LanguageSwitcher />
           <ThemeToggle />
           <Button size="sm" className="h-8 px-2.5 text-xs sm:px-3 sm:text-sm" asChild>
-            <Link href={resolvedCtaHref}>{ctaLabel}</Link>
+            <Link href={resolvedCtaHref} {...(resolvedCtaHref === "/demo" && NEW_TAB)}>
+              {ctaLabel}
+            </Link>
           </Button>
         </div>
       </div>
