@@ -204,12 +204,15 @@
     "waitlist": {
       "title": "Sign-ups are paused",
       "subtitle": "We're finishing a few things. Leave your email and we'll let you know the moment Halaty reopens for new accounts.",
-      "emailPlaceholder": "your.email@example.com",
+      "emailPlaceholder": "email@example.com",
       "notifyMe": "Notify me",
       "successTitle": "You're on the list",
       "successMessage": "We'll email you the moment sign-ups reopen.",
       "invalidEmail": "Please enter a valid email address.",
-      "genericError": "Something went wrong. Please try again."
+      "genericError": "Something went wrong. Please try again.",
+      "forSaleTitle": "This project is for sale",
+      "forSaleText": "Halaty — the full platform and the idea — is available for acquisition. Want a live demo or interested in buying? Reach out directly:",
+      "forSaleEmail": "azez214@gmail.com"
     },
     "emailStep": {
       "title": "Welcome to Halaty",
@@ -218,7 +221,7 @@
       "continueWithMicrosoft": "Continue with Microsoft",
       "continueWithApple": "Continue with Apple",
       "enterEmailPrompt": "Enter your email to continue",
-      "emailPlaceholder": "your.email@example.com",
+      "emailPlaceholder": "email@example.com",
       "checking": "Checking...",
       "continueWithEmail": "Continue with Email",
       "enterEmailError": "Please enter your email address",
@@ -2686,8 +2689,8 @@
   },
   "meta": {
     "landing": {
-      "title": "Halaty — Your Personal Health Records",
-      "description": "Store medical documents, imaging studies, lab results, medications, and vital signs — all in one secure place. AI-powered extraction, family profiles, and easy sharing with doctors."
+      "title": "Halaty — Open Source Personal Health Records",
+      "description": "Open source app for your family's medical records. AI reads your lab results, charts them over time, and lets you share them with any doctor in one link."
     },
     "pricing": {
       "title": "Pricing",

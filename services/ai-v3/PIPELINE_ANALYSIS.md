@@ -92,9 +92,9 @@ All LLM traffic flows through LiteLLM proxy. The infrastructure runs via Docker 
 
 | Alias | Provider | Actual Model | Used For |
 |-------|----------|-------------|----------|
-| `gemini-flash` | Gemini | `gemini/gemini-3.1-flash-lite-preview` | Extraction, canonical, normalization, chat, vision |
-| `gemini-flash-lite` | Gemini | `gemini/gemini-3.1-flash-lite-preview` | Prefill (fast/cheap) |
-| `gemini-embedding` | Gemini | `gemini/gemini-embedding-001` | Canonical mapping vectors, RAG chunks (768 dims) |
+| `gemini-flash` | Gemini | `gemini/gemini-3.5-flash-lite` | Extraction, canonical, normalization, chat, vision |
+| `gemini-flash-lite` | Gemini | `gemini/gemini-3.5-flash-lite` | Prefill (fast/cheap) |
+| `gemini-embedding` | Gemini | `gemini/gemini-embedding-2` | Canonical mapping vectors, RAG chunks (768 dims) |
 | `glm-ocr-local` | Ollama | `ollama_chat/glm-ocr` | Primary OCR (local GPU) |
 | `glm-ocr-cloud` | Zhipu | `openai/glm-ocr` | OCR fallback (cloud API) |
 

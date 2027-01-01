@@ -68,7 +68,7 @@ fi
 echo "Found user: $USER_ID"
 
 # Run the RPC (same one local + prod schemas define)
-"${PSQL[@]}" -c "SELECT admin_upgrade_subscription_tier('$USER_ID', '$TIER');"
+"${PSQL[@]}" -c "SELECT admin_upgrade_subscription_tier((SELECT id FROM public.subscriptions WHERE user_id = '$USER_ID'), '$TIER');"
 
 echo ""
 echo "Done. Current subscription:"

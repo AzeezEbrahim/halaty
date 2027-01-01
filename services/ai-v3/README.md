@@ -42,10 +42,10 @@ cp .env.example .env
 pip install -e .
 
 # 3. Start AI infrastructure (Ollama + LiteLLM + Redis + Prefect)
-cd ../litellm && docker compose up -d
+cd ../infra && docker compose up -d
 
 # 4. Seed canonical concepts (run once)
-python -m app.seed.run_seed
+python -m app.seed.load_seed
 
 # 5. Start the service
 uvicorn app.main:app --host 0.0.0.0 --port 8000

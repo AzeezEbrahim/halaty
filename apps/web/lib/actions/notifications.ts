@@ -5,14 +5,12 @@ import { createServerClient, createAdminClient } from '@workspace/supabase/serve
 import {
   insertNotification,
   type CreateNotificationParams,
-  type NotificationType,
-  type NotificationPriority,
 } from '@/lib/helpers/notifications';
 
-// Re-export the notification types for backward compatibility. The
-// insert/createNotificationForUser implementations live in the plain helper
-// module (not 'use server') so they can't be invoked as Server Actions.
-export type { NotificationType, NotificationPriority, CreateNotificationParams };
+// The insert/createNotificationForUser implementations and the notification
+// types live in the plain helper module (not 'use server'), so they can't be
+// invoked as Server Actions. Don't re-export types from here: Turbopack treats
+// every export of a 'use server' file as an action and crashes at runtime.
 
 /**
  * Create a notification for the authenticated user (server action).

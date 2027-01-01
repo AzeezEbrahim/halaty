@@ -786,6 +786,16 @@ function WaitlistStep({ t, locale }: { t: (key: string) => string; locale: strin
           )}
         </Button>
       </form>
+      <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-center shadow-sm space-y-1.5">
+        <p className="font-semibold text-sm">{t('auth.waitlist.forSaleTitle')}</p>
+        <p className="text-sm text-muted-foreground">{t('auth.waitlist.forSaleText')}</p>
+        <a
+          href={`mailto:${t('auth.waitlist.forSaleEmail')}`}
+          className="inline-block font-semibold text-sm text-primary hover:underline"
+        >
+          {t('auth.waitlist.forSaleEmail')}
+        </a>
+      </div>
     </div>
   );
 }
