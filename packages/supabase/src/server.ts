@@ -1,5 +1,6 @@
 import { createServerClient as createSupabaseServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { DEMO_COOKIE } from './demo/cookie';
 import type { Database } from './types/database.js';
 
 // Type for cookie store methods - compatible with Next.js cookies()
@@ -21,6 +22,16 @@ interface Cookie {
 
 interface CookieToSet extends Cookie {
   options?: CookieOptions;
+}
+
+/**
+ * For the public demo, which has no Supabase: answer from the built-in data.
+ * The import is removed from normal builds, because the flag is fixed at build time.
+ */
+export async function demoOptions() {
+  if (process.env.NEXT_PUBLIC_DEMO_MODE !== 'true') return {};
+  const { demoFetch } = await import('./demo/backend');
+  return { global: { fetch: demoFetch }, cookieOptions: DEMO_COOKIE };
 }
 
 /**
@@ -48,6 +59,7 @@ export async function createServerClient() {
   const cookieStore = await cookies();
 
   return createSupabaseServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    ...(await demoOptions()),
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -75,7 +87,8 @@ export async function createServerClient() {
  */
 export async function createAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseServiceKey =
+    process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ? 'demo' : process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !supabaseServiceKey) {
     throw new Error(
@@ -86,6 +99,7 @@ export async function createAdminClient() {
 
   // Use standard client (not SSR) for admin operations to properly bypass RLS
   return createSupabaseClient<Database>(supabaseUrl, supabaseServiceKey, {
+    global: (await demoOptions()).global,
     auth: {
       autoRefreshToken: false,
       persistSession: false,

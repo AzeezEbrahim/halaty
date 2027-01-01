@@ -29,6 +29,7 @@ import {
 } from '@workspace/ui/components/tooltip';
 
 import { Separator } from '@workspace/ui/components/separator';
+import { isDemoMode } from '@/lib/constants/demo';
 import { createBrowserClient } from '@workspace/supabase/client';
 import { markAsRead, markAllAsRead, dismissNotification } from '@/lib/actions/notifications';
 import { useLocale } from '@/components/providers/locale-provider';
@@ -280,6 +281,7 @@ export function NotificationCenter({ notifications, unreadCount, userId }: Notif
 
   // Subscribe to realtime notifications
   React.useEffect(() => {
+    if (isDemoMode()) return; // nothing changes in the demo
     const supabase = createBrowserClient();
 
     const channel = supabase

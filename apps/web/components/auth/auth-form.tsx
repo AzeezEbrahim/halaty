@@ -28,6 +28,7 @@ import {
   resetPassword,
 } from '@/lib/actions/auth';
 import { joinWaitlist } from '@/lib/actions/waitlist';
+import { SOURCE_URL } from '@/lib/constants/site';
 import { createBrowserClient } from '@workspace/supabase/client';
 import { useActionState } from 'react';
 import Link from 'next/link';
@@ -766,34 +767,39 @@ function WaitlistStep({ t, locale, demoMode }: { t: (key: string) => string; loc
     <div className="flex flex-col space-y-5">
       <div className="flex flex-col space-y-2 text-center">
         <h1 className="font-bold text-2xl tracking-wide">{t('auth.waitlist.title')}</h1>
-        <p className="text-base text-muted-foreground">{t('auth.waitlist.subtitle')}</p>
+        <p className="text-base text-muted-foreground">{t(demoMode ? 'demo.signupHint' : 'auth.waitlist.subtitle')}</p>
       </div>
       {demoMode && (
         <div className="space-y-2 text-center">
           <Button className="w-full" asChild>
             <a href="/demo">{t('demo.try')}</a>
           </Button>
-          <p className="text-sm text-muted-foreground">{t('demo.tryHint')}</p>
+          <Button variant="outline" className="w-full" asChild>
+            <a href={SOURCE_URL} target="_blank" rel="noreferrer">{t('demo.getCode')}</a>
+          </Button>
         </div>
       )}
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <Input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={t('auth.waitlist.emailPlaceholder')}
-          autoComplete="email"
-          required
-        />
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" variant={demoMode ? 'outline' : 'default'} className="w-full" disabled={status === 'submitting'}>
-          {status === 'submitting' ? (
-            <Loader2Icon className="size-4 animate-spin" />
-          ) : (
-            t('auth.waitlist.notifyMe')
-          )}
-        </Button>
-      </form>
+      {/* The demo has no database to save an email in. */}
+      {!demoMode && (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <Input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={t('auth.waitlist.emailPlaceholder')}
+            autoComplete="email"
+            required
+          />
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Button type="submit" className="w-full" disabled={status === 'submitting'}>
+            {status === 'submitting' ? (
+              <Loader2Icon className="size-4 animate-spin" />
+            ) : (
+              t('auth.waitlist.notifyMe')
+            )}
+          </Button>
+        </form>
+      )}
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-center shadow-sm space-y-1.5">
         <p className="font-semibold text-sm">{t('auth.waitlist.forSaleTitle')}</p>
         <p className="text-sm text-muted-foreground">{t('auth.waitlist.forSaleText')}</p>

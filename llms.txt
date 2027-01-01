@@ -34,7 +34,7 @@ Then open http://127.0.0.1:3000 and sign in as demo@halaty.org with the password
 
 - [Deployment guide](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/docs/DEPLOY.md): Run the full app on your own server
 - [Free hosting](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/docs/DEPLOY_VERCEL_FREE.md): Vercel and Supabase, without document reading
-- [Live demo](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/docs/DEMO.md): Put a public, read-only demo online
+- [Live demo](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/docs/DEMO.md): Put a public demo online, without a database
 
 ## Working on the code
 

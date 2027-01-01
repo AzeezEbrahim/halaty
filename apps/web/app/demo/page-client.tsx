@@ -7,18 +7,15 @@ import { Button } from "@workspace/ui/components/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { useLocale } from "@/components/providers/locale-provider";
 
-/**
- * Signs in from the visitor's browser, not the server: Supabase limits sign-ins
- * per IP address, and on the server all visitors would share one.
- */
-export function DemoLogin({ email, password }: { email: string; password: string }) {
+/** Opens the sample account. The demo accepts any password, so none is needed. */
+export function DemoLogin({ email }: { email: string }) {
   const { t } = useLocale();
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
 
   const signIn = useCallback(async () => {
     setFailed(false);
-    const { error } = await createBrowserClient().auth.signInWithPassword({ email, password });
+    const { error } = await createBrowserClient().auth.signInWithPassword({ email, password: "demo" });
     if (error) {
       console.error("[demo] sign-in failed:", error.message);
       setFailed(true);
@@ -26,7 +23,7 @@ export function DemoLogin({ email, password }: { email: string; password: string
     }
     // A full page load, so the server sees the new session.
     window.location.replace("/dashboard");
-  }, [email, password]);
+  }, [email]);
 
   useEffect(() => {
     if (started.current) return;

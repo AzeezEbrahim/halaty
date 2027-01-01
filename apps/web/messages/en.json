@@ -2695,6 +2695,7 @@
     "getCode": "Get the code",
     "try": "Try the live demo",
     "tryHint": "No account needed. Look around with sample data.",
+    "signupHint": "Halaty is open source. Look around the demo, or run your own copy.",
     "chatOff": "Chat is turned off in the demo."
   },
   "meta": {

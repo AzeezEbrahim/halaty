@@ -1,7 +1,18 @@
 import { withSentryConfig } from "@sentry/nextjs";
 
+// The public demo answers its own Supabase calls, so it needs no keys. See docs/DEMO.md.
+const isDemo = process.env.DEMO_MODE === "true";
+const demoEnv = {
+  NEXT_PUBLIC_DEMO_MODE: String(isDemo),
+  ...(isDemo && {
+    NEXT_PUBLIC_SUPABASE_URL: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3000"}/demo-api`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "demo",
+  }),
+};
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: demoEnv,
   output: "standalone",
   outputFileTracingRoot: process.env.NEXT_OUTPUT_FILE_TRACING_ROOT || undefined,
   transpilePackages: ["@workspace/ui"],

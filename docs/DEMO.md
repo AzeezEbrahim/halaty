@@ -1,57 +1,42 @@
 # Put a live demo online
 
-A public demo that anyone can open at `/demo`, without an account. It shows sample data, and nobody can change it. It runs for free on Vercel and Supabase.
+A public demo that anyone can open at `/demo`, without an account. It shows sample data, and nobody can change it.
 
-It uses **its own Supabase project**. Never point a demo at a database with real users.
+It has **no database**. The sample data is part of the website, so the demo never pauses, costs nothing and needs no keys.
 
-## 1. Create a Supabase project
+## Turn it on
 
-On [supabase.com/dashboard](https://supabase.com/dashboard), create a new project, for example `halaty-demo`. The free plan allows 2 active projects, and paused ones don't count. Keep the database password.
-
-Under **Authentication > Sign In / Providers**, turn off **Allow new users to sign up**.
-
-## 2. Fill it
-
-```bash
-cp .env.demo.example .env.demo
-```
-
-Fill in `.env.demo` from the new project, then run:
-
-```bash
-pnpm demo:cloud
-```
-
-This creates the tables, adds the sample data, locks the database, and checks that the lock works. It stops if the database has any user other than the demo account. It needs `psql`.
-
-## 3. Set up the website
-
-In Vercel, open the project, go to **Settings > Environment Variables**, and set these for Production:
+In Vercel, go to your project's **Settings > Environment Variables** and add one variable:
 
 | Name | Value |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_URL` | The demo project's address |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Its publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Its secret key |
-| `TWO_FA_COOKIE_SECRET`, `SHARE_ACCESS_SECRET` | Two different random values, from `openssl rand -hex 32` |
 | `DEMO_MODE` | `true` |
-| `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Same as in `.env.demo` |
-| `REGISTRATION_OPEN` | `false` |
 
-Deploy again, then open `/demo`.
+Deploy again, then open `/demo`. To turn it off, remove the variable and deploy again.
 
-For a new Vercel project, first follow steps 1 and 2 of the [free hosting guide](DEPLOY_VERCEL_FREE.md).
+For a new Vercel project, first follow step 1 of the [free hosting guide](DEPLOY_VERCEL_FREE.md).
+
+To try it on your computer, add `DEMO_MODE=true` to `apps/web/.env.local` and run `pnpm dev`.
+
+**While it is on, the whole site is the demo.** Real accounts can't sign in, and your Supabase project isn't used.
+
+## Useful links
+
+- `/demo` opens the app.
+- `/share/layla-demo` shows what a doctor sees.
 
 ## What works
 
-Everything except changes: documents, lab charts, medications, family profiles, and the page a doctor sees. The AI chat shows one example conversation. Reading new documents needs the AI service, which free hosting can't run.
+Everything except changes: documents, lab charts, medications, family profiles, search, and the page a doctor sees. The AI chat shows one example conversation.
 
-## Keeping it awake
+## Change the sample data
 
-Supabase pauses free projects after a week without database activity. Visitors count as activity, and `/api/keepalive` also runs a few queries every day through Vercel Cron. To check it, open `/api/keepalive`: it should say `"ok": true`.
+1. Run `./setup.sh` and change the demo account in your local app.
+2. Run `pnpm demo:build`. It saves the account to `packages/supabase/src/demo/data.json`.
+3. Commit that file.
 
-If the project does get paused, open it in the Supabase dashboard and resume it. Only a paid plan guarantees that it is never paused.
+It only copies the demo account, and only from a local Supabase. Never put real medical records in it: the file is public.
 
-## How the lock works
+## How it works
 
-[`supabase/demo/read-only.sql`](../supabase/demo/read-only.sql) makes the database refuse every change that comes through the Supabase API, whatever key is used. Only the sign-up waiting list still accepts new entries. To unlock it, run `DROP SCHEMA demo CASCADE;` in the SQL editor. Running `pnpm demo:cloud` again locks it.
+[`packages/supabase/src/demo/backend.ts`](../packages/supabase/src/demo/backend.ts) answers the requests that the app normally sends to Supabase. If you add a feature that uses a new kind of query, the demo says what is missing. Add it there.

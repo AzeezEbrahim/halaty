@@ -9,6 +9,7 @@ import {
   parseAcceptLanguage,
 } from '@/lib/i18n/routing';
 import { LOCALE_COOKIE_NAME } from '@/lib/i18n/server';
+import { isDemoMode } from '@/lib/constants/demo';
 import { type Locale, locales } from '@/lib/i18n/config';
 
 const TWO_FACTOR_PENDING_COOKIE = 'halaty-2fa-pending';
@@ -50,6 +51,8 @@ const ARABIC_SPEAKING_COUNTRIES: ReadonlySet<string> = new Set([
  * current user (validating/refreshing in-memory) so the flag read is correct.
  */
 async function isTwoFactorPendingInDb(request: NextRequest): Promise<boolean> {
+  if (isDemoMode()) return false; // no real accounts, so no 2FA
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseAnonKey) return false;
@@ -152,11 +155,11 @@ export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Public API routes that don't need 2FA enforcement
-  const PUBLIC_API_PREFIXES = ['/api/share/', '/api/webhooks/', '/api/billing/plan-pricing', '/api/auth/'];
+  const PUBLIC_API_PREFIXES = ['/demo-api/', '/api/share/', '/api/webhooks/', '/api/billing/plan-pricing', '/api/auth/'];
   const isPublicApi = PUBLIC_API_PREFIXES.some(prefix => pathname.startsWith(prefix));
 
   // Skip middleware for public API routes — they handle their own auth
-  if (pathname.startsWith('/api/') && isPublicApi) {
+  if (isPublicApi) {
     return NextResponse.next();
   }
 
