@@ -1,146 +1,223 @@
-<div align="center">
+<p align="center">
+  <a href="https://halaty.org">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.webp">
+      <img src="docs/images/banner-light.webp" alt="Halaty: all your medical records in one place" width="100%">
+    </picture>
+  </a>
+</p>
 
-# Halaty
+<h2 align="center">The open source personal health record for your family</h2>
 
-**Open source, self-hosted personal health records for you and your family.**
+<p align="center">
+  <a href="https://halaty.org">Website</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#what-you-can-do">Features</a> ·
+  <a href="#your-data-stays-yours">Privacy</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-Keep lab results, medical documents, scans and medications in one place. Let AI read them. Share them with any doctor using one link.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-0f8f80" alt="License: AGPL-3.0"></a>
+  <a href="https://github.com/AzeezEbrahim/halaty/stargazers"><img src="https://img.shields.io/github/stars/AzeezEbrahim/halaty?color=0f8f80" alt="GitHub stars"></a>
+</p>
 
-[**halaty.org**](https://halaty.org) · [Quick start](#quick-start) · [Features](#features) · [Contributing](CONTRIBUTING.md)
+<br>
 
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/AzeezEbrahim/halaty?style=flat)](https://github.com/AzeezEbrahim/halaty/stargazers)
+# Why Halaty
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/health-insights-dark.webp">
-  <img src="docs/screenshots/health-insights-light.webp" alt="Halaty health dashboard with lab results and a Hemoglobin A1c trend chart" width="900">
-</picture>
+Your medical history is spread across paper, PDFs, hospital portals and CDs, and every new doctor asks for it again.
 
-</div>
+Halaty keeps it together. It is a self-hosted medical records app that reads your documents with AI, shows how your health changes, and lets you share it with a doctor in one link. The name is Arabic (حالتي) for "my condition".
 
-## Why Halaty
+<br>
 
-Your medical history is scattered across paper reports, PDFs, hospital portals and CDs. Every new doctor asks for it again. Halaty (Arabic: حالتي, "my condition") keeps it together, on a server you control.
-
-## Features
-
-- **Medical document storage:** PDFs, photos and scanned reports, with search.
-- **AI lab results extraction:** OCR reads a report and pulls out the lab values, medications, vital signs and diagnoses.
-- **Health trends:** charts for every lab test and vital sign, with the normal range marked.
-- **Medication tracker:** doses, schedules and who prescribed them.
-- **Medical imaging:** upload DICOM studies (MRI, CT, X-ray) and open them in the browser.
-- **Family health records:** a separate profile for each family member.
-- **Share with a doctor:** one link, with an optional password and expiry date.
-- **AI health assistant:** ask questions about your own records.
-- **Voice notes and video consultations.**
-- **English and Arabic**, with full right-to-left support. Light and dark mode.
-
-| Dashboard | What a doctor sees |
-| --- | --- |
-| ![Personal health record dashboard](docs/screenshots/dashboard.webp) | ![Medical case shared with a doctor](docs/screenshots/shared-case.webp) |
-| **Medications** | **Arabic** |
-| ![Medication tracker](docs/screenshots/medications.webp) | ![Halaty in Arabic with right-to-left layout](docs/screenshots/arabic.webp) |
-
-## Quick start
-
-You need [Docker](https://docs.docker.com/get-docker/), [Node.js 22+](https://nodejs.org) and [pnpm](https://pnpm.io/installation). On Windows, use [WSL2](https://learn.microsoft.com/windows/wsl/install).
+# Get started
 
 ```bash
 git clone https://github.com/AzeezEbrahim/halaty.git
 cd halaty
-pnpm install
-pnpm quickstart
+./setup.sh
 pnpm dev
 ```
 
-Open **http://127.0.0.1:3000** and sign in with the demo account:
+Open **http://127.0.0.1:3000** and sign in with the demo account, which is full of sample data:
 
-```
-demo@halaty.org
-HalatyDemo2027
-```
-
-`pnpm quickstart` starts the database, writes the settings files and adds sample data. The first run downloads a few GB. It is safe to run again.
-
-You can also create your own account. Emails aren't really sent on your computer: read the sign-up code at http://127.0.0.1:54324.
-
-### Turn on the AI chat
-
-Get a free [Gemini API key](https://aistudio.google.com/apikey), then:
-
-```bash
-pnpm quickstart --gemini-key=YOUR_KEY
-```
-
-### Turn on document reading
-
-This adds the service that reads uploaded reports. It also needs [uv](https://docs.astral.sh/uv/getting-started/installation/), and works without a GPU.
-
-```bash
-pnpm quickstart --ai --gemini-key=YOUR_KEY
-```
-
-Then start these in two more terminals, from `services/ai-v3`:
-
-```bash
-.venv/bin/python -m uvicorn app.main:app --port 8000
-.venv/bin/python -m app.worker
-```
-
-On Docker Desktop, first turn on **Settings > Resources > Network > Enable host networking**.
-
-### Turn on the DICOM viewer
-
-Needs [Yarn](https://yarnpkg.com) and about 10 minutes:
-
-```bash
-bash apps/viewer/build.sh
-```
-
-### Something not working?
-
-| Problem | Fix |
+| Email | Password |
 | --- | --- |
-| `Docker is not running` | Start Docker Desktop, then run `pnpm quickstart` again. |
-| A port is already in use | Stop your other Supabase project: `npx supabase stop --project-id NAME` |
-| Chat says you need a paid plan | New accounts start on the free plan. Run `./scripts/dev-upgrade-subscription.sh you@example.com` (needs `psql`). |
-| Start over (**deletes all local data**) | `npx supabase stop --no-backup`, then `pnpm quickstart` |
+| `demo@halaty.org` | `HalatyDemo2027` |
 
-## Your data and privacy
+`setup.sh` first checks your computer and tells you if anything is missing. The first run downloads a few GB.
 
-- Your records stay in your own database and file storage.
-- **With AI turned on, the text and images of your documents are sent to Google Gemini.** With AI off, they are not.
+### What you need first
+
+[Docker](https://docs.docker.com/get-docker/), [Node.js 22+](https://nodejs.org) and [pnpm](https://pnpm.io/installation). Pick your system for the exact steps:
+
+<details>
+<summary><b>Mac</b></summary>
+
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask docker-desktop
+brew install node pnpm
+```
+
+Open Docker Desktop and wait until it is running.
+
+</details>
+
+<details>
+<summary><b>Windows</b></summary>
+
+1. In PowerShell, run `wsl --install`, then restart your computer.
+2. Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/). In **Settings > Resources > WSL integration**, turn on Ubuntu.
+3. Open the **Ubuntu** app. Follow the Linux steps below there, but skip the Docker step.
+
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+```bash
+# Docker
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+
+# Node.js and pnpm
+sudo apt install -y git curl unzip libatomic1
+curl -fsSL https://fnm.vercel.app/install | bash
+source ~/.bashrc
+fnm install --lts
+npm install -g pnpm
+```
+
+Log out and back in, so that Docker works without `sudo`. On other distributions, replace `apt`.
+
+</details>
+
+### Turn on AI
+
+AI is off until you add a key. Get a free [Gemini API key](https://aistudio.google.com/apikey), then choose:
+
+| You want | Run | Also needs |
+| --- | --- | --- |
+| Chat about your records | `./setup.sh --gemini-key=YOUR_KEY` | |
+| Chat, and reading uploaded documents | `./setup.sh --ai --gemini-key=YOUR_KEY` | [uv](https://docs.astral.sh/uv/getting-started/installation/) |
+
+Document reading runs as two extra programs. `setup.sh` shows the two commands to start them. No GPU needed.
+
+<details>
+<summary><b>More options and fixes</b></summary>
+
+**DICOM viewer for MRI, CT and X-ray:** run `bash apps/viewer/build.sh`. It needs [Yarn](https://yarnpkg.com) and takes about 10 minutes.
+
+**Your own account:** sign up in the app. Emails aren't really sent on your computer, so read your code at http://127.0.0.1:54324.
+
+**"AI chat requires a paid plan":** new accounts start on the free plan. Run `./scripts/dev-upgrade-subscription.sh you@example.com` (needs `psql`).
+
+**A port is already in use:** stop your other Supabase project with `npx supabase stop --project-id NAME`.
+
+**Document reading on Docker Desktop:** first turn on **Settings > Resources > Network > Enable host networking**.
+
+**Start over (deletes all local data):** `npx supabase stop --no-backup`, then `./setup.sh`.
+
+</details>
+
+<br>
+
+# What you can do
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-lab-reports-dark.webp">
+        <img src="docs/images/ai-lab-reports-light.webp" alt="Blood test report turned into a table of lab results" width="100%">
+      </picture>
+      <p>Upload a PDF or a photo. Halaty pulls out the lab values, medications, vital signs and diagnoses.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/health-trends-dark.webp">
+        <img src="docs/images/health-trends-light.webp" alt="Hemoglobin A1c trend chart with the normal range" width="100%">
+      </picture>
+      <p>A chart for every lab test and vital sign, with the normal range marked.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/share-with-doctor-dark.webp">
+        <img src="docs/images/share-with-doctor-light.webp" alt="Patient page a doctor sees after opening a shared link" width="100%">
+      </picture>
+      <p>One link opens the case you picked, with no account needed. Add a password or an expiry date.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/family-records-dark.webp">
+        <img src="docs/images/family-records-light.webp" alt="Family profiles for a parent, spouse and child" width="100%">
+      </picture>
+      <p>A separate health record for each person, under one account.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/medication-tracker-dark.webp">
+        <img src="docs/images/medication-tracker-light.webp" alt="Medication list with doses and schedules" width="100%">
+      </picture>
+      <p>Doses, schedules, and what each medicine is for.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/english-arabic-dark.webp">
+        <img src="docs/images/english-arabic-light.webp" alt="Halaty dashboard in English and in Arabic" width="100%">
+      </picture>
+      <p>Full right-to-left support, in light and dark mode.</p>
+    </td>
+  </tr>
+</table>
+
+Also included: DICOM medical imaging in the browser, an AI assistant that answers questions about your records, voice notes, video consultations, and two-step sign-in by email.
+
+<br>
+
+# Your data stays yours
+
+- Your records live in your own database and file storage.
+- **With AI on, your documents are sent to Google Gemini to be read.** With AI off, they are not.
 - Analytics and error tracking are off unless you add your own keys.
+- Every database table has row-level security, so people can only read their own records.
 - Two small outside calls remain: default avatars load from dicebear.com, which receives an ID, name or email, and opening a shared link looks up the visitor's city with ip-api.com.
-- Every table uses row-level security, so users can only read their own records.
 
-The demo settings are for your own computer. Before putting Halaty on the internet, follow the [deployment guide](docs/DEPLOY.md) and use your own secrets. There is also a guide for [free hosting on Vercel and Supabase](docs/DEPLOY_VERCEL_FREE.md).
+The demo settings are only for your own computer. To put Halaty on the internet, follow the [deployment guide](docs/DEPLOY.md), or [host it free on Vercel and Supabase](docs/DEPLOY_VERCEL_FREE.md).
 
-> Halaty is not a medical device and does not give medical advice. AI can misread documents, so check values against the original report.
+> [!IMPORTANT]
+> Halaty is not a medical device and does not give medical advice. AI can misread a document, so check values against the original report.
 
-## Built with
+<br>
 
-Next.js 16, React 19, TypeScript, Tailwind CSS, Supabase (PostgreSQL), FastAPI, PaddleOCR, LiteLLM, Gemini, OHIF Viewer and LiveKit.
+# Built with
 
-```
-apps/web/           Web app (Next.js)
-apps/viewer/        DICOM viewer (OHIF)
-services/ai-v3/     Document reading and AI (Python)
-services/infra/     LiteLLM, Redis, Prefect, Ollama, LiveKit
-supabase/           Database schema
-packages/           Shared UI, types and Supabase clients
-```
+Next.js, React, TypeScript, Tailwind CSS, Supabase (PostgreSQL), FastAPI, PaddleOCR, LiteLLM, Gemini, OHIF Viewer and LiveKit.
 
-More detail: [database](supabase/README.md), [AI pipeline](services/ai-v3/README.md), [AI infrastructure](services/infra/README.md).
+| Folder | What's inside |
+| --- | --- |
+| `apps/web` | The web app |
+| `services/ai-v3` | [Document reading and AI](services/ai-v3/README.md), in Python |
+| `services/infra` | [Supporting services for AI](services/infra/README.md) |
+| `supabase` | [Database](supabase/README.md) |
+| `packages` | Shared interface, types and database clients |
 
-## Contributing
+<br>
 
-Bug reports, translations and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+# Join in
 
-If Halaty is useful to you, a star helps other people find it.
+Bug reports, translations and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md). Found a security problem? Please [report it privately](SECURITY.md).
 
-## License
+**If Halaty is useful to you, give it a star.** It helps other people find it.
 
-[AGPL-3.0](LICENSE). You can use, change and self-host Halaty for free. If you run a changed version for other people, you must share your source code with them under the same license.
+# License
 
-Lab test codes come from LOINC. See [NOTICE](NOTICE).
+[AGPL-3.0](LICENSE). Use it, change it and host it for free. If you run a changed version for other people, you must share your code under the same license. Lab test codes come from LOINC, see [NOTICE](NOTICE).

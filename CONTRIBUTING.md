@@ -4,7 +4,7 @@ Thanks for helping. Small fixes can go straight to a pull request. For bigger ch
 
 ## Set up
 
-Follow the [quick start](README.md#quick-start). You get a working app with sample data.
+Follow [Get started](README.md#get-started). You get a working app with sample data.
 
 ## Before you open a pull request
 
