@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IconBrandGithub } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
@@ -9,6 +10,8 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLocale } from "@/components/providers/locale-provider";
 import { usePublicCta } from "@/lib/hooks/use-public-cta";
+import { isDemoMode } from "@/lib/constants/demo";
+import { NEW_TAB, SHOW_PRICING, SOURCE_URL } from "@/lib/constants/site";
 import { localizedHref } from "@/lib/i18n/routing";
 
 interface PublicSiteNavProps {
@@ -34,7 +37,7 @@ export function PublicSiteNav({
   const resolvedCtaHref = ctaHref ?? publicCta.ctaHref;
   const ctaLabel = resolvedIsAuthenticated
     ? t("nav.dashboard")
-    : t("landing.nav.getStarted");
+    : t(isDemoMode() ? "demo.nav" : "landing.nav.getStarted");
 
   return (
     <motion.nav
@@ -56,22 +59,33 @@ export function PublicSiteNav({
         </motion.div>
 
         <div className="flex items-center gap-1.5 sm:gap-4">
-          <Link
-            href={localizedHref(locale, "/pricing")}
-            className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
-          >
-            {t("landing.nav.pricing")}
-          </Link>
+          {SHOW_PRICING && (
+            <Link
+              href={localizedHref(locale, "/pricing")}
+              className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
+            >
+              {t("landing.nav.pricing")}
+            </Link>
+          )}
           <Link
             href={localizedHref(locale, "/contact")}
+            {...NEW_TAB}
             className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
           >
-            {t("landing.footer.contact")}
+            {t("landing.footer.commercial")}
           </Link>
+          <Button variant="outline" size="sm" className="h-8 px-2 sm:px-3" asChild>
+            <a href={SOURCE_URL} {...NEW_TAB} aria-label="Halaty on GitHub">
+              <IconBrandGithub className="size-4" />
+              <span className="hidden sm:inline">GitHub</span>
+            </a>
+          </Button>
           <LanguageSwitcher />
           <ThemeToggle />
           <Button size="sm" className="h-8 px-2.5 text-xs sm:px-3 sm:text-sm" asChild>
-            <Link href={resolvedCtaHref}>{ctaLabel}</Link>
+            <Link href={resolvedCtaHref} {...(resolvedCtaHref === "/demo" && NEW_TAB)}>
+              {ctaLabel}
+            </Link>
           </Button>
         </div>
       </div>

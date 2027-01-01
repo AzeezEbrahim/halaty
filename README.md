@@ -24,6 +24,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-0f8f80" alt="License: AGPL-3.0"></a>
   <a href="https://github.com/AzeezEbrahim/halaty/stargazers"><img src="https://img.shields.io/github/stars/AzeezEbrahim/halaty?color=0f8f80" alt="GitHub stars"></a>
+  <a href="https://buymeacoffee.com/azeez289"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
 <h3 align="center"><a href="https://halaty.org/demo">Try the live demo →</a></h3>
@@ -231,7 +232,7 @@ The demo settings are only for your own computer. To put Halaty on the internet,
 # Questions
 
 **Is Halaty free?**
-Yes. All the code is free to use and host. It includes the paid plans that halaty.org uses, and on your own server you can [give any account the top plan](scripts/dev-upgrade-subscription.sh) with one command.
+Yes. All the code is free to use and host. New accounts start with some limits, and on your own server you can [lift them](scripts/dev-upgrade-subscription.sh) with one command.
 
 **Can AI read my blood test results?**
 Yes. Upload a PDF or photo of the report, and Halaty turns it into a table with the normal range for each test. It reads the values. It does not diagnose you.
@@ -274,7 +275,15 @@ All three are open source health record apps. Halaty focuses on reading paper an
 
 Bug reports, translations and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md). Found a security problem? Please [report it privately](SECURITY.md).
 
-**If Halaty is useful to you, give it a star.** It helps other people find it.
+**If Halaty is useful to you, give it a star.** It helps other people find it. You can also [buy me a coffee](https://buymeacoffee.com/azeez289).
+
+# Commercial use
+
+You can use Halaty in a business for free under its [license](#license). Write to [support@halaty.org](mailto:support@halaty.org?subject=Commercial%20use%20of%20Halaty) if you want to:
+
+- use it without sharing your own code
+- get help setting it up for a clinic or company
+- add a feature you need
 
 # License
 

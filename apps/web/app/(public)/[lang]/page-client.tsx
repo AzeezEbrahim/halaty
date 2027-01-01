@@ -9,6 +9,7 @@ import * as Sentry from "@sentry/nextjs"
 import { Button } from "@workspace/ui/components/button"
 import {
   IconArrowRight,
+  IconBrandGithub,
   IconHeart,
   IconSparkles,
   IconFileText,
@@ -49,6 +50,9 @@ import { ProblemSection } from "@/components/landing/problem-section"
 import { SolutionSection } from "@/components/landing/solution-section"
 import { PublicSiteNav } from "@/components/public-site-nav"
 import { usePublicCta } from "@/lib/hooks/use-public-cta"
+import { isDemoMode } from "@/lib/constants/demo"
+import { NEW_TAB, SOURCE_URL } from "@/lib/constants/site"
+import { localizedHref } from "@/lib/i18n/routing"
 import dynamic from "next/dynamic"
 
 const DotScreenShader = dynamic(
@@ -366,7 +370,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                   </div>
                   <div className="flex-1 mx-2 lg:mx-4">
                     <a
-                      href="https://halaty.org/share/demo-pkfb9b"
+                      href="https://halaty.org/share/layla-demo"
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border max-w-md mx-auto transition-all duration-500 hover:border-foreground/40 ${
@@ -376,7 +380,7 @@ function ProductShowcase({ t }: { t: (key: string) => string }) {
                       }`}
                     >
                       <IconExternalLink className="size-3 lg:size-3.5 text-muted-foreground shrink-0" />
-                      <span className="text-[9px] lg:text-xs text-muted-foreground font-mono truncate">halaty.org/share/demo-pkfb9b</span>
+                      <span className="text-[9px] lg:text-xs text-muted-foreground font-mono truncate">halaty.org/share/layla-demo</span>
                       <div className="hidden lg:flex ms-auto items-center gap-1 shrink-0">
                         <div className="size-1.5 rounded-full bg-green-500" />
                         <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Secure</span>
@@ -1069,6 +1073,7 @@ function CTASection({
   ctaHref: string
   isAuthenticated: boolean
 }) {
+  const { locale } = useLocale()
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
@@ -1085,19 +1090,28 @@ function CTASection({
         <p className="text-lg text-muted-foreground mb-8">
           {t("landing.cta.description")}
         </p>
-        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-          <Button size="lg" className="px-8 h-12" asChild>
-            <Link href={ctaHref}>
-              {isAuthenticated ? t("landing.cta.dashboardButton") : t("landing.cta.button")}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button size="lg" className="h-12 px-8" asChild>
+            <Link href={ctaHref} {...(ctaHref === "/demo" && NEW_TAB)}>
+              {isAuthenticated
+                ? t("landing.cta.dashboardButton")
+                : t(isDemoMode() ? "demo.try" : "landing.cta.button")}
               <IconArrowRight className="ms-2 size-4 rtl:rotate-180" />
             </Link>
           </Button>
-        </motion.div>
-        {!isAuthenticated && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            {t("landing.cta.noCreditCard")}
-          </p>
-        )}
+          <Button size="lg" variant="outline" className="h-12 px-8" asChild>
+            <a href={SOURCE_URL} {...NEW_TAB}>
+              <IconBrandGithub className="me-2 size-5" />
+              {t("landing.cta.github")}
+            </a>
+          </Button>
+        </div>
+        <p className="mt-6 text-sm text-muted-foreground">
+          {t("landing.cta.commercial")}{" "}
+          <Link href={localizedHref(locale, "/contact")} {...NEW_TAB} className="font-medium text-foreground underline underline-offset-4">
+            {t("landing.cta.contactMe")}
+          </Link>
+        </p>
       </motion.div>
     </section>
   )
@@ -1232,7 +1246,7 @@ export default function LandingPage({ demoMode = false }: { demoMode?: boolean }
             <div className="mb-8">
               {/* A plain link: prefetching this page would be wasted work. */}
               <Button size="lg" className="pointer-events-auto" asChild>
-                <a href="/demo">{t("demo.try")}</a>
+                <a href="/demo" {...NEW_TAB}>{t("demo.try")}</a>
               </Button>
               <p className="mt-3 text-sm text-muted-foreground">{t("demo.tryHint")}</p>
             </div>

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SHOW_PRICING } from "@/lib/constants/site";
 import { locales } from "@/lib/i18n/config";
 import { PUBLIC_PATHS, localizedHref } from "@/lib/i18n/routing";
 
@@ -28,7 +29,7 @@ const FREQUENCY: Record<(typeof PUBLIC_PATHS)[number], "weekly" | "monthly"> = {
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
 
-  return PUBLIC_PATHS.flatMap((path) => {
+  return PUBLIC_PATHS.filter((path) => SHOW_PRICING || path !== "/pricing").flatMap((path) => {
     const languages: Record<string, string> = {};
     for (const lang of locales) {
       languages[lang] = `${baseUrl}${localizedHref(lang, path)}`;
