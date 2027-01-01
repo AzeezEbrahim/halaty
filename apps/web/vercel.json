@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "DEMO_MODE=true next build --webpack",
   "crons": [
-    { "path": "/api/keepalive", "schedule": "0 6 * * *" }
+    {
+      "path": "/api/keepalive",
+      "schedule": "0 6 * * *"
+    }
   ]
 }
