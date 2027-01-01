@@ -9,7 +9,7 @@ export function GET() {
 
 Halaty is bilingual (English and Arabic) and built for patients in Saudi Arabia and the broader region. Each public page is available in both languages — replace \`/en\` with \`/ar\` in any URL below for the Arabic version.
 
-Halaty can be used at ${baseUrl} or self-hosted for free from its source code.
+Anyone can run Halaty for free on their own computer or server.
 
 ## Open source
 
