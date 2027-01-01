@@ -9,6 +9,7 @@ import { ToasterProvider } from "@/components/toaster-provider"
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/server"
 import type { Locale } from "@/lib/i18n/config"
 import { extractLocaleFromPathname } from "@/lib/i18n/routing"
+import { SOURCE_URL } from "@/lib/constants/site"
 
 const fontSans = Geist({
   subsets: ["latin"],
@@ -51,7 +52,7 @@ const ORGANIZATION_JSON_LD = {
   url: siteUrl,
   logo: `${siteUrl}/logo-black-en.svg`,
   email: "support@halaty.org",
-  sameAs: [siteUrl],
+  sameAs: [siteUrl, SOURCE_URL],
 } as const
 
 const SOFTWARE_APPLICATION_JSON_LD = {
@@ -61,13 +62,24 @@ const SOFTWARE_APPLICATION_JSON_LD = {
   url: siteUrl,
   applicationCategory: "HealthApplication",
   operatingSystem: "Web",
+  license: "https://www.gnu.org/licenses/agpl-3.0.html",
   description:
-    "Personal health records platform: store medical documents, DICOM imaging, lab results, medications, voice notes, and vital signs. AI extraction, family profiles, and shareable case studies for doctors.",
+    "Open source personal health records platform: store medical documents, DICOM imaging, lab results, medications, voice notes, and vital signs. AI extraction, family profiles, and shareable case studies for doctors.",
   offers: {
     "@type": "AggregateOffer",
     priceCurrency: "SAR",
     lowPrice: "0",
   },
+} as const
+
+const SOURCE_CODE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: "Halaty",
+  description: "Open source, self-hosted personal health record app for families.",
+  codeRepository: SOURCE_URL,
+  license: "https://www.gnu.org/licenses/agpl-3.0.html",
+  programmingLanguage: ["TypeScript", "Python"],
 } as const
 
 export default async function RootLayout({
@@ -104,6 +116,10 @@ export default async function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_APPLICATION_JSON_LD) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(SOURCE_CODE_JSON_LD) }}
         />
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <>

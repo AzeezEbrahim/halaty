@@ -7,13 +7,16 @@
   </a>
 </p>
 
-<h2 align="center">The open source personal health record for your family</h2>
+<h1 align="center">Halaty: open source, self-hosted medical records for your family</h1>
+
+<p align="center">Let AI read your lab results, see how they change, and share them with any doctor.</p>
 
 <p align="center">
   <a href="https://halaty.org">Website</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#what-you-can-do">Features</a> ·
   <a href="#your-data-stays-yours">Privacy</a> ·
+  <a href="#questions">Questions</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -28,7 +31,9 @@
 
 Your medical history is spread across paper, PDFs, hospital portals and CDs, and every new doctor asks for it again.
 
-Halaty keeps it together. It is a self-hosted medical records app that reads your documents with AI, shows how your health changes, and lets you share it with a doctor in one link. The name is Arabic (حالتي) for "my condition".
+Halaty keeps it together. It is a personal health record (PHR) app that you run yourself. It reads your documents with AI, shows how your health changes, and lets you share it with a doctor in one link. The name is Arabic (حالتي) for "my condition".
+
+<p dir="rtl"><b>حالتي</b> تطبيق مفتوح المصدر لحفظ السجلات الطبية لك ولعائلتك على جهازك أو خادمك. يقرأ نتائج التحاليل بالذكاء الاصطناعي، ويعرض تغيّرها مع الوقت، وتشاركها مع أي طبيب برابط واحد. يدعم العربية بالكامل.</p>
 
 <br>
 
@@ -51,7 +56,7 @@ Open **http://127.0.0.1:3000** and sign in with the demo account, which is full 
 
 ### What you need first
 
-[Docker](https://docs.docker.com/get-docker/), [Node.js 22+](https://nodejs.org) and [pnpm](https://pnpm.io/installation). Pick your system for the exact steps:
+[Docker](https://docs.docker.com/get-docker/), [Node.js 22+](https://nodejs.org) and [pnpm](https://pnpm.io/installation). Pick your system for the exact steps. Halaty is tested on Linux, so if a Mac or Windows step fails, please [tell us](https://github.com/AzeezEbrahim/halaty/issues).
 
 <details>
 <summary><b>Mac</b></summary>
@@ -195,6 +200,34 @@ The demo settings are only for your own computer. To put Halaty on the internet,
 
 > [!IMPORTANT]
 > Halaty is not a medical device and does not give medical advice. AI can misread a document, so check values against the original report.
+
+<br>
+
+# Questions
+
+**Is Halaty free?**
+Yes. All the code is free to use and host. It includes the paid plans that halaty.org uses, and on your own server you can [give any account the top plan](scripts/dev-upgrade-subscription.sh) with one command.
+
+**Can AI read my blood test results?**
+Yes. Upload a PDF or photo of the report, and Halaty turns it into a table with the normal range for each test. It reads the values. It does not diagnose you.
+
+**How do I share my medical records with a new doctor?**
+Pick the documents and medications that matter, add a note, and send the link. The doctor opens it in a browser, without an account. You can set a password and an expiry date.
+
+**Can I keep records for my children or parents?**
+Yes. Each person gets a separate profile under your account.
+
+**Can it open MRI, CT and X-ray files?**
+Yes, if they are DICOM files, the format hospitals put on CDs. It uses the open source OHIF viewer, which you [build once](#get-started).
+
+**Does it import from my hospital or MyChart?**
+No. Halaty isn't connected to hospital systems. You download your files there and upload them here.
+
+**Is it HIPAA compliant?**
+Halaty has no certification. If you run it for yourself, your records stay under your control. If you run it for patients or customers, meeting the health privacy laws in your country is up to you.
+
+**How is it different from Fasten Health or OpenHealth?**
+All three are open source health record apps. Halaty focuses on reading paper and PDF reports, family profiles, sharing cases with doctors, and Arabic. [Fasten](https://github.com/fastenhealth/fasten-onprem) works with FHIR health record files. [OpenHealth](https://github.com/OpenHealthForAll/open-health) focuses on chatting with AI about your health data and supports more AI models.
 
 <br>
 

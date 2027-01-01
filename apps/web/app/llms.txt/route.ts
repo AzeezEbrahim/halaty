@@ -1,11 +1,21 @@
+import { SOURCE_URL } from "@/lib/constants/site";
+
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://halaty.org";
 
 export function GET() {
   const body = `# Halaty
 
-> Halaty is a personal health records platform. Users store medical documents, imaging studies (DICOM), lab results, medications, voice notes, and vital signs in one secure place. AI extracts structured data from uploads, family profiles let one account manage records for relatives, and case studies can be shared with doctors via signed links.
+> Halaty is an open source (AGPL-3.0), self-hosted personal health record (PHR) app for families. Users store medical documents, imaging studies (DICOM), lab results, medications, voice notes, and vital signs in one secure place. AI extracts structured data from uploads, family profiles let one account manage records for relatives, and case studies can be shared with doctors via signed links.
 
 Halaty is bilingual (English and Arabic) and built for patients in Saudi Arabia and the broader region. Each public page is available in both languages — replace \`/en\` with \`/ar\` in any URL below for the Arabic version.
+
+Halaty can be used at ${baseUrl} or self-hosted for free from its source code.
+
+## Open source
+
+- [Source code](${SOURCE_URL}): Next.js, Supabase and Python. License: AGPL-3.0
+- [README](${SOURCE_URL}/blob/main/README.md): Features, install steps for Mac, Windows and Linux, privacy, and common questions
+- [Guide for AI assistants](${SOURCE_URL}/blob/main/llms.txt): Summary of the project and where things are in the code
 
 ## Public pages (English)
 
@@ -36,6 +46,7 @@ Halaty is bilingual (English and Arabic) and built for patients in Saudi Arabia 
 
 ## What Halaty is not
 
+- Not connected to hospital systems. Users upload their own files.
 - Not a telemedicine service. No physician consultations are provided.
 - Not a substitute for medical advice, diagnosis, or treatment.
 - Not insurance, billing, or claims software.

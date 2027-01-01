@@ -2689,8 +2689,8 @@
   },
   "meta": {
     "landing": {
-      "title": "Halaty — Your Personal Health Records",
-      "description": "Store medical documents, imaging studies, lab results, medications, and vital signs — all in one secure place. AI-powered extraction, family profiles, and easy sharing with doctors."
+      "title": "Halaty — Open Source Personal Health Records",
+      "description": "Open source app for your family's medical records. AI reads your lab results, charts them over time, and lets you share them with any doctor in one link."
     },
     "pricing": {
       "title": "Pricing",
