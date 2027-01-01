@@ -2165,6 +2165,37 @@
         "description": "One link or QR code — any doctor, anywhere in the world, gets instant access."
       }
     },
+    "faq": {
+      "title": "Common questions",
+      "free": {
+        "question": "Is Halaty free?",
+        "answer": "Yes. Halaty is open source under the AGPL-3.0 license. You can use it, change it and host it yourself for free."
+      },
+      "ai": {
+        "question": "Can AI read my blood test results?",
+        "answer": "Yes. Upload a PDF or a photo of the report, and Halaty turns it into a table and charts each test over time. It reads the values. It does not diagnose you."
+      },
+      "storage": {
+        "question": "Where are my medical records stored?",
+        "answer": "On your own computer or server. If you turn AI on, your documents are sent to Google Gemini to be read. With AI off, they are not."
+      },
+      "share": {
+        "question": "How do I share my records with a doctor?",
+        "answer": "Pick the documents that matter and send one link. The doctor opens it in a browser, without an account. You can add a password and an expiry date."
+      },
+      "family": {
+        "question": "Can I keep records for my family?",
+        "answer": "Yes. Each person gets a separate health profile under your account."
+      },
+      "imaging": {
+        "question": "Can it open MRI, CT and X-ray files?",
+        "answer": "Yes, if they are DICOM files, the format hospitals put on CDs."
+      },
+      "hospital": {
+        "question": "Does it connect to my hospital?",
+        "answer": "No. You download your files from your hospital and upload them to Halaty."
+      }
+    },
     "cta": {
       "title": "Free and open source",
       "description": "Run Halaty on your own computer or server. Your records stay with you.",

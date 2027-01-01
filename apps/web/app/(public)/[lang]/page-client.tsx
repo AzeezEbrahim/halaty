@@ -49,6 +49,7 @@ import { FeatureSection } from "@/components/feature-section"
 import { ProblemSection } from "@/components/landing/problem-section"
 import { SolutionSection } from "@/components/landing/solution-section"
 import { PublicSiteNav } from "@/components/public-site-nav"
+import { FaqSection } from "@/components/landing/faq-section"
 import { usePublicCta } from "@/lib/hooks/use-public-cta"
 import { isDemoMode } from "@/lib/constants/demo"
 import { NEW_TAB, SOURCE_URL } from "@/lib/constants/site"
@@ -1278,6 +1279,8 @@ export default function LandingPage({ demoMode = false }: { demoMode?: boolean }
 
       {/* Section 3: Feature Grid */}
       <FeatureSection t={t} />
+
+      <FaqSection t={t} />
 
       {/* CTA */}
       <CTASection t={t} ctaHref={ctaHref} isAuthenticated={isAuthenticated} />
