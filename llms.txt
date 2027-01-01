@@ -42,6 +42,7 @@ Then open http://127.0.0.1:3000 and sign in as demo@halaty.org with the password
 ## Working on the code
 
 - [Code guide](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/CLAUDE.md): Project structure, commands and patterns
+- [Web app](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/apps/web/README.md): How the Next.js app is organised
 - [Database](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/supabase/README.md): Schema files and how to change them
 - [AI pipeline](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/services/ai-v3/README.md): How a document becomes structured data
 - [AI infrastructure](https://raw.githubusercontent.com/AzeezEbrahim/halaty/main/services/infra/README.md): LiteLLM, Redis, Prefect, Ollama and LiveKit
